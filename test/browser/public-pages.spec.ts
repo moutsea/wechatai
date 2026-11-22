@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { runnerImport } from "vite";
 import type * as LocaleExpectations from "../../scripts/locale-expectations";
 import { createFakeApi } from "../support/fake-api";
+import { languageSwitcher, languageTriggerName, openLanguageMenu, selectLanguage } from "./language-menu";
 
 // Run `pnpm build` first: these regressions depend on real code splitting and prerendering.
 const assets = new URL("../../dist/client/", import.meta.url);
@@ -75,13 +76,6 @@ function withoutSwitcherLabels(text: string) {
   return text.replaceAll("中文", "").replaceAll("日本語", "");
 }
 
-function languageTriggerName(htmlLang: string, label: string) {
-  if (htmlLang === "ko-KR") return `언어：${label}`;
-  if (htmlLang === "ja-JP") return `言語：${label}`;
-  if (htmlLang === "en") return `Language: ${label}`;
-  if (htmlLang === "pt-BR" || htmlLang === "es") return `Idioma：${label}`;
-  return `语言：${label}`;
-}
 const portugueseTrigger = languageTriggerName("pt-BR", "Português");
 
 /** Chinese source strings that must never reach a Japanese page. */
@@ -542,7 +536,9 @@ for (const path of locale404Probes) {
     await mounted;
     await expect(page.getByRole("heading", { name: "这个页面没有找到。" })).toBeVisible();
     await expect(page.getByText("免费开始，按需升级 Plus")).toHaveCount(0);
-    await expect(page.locator(".site-header a[hreflang]")).toHaveCount(0);
+    // A closed menu has no links, so assert the trigger itself is absent.
+    await expect(languageSwitcher(page)).toHaveCount(0);
+    await expect(page.locator(".site-language button")).toHaveCount(0);
   });
 }
 
@@ -552,7 +548,7 @@ test("returns a real 404 for an unregistered English document", async ({ page })
   expect(response?.status()).toBe(404);
   await mounted;
   await expect(page.getByRole("heading", { name: "这个页面没有找到。" })).toBeVisible();
-  await expect(page.locator(".site-header a[hreflang]")).toHaveCount(0);
+  await expect(languageSwitcher(page)).toHaveCount(0);
   await expect(page.getByText("Put your AI to work in WeChat.")).toHaveCount(0);
 });
 
@@ -1344,13 +1340,16 @@ test("English docs keep navigation, search, table of contents and pagination in 
   const next = page.locator(".docs-pagination a").last();
   await expect(next).toHaveAttribute("href", "/en/docs/channels-models");
   await expect(next).toContainText("Next");
-  await page.locator(".site-language").getByRole("button", { name: "Language: English", exact: true }).click();
   // 文档页只有 zh/en 两个语种组，切换器不做 query/fragment 保留（与 main 一致）；
   // es/pt 组内的 hash 保留由 “preserves pricing state when switching to Spanish” 覆盖。
-  await expect(page.locator('.site-language [role="menuitem"]', { hasText: "中文" })).toHaveAttribute(
-    "href",
-    "/docs/getting-started",
-  );
+  const languageMenu = await openLanguageMenu(page, "en", "English");
+  await selectLanguage(languageMenu, {
+    name: "中文",
+    href: "/docs/getting-started",
+    hreflang: "zh-CN",
+  });
+  await expect(page).toHaveURL(`${origin}/docs/getting-started`);
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
 });
 
 test("keeps the original Xiaowei prompt in the English tutorial", async ({ page }) => {
@@ -1975,16 +1974,13 @@ test("serves the Japanese homepage and pricing page without Chinese page copy", 
     CHINESE_RESIDUE,
   );
 
-  const switcher = page.locator(".site-language");
-  await switcher.getByRole("button", { name: "言語：日本語", exact: true }).click();
-  await expect(switcher.getByRole("menuitem", { name: "English", exact: true })).toHaveAttribute(
-    "href",
-    "/en",
-  );
-  await expect(switcher.getByRole("menuitem", { name: "中文", exact: true })).toHaveAttribute(
-    "href",
-    "/",
-  );
+  const languageMenu = await openLanguageMenu(page, "ja-JP", "日本語");
+  await expect(
+    languageMenu.getByRole("menuitem", { name: "English", exact: true }),
+  ).toHaveAttribute("href", "/en");
+  await expect(
+    languageMenu.getByRole("menuitem", { name: "中文", exact: true }),
+  ).toHaveAttribute("href", "/");
 
   await page.goto(`${origin}/ja/pricing`);
   await expect(page.locator("h1")).toHaveText("無料で始めて、必要に応じて Plus へ");
@@ -2196,8 +2192,8 @@ test("serves the Korean homepage and pricing page without Chinese page copy", as
   expect(await page.locator("body").innerText()).not.toMatch(/\p{Script=Han}/u);
 
   await page.goto(`${origin}/pricing`);
-  await page.getByRole("button", { name: "语言：中文", exact: true }).click();
-  await page.getByRole("menuitem", { name: "한국어", exact: true }).click();
+  const zhMenu = await openLanguageMenu(page, "zh-CN", "中文");
+  await selectLanguage(zhMenu, { name: "한국어", href: "/ko/pricing", hreflang: "ko-KR" });
   await expect(page).toHaveURL(`${origin}/ko/pricing`);
   await expect(page.locator("html")).toHaveAttribute("lang", "ko-KR");
   await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute("content", "ko_KR");

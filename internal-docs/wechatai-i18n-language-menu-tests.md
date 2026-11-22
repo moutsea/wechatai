@@ -1,0 +1,32 @@
+# Wechatai i18n 浏览器用例适配语言下拉（T7/T9/T10）
+
+## 评审结论
+
+当前卡 `b580f800-aeda-4c9d-a917-06ca8ae8a9cb` 可作为一个原子任务交付。三个语种的用例都在验证同一个页头语言控件，可以用同一个测试助手和同一套断言规则修复。主线改动可凭现有语言页独立验收，也可整 PR 回退。预计为小到中等规模，主要工作是迁移已有断言和在三个基线上复验。
+
+- **风险低。** 提交面限测试与本需求记录。主要风险是过宽的定位器误选桌面或移动端菜单，或让闭合菜单中的链接缺失误通过 404 测试。用可见范围内的唯一触发器、精确可访问名和真实导航结果验收。
+- **PR 负责人为 `codex-review`。** 开发阶段在本卡分支完成改动和验收。最终 HEAD 经独立评审通过后，由「评审通过」阶段的 `codex-review` 创建或复用本卡唯一的 OPEN PR，base 为 `main`。交付止于 OPEN PR，禁止合并、自动合并和部署，后续自动流转同样受此限制。
+
+## 基线与依赖
+
+- 沿用 `feature/wechatai-i18n-t7-t9-yvs`。评审时工作区 HEAD 与本地 `origin/main` 都是 `9ef0eca662beee9312375acd3bd1153ab0af878c`。本地 `main` 落后于该引用，开发和开 PR 前重新核实远端 `main`，在 PR 记录实际 base/head 完整 SHA。
+- 下拉交互所需的 #33 已在主线（`3fc8796335aeed0f930927383e16de0957e6b884`）。T7 #22 和后续修正 #26 也已进入该主线。主线开发无阻塞前驱，使用现有 `ja` 五页以及 `zh-CN`、`en`、`ko` 已发布页面验收共用改动。 [#33](https://github.com/moutsea/wechatai/pull/33) · [T7 #22](https://github.com/moutsea/wechatai/pull/22) · [T7 #26](https://github.com/moutsea/wechatai/pull/26)
+- T9 西语与 T10 葡语的五页及专属用例仍在各自 PR。复现分别使用 T9 `37c73142a556e0628997ef52fc6cff0fe705b945`、T10 `1d15f858686e34f22630bff070d7b649a25e1d1b`，各用隔离的本地目录，分别保留改动前后的结果。以同一共用助手临时迁移分支独有的菜单断言，记录可供原卡复用的用例位置和具体改法。两个语种的产品改动和分支专属测试继续由原 PR 持有。 [T9 #29](https://github.com/moutsea/wechatai/pull/29) · [T10 #30](https://github.com/moutsea/wechatai/pull/30)
+- **共享文件冲突。** T9 与 T10 都改了 `test/browser/public-pages.spec.ts`、`test/i18n-en.client.test.tsx` 和 `test/i18n-ja.client.test.tsx`。其中浏览器公共页规格是本卡预期修改面，其余两个文件按复现结果核对菜单断言。共享测试的合并基线顺序按本卡 → T9 → T10 编排，后续卡从已吸收前一张的 `main` 更新，保留各自断言和语言覆盖。实际合并须另行授权。`src/client/language-switcher.tsx`、`src/client/site-header.tsx` 由原语言 PR 处理，本卡只读取其交互约定。
+- 提 PR 阶段现有的同仓单 PR 限制可能与上述顺序冲突。开发与本地复验可先完成。若提 PR 时 #29 或 #30 仍占用提交通道，按现有流程记录具体阻塞并请用户协调提 PR 顺序。
+
+## 范围
+
+- 在 `test/browser/` 提取共用菜单操作，优先从 `public-pages.spec.ts` 与 `i18n.spec.ts` 的现有流程归并。`openLanguageMenu` 在可见桌面页头或已展开的移动导航内，用精确可访问名定位按钮，确认菜单展开后提供菜单范围。通过菜单内精确命名的 `menuitem` 找到选项，复用该定位器检查 `href` 后点击。键盘焦点用例继续实际发送按键并显式断言焦点。
+- 在主线迁移相关用例，按实际失败涉及的菜单断言更新组件测试。在 T9 和 T10 的本地复验中，显式覆盖 `Idioma：Español`、`Idioma：Português` 两个触发器，以及葡语菜单内的 `Inglês` 选项。按钮的可访问名、菜单名和选项名分别验证。
+- **范围外。** 菜单产品交互、生产代码、翻译、页脚与账户菜单业务、路由、SEO 实现、依赖和发布配置。语言分支独有的非菜单故障写入 PR 并交回原卡。页脚首页链接和短触屏抽屉注册跳转属于已知复核项。
+
+## 验收
+
+1. 开发先复现。对主线与两个语言基线分别执行相关 Playwright 与 Vitest 组件用例，保存每个环境的 SHA、命令、结果和首个失败断言。T9 值守记录为 251 通过、7 失败（5 个触发器可访问名、2 个展开时机）。T10 值守记录为 254 通过、27 失败，按首个失败断言预分为 5 个可访问名、11 个展开时机、0 个已确认的焦点问题、11 个其余（5 个页脚、6 个短触屏抽屉）。先修阻塞后重跑，以便发现同一用例被掩盖的后续断言。按浏览器输出核对这些历史数字，保留与这次复现的差异。公开 CI 页只确认运行失败，逐例分类来自原卡值守记录。 [T9 CI](https://github.com/moutsea/wechatai/actions/runs/45012195397) · [T10 CI](https://github.com/moutsea/wechatai/actions/runs/45013841895)
+2. 用例先打开菜单，再验证实际选项。保留原有 `href`、`hreflang`、候选数量、当前项及现有 SEO 断言。真实点击后验证目标 URL、页面文案和 `<html lang>`，保留原有定价查询参数、定位片段和估算器状态断言。移动端先展开导航抽屉，再展开语言菜单。未登记语言的 404 要断言没有语言触发按钮，避免只检查闭合时本就不存在的链接。保留 Enter、Space、方向键、Esc 和焦点恢复覆盖。禁止删除、跳过或弱化已有用例。
+3. 主线有现成的 `pnpm test:client` 和 `pnpm test:browser`，浏览器规格位于 `test/browser/`，`public-pages.spec.ts` 使用本地构建的 `dist/client`。先跑相关文件，改完主线串行执行 `pnpm check` 和 `pnpm test:browser`。记录通过、失败和跳过数，并列出每个尚失败的用例、失败断言、判断依据和归属卡。`pnpm check` 覆盖 lint、类型检查、Vitest 与构建，浏览器结果单列。按 `package.json` 使用 Node `>=22.19.0`、pnpm `10.15.0`，依照 CI 的 Chromium 安装和本地准备步骤。全量测试、构建及不同基线的复验串行执行。开跑前检查 load、`MemAvailable` 和已有重活，有重活或可用内存低于 2 GiB 时等待并说明。
+4. PR 正文记录实际 base/head SHA、T10 27 例的分类及复现情况、助手名称、实际迁移的用例数、`pnpm check` 和浏览器结果。T9/T10 专属用例要注明复验 SHA 和剩余失败归属，方便原卡保留对页面内容、页脚和触摸交互的检查。
+5. 本文件留在仓库根 `internal-docs/`。文档中心使用 `src/shared/docs.ts` 等显式登记，静态源目录为 `public/`。构建后检查 `dist/client`、Worker 产物和公开文档索引没有本文文件名或标题，并用本地预览确认文档路径及 `/api/docs` 不返回本文。
+
+本轮完成仓库与 CI 记录核对。工作区当前缺少 `node_modules`，系统 Node 为 `22.18.0`，低于仓库要求。浏览器与组件复现、全量检查及 PR 属于开发和提 PR 阶段的交付。
