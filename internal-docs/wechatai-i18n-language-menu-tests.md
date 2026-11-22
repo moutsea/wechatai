@@ -30,3 +30,12 @@
 5. 本文件留在仓库根 `internal-docs/`。文档中心使用 `src/shared/docs.ts` 等显式登记，静态源目录为 `public/`。构建后检查 `dist/client`、Worker 产物和公开文档索引没有本文文件名或标题，并用本地预览确认文档路径及 `/api/docs` 不返回本文。
 
 本轮完成仓库与 CI 记录核对。工作区当前缺少 `node_modules`，系统 Node 为 `22.18.0`，低于仓库要求。浏览器与组件复现、全量检查及 PR 属于开发和提 PR 阶段的交付。
+
+## 开发结果
+
+- 分支 `feature/wechatai-i18n-t7-t9-yvs`，实际 base `b36ca2cba3e4cfbc04f99fa0e466423bda54e936`（开发起点 `9ef0eca662beee9312375acd3bd1153ab0af878c`），head `266ae53be1c9824e0358bfe903a3606f019a5b01`。使用 Node `22.19.0`、pnpm `10.15.0`，先执行 `pnpm setup:local`。
+- 共用助手 `test/browser/language-menu.ts`：`languageSwitcher`（可见范围）、`languageTriggerName` / `languageNavigationName`、`openLanguageMenu`、`selectLanguage`。迁移 `public-pages.spec.ts`、`i18n.spec.ts`、`i18n-t4.spec.ts` 共 10 个用例体、12 处 `openLanguageMenu`；404 改为断言语言触发器本身不存在。
+- 复现：T9 `37c73142a556e0628997ef52fc6cff0fe705b945` 全量浏览器 251 通过、7 失败（5 个 `语言：Español` 触发器名 + 2 个直接查找闭合菜单链接）；T10 `1d15f858686e34f22630bff070d7b649a25e1d1b` 254 通过、27 失败（5 个 `语言：Português` 触发器名、11 个菜单未展开、11 个其余：5 页脚 + 6 短触屏抽屉）。与值守记录一致。
+- 隔离目录临时迁移后：T9 公共页 232/232 通过；T10 公共页 239 通过、16 失败。16 个剩余失败为 5 个页脚首页链接、6 个短触屏抽屉、5 个平板页头 `Inglês` 菜单项视口比例 0.9756（产品布局，展开时机已修复），均交回 T9/T10 原卡。
+- 主线 rebase 后：`pnpm check` 通过（lint、`tsc --noEmit`、Workers Vitest 104 文件/2302、客户端 Vitest 36 文件/410、构建与 SEO）；`pnpm test:browser` 247 通过、0 失败、0 跳过。
+- 文档隔离：`dist/client`、Worker 产物、`public/`、`src/` 无本文文件名或标题；最终构建的本地 Worker 对 `/internal-docs/wechatai-i18n-language-menu-tests.md` 与 `/docs/wechatai-i18n-language-menu-tests` 返回 404；匿名 `/api/docs` 在本地返回 500 `internal_error`（不返回本文，与既有记录中的 401 不同，属本地环境差异）。
