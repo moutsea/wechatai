@@ -155,6 +155,13 @@ test("the compare route renders registered English copy and switches through the
   await selectLanguage(englishMenu, { name: "中文", href: path, hreflang: "zh-CN" });
   await expect(page).toHaveURL(origin + path);
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "微伴 vs 自建 OpenClaw：把运行和维护也算进成本",
+      exact: true,
+    }),
+  ).toBeVisible();
   const chineseMenuAgain = await openLanguageMenu(page, "zh-CN", "中文");
   await expect(
     chineseMenuAgain.getByRole("menuitem", { name: "English", exact: true }),

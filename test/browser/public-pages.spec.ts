@@ -1350,6 +1350,13 @@ test("English docs keep navigation, search, table of contents and pagination in 
   });
   await expect(page).toHaveURL(`${origin}/docs/getting-started`);
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "微信 AI 使用指南：配置 AI 渠道并扫码连接",
+      exact: true,
+    }),
+  ).toBeVisible();
 });
 
 test("keeps the original Xiaowei prompt in the English tutorial", async ({ page }) => {
@@ -2123,6 +2130,13 @@ test("serves the Japanese landing pages with localized chrome and Chinese guide 
   await englishMounted;
   await expect(page).toHaveURL(`${origin}${englishPath}`);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "How to build a WeChat bot: choose the right route first",
+      exact: true,
+    }),
+  ).toBeVisible();
   await switcher.getByRole("button", { name: "Language: English", exact: true }).click();
   await expect(switcher.getByRole("menuitem", { name: "日本語", exact: true })).toHaveAttribute(
     "href",
