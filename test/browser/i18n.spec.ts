@@ -102,7 +102,12 @@ test("the application takes over a registered route and switches back to Chinese
   await expect(chineseHeading).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
   await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute("content", "zh_CN");
-  await expect(languageSwitcher(page)).toContainText("中文");
+  const chineseTrigger = languageSwitcher(page).getByRole("button", {
+    name: languageTriggerName("zh-CN", "中文"),
+    exact: true,
+  });
+  await expect(chineseTrigger).toBeVisible();
+  await expect(chineseTrigger).toContainText("中文");
 });
 
 test("the language menu is fully operable from the keyboard", async ({ page }) => {
