@@ -57,3 +57,26 @@
   - 平板页头 5 例：`Inglês` 在菜单内，先打开菜单再检查；展开问题修复后暴露产品布局问题 `toBeInViewport({ ratio: 1 })` 实测 0.9756，应留在 T10 处理。
   - 4 个片段用例、年度方案、移动端估算器：打开葡语菜单后 `selectLanguage(..., { name: "Inglês", href: "/en…" + suffix })`，保留 URL、片段和状态断言。
   - 5 个页脚首页链接 + 6 个短触屏抽屉失败与本卡无关，留在 T10。
+
+### 独立复验：T10 剩余失败与组件用例
+
+在 `1d15f858686e34f22630bff070d7b649a25e1d1b` 的隔离目录迁移菜单断言后，原 27 个失败用例复验为 **11 通过、16 失败、0 跳过**。下表列的是每组所有路径的首个失败断言，均交回 T10 #30；本卡不改写原分支的产品或专属用例。
+
+| 用例组（例数） | 路由 | 首个失败断言与实际结果 |
+| --- | --- | --- |
+| 平板页头（5） | `/pt`、`/pt/pricing`、`/pt/wechat-ai`、`/pt/wechat-bot`、`/pt/wechat-deepseek` | 打开 `Idioma` 菜单后 `expect(english).toBeInViewport({ ratio: 1 })`；`Inglês` 已找到，但五页均只显示约 `0.9756`。保留完整视口断言。 |
+| 应用接管后的页脚（5） | `/pt`、`/pt/pricing`、`/pt/wechat-ai`、`/pt/wechat-bot`、`/pt/wechat-deepseek` | `getByRole("link", { name: "Página inicial do Wechatai" })` 找不到链接，`toHaveAttribute("href", "/pt")` 失败。五页的 `.landing-footer` 实际均有可访问名 `Wechatai AI IN WECHAT Início`、`href="/pt"` 的链接；T10 可用该名称定位并保留原 `href` 断言。 |
+| 360×540 触屏抽屉（6） | `/pt`、`/pt/pricing`、`/pt/wechat-ai`、`/pt/wechat-bot`、`/pt/wechat-deepseek`、`/en` | 抽屉内注册链接实际为葡语 `Comece grátis`、英语 `Get started`（均为 `/register`）。滑动后完整视口断言已通过；在当前坐标触摸后，`` expect(page).toHaveURL(`${origin}/register`) `` 失败，六例均停在来源路由。不是链接找不到；保留滑动、原位触摸和实际跳转断言，不用会自动滚动的定位器代替。 |
+
+独立组件复验在各原始 SHA 隔离目录运行，组件测试未改：
+
+| 基线 | 命令 | 结果 |
+| --- | --- | --- |
+| T9 `37c73142a556e0628997ef52fc6cff0fe705b945` | `pnpm test:client test/i18n-es.client.test.tsx test/i18n-en.client.test.tsx test/i18n-ja.client.test.tsx test/i18n.client.test.tsx` | 4 文件，48 通过、0 失败、0 跳过 |
+| T10 `1d15f858686e34f22630bff070d7b649a25e1d1b` | `pnpm test:client test/i18n-pt.client.test.tsx test/i18n-en.client.test.tsx test/i18n-ja.client.test.tsx test/i18n.client.test.tsx` | 4 文件，55 通过、0 失败、0 跳过 |
+
+### 返工验证
+
+- 浏览器对照（原评审 HEAD `501b4f8922a2d9175a89c7ef26dd7c11dd7aa0fe`）：保持目标 URL 和文档语言正确，分别注入错语入门文档、机器人页、比较页标题，或让中文定价页按钮继续以 `Language: English` 命名。旧版四例全部漏检；返工后分别在三个目标一级标题和 `语言：中文` 按钮定位处失败。不注入错误时，同四例全部通过。
+- Node `22.19.0` / pnpm `10.15.0`：串行运行 `pnpm check` 和 `pnpm test:browser`，均退出 0。前者 lint、类型检查、Workers Vitest 2,302 例、客户端 Vitest 410 例、构建和 SEO 均通过；后者 247 通过、0 失败、0 跳过。
+- 最终构建中文件名和标题均未进入客户端、Worker 或公开文档索引。本地预览 `/docs` 为 200，`/docs/wechatai-i18n-language-menu-tests` 和 `/internal-docs/wechatai-i18n-language-menu-tests.md` 均为 404，匿名 `/api/docs` 为 401；四个响应都不含本文。
