@@ -72,7 +72,8 @@ export const copy: Record<keyof typeof source, string> = {
   "已结算 · {value0} credits": "정산 완료 · {value0} 크레딧",
   费用待结算: "정산 대기 중",
   暂无扣费记录: "차감 기록 없음",
-  已送达微信: "WeChat 전송 완료",
+  微信接口已接收: "위챗 API 접수 완료",
+  微信回执未确认: "위챗 접수 미확인",
   "结果仅保留在任务页，不再发送微信":
     "결과를 작업 페이지에만 보관하고 WeChat으로 전송하지 않습니다",
   微信未送达: "WeChat 전송 실패",

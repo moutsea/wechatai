@@ -250,6 +250,12 @@ export class PersonalAccount extends SourceAccount {
         );
       }
       sql.exec(
+        "INSERT INTO inbox(id,payload,state,createdAt,wechatTextReceipts) VALUES(?,'{}','done',?,?)",
+        "cloud:" + cloudId(2),
+        now,
+        JSON.stringify({ 0: { outcome: "unconfirmed" } }),
+      );
+      sql.exec(
         "INSERT INTO plugins VALUES(?,?)",
         notifyId,
         JSON.stringify({
@@ -481,6 +487,17 @@ export default {
         const api = async (name, p) => JSON.parse(await account.api(name, p));
         const first = await api("cloud.tasks", {});
         const next = await api("cloud.tasks", { cursor: first.data.nextCursor });
+        const uncertain = await api("cloud.task", { id: cloudId(2) });
+        const listed = [...first.data.tasks, ...next.data.tasks].find(
+          (task) => task.id === cloudId(2),
+        );
+        if (
+          uncertain.data?.delivery !== "unconfirmed" ||
+          uncertain.data.delivered ||
+          listed?.delivery !== "unconfirmed" ||
+          listed.delivered
+        )
+          throw new Error("historical cloud receipt misreported");
         return [
           first,
           next,
@@ -489,6 +506,7 @@ export default {
           await api("cloud.task", { id: cloudId(0) }),
           await api("cloud.task", { id: cloudId(1) }),
           await api("cloud.task", { id: cloudId(33) }),
+          uncertain,
         ];
       };
       reference.cloud = await listCloud(original);

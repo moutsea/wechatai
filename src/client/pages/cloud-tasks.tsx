@@ -254,8 +254,14 @@ function CloudStorage({ tasks }: { tasks: CloudAgentTask[] }) {
 
 export function CloudTasks() {
   const { locale } = useLocale();
-  const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : sourceCopy;
+  const pageCopy = locale === "ko" ? koCopy : locale === "pt" ? ptCopy : sourceCopy;
+  const deliveryLabels: Record<CloudAgentTask["delivery"], string> = {
+    pending: pageCopy["等待发送微信"],
+    sent: pageCopy["微信接口已接收"],
+    unconfirmed: pageCopy["微信回执未确认"],
+    failed: pageCopy["微信未送达"],
+    stale: pageCopy["结果仅保留在任务页，不再发送微信"],
+  };
 
   const { request, notify, data, base } = useApp();
   const [params, setParams] = useSearchParams();
@@ -589,13 +595,9 @@ export function CloudTasks() {
                           }
                         >
                           <MessageCircle size={13} />
-                          {task.delivery === "sent"
-                            ? pageCopy["已送达微信"]
-                            : task.delivery === "stale" || task.stale
-                              ? pageCopy["结果仅保留在任务页，不再发送微信"]
-                              : task.delivery === "failed"
-                                ? pageCopy["微信未送达"]
-                                : pageCopy["等待发送微信"]}
+                          {task.stale && task.delivery !== "sent" && task.delivery !== "unconfirmed"
+                            ? deliveryLabels.stale
+                            : (deliveryLabels[task.delivery] ?? deliveryLabels.pending)}
                         </span>
                       )}
                     </div>

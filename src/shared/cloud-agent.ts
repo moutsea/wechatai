@@ -120,7 +120,7 @@ export type CloudAgentTask = {
   /** The original conversation no longer permits automatic result delivery. */
   stale?: boolean;
   delivered?: boolean;
-  delivery: "pending" | "sent" | "stale" | "failed";
+  delivery: "pending" | "sent" | "unconfirmed" | "stale" | "failed";
   stopping?: boolean;
   /** Unbilled generated files are still being received and can be abandoned. */
   canCancelFiles?: boolean;

@@ -67,7 +67,13 @@ export function initWechatInbox(sql: SqlStorage) {
       .exec(
         `UPDATE inbox SET state='reply',attempts=0
        WHERE id GLOB 'claw:*' AND state='waiting_context' AND reply<>'' AND createdAt>=?
-         AND COALESCE(json_extract(wechatTextReceipts, printf('$."%d".httpStatus',part)), 0)>=500
+         AND EXISTS (
+           SELECT 1 FROM json_each(wechatTextReceipts) receipt
+           WHERE receipt.key=CAST(inbox.part AS TEXT) AND json_extract(receipt.value,'$.outcome')='error'
+             AND (json_extract(receipt.value,'$.httpStatus')>=500 OR (
+               json_extract(receipt.value,'$.transport')='vps' AND json_type(receipt.value,'$.httpStatus')='null'
+             ))
+         )
        RETURNING id`,
         Date.now() - 86_400_000,
       )

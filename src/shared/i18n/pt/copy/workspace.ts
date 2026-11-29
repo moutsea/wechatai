@@ -538,7 +538,6 @@ const translations = {
   "已结算 · {value0} credits": "Acerto concluído · {value0} credits",
   费用待结算: "Cobrança pendente",
   暂无扣费记录: "Sem registro de cobrança",
-  已送达微信: "Entregue ao WeChat",
   "结果仅保留在任务页，不再发送微信":
     "Resultado disponível apenas nesta página, sem novo envio ao WeChat",
   微信未送达: "Entrega ao WeChat falhou",

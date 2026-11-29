@@ -1,4 +1,9 @@
-import { env, runInDurableObject, runDurableObjectAlarm } from "cloudflare:test";
+import {
+  abortAllDurableObjects,
+  env,
+  runInDurableObject,
+  runDurableObjectAlarm,
+} from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { encrypt } from "../src/server/security";
 import { initWechatInbox } from "../src/server/wechat-inbox";
@@ -89,6 +94,38 @@ describe("durable WeChat delivery", () => {
       await state.storage.deleteAlarm();
     });
   });
+  it("automatically sends a VPS-outage reply after a cold upgrade", async () => {
+    const stub = await connectedAccount();
+    await runInDurableObject(stub, async (_, state) => {
+      const sql = state.storage.sql;
+      sql.exec("ALTER TABLE inbox DROP COLUMN replyRetryAt");
+      sql.exec(
+        "INSERT INTO inbox(id,payload,state,reply,attempts,createdAt,wechatTextReceipts) VALUES('claw:proxy-outage','{}','waiting_context','结果',5,?,?)",
+        Date.now(),
+        JSON.stringify({
+          0: { transport: "vps", outcome: "error", httpStatus: null, ret: null, errcode: null },
+        }),
+      );
+      await state.storage.deleteAlarm();
+    });
+    const sends: string[] = [];
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      expect(String(url)).toMatch(/\/sendmessage$/);
+      sends.push(JSON.parse(String(init?.body)).msg.client_id);
+      return Response.json({ ret: 0 });
+    });
+    await abortAllDurableObjects();
+    const reopened = env.ACCOUNTS.get(stub.id);
+    expect(await runDurableObjectAlarm(reopened)).toBe(true);
+    expect(sends).toEqual(["claw:proxy-outage:0"]);
+    await runInDurableObject(reopened, async (_, state) => {
+      expect(
+        state.storage.sql.exec("SELECT state FROM inbox WHERE id='claw:proxy-outage'").one(),
+      ).toEqual({ state: "done" });
+      await state.storage.deleteAlarm();
+    });
+  });
+
   it("records explicit WeChat errors on HTTP 200 and recognizes an ID-only retry receipt", async () => {
     const stub = await connectedAccount();
     await runInDurableObject(stub, (_instance, state) => {

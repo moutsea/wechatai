@@ -159,6 +159,43 @@ afterEach(async () => {
 });
 
 describe("durable AGT reply delivery", () => {
+  it("finalizes an ambiguous multipart send without claiming delivery or resending", async () => {
+    const { stub, task, inboxId } = await setup("长答案".repeat(600));
+    await inAccount(stub, (_, _store, delivery) => delivery.sync(task.id));
+    const balance = (await stub.snapshot()).wallet.balance;
+    expect(
+      await deliverQueuedReplies(stub, 1, false, { response: () => Response.json({}) }),
+    ).toHaveLength(1);
+    expect(await deliverQueuedReplies(stub)).toHaveLength(1);
+    await abortAllDurableObjects();
+    const reopened = env.ACCOUNTS.get(stub.id);
+    await inAccount(reopened, (storage, _store, delivery) => {
+      expect(delivery.sync(task.id)).toMatchObject({
+        delivered: 1,
+        deliveryStatus: "unconfirmed",
+        nextAt: 0,
+      });
+      expect(storage.sql.exec("SELECT state FROM inbox WHERE id=?", inboxId).one()).toEqual({
+        state: "done",
+      });
+    });
+    const expectUnconfirmed = async () => {
+      const view = await api(reopened, "cloud.task", { id: task.id });
+      expect(view).toMatchObject({ delivery: "unconfirmed", result: task.result });
+      expect(view.delivered).toBeUndefined();
+      const list = await api(reopened, "cloud.tasks");
+      expect(list.tasks).toContainEqual(view);
+    };
+    await expectUnconfirmed();
+    // Simulate the earlier implementation's stored task status for the same receipts.
+    await inAccount(reopened, (_, store) =>
+      store.patch(store.get(task.id)!, { deliveryStatus: "sent" }),
+    );
+    await expectUnconfirmed();
+    expect(await deliverQueuedReplies(reopened)).toEqual([]);
+    expect((await reopened.snapshot()).wallet.balance).toBe(balance);
+  });
+
   it.each([
     ["model_auth", "API Key"],
     ["model_payment", "余额、套餐或可用额度"],
@@ -1057,14 +1094,14 @@ describe("durable AGT reply delivery", () => {
       });
       storage.sql.exec(`CREATE TRIGGER fail_receipt BEFORE UPDATE ON cloud_tasks
         WHEN NEW.delivered=1 BEGIN SELECT RAISE(ABORT,'test receipt failure'); END`);
-      expect(() => delivery.acknowledge(task.id, 1)).toThrow("test receipt failure");
+      expect(() => delivery.finish(task.id, 1, true)).toThrow("test receipt failure");
       expect(storage.sql.exec("SELECT state FROM inbox WHERE id=?", inboxId).one()).toEqual({
         state: "reply",
       });
       expect(store.get(task.id)!.delivered).toBe(0);
       storage.sql.exec("DROP TRIGGER fail_receipt");
-      expect(delivery.acknowledge(task.id, 1)).toBe(true);
-      expect(delivery.acknowledge(task.id, 1)).toBe(false);
+      expect(delivery.finish(task.id, 1, true)).toBe(true);
+      expect(delivery.finish(task.id, 1, true)).toBe(false);
       expect(store.get(task.id)).toMatchObject({ delivered: 1, deliveryStatus: "sent", nextAt: 0 });
     });
   });

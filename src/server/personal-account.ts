@@ -2434,6 +2434,7 @@ export class PersonalAccount extends DurableObject<Env> {
       )
       .toArray()[0];
     const upstreamStatus = task.upstreamStatus;
+    const delivery = this.cloudDelivery.status(task);
     const status: CloudAgentTask["status"] =
       task.state === "rejected"
         ? task.stopRequested
@@ -2466,8 +2467,8 @@ export class PersonalAccount extends DurableObject<Env> {
       ...(task.error ? { error: task.error } : {}),
       ...(task.settled ? { credits: task.units / 1000 } : {}),
       ...(task.stale ? { stale: true } : {}),
-      ...(task.deliveryStatus === "sent" ? { delivered: true } : {}),
-      delivery: task.deliveryStatus,
+      ...(delivery === "sent" ? { delivered: true } : {}),
+      delivery,
       ...(cloudTaskFilesPending(task) ? { canCancelFiles: true } : {}),
       ...((task.fileCancelled || (task.stopRequested && !task.outcome)) &&
       !cloudTaskTerminal(task.state)
@@ -6738,6 +6739,16 @@ export class PersonalAccount extends DurableObject<Env> {
               );
             } catch (error) {
               if (!replyIsPending()) return;
+              if (error instanceof AppError && error.code === "image_expired") {
+                this.ctx.storage.transactionSync(() => {
+                  this.sql.exec(
+                    "UPDATE inbox SET state='failed',payload='{}',reply='',replyRetryAt=0 WHERE id=?",
+                    pending.id,
+                  );
+                  if (cloudTaskId) this.cloudDelivery.sync(cloudTaskId);
+                });
+                return;
+              }
               let waitingContext = false;
               this.ctx.storage.transactionSync(() => {
                 if (
@@ -6850,7 +6861,7 @@ export class PersonalAccount extends DurableObject<Env> {
                 if (!replyIsPending()) return;
                 recordWechatReceipt(this.sql, pending, sendReceipt);
                 if (cloudTaskId) {
-                  if (!this.cloudDelivery.acknowledge(cloudTaskId, pending.part)) return;
+                  if (!this.cloudDelivery.finish(cloudTaskId, pending.part, accepted)) return;
                 } else
                   this.sql.exec(
                     "UPDATE inbox SET state = 'done', payload = '{}', reply = '', replyRetryAt = 0 WHERE id = ?",
