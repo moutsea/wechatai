@@ -382,6 +382,7 @@ describe("OpenClaw native relay", () => {
   it("releases an idle WeChat receive poll when a result arrives and promptly sends it once", async () => {
     const ctx = await ready();
     await runInDurableObject(ctx.stub, async (_, state) => {
+      await useManualAlarms(state);
       const encryptedCredentials = await encrypt(
         env,
         JSON.stringify({
@@ -450,7 +451,8 @@ describe("OpenClaw native relay", () => {
         await alarm;
         expect(aborted).toBe(true);
         expect(Date.now() - started).toBeLessThan(1500);
-        expect(await state.storage.getAlarm()).toBeLessThanOrEqual(Date.now() + 100);
+        const nextAlarm = Number(vi.mocked(state.storage.setAlarm).mock.calls.at(-1)?.[0]);
+        expect(nextAlarm).toBeLessThanOrEqual(Date.now() + 100);
         await instance.alarm();
         expect(delivered).toHaveLength(1);
         expect(delivered[0]).toContain(ctx.event.text);
@@ -665,6 +667,7 @@ describe("OpenClaw native relay", () => {
       const text = "整理今天的日程";
       const before = (await api(ctx.stub, "snapshot")).data.wallet.balance;
       await runInDurableObject(ctx.stub, async (_, state) => {
+        await useManualAlarms(state);
         const encryptedCredentials = await encrypt(
           env,
           JSON.stringify({
