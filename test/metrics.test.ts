@@ -520,6 +520,10 @@ describe("metrics rate limits and audit", () => {
   });
 
   it("enforces the real API_LIMIT binding for IP and token", async () => {
+    // Miniflare resets this binding's fixed window on the minute. Leave time
+    // for the entire burst so the last request checks the same counters.
+    const remaining = 60_000 - (Date.now() % 60_000);
+    if (remaining < 3000) await new Promise((resolve) => setTimeout(resolve, remaining + 1));
     const b = bindings({ API_LIMIT: env.API_LIMIT });
     const clientIp = "203.0.113.240";
     for (let i = 0; i < 120; i += 1) {
@@ -547,7 +551,7 @@ describe("metrics rate limits and audit", () => {
     );
     expect(tokenLimited.status).toBe(429);
     expect(tokenLimited.headers.get("retry-after")).toBe("60");
-  });
+  }, 10_000);
 });
 
 describe("metrics overview HTTP boundary", () => {

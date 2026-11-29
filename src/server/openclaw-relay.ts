@@ -1,3 +1,4 @@
+import { clearInboxSql } from "./wechat-inbox";
 import { nativeCommand, nativeCommandLane } from "../shared/command-routing";
 import { remoteAgentName, type RemoteAgentPlugin } from "../shared/remote-agent";
 import { createHash, timingSafeEqual } from "node:crypto";
@@ -261,7 +262,7 @@ export class OpenClawRelay {
     // invalidate future work, so leave its delivery state and part cursor intact.
     if (queuedReplies === "discard")
       this.sql.exec(
-        "UPDATE inbox SET state = 'done', payload = '{}', reply = '' WHERE id LIKE ?",
+        `${clearInboxSql} WHERE id LIKE ? AND state IN ('reply','waiting_context')`,
         `claw:${pluginId}:%`,
       );
     this.sql.exec("DELETE FROM claw_routes WHERE pluginId = ?", pluginId);

@@ -7,6 +7,7 @@ import type { WxMessage } from "../src/server/wechat";
 import { creditUnits } from "../src/server/wallet";
 import { countTextTokens } from "../src/server/tokenizer";
 import { deliverQueuedReplies, useManualAlarms } from "./helpers/wechat-delivery";
+import { WECHAT_REPLY_WINDOW_MS } from "../src/shared/wechat-readiness";
 import { openClawRelease } from "../src/shared/openclaw-release";
 import { connectorPoll } from "../src/server/connector-poll";
 
@@ -381,6 +382,7 @@ describe("OpenClaw native relay", () => {
   it("releases an idle WeChat receive poll when a result arrives and promptly sends it once", async () => {
     const ctx = await ready();
     await runInDurableObject(ctx.stub, async (_, state) => {
+      await useManualAlarms(state);
       const encryptedCredentials = await encrypt(
         env,
         JSON.stringify({
@@ -449,7 +451,8 @@ describe("OpenClaw native relay", () => {
         await alarm;
         expect(aborted).toBe(true);
         expect(Date.now() - started).toBeLessThan(1500);
-        expect(await state.storage.getAlarm()).toBeLessThanOrEqual(Date.now() + 100);
+        const nextAlarm = Number(vi.mocked(state.storage.setAlarm).mock.calls.at(-1)?.[0]);
+        expect(nextAlarm).toBeLessThanOrEqual(Date.now() + 100);
         await instance.alarm();
         expect(delivered).toHaveLength(1);
         expect(delivered[0]).toContain(ctx.event.text);
@@ -664,6 +667,7 @@ describe("OpenClaw native relay", () => {
       const text = "整理今天的日程";
       const before = (await api(ctx.stub, "snapshot")).data.wallet.balance;
       await runInDurableObject(ctx.stub, async (_, state) => {
+        await useManualAlarms(state);
         const encryptedCredentials = await encrypt(
           env,
           JSON.stringify({
@@ -824,7 +828,7 @@ describe("OpenClaw native relay", () => {
       parseOpenClawToken(env, `Bearer ${ctx.token!.slice(0, -43)}${"a".repeat(43)}`),
     ).toBeNull();
   });
-  it("retains a failed WeChat reply, resumes with a fresh context, and charges only once", async () => {
+  it("retains a reply refused after the WeChat window expires, resumes with a fresh context, and charges only once", async () => {
     const ctx = await ready();
     await runInDurableObject(ctx.stub, (_, state) => useManualAlarms(state));
     const result = await ctx.call("event", ctx.event);
@@ -846,10 +850,10 @@ describe("OpenClaw native relay", () => {
           status: "connected",
           generation: "g1",
           contextToken: "old",
+          lastSeen: Date.now() - WECHAT_REPLY_WINDOW_MS,
           encryptedCredentials,
         }),
       );
-      state.storage.sql.exec("UPDATE inbox SET attempts = 4 WHERE id = ?", result.data.id);
     });
     let failed = true;
     const delivered: { context_token: string; item_list: { text_item: { text: string } }[] }[] = [];
@@ -858,7 +862,7 @@ describe("OpenClaw native relay", () => {
       vi.fn(async (url, init) => {
         const req = new Request(url, init);
         if (req.url.endsWith("sendmessage")) {
-          if (failed) return Response.json({ ret: 1 }, { status: 503 });
+          if (failed) return Response.json({ ret: -2 });
           const body = (await req.json()) as { msg: (typeof delivered)[number] };
           delivered.push(body.msg);
           return Response.json({ ret: 0 });

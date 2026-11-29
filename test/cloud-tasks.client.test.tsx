@@ -430,7 +430,7 @@ describe("cloud task refresh and cancellation", () => {
         await vi.advanceTimersByTimeAsync(15000);
       });
       expect(calls).toBe(3);
-      expect(container.textContent).toContain("已送达微信");
+      expect(container.textContent).toContain("微信接口已接收");
       expect(container.textContent).not.toContain("网络暂时中断");
       if (status === "failed") {
         await act(async () => {
@@ -700,6 +700,25 @@ describe("cloud task status, cost and delivery", () => {
     expect(rows[3]).toContain("任务被拒绝");
   });
 
+  it("shows a recovery command for a temporarily refused WeChat delivery", async () => {
+    handle = () => page([task("retry", { delivery: "pending", retryWithWechatContext: true })]);
+    await mount();
+    expect(container.textContent).toContain("向原微信对话发送 /wx help 可立即重试");
+  });
+
+  it.each(["/app/tasks", "/app/tasks/uncertain"])(
+    "shows unconfirmed WeChat receipts and keeps the task result available on %s",
+    async (path) => {
+      const value = task("uncertain", { delivery: "unconfirmed", result: "保留的任务结果" });
+      handle = () => (path.endsWith("uncertain") ? value : page([value]));
+      await mount(path);
+      expect(container.textContent).toContain("微信回执未确认");
+      expect(container.textContent).toContain("保留的任务结果");
+      expect(container.textContent).not.toContain("微信接口已接收");
+      expect(container.textContent).not.toContain("等待发送微信");
+    },
+  );
+
   it("polls result finalization without offering cancellation, then stops after delivery", async () => {
     let reads = 0;
     handle = () => {
@@ -723,7 +742,7 @@ describe("cloud task status, cost and delivery", () => {
       await vi.advanceTimersByTimeAsync(15000);
     });
     expect(container.textContent).toContain("已结算 · 0.000 credits");
-    expect(container.textContent).toContain("已送达微信");
+    expect(container.textContent).toContain("微信接口已接收");
     await act(async () => {
       await vi.advanceTimersByTimeAsync(30000);
     });
@@ -746,7 +765,7 @@ describe("cloud task status, cost and delivery", () => {
     const rows = [...container.querySelectorAll("article")].map((element) => element.textContent);
     expect(rows[0]).toContain("结果 stale");
     expect(rows[0]).toContain("不再发送微信");
-    expect(rows[1]).toContain("已送达微信");
+    expect(rows[1]).toContain("微信接口已接收");
     expect(rows[1]).not.toContain("不再发送");
     expect(rows[2]).toContain("正在确认云端是否已接收任务");
   });

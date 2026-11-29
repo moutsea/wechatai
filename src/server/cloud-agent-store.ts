@@ -1,3 +1,4 @@
+import type { CloudAgentTask } from "../shared/cloud-agent";
 import type { PluginInvocation } from "../shared/plugins";
 import type { ChatSession } from "../shared/types";
 import type { AgentJobView } from "./cloud-agent-client";
@@ -48,7 +49,7 @@ export type CloudTask = {
   reconcileCursor: string;
   reconcileCandidates: string[];
   hidden: number;
-  deliveryStatus: "pending" | "sent" | "stale" | "failed";
+  deliveryStatus: CloudAgentTask["delivery"];
   /** Persisted with inbox creation; a missing queued reply must never be recreated. */
   deliveryQueuedAt?: number;
   pluginContext: string | null;
