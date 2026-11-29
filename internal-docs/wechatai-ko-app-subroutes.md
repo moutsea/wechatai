@@ -290,3 +290,10 @@ Node 22.23.5 下串行完成以下验证。
 
 
 本轮截图为 `internal-docs/evidence/ko-workspace/billing-upgrade-1280.png` 与 `billing-upgrade-390.png`，展示 Free 升级弹窗的韩语月付/年付标题及购买按钮。使用本地 fixture 和测试套餐，两个尺寸均无水平溢出。Kimi placeholder 实测为 `Kimi (Moonshot AI)의 API 키 입력`，无中文残留，截图及文本记录见 `/tmp/f78c690a-rework-resume/provider-*.png` 和 `screenshots.json`。
+
+
+## 2026-11-29 同步已合入的葡语工作台变更
+
+提 PR 前核对发现 main 已合入 PR #57，当前 main 为 `8cdc3172d321c976e0985860a6b5cba62eb74de3`。升级弹窗的套餐标题和无障碍名称出现同一区域冲突，现统一使用计算后的名称，葡语继续通过 `pricingCopyPt.plans.offerName` 取词，韩语通过既有 `workspaceLabel` 取词。两处付款入口保留 main 新增的账户关联返回提示，同时保留本卡韩语 `returnPath` 传递及订单持久化契约。
+
+本次同步会产生新提交。独立复审 `e0e02b095a4f54ea126170414f37c6ecc5765b9a` 的 PASS 保留为历史记录，新的最终 HEAD 须重新获得独立评审 PASS 后才可完成提 PR。新提交的全量回归、浏览器、隔离本地 D1 与构建产物验收记录写入任务计划及 `/tmp/f78c690a-pr-8f6a8900/`。
