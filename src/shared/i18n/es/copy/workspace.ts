@@ -1533,10 +1533,15 @@ const translations = {
   "内部的模型与工具调用不计入微伴用量。当前支持文字和带转写的语音。":
     "Las llamadas internas a modelos y herramientas quedan fuera del consumo de Wechatai. Actualmente admite texto y voz con transcripción.",
   最近投递: "Entregas recientes",
+  微信接口已接收: "Aceptado por la API de WeChat",
+  微信回执未确认: "Acuse de WeChat no confirmado",
+  投递已取消: "Entrega cancelada",
   已投递: "Entregado",
   等待你在微信发送新消息后重试: "Se reintentará cuando envíes un mensaje nuevo en WeChat",
   投递失败: "Entrega fallida",
   等待投递: "Pendiente de entrega",
+  "微信暂时拒收。向原微信对话发送 /wx help 可立即重试。":
+    "WeChat rechazó temporalmente la entrega. Envía /wx help en la conversación original de WeChat para reintentarlo de inmediato.",
   "{value0} 已断开": "{value0} desconectado",
   新角色: "Personaje nuevo",
   角色: "Personaje",
