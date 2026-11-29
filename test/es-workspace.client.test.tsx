@@ -12,7 +12,7 @@ import {
   renderSitemap,
 } from "../src/shared/seo";
 import { pluginUpgradeReturnPath, rememberPluginUpgrade } from "../src/client/plugin-upgrade";
-import { workspaceLedgerNote } from "../src/client/workspace-copy";
+import { ledgerNote } from "../src/client/workspace-copy";
 import { workspaceCopy } from "../src/shared/i18n/es/copy/workspace";
 
 afterEach(() => {
@@ -109,13 +109,13 @@ describe("Spanish workspace route boundaries", () => {
 });
 
 it("localizes generated ledger notes without changing amounts or custom notes", () => {
-  expect(workspaceLedgerNote("实际消耗 0.548 credits", "es")).toBe("Consumo real 0.548 credits");
-  expect(workspaceLedgerNote("每日赠送；抵扣欠额 2.340 credits", "es")).toBe(
+  expect(ledgerNote("es", "实际消耗 0.548 credits")).toBe("Consumo real 0.548 credits");
+  expect(ledgerNote("es", "每日赠送；抵扣欠额 2.340 credits")).toBe(
     "Créditos diarios. Compensación de deuda de 2.340 credits",
   );
-  expect(workspaceLedgerNote("管理员自定义中文说明", "es")).toBe("管理员自定义中文说明");
-  expect(workspaceLedgerNote("通知", "es")).toBe("通知");
-  expect(workspaceLedgerNote("每日赠送", "zh-CN")).toBe("每日赠送");
+  expect(ledgerNote("es", "管理员自定义中文说明")).toBe("管理员自定义中文说明");
+  expect(ledgerNote("es", "通知")).toBe("通知");
+  expect(ledgerNote("zh-CN", "每日赠送")).toBe("每日赠送");
 });
 
 it("localizes connector instructions while retaining credentials, names and protocol fields", () => {
@@ -144,20 +144,19 @@ it("localizes connector instructions while retaining credentials, names and prot
   );
 });
 
-it("restores this account's billing locale after checkout or portal and consumes the intent", async () => {
-  const { rememberBillingReturn, takeBillingReturn } = await import("../src/client/billing-return");
-  for (const result of ["?checkout=success&session_id=fixture", "?checkout=cancelled", ""]) {
-    rememberBillingReturn("fixture@example.test", "/es/app/billing?source=plugin#plans");
-    expect(takeBillingReturn("other@example.test", `/app/billing${result}`)).toBeNull();
-    expect(takeBillingReturn("fixture@example.test", `/app/billing${result}`)).toBe(
-      `/es/app/billing?source=plugin${result ? `&${result.slice(1)}` : ""}#plans`,
-    );
-    expect(takeBillingReturn("fixture@example.test", "/app/billing")).toBeNull();
+it("restores this account's billing locale and rejects invalid destinations", async () => {
+  const { rememberBillingReturn, billingReturnPath, clearBillingReturn } = await import("../src/client/billing-return");
+  const path = "/es/app/billing?source=plugin#plans";
+  rememberBillingReturn("fixture@example.test", path);
+  expect(billingReturnPath("other@example.test")).toBeNull();
+  expect(billingReturnPath("fixture@example.test")).toBe(path);
+  expect(billingReturnPath("fixture@example.test")).toBe(path);
+  clearBillingReturn("fixture@example.test");
+  expect(billingReturnPath("fixture@example.test")).toBeNull();
+  for (const value of ["https://evil.test/es/app/billing", "/es/app/plugins", "/es/app/%2f/billing", "/es/app/../login"]) {
+    rememberBillingReturn("fixture@example.test", value);
+    expect(billingReturnPath("fixture@example.test")).toBeNull();
   }
-  rememberBillingReturn("fixture@example.test", "https://evil.test/es/app/billing");
-  expect(takeBillingReturn("fixture@example.test", "/app/billing")).toBeNull();
-  rememberBillingReturn("fixture@example.test", "/app/billing");
-  expect(takeBillingReturn("fixture@example.test", "/app/billing")).toBeNull();
 });
 
 it("formats reminder dates in Spanish while retaining the Beijing time zone", async () => {
@@ -169,32 +168,9 @@ it("formats reminder dates in Spanish while retaining the Beijing time zone", as
 });
 
 it("localizes browser network and malformed-response errors", async () => {
-  const { renderToStaticMarkup } = await import("react-dom/server");
-  const { MemoryRouter } = await import("react-router-dom");
-  const { LocaleProvider } = await import("../src/client/locale");
-  const { useWorkspaceError } = await import("../src/client/workspace-copy");
-  function Probe() {
-    const errorText = useWorkspaceError();
-    return (
-      <p>
-        {errorText(new TypeError("Failed to fetch"))}{" "}
-        {errorText(new SyntaxError("Unexpected token"))}
-        {errorText({ code: "too_small", path: ["name"], message: "Too small" })}
-        {errorText({ issues: [], message: "Invalid input" })}
-      </p>
-    );
-  }
-  const html = renderToStaticMarkup(
-    <MemoryRouter initialEntries={["/es/app"]}>
-      <LocaleProvider>
-        <Probe />
-      </LocaleProvider>
-    </MemoryRouter>,
-  );
-  expect(html).not.toContain("Failed to fetch");
-  expect(html).not.toContain("Unexpected token");
-  expect(html).not.toContain("Too small");
-  expect(html).not.toContain("Invalid input");
-  expect(html).toContain("Revisa los campos");
-  expect(html).toContain("No se pudo completar la operación");
+  const { workspaceError } = await import("../src/client/workspace-copy");
+  for (const error of [new TypeError("Failed to fetch"), new SyntaxError("Unexpected token")])
+    expect(workspaceError(error, "es")).toContain("No se pudo completar la operación");
+  for (const error of [{ code: "too_small", path: ["name"], message: "Too small" }, { issues: [], message: "Invalid input" }])
+    expect(workspaceError(error, "es")).toContain("Revisa los campos");
 });

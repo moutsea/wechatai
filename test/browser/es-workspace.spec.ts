@@ -29,6 +29,7 @@ async function fixture(
   page: Page,
   options: {
     admin?: boolean;
+    sessionDelay?: number;
     authenticated?: boolean;
     userContent?: boolean;
     failure?: string;
@@ -106,7 +107,8 @@ async function fixture(
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url());
     const path = url.pathname;
-    if (path === "/api/auth/get-session")
+    if (path === "/api/auth/get-session") {
+      if (options.sessionDelay) await new Promise((resolve) => setTimeout(resolve, options.sessionDelay));
       return route.fulfill({
         json:
           options.authenticated === false
@@ -116,6 +118,7 @@ async function fixture(
                 session: { id: "session", userId: "fixture", token: "fixture" },
               },
       });
+    }
     if (path.startsWith("/api/analytics/")) return route.fulfill({ status: 204 });
     if (path === "/api/auth/providers") return route.fulfill({ json: { providers: [] } });
     if (path === "/api/auth/email-config") return route.fulfill({ json: { delivery: "preview" } });
@@ -562,6 +565,11 @@ test("all plugin configuration dialogs and character settings use Spanish", asyn
     await spanishUi(page, true);
     const choose = page.getByRole("button", { name: "Usar este personaje", exact: true });
     if (await choose.count()) {
+      await page.getByRole("button", { name: "Crear mi propio personaje", exact: true }).click();
+      await page.getByRole("tab", { name: "Historia y conversación", exact: true }).click();
+      await spanishUi(page, true);
+      await dialog.getByRole("button", { name: "Cerrar", exact: true }).click();
+      await configure.nth(index).click();
       await choose.click();
       await spanishUi(page, true);
       for (const tab of ["Historia y conversación", "Libro del mundo · 1"]) {
@@ -728,7 +736,7 @@ test("the assistants alias activates the channels navigation item", async ({ pag
   await expect(page.getByRole("heading", { name: "Canales y modelos", exact: true })).toBeVisible();
 });
 
-for (const checkout of ["success&session_id=fixture", "cancelled", "portal"]) {
+for (const checkout of ["success&session_id=fixture", "cancelled", "cancelled&tag=one&tag=two", "portal"]) {
   test(`billing restores Spanish after ${checkout}`, async ({ page }) => {
     await fixture(page);
     await page.goto(`${origin}/es/app/billing`);
@@ -831,3 +839,20 @@ for (const flow of ["checkout", "portal", "plugin"]) {
     }
   });
 }
+
+
+test("Spanish billing return waits for the account when the session arrives late", async ({ page }) => {
+  const options = { sessionDelay: 0 };
+  await fixture(page, options);
+  await page.goto(`${origin}/es/app/billing`);
+  await expect(page.locator(".billing-page")).toBeVisible();
+  await page.evaluate(() => {
+    sessionStorage.setItem("wechatai:billing-return:alex@example.test", "/es/app/billing?source=plugin#plans");
+  });
+  options.sessionDelay = 1000;
+  await page.goto(`${origin}/app/billing?checkout=cancelled`);
+  await expect(page).toHaveURL(`${origin}/es/app/billing?source=plugin&checkout=cancelled#plans`);
+  await expect(page.locator(".billing-page")).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("wechatai:billing-return:alex@example.test"))).toBeNull();
+});

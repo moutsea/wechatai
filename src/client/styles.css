@@ -1212,6 +1212,10 @@ code {
   margin-bottom: 32px;
   gap: 20px;
 }
+:lang(ko) .workspace .page-head > .text-link {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
 .page-head h1 {
   font-size: 29px;
   margin: 12px 0 9px;
@@ -5419,15 +5423,18 @@ code {
   text-decoration: underline;
 }
 
-/* Spanish labels need room to wrap in the existing workspace layout. */
+/* Portuguese and Spanish labels need room to wrap in the existing workspace layout. */
+html[lang="pt-BR"] .workspace .topbar-actions,
 html[lang="es"] .workspace .topbar-actions {
   flex-wrap: wrap;
   max-width: 100%;
   justify-content: flex-end;
 }
+html[lang="pt-BR"] .workspace .plan-card,
 html[lang="es"] .workspace .plan-card {
   min-width: 0;
 }
+html[lang="pt-BR"] .workspace .plan-card .button,
 html[lang="es"] .workspace .plan-card .button {
   white-space: normal;
 }

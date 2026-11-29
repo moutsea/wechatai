@@ -108,7 +108,9 @@ export function Shell({
               to={item.path ? base + item.path : overview}
               end={!item.path}
               onClick={() => setMobile(false)}
-              className={({ isActive }) => `nav-item ${isActive || (channelAlias && item.path === "/channels") ? "active" : ""}`}
+              className={({ isActive }) =>
+                `nav-item ${isActive || (channelAlias && item.path === "/channels") ? "active" : ""}`
+              }
             >
               <item.icon size={19} />
               <span>{copy[item.label]}</span>

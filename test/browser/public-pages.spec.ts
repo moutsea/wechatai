@@ -481,12 +481,12 @@ test("keeps the signed-in Portuguese account menu usable on mobile", async ({ pa
   const menu = page.getByRole("dialog", { name: "Menu da conta", exact: true });
   await expect(menu.getByRole("link", { name: "Abrir o painel" })).toHaveAttribute("href", "/pt/app");
   const balance = menu.getByRole("link", { name: /Saldo de créditos/ });
-  await expect(balance).toHaveAttribute("href", "/app/credits");
+  await expect(balance).toHaveAttribute("href", "/pt/app/credits");
   await expect(balance).toContainText("1.234");
   await expect(menu.getByText("Conta gratuita", { exact: true })).toBeVisible();
   await expect(menu.getByRole("link", { name: "Fazer upgrade para o Plus" })).toHaveAttribute(
     "href",
-    "/app/billing",
+    "/pt/app/billing",
   );
   await expect(menu.getByRole("button", { name: "Sair", exact: true })).toBeInViewport();
   await expect(menu).not.toContainText(/\p{Script=Han}/u);
@@ -2172,7 +2172,7 @@ test("keeps the signed-in Korean pricing account menu in Korean", async ({ page 
   await expect(menu.getByRole("link", { name: "워크스페이스 열기" }))
     .toHaveAttribute("href", "/ko/app");
   await expect(menu.getByRole("link", { name: "멤버십 갱신" }))
-    .toHaveAttribute("href", "/app/billing");
+    .toHaveAttribute("href", "/ko/app/billing");
   await expect(menu.getByRole("button", { name: "로그아웃" })).toBeVisible();
   await expect(menu).not.toContainText(/\p{Script=Han}/u);
 });

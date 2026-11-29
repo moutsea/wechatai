@@ -8,7 +8,7 @@
 
 规模预估为大，包含 12 个静态入口、一类任务详情路由，以及对应弹窗、状态和管理页签。前序语种会修改同一批共用组件，实际差异规模须在其合入后重新核对。评审可沿页面调用链串行分包，最终覆盖同一 base/head 的完整验收。
 
-PR 负责人为本卡开发承接人 Codex，工作流 profile 为 `92d67037-1df0-4f19-bf5e-8cb0c4965f2b`。负责人承担实现、测试、截图和返工，独立评审检查最终 HEAD，开 PR 阶段创建或复用本卡唯一 PR。交付状态为 OPEN。禁止合并、部署，该限制适用于后续工作流阶段。
+PR 负责人为本卡开发承接人 Codex，工作流 profile 为 `92d67037-1df0-4f19-bf5e-8cb0c4965f2b`。负责人承担实现、测试、截图和返工，独立评审检查最终 HEAD，开 PR 阶段创建或复用本卡唯一 PR。开发交付状态为 OPEN。2026-11-29 用户追加发布职责后，合并与生产验收遵循当前授权边界。本卡含鉴权回跳允许范围与支付返回导航变更，需最终 HEAD 的独立整卡 PASS、适用 CI 通过，并取得用户针对当前 PR、HEAD、backend-production 与 edge-production 的明确授权。
 
 ## 核实的基线与缺口
 
@@ -76,7 +76,7 @@ schema、迁移、新功能、通用 i18n 框架、队列、重试系统、依�
 - AC7 产物。通过真实构建资产验证静态子页和动态详情的直达、刷新、`html lang=es` 与既有私有页 noindex 行为。私有工作台继续遵循公开索引白名单。
 - AC8 兼容性。`/app` 和全部既有 `/app/*` 正常；日语、英语、韩语前驱交付路径以及既有公开页面通过回归。语言切换按实际登记的译文目标处理。
 - AC9 内部文档隔离。文档位于业务仓库根 `internal-docs/`。构建资产、客户端和服务端的文档 bundle、公开文档索引以及 `/api/docs` 响应若存在，均不得含本文件标题、卡号或正文。记录检查产物和范围。
-- AC10 交付。一个 base main 的 OPEN PR，附最终 base/head SHA、检查真实输出、桌面与窄屏截图、文件冲突核对和独立评审结果。禁止合并、部署。
+- AC10 交付。一个 base main 的 PR，开发交付时保持 OPEN，附最终 base/head SHA、检查真实输出、桌面与窄屏截图、文件冲突核对和独立评审结果。后续发布按 2026-11-29 用户授权规则执行，生产验收记录对应部署 run、SHA、真实 URL、HTTP 状态与可见文本。
 
 ## 依赖与分支策略
 
@@ -400,3 +400,37 @@ AC1–AC9 的本地实现与验证完成。AC10 的独立评审及 OPEN PR 由�
 全量 `pnpm test:browser` 输出 `346 passed`，日志为 `/tmp/beb5e395-rework2-browser.log`。`pnpm test:openclaw` 输出 27 tests / pass 27 / fail 0，日志为 `/tmp/beb5e395-rework2-openclaw.log`。
 
 本轮使用 Node v22.23.5，重活串行。两次检测到其他会话的全量测试后等待其退出，再开始浏览器检查。最终完整 BASE_SHA / HEAD_SHA、暂存索引公开检查和提交信息记录在任务计划，后续复审覆盖全部需求。
+
+
+## 2026-11-29 发布前基线整合与复审交接
+
+本节记录当前状态，历史等待 #57 的条件已解除。本轮读取 GitHub 确认 #57 已合并，远端 main 为 `8cdc3172d321c976e0985860a6b5cba62eb74de3`。本分支的全状态 PR 查询及仓库 OPEN PR 查询均为空。继续使用 `feature/beb5e395-es-app-subroutes`，将当前 main 整合到本卡分支，最终提交 SHA 登记在任务计划与交接回执。
+
+### 整合处理
+
+复用 main 已落地的韩语、葡语页面取词和路由实现，接入西班牙语词典、工作台入口、别名激活、SEO、日期及角色默认值。补齐共用页面新增的 54 个西班牙语词条。鉴权回跳沿用现有同源与路径校验，增加西班牙语子页。支付返回按账号读取当前标签页的路径意图，合并原 query/hash 与实际返回参数，保留重复参数并优先采用当前返回参数。
+
+整合后的首次浏览器回归发现两项实际缺陷。390px 余额标签和值之间的间隔丢失，插件升级只保存工作台根路径而丢失 query/hash。已恢复西班牙语余额行间距，并在插件离站前保存完整账单返回目标。同一用例在最终构建通过。六张内部截图已从本次运行刷新并目视核对。
+
+### 本轮验证
+
+所有重活串行执行，使用 Node v22.23.5。检查时遇到其他卡全量测试及浏览器测试，等待其结束后继续。本轮最终日志位于 `/tmp/beb5e395-release-20261129/`。
+
+| 检查 | 实际结果 | 日志 |
+| --- | --- | --- |
+| `pnpm check` | 退出 0，服务端 115 文件 / 2558 项，客户端 45 文件 / 509 项，lint、typecheck、构建、SEO 通过 | `check-complete.log` |
+| `pnpm test:browser` | 382 passed，6.7 分钟 | `browser-complete.log` |
+| `pnpm test:openclaw` | 27 tests / 27 pass / 0 fail | `openclaw-complete.log` |
+| `pnpm check:public` | 1220 indexed files 通过，待提交索引检查成功 | `public-complete.log` |
+| 原独立评审付款结果 fixture | 3 passed，覆盖 Plus、5000 credits 到账提示与查询失败后重试 | `confirmed-payments.log` |
+| 真实 HTTP 与 SEO | 西班牙语、默认、韩语、葡语共 48 个静态入口直达及重复请求 200，语言与 noindex 正确，西语详情和未知路径通过 | `http-routes.log`、`seo-http.log` |
+| 内部文档隔离 | 327 个客户端资产、14 个服务端 JS/MJS/map 中内部标记命中 0，内部需求路径 404，`/api/docs` 与 `/api/me` 401 | `artifact-isolation.json`、`http-routes.log` |
+| 西班牙语取词检查 | 1894 词条，1927 处静态调用，缺键和插值不匹配均为 0 | `copy-key-check.json` |
+
+早期检查曾因既有微信回复窗口测试间歇失败、韩语用例的语种预期未包含西班牙语而中断。前者的单独重跑及后续完整检查通过，后者已更新对应预期。`check-complete.log` 是最终完整成功记录。浏览器初次的两项失败保存在 `browser.log`，最终结果以 `browser-complete.log` 为准。
+
+### 发布风险与下一门槛
+
+当前改动集中在页面、文案、路由、回跳、测试和内部文档。鉴权允许范围与支付返回导航属于用户规定的核心面，生产合并需针对最终 PR、HEAD、`backend-production` 与 `edge-production` 明确授权。main 的 `CI` 成功后依次调用 Go backend 与 Cloudflare edge 的自动发布工作流。
+
+旧独立 PASS 绑定 `3f329352ac0d73da0ee1611ce4169bbfd7fe1443` 至 `f0de0bc03c07bcd56a7534ddabe179d1b33ddac0`。当前整合改变了基线和 HEAD，交回既有独立评审步骤覆盖完整差异与 AC1–AC10。新整卡 PASS 后创建本卡唯一 PR，取得该 PR 的适用 CI 结果，再按用户规则申请生产授权并跟踪自动部署。

@@ -59,7 +59,7 @@ export function localizedHref(locale: Locale, href: string) {
   if (locale === DEFAULT_LOCALE) return href;
   const [, path, suffix] = /^([^?#]*)(.*)$/.exec(href)!;
   const base = path || "/";
-  const spanishWorkspace = locale === "es" && (base === "/app" || base.startsWith("/app/"));
-  if (!spanishWorkspace && !hasRegisteredTranslation(locale, base)) return href;
+  const localizedWorkspace = (locale === "pt" || locale === "es") && (base === "/app" || base.startsWith("/app/"));
+  if (!localizedWorkspace && !hasRegisteredTranslation(locale, base)) return href;
   return `${localizedPath(locale, base)}${suffix}`;
 }
