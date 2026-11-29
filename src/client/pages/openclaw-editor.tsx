@@ -51,8 +51,14 @@ export function OpenClawEditor({
   onComplete: (id: string) => void;
 }) {
   const { locale } = useLocale();
-  const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : sourceCopy;
+  const pageCopy = locale === "ko" ? koCopy : locale === "pt" ? ptCopy : sourceCopy;
+  const deliveryLabels: Record<string, string> = {
+    done: pageCopy["微信接口已接收"],
+    unconfirmed: pageCopy["微信回执未确认"],
+    cancelled: pageCopy["投递已取消"],
+    waiting_context: pageCopy["等待你在微信发送新消息后重试"],
+    failed: pageCopy["投递失败"],
+  };
 
   const { data, base, request, refresh, notify } = useApp();
   const agentName = remoteAgentName(`wechatai/${kind}`);
@@ -555,13 +561,7 @@ export function OpenClawEditor({
                 {status.deliveries.map((d) => (
                   <li key={d.id}>
                     {new Date(d.createdAt).toLocaleString()} ·{" "}
-                    {d.state === "done"
-                      ? pageCopy["已投递"]
-                      : d.state === "waiting_context"
-                        ? pageCopy["等待你在微信发送新消息后重试"]
-                        : d.state === "failed"
-                          ? pageCopy["投递失败"]
-                          : pageCopy["等待投递"]}
+                    {deliveryLabels[d.state] ?? pageCopy["等待投递"]}
                   </li>
                 ))}
               </ul>

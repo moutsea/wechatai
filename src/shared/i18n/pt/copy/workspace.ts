@@ -1534,7 +1534,9 @@ const translations = {
   "内部的模型与工具调用不计入微伴用量。当前支持文字和带转写的语音。":
     "As chamadas internas de modelos e ferramentas ficam fora do consumo do Wechatai. Atualmente aceita texto e áudio com transcrição.",
   最近投递: "Entregas recentes",
-  已投递: "Entregue",
+  微信接口已接收: "Aceita pela API do WeChat",
+  微信回执未确认: "Recebimento pelo WeChat não confirmado",
+  投递已取消: "Entrega cancelada",
   等待你在微信发送新消息后重试: "Aguardando uma nova mensagem sua no WeChat para tentar novamente",
   投递失败: "Entrega falhou",
   等待投递: "Aguardando entrega",

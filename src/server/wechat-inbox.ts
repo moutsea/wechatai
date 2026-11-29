@@ -1,6 +1,34 @@
-import type { WechatTextReceipt, WxMessage } from "./wechat";
+import type { WechatSendReceipt, WxMessage } from "./wechat";
 
 const activeInbox = "state IN ('pending','reply','waiting_context')";
+
+export const clearInboxSql = `UPDATE inbox SET
+  replyCancelled=CASE WHEN id GLOB 'claw:*' AND state IN ('reply','waiting_context') THEN 1 ELSE replyCancelled END,
+  state='done',payload='{}',reply=''`;
+
+const acceptedPartsSql = `(SELECT COUNT(*) FROM json_each(wechatTextReceipts)
+  WHERE json_extract(value,'$.outcome')='accepted')`;
+
+export function earlierWechatPartsAccepted(sql: SqlStorage, id: string, part: number) {
+  return (
+    part === 0 ||
+    sql.exec(`SELECT 1 FROM inbox WHERE id=? AND ${acceptedPartsSql}=?`, id, part).toArray()
+      .length > 0
+  );
+}
+
+export function recentAgentDeliveries(sql: SqlStorage, pluginId: string) {
+  return sql
+    .exec(
+      `SELECT id,createdAt,CASE
+         WHEN replyCancelled=1 THEN 'cancelled'
+         WHEN state='done' AND ${acceptedPartsSql}<>part+1 THEN 'unconfirmed'
+         ELSE state
+       END AS state FROM inbox WHERE id LIKE ? ORDER BY createdAt DESC LIMIT 10`,
+      `claw:${pluginId}:%`,
+    )
+    .toArray();
+}
 export function wechatInboxBudget(sql: SqlStorage, connectionId: string) {
   const { rows, bytes } = sql
     .exec<{ rows: number; bytes: number }>(
@@ -25,19 +53,35 @@ export function initWechatInbox(sql: SqlStorage) {
     if (!columns.some((c) => c.name === name))
       sql.exec(`ALTER TABLE inbox ADD COLUMN ${name} TEXT`);
   }
+  if (!columns.some((c) => c.name === "replyCancelled"))
+    sql.exec("ALTER TABLE inbox ADD COLUMN replyCancelled INTEGER NOT NULL DEFAULT 0");
   sql.exec(
     "CREATE INDEX IF NOT EXISTS inbox_wechat_rounded ON inbox(wechatRoundedId) WHERE wechatRoundedId IS NOT NULL",
   );
+  if (columns.some((c) => c.name === "replyRetryAt")) return false;
+  sql.exec("ALTER TABLE inbox ADD COLUMN replyRetryAt INTEGER NOT NULL DEFAULT 0");
+  // Resume recent replies the old retry limit parked after a known transport
+  // failure. A refusal or a missing receipt still needs fresh WeChat context.
+  return (
+    sql
+      .exec(
+        `UPDATE inbox SET state='reply',attempts=0
+       WHERE id GLOB 'claw:*' AND state='waiting_context' AND reply<>'' AND createdAt>=?
+         AND COALESCE(json_extract(wechatTextReceipts, printf('$."%d".httpStatus',part)), 0)>=500
+       RETURNING id`,
+        Date.now() - 86_400_000,
+      )
+      .toArray().length > 0
+  );
 }
 
-// Keep only the last attempt for each text part. A historical row without receipts
+// Keep only the last attempt for each part (including media). A historical row without receipts
 // predates diagnostics. Never store upstream bodies, message IDs or recipient IDs here.
-export function recordWechatTextReceipt(
+export function recordWechatReceipt(
   sql: SqlStorage,
   pending: { id: string; part: number; attempts: number },
-  receipt: WechatTextReceipt | undefined,
+  receipt: WechatSendReceipt,
 ) {
-  if (!receipt) return;
   sql.exec(
     "UPDATE inbox SET wechatTextReceipts=json_set(COALESCE(wechatTextReceipts,'{}'),?,json(?)) WHERE id=?",
     `$."${pending.part}"`,

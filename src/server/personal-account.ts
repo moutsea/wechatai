@@ -218,10 +218,13 @@ import {
   type UserPlugin,
 } from "../shared/image-generation";
 import {
+  clearInboxSql,
+  earlierWechatPartsAccepted,
   initWechatInbox,
   insertWechatMessage,
+  recentAgentDeliveries,
+  recordWechatReceipt,
   wechatInboxBudget,
-  recordWechatTextReceipt,
   wechatReceiptId,
 } from "./wechat-inbox";
 import { uploadWechatImage, sendUploadedWechatImage, type UploadedWechatImage } from "./wechat";
@@ -246,7 +249,7 @@ import {
   sendUploadedWechatFile,
   sendText,
   WechatRequestError,
-  type WechatTextReceipt,
+  type WechatSendReceipt,
   validateWechatHost,
   wxRequest,
   type WxCredentials,
@@ -671,7 +674,7 @@ export class PersonalAccount extends DurableObject<Env> {
       ctx.storage.sql.exec(
         "CREATE INDEX IF NOT EXISTS inbox_connection ON inbox(connectionId, state, createdAt)",
       );
-      initWechatInbox(this.sql);
+      const recoveredReplies = ctx.storage.transactionSync(() => initWechatInbox(this.sql));
       this.personalRuns.init();
       this.execution.init();
       // A new instance cannot have a live model invocation from its predecessor.
@@ -681,8 +684,9 @@ export class PersonalAccount extends DurableObject<Env> {
         .toArray().length;
       this.setSetting("busy", null);
       this.personalRuns.prune();
-      if (interrupted) {
+      if (interrupted)
         console.info(JSON.stringify({ event: "chat.restart_recovery", interrupted }));
+      if (interrupted || recoveredReplies) {
         if (
           this.sql.exec("SELECT id FROM inbox WHERE state IN ('pending','reply') LIMIT 1").toArray()
             .length
@@ -908,7 +912,7 @@ export class PersonalAccount extends DurableObject<Env> {
             blockedContextId = id;
             token = fresh.context_token;
             this.sql.exec(
-              "UPDATE inbox SET state='reply',attempts=0 WHERE connectionId=? AND state='waiting_context'",
+              "UPDATE inbox SET state='reply',attempts=0,replyRetryAt=0 WHERE connectionId=? AND state='waiting_context'",
               connectionId,
             );
           }
@@ -919,7 +923,8 @@ export class PersonalAccount extends DurableObject<Env> {
         token = message.context_token || token;
         if (message.context_token)
           this.sql.exec(
-            "UPDATE inbox SET state = 'reply', attempts = 0 WHERE connectionId = ? AND state = 'waiting_context'",
+            `UPDATE inbox SET state='reply', attempts=0, replyRetryAt=0 WHERE connectionId=?
+             AND (state='waiting_context' OR (state='reply' AND replyRetryAt>0 AND id GLOB 'claw:*'))`,
             connectionId,
           );
       }
@@ -3403,14 +3408,23 @@ export class PersonalAccount extends DurableObject<Env> {
     if (links.length) {
       const activeIds = new Set(links.map((l) => l.id));
       const external = this.execution.active();
-      const hasPending = this.sql
-        .exec<{ connectionId: string }>(
-          "SELECT DISTINCT connectionId FROM inbox WHERE state='reply' OR (state='pending' AND (?='' OR id=?))",
+      const now = Date.now();
+      const nextInboxAt = this.sql
+        .exec<{ connectionId: string; readyAt: number }>(
+          `SELECT connectionId, MIN(replyRetryAt) AS readyAt
+           FROM inbox WHERE state='reply' OR (state='pending' AND (?='' OR id=?))
+           GROUP BY connectionId`,
           external?.id ?? "",
           external && !this.execution.waiting(external.id) ? external.id : "",
         )
         .toArray()
-        .some((row) => activeIds.has(row.connectionId));
+        .reduce(
+          (earliest, row) =>
+            activeIds.has(row.connectionId) ? Math.min(earliest, row.readyAt) : earliest,
+          Infinity,
+        );
+      const hasPending = nextInboxAt <= now;
+      if (nextInboxAt > now && Number.isFinite(nextInboxAt)) wakeups.push(nextInboxAt);
       // A link waiting for the phone's digits is not polled until they arrive,
       // so it only needs a wakeup when its QR code expires.
       const awaitingDigits = (l: Link) => l.status !== "connected" && l.verifyState && !l.verifyCode;
@@ -3862,12 +3876,7 @@ export class PersonalAccount extends DurableObject<Env> {
               }
             : {}),
           agentId: plugin.agentId,
-          deliveries: this.sql
-            .exec(
-              "SELECT id,state,createdAt FROM inbox WHERE id LIKE ? ORDER BY createdAt DESC LIMIT 10",
-              `claw:${plugin.id}:%`,
-            )
-            .toArray(),
+          deliveries: recentAgentDeliveries(this.sql, plugin.id),
         };
       } else if (action === "plugin.activate")
         data = this.activatePlugin(
@@ -4082,9 +4091,7 @@ export class PersonalAccount extends DurableObject<Env> {
           this.cloud.hideSession();
           this.sql.exec("DELETE FROM pending_attachments");
           this.revokeMedia();
-          this.sql.exec(
-            "UPDATE inbox SET state='done',payload='{}',reply='' WHERE state!='done' OR payload!='{}' OR reply!=''",
-          );
+          this.sql.exec(`${clearInboxSql} WHERE state!='done' OR payload!='{}' OR reply!=''`);
           for (const id of new Set([DEFAULT_WECHAT_LINK, ...this.links().map((l) => l.id)]))
             if (this.linkSetting(id, "current", "")) this.setLinkSetting(id, "current", "");
         });
@@ -4353,10 +4360,7 @@ export class PersonalAccount extends DurableObject<Env> {
       this.claw.clearHistory(session.id);
       this.sql.exec("DELETE FROM messages WHERE sessionId = ?", session.id);
       this.sql.exec("DELETE FROM runs WHERE sessionId = ?", session.id);
-      this.sql.exec(
-        "UPDATE inbox SET state = 'done', payload = '{}', reply = '' WHERE sessionId = ?",
-        session.id,
-      );
+      this.sql.exec(`${clearInboxSql} WHERE sessionId = ?`, session.id);
       this.sql.exec("DELETE FROM sessions WHERE id = ?", session.id);
       this.sql.exec("DELETE FROM context_summaries WHERE sessionId = ?", session.id);
       this.revokeMedia(session.id);
@@ -4538,10 +4542,7 @@ export class PersonalAccount extends DurableObject<Env> {
         this.sql.exec("DELETE FROM messages WHERE sessionId = ?", id);
         this.sql.exec("DELETE FROM context_summaries WHERE sessionId = ?", id);
         this.sql.exec("DELETE FROM runs WHERE sessionId = ?", id);
-        this.sql.exec(
-          "UPDATE inbox SET state = 'done', payload = '{}', reply = '' WHERE sessionId = ?",
-          id,
-        );
+        this.sql.exec(`${clearInboxSql} WHERE sessionId = ?`, id);
       });
       s.messageCount = 0;
       s.contextStart = 0;
@@ -4557,7 +4558,7 @@ export class PersonalAccount extends DurableObject<Env> {
       this.cloud.stopSession(s.id);
       this.claw.cancelSession(s.id);
       this.sql.exec(
-        "UPDATE inbox SET state = 'done', payload = '{}', reply = '' WHERE sessionId = ? AND (id LIKE 'claw:%' OR id LIKE 'cloud:%')",
+        `${clearInboxSql} WHERE sessionId = ? AND (id LIKE 'claw:%' OR id LIKE 'cloud:%')`,
         s.id,
       );
     }
@@ -5369,7 +5370,7 @@ export class PersonalAccount extends DurableObject<Env> {
     )
       throw new AppError("connection_changed", "链接或会话已变更，附件发送已取消", 409);
     if (media.asset.name)
-      await sendUploadedWechatFile(
+      return sendUploadedWechatFile(
         credentials,
         token,
         clientId,
@@ -5377,7 +5378,7 @@ export class PersonalAccount extends DurableObject<Env> {
         media.asset.name,
         media.asset.bytes,
       );
-    else await sendUploadedWechatImage(credentials, token, clientId, uploaded);
+    return sendUploadedWechatImage(credentials, token, clientId, uploaded);
   }
 
   private async bind(connectionId = this.selectedLink(), regenerate = false) {
@@ -5495,7 +5496,7 @@ export class PersonalAccount extends DurableObject<Env> {
     this.grok.cancelConnection(connectionId);
     this.attachments.clear(connectionId);
     this.sql.exec(
-      "UPDATE inbox SET state='done',payload='{}',reply='' WHERE connectionId=? AND state IN ('pending','reply','waiting_context')",
+      `${clearInboxSql} WHERE connectionId=? AND state IN ('pending','reply','waiting_context')`,
       connectionId,
     );
   }
@@ -6249,7 +6250,10 @@ export class PersonalAccount extends DurableObject<Env> {
       const priority = new Map(
         this.sql
           .exec<{ connectionId: string; priority: number }>(
-            "SELECT connectionId, MAX(CASE WHEN state = 'reply' THEN 2 ELSE 1 END) AS priority FROM inbox WHERE state IN ('pending','reply') GROUP BY connectionId",
+            `SELECT connectionId, MAX(CASE WHEN state='reply' THEN 2 ELSE 1 END) AS priority
+             FROM inbox WHERE state IN ('pending','reply') AND replyRetryAt<=?
+             GROUP BY connectionId`,
+            Date.now(),
           )
           .toArray()
           .map((row) => [row.connectionId, row.priority]),
@@ -6466,8 +6470,11 @@ export class PersonalAccount extends DurableObject<Env> {
             attempts: number;
             createdAt: number;
           }>(
-            "SELECT * FROM inbox WHERE connectionId = ? AND state IN ('pending','reply') ORDER BY createdAt,rowid LIMIT 1",
+            `SELECT * FROM inbox WHERE connectionId=?
+             AND state IN ('pending','reply') AND replyRetryAt<=?
+             ORDER BY createdAt,rowid LIMIT 1`,
             connectionId,
+            Date.now(),
           )
           .toArray()[0];
         if (pending) {
@@ -6593,13 +6600,11 @@ export class PersonalAccount extends DurableObject<Env> {
             if (reply.trim() && remainingSteps > 0 && Date.now() < deadline - 1000)
               await this.pollWechat(connectionId, deadline, remainingSteps - 1);
           } else {
+            const remoteReply = pending.id.startsWith("claw:");
             // Older versions could revive a cancelled remote reply with an empty
             // body. Discard it instead of sending the generic completion fallback.
-            if (pending.id.startsWith("claw:") && !pending.reply.trim()) {
-              this.sql.exec(
-                "UPDATE inbox SET state='done', payload='{}', reply='' WHERE id=?",
-                pending.id,
-              );
+            if (remoteReply && !pending.reply.trim()) {
+              this.sql.exec(`${clearInboxSql} WHERE id=?`, pending.id);
               return;
             }
             const cloudTaskId = pending.id.startsWith("cloud:") ? pending.id.slice(6) : null;
@@ -6620,12 +6625,13 @@ export class PersonalAccount extends DurableObject<Env> {
             // Cloud files and remote agent images are sent after every text part.
             const attachments = cloudTaskId
               ? cloudFiles.map((file) => file.id)
-              : pending.id.startsWith("claw:")
+              : remoteReply
                 ? (response.attachments ?? [])
                 : [];
             let parts: string[] = [];
-            let textReceipt: WechatTextReceipt | undefined;
-            const token = this.connection(connectionId).contextToken || message.context_token;
+            let sendReceipt: WechatSendReceipt;
+            const sendLink = this.connection(connectionId);
+            const token = sendLink.contextToken || message.context_token;
             const sendStartedAt = Date.now();
             // A deletion or disconnect can cancel this row while network I/O is
             // pending. Late results must not revive it or advance a newer part.
@@ -6640,7 +6646,7 @@ export class PersonalAccount extends DurableObject<Env> {
                 )
                 .toArray().length;
             try {
-              if (pending.id.startsWith("claw:") && pending.part === 0 && message.remoteReply) {
+              if (remoteReply && pending.part === 0 && message.remoteReply) {
                 const source = message.remoteReply;
                 const plugin = this.findPlugin(source.pluginId);
                 if (
@@ -6648,10 +6654,7 @@ export class PersonalAccount extends DurableObject<Env> {
                   !source.grokName &&
                   !this.grok.ownsSettledReply(source.pluginId, pending.id)
                 ) {
-                  this.sql.exec(
-                    "UPDATE inbox SET state='done', payload='{}', reply='' WHERE id=?",
-                    pending.id,
-                  );
+                  this.sql.exec(`${clearInboxSql} WHERE id=?`, pending.id);
                   return;
                 }
                 if (!token) throw new AppError("context_missing", "请先在微信发送一条新消息");
@@ -6695,7 +6698,7 @@ export class PersonalAccount extends DurableObject<Env> {
                 return p;
               }, []);
               if (attachments.length && pending.part >= parts.length)
-                await this.deliverAsset(
+                sendReceipt = await this.deliverAsset(
                   attachments[pending.part - parts.length],
                   credentials,
                   token,
@@ -6704,7 +6707,7 @@ export class PersonalAccount extends DurableObject<Env> {
                   link.generation,
                 );
               else if (images.length)
-                await this.deliverAsset(
+                sendReceipt = await this.deliverAsset(
                   images[pending.part],
                   credentials,
                   token,
@@ -6713,7 +6716,7 @@ export class PersonalAccount extends DurableObject<Env> {
                   link.generation,
                 );
               else
-                textReceipt = await sendText(
+                sendReceipt = await sendText(
                   credentials,
                   token,
                   `${pending.id}:${pending.part}`,
@@ -6723,10 +6726,10 @@ export class PersonalAccount extends DurableObject<Env> {
               console.info(
                 JSON.stringify({
                   event:
-                    textReceipt?.outcome === "unconfirmed"
+                    sendReceipt.outcome === "unconfirmed"
                       ? "wechat.reply_unconfirmed"
                       : "wechat.reply_sent",
-                  ...textReceipt,
+                  ...sendReceipt,
                   durationMs: Date.now() - sendStartedAt,
                   sinceReceivedMs: Math.max(0, Date.now() - pending.createdAt),
                   part: pending.part,
@@ -6738,12 +6741,10 @@ export class PersonalAccount extends DurableObject<Env> {
               let waitingContext = false;
               this.ctx.storage.transactionSync(() => {
                 if (
-                  (error instanceof WechatRequestError ||
-                    (error instanceof AppError && error.code === "wechat_sender_unavailable")) &&
-                  !images.length &&
-                  pending.part < parts.length
+                  error instanceof WechatRequestError ||
+                  (error instanceof AppError && error.code === "wechat_sender_unavailable")
                 )
-                  recordWechatTextReceipt(this.sql, pending, {
+                  recordWechatReceipt(this.sql, pending, {
                     ...(credentials.outbound ? { transport: "vps" as const } : {}),
                     outcome: "error",
                     httpStatus: error.upstreamStatus ?? null,
@@ -6751,15 +6752,43 @@ export class PersonalAccount extends DurableObject<Env> {
                     errcode: error instanceof WechatRequestError ? (error.errcode ?? null) : null,
                     hasMessageId: null,
                   });
+                if (remoteReply) {
+                  const latest = this.connection(connectionId);
+                  const freshContext =
+                    !!latest.contextToken &&
+                    (latest.contextToken !== token || latest.lastSeen !== sendLink.lastSeen);
+                  const refused = isWechatPushRefusal(error);
+                  const windowElapsed =
+                    sendLink.lastSeen !== undefined &&
+                    sendStartedAt - sendLink.lastSeen >= WECHAT_REPLY_WINDOW_MS;
+                  const missingContext =
+                    error instanceof AppError && error.code === "context_missing";
+                  const waitForContext =
+                    !freshContext && (missingContext || (refused && windowElapsed));
+                  // When WeChat refuses within the window, a temporary quota may
+                  // be the cause. Give it time to recover without an inbound message.
+                  const delay = refused
+                    ? PUSH_REFUSED_RETRY_MS
+                    : pending.attempts < 4
+                      ? 0
+                      : Math.min(300_000, 5000 * 2 ** Math.min(pending.attempts - 4, 6));
+                  this.sql.exec(
+                    "UPDATE inbox SET state=?, attempts=?, replyRetryAt=? WHERE id=?",
+                    waitForContext ? "waiting_context" : "reply",
+                    freshContext ? 0 : pending.attempts + 1,
+                    freshContext || waitForContext || !delay ? 0 : Date.now() + delay,
+                    pending.id,
+                  );
+                  return;
+                }
                 this.sql.exec("UPDATE inbox SET attempts = attempts + 1 WHERE id = ?", pending.id);
                 if (
                   pending.attempts >= 4 ||
                   (cloudTaskId && error instanceof AppError && error.code === "context_missing")
                 ) {
-                  // Async answers have already finished execution/settlement. Keep
-                  // their exact body and cursor until a fresh inbound message wakes
-                  // them; never make a transient send failure require a new task.
-                  const durableReply = !!cloudTaskId || pending.id.startsWith("claw:");
+                  // Keep settled async answers and their cursor until a fresh
+                  // inbound message wakes them.
+                  const durableReply = !!cloudTaskId;
                   const latestToken = this.connection(connectionId).contextToken;
                   // Ingestion may have supplied a new context while sendText was
                   // awaiting I/O. Do not park after that wakeup has already happened.
@@ -6792,34 +6821,39 @@ export class PersonalAccount extends DurableObject<Env> {
               throw error;
             }
             if (pending.part + 1 >= (images.length || parts.length + attachments.length)) {
-              if (pending.id.startsWith("claw:"))
+              const accepted =
+                sendReceipt.outcome === "accepted" &&
+                earlierWechatPartsAccepted(this.sql, pending.id, pending.part);
+              if (remoteReply)
                 console.info(
                   JSON.stringify({
-                    event: "remote_agent.delivered",
+                    event: accepted ? "remote_agent.delivered" : "remote_agent.unconfirmed",
                     deliveryWaitMs: Date.now() - pending.createdAt,
                     attempts: pending.attempts,
                   }),
                 );
               // Only a model answer delivered in full qualifies. Commands, connection
               // tests, failed model calls and failed deliveries cannot trigger rewards.
-              const completed = this.sql
-                .exec(
-                  "SELECT id FROM runs WHERE id = ? AND status = 'complete' AND sessionId IS NOT NULL",
-                  cloudTaskId ?? pending.id,
-                )
-                .toArray().length;
+              const completed =
+                accepted &&
+                this.sql
+                  .exec(
+                    "SELECT id FROM runs WHERE id = ? AND status = 'complete' AND sessionId IS NOT NULL",
+                    cloudTaskId ?? pending.id,
+                  )
+                  .toArray().length > 0;
               const hash =
                 completed && !this.getSetting("referralUse", null)
                   ? await wechatIdentityHash(credentials.userId)
                   : null;
               this.ctx.storage.transactionSync(() => {
                 if (!replyIsPending()) return;
-                recordWechatTextReceipt(this.sql, pending, textReceipt);
+                recordWechatReceipt(this.sql, pending, sendReceipt);
                 if (cloudTaskId) {
                   if (!this.cloudDelivery.acknowledge(cloudTaskId, pending.part)) return;
                 } else
                   this.sql.exec(
-                    "UPDATE inbox SET state = 'done', payload = '{}', reply = '' WHERE id = ?",
+                    "UPDATE inbox SET state = 'done', payload = '{}', reply = '', replyRetryAt = 0 WHERE id = ?",
                     pending.id,
                   );
                 // Persist only after all reply parts are acknowledged, in the same
@@ -6843,9 +6877,9 @@ export class PersonalAccount extends DurableObject<Env> {
               });
             } else {
               this.ctx.storage.transactionSync(() => {
-                recordWechatTextReceipt(this.sql, pending, textReceipt);
+                recordWechatReceipt(this.sql, pending, sendReceipt);
                 this.sql.exec(
-                  "UPDATE inbox SET part = part + 1, attempts = 0 WHERE id = ?",
+                  "UPDATE inbox SET part = part + 1, attempts = 0, replyRetryAt = 0 WHERE id = ?",
                   pending.id,
                 );
               });
@@ -6874,8 +6908,10 @@ export class PersonalAccount extends DurableObject<Env> {
             Date.now() < deadline - 1000 &&
             this.sql
               .exec(
-                "SELECT id FROM inbox WHERE connectionId = ? AND state IN ('pending','reply') LIMIT 1",
+                `SELECT 1 FROM inbox WHERE connectionId=?
+                 AND state IN ('pending','reply') AND replyRetryAt<=? LIMIT 1`,
                 connectionId,
+                Date.now(),
               )
               .toArray().length
           )

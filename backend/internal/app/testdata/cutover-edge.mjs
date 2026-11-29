@@ -288,6 +288,20 @@ export class PersonalAccount extends SourceAccount {
           }),
         );
       }
+      for (const [i, [name, state, receipt]] of [
+        ["accepted", "done", { 0: { outcome: "accepted" } }],
+        ["uncertain", "done", { 0: { outcome: "unconfirmed" } }],
+        ["pending", "reply", null],
+      ].entries()) {
+        sql.exec(
+          "INSERT INTO inbox(id,payload,state,reply,createdAt,wechatTextReceipts) VALUES(?,'{}',?,?,?,?)",
+          "claw:" + cloudId(100) + ":" + name,
+          state,
+          state === "reply" ? "测试回复" : "",
+          now - i,
+          receipt && JSON.stringify(receipt),
+        );
+      }
       sql.exec("INSERT INTO context_summaries VALUES('history','previous plot',4,11)");
       sql.exec("INSERT INTO usage VALUES(?,?,?,?)", "fixture-success", now, 113, 1250);
       sql.exec(
@@ -537,6 +551,15 @@ export default {
           const reported = await invoke("Status");
           if (!reported.data.hasKey || reported.data.pairingClaimed)
             throw new Error("unexpected rotated state");
+          if (kind === "openclaw") {
+            const states = (result) =>
+              result.data.deliveries.map((delivery) => delivery.state).join(",");
+            if (
+              states(before) !== "done,unconfirmed,reply" ||
+              states(reported) !== "done,unconfirmed,cancelled"
+            )
+              throw new Error("incorrect connector delivery status");
+          }
           await invoke("Revoke");
           const after = await invoke("Status");
           if (after.data.hasKey) throw new Error("revocation did not clear credential");

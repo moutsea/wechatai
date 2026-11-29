@@ -1,10 +1,18 @@
 import { abortAllDurableObjects, env, runInDurableObject } from "cloudflare:test";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { WECHAT_REPLY_WINDOW_MS } from "../src/shared/wechat-readiness";
 import type { WxMessage } from "../src/server/wechat";
 import { connectForManualDelivery, deliverQueuedReplies } from "./helpers/wechat-delivery";
 
 type Account = ReturnType<typeof env.ACCOUNTS.getByName>;
 const accounts: Account[] = [];
+const freshContextMessage: WxMessage = {
+  message_type: 1,
+  from_user_id: "owner",
+  message_id: 1,
+  context_token: "fresh-context",
+  item_list: [{ type: 1, text_item: { text: "/wx help" } }],
+};
 const api = async (stub: Account, action: string, payload: unknown = {}) =>
   JSON.parse(await stub.api(action, payload));
 const send = (stub: Account, text: string) =>
@@ -51,9 +59,9 @@ async function setup(kind: "openclaw" | "hermes" = "openclaw") {
   expect(token.ok).toBe(true);
   const secret = token.data.token.split(".")[2];
   const runnerId = crypto.randomUUID();
-  const call = async (action: string, body: Record<string, unknown> = {}) =>
+  const call = async (action: string, body: Record<string, unknown> = {}, account = stub) =>
     JSON.parse(
-      await stub.openClawRequest(first.data.id, secret, action, { runnerId, ...body }, kind),
+      await account.openClawRequest(first.data.id, secret, action, { runnerId, ...body }, kind),
     );
   await send(stub, "/use work");
   await send(stub, "请执行任务");
@@ -293,30 +301,111 @@ it("keeps legacy already-formatted queued replies unchanged", async () => {
   expect((await deliverQueuedReplies(ctx.stub))[0].text).toBe(legacy);
 });
 
-it("still retries an active reply when a fresh context arrives after repeated failures", async () => {
+it("automatically retries a proactive push after repeated upstream outages", async () => {
   const ctx = await setup();
-  const result = await ctx.call("event", ctx.event);
+  const event = { eventId: ctx.event.eventId, routeId: ctx.event.routeId, text: "定时推送完成" };
+  const result = await ctx.call("event", event);
   expect(result.ok).toBe(true);
-  const failed = await deliverQueuedReplies(ctx.stub, 5, true);
-  expect(failed).toHaveLength(5);
-  await runInDurableObject(ctx.stub, (_, state) =>
+  const balance = (await ctx.stub.snapshot()).wallet.balance;
+  const clock = vi.spyOn(Date, "now").mockReturnValue(Date.now());
+  let stub = ctx.stub;
+  let failed: Awaited<ReturnType<typeof deliverQueuedReplies>> = [];
+  for (const delay of [0, 0, 0, 0, 5000, 10000]) {
+    const attempts = await deliverQueuedReplies(stub, 1, true, { viaAlarm: true });
+    expect(attempts).toHaveLength(1);
+    if (failed.length) expect(attempts).toEqual(failed);
+    failed = attempts;
+    if (delay) {
+      await runInDurableObject(stub, (_, state) => {
+        const alarmAt = Number(vi.mocked(state.storage.setAlarm).mock.calls.at(-1)?.[0]);
+        expect(alarmAt).toBe(Date.now() + delay);
+      });
+      expect(await deliverQueuedReplies(stub)).toEqual([]);
+      clock.mockReturnValue(Date.now() + delay);
+    }
+  }
+  await runInDurableObject(stub, (_, state) => {
     expect(
-      state.storage.sql.exec("SELECT state,attempts FROM inbox WHERE id=?", result.data.id).one(),
-    ).toMatchObject({ state: "waiting_context", attempts: 5 }),
-  );
-  await deliverQueuedReplies(ctx.stub, 1, false, {
-    incoming: [
-      {
-        message_type: 1,
-        from_user_id: "owner",
-        message_id: 1,
-        context_token: "fresh-context",
-        item_list: [{ type: 1, text_item: { text: "hello" } }],
-      },
-    ],
+      state.storage.sql
+        .exec("SELECT state,attempts,replyRetryAt FROM inbox WHERE id=?", result.data.id)
+        .one(),
+    ).toEqual({ state: "reply", attempts: 6, replyRetryAt: Date.now() });
   });
-  expect(await deliverQueuedReplies(ctx.stub)).toEqual([failed[0]]);
+  await abortAllDurableObjects();
+  stub = env.ACCOUNTS.get(stub.id);
+  expect(await deliverQueuedReplies(stub, 1, false, { viaAlarm: true })).toEqual(failed);
+  expect(
+    (await api(stub, "plugin.clawStatus", { id: ctx.first.id })).data.deliveries,
+  ).toContainEqual(expect.objectContaining({ id: result.data.id, state: "done" }));
+  expect(await ctx.call("event", event, stub)).toEqual(result);
+  expect((await stub.snapshot()).wallet.balance).toBe(balance);
 });
+
+it("reports accepted, ambiguous, and cancelled replies separately", async () => {
+  const ctx = await setup();
+  const proactive = () =>
+    ctx.call("event", {
+      eventId: crypto.randomUUID(),
+      routeId: ctx.event.routeId,
+      text: "后台推送",
+    });
+  const accepted = await proactive();
+  await deliverQueuedReplies(ctx.stub);
+  const ambiguous = await ctx.call("event", ctx.event);
+  await deliverQueuedReplies(ctx.stub, 1, false, { response: () => Response.json({}) });
+  expect((await ctx.stub.adminStats()).activation?.firstWechatReplyAt).toBeNull();
+  const cancelled = await proactive();
+  expect((await api(ctx.stub, "plugin.clawToken", { id: ctx.first.id })).ok).toBe(true);
+  const status = await api(ctx.stub, "plugin.clawStatus", { id: ctx.first.id });
+  const states = Object.fromEntries(
+    status.data.deliveries.map((delivery: { id: string; state: string }) => [
+      delivery.id,
+      delivery.state,
+    ]),
+  );
+  expect(states).toEqual({
+    [accepted.data.id]: "done",
+    [ambiguous.data.id]: "unconfirmed",
+    [cancelled.data.id]: "cancelled",
+  });
+});
+
+it.each([false, true])(
+  "handles WeChat refusing a push (reply window elapsed: %s)",
+  async (expired) => {
+    const ctx = await setup();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.now());
+    await runInDurableObject(ctx.stub, (_, state) =>
+      state.storage.sql.exec(
+        "UPDATE settings SET value=json_set(value,'$.lastSeen',?) WHERE key='connection'",
+        Date.now() - (expired ? WECHAT_REPLY_WINDOW_MS : 60000),
+      ),
+    );
+    const result = await ctx.call("event", ctx.event);
+    expect(result.ok).toBe(true);
+    const failed = await deliverQueuedReplies(ctx.stub, 1, false, {
+      response: () => Response.json({ ret: -2 }),
+    });
+    expect(failed).toHaveLength(1);
+    const expectState = (state: string) =>
+      runInDurableObject(ctx.stub, (_, storage) =>
+        expect(
+          storage.storage.sql.exec("SELECT state FROM inbox WHERE id=?", result.data.id).one(),
+        ).toMatchObject({ state }),
+      );
+    await expectState(expired ? "waiting_context" : "reply");
+    expect(await deliverQueuedReplies(ctx.stub)).toEqual([]);
+    clock.mockReturnValue(Date.now() + 30 * 60000);
+    if (expired) {
+      expect(await deliverQueuedReplies(ctx.stub)).toEqual([]);
+      await deliverQueuedReplies(ctx.stub, 1, false, {
+        incoming: [freshContextMessage],
+      });
+    }
+    expect(await deliverQueuedReplies(ctx.stub)).toEqual(failed);
+    await expectState("done");
+  },
+);
 
 it("discards an empty reply left waiting by the old cancellation race", async () => {
   const ctx = await setup();
@@ -356,11 +445,7 @@ it("waits for a sendable context before freezing the source notice", async () =>
   );
   expect(await deliverQueuedReplies(ctx.stub)).toEqual([]);
   await api(ctx.stub, "plugin.activate", { id: ctx.other.id });
-  await runInDurableObject(ctx.stub, (_, state) =>
-    state.storage.sql.exec(
-      "UPDATE settings SET value=json_set(value, '$.contextToken', 'fresh') WHERE key='connection'",
-    ),
-  );
+  await deliverQueuedReplies(ctx.stub, 1, false, { incoming: [freshContextMessage] });
   const delivered = await deliverQueuedReplies(ctx.stub);
   expect(delivered[0].text).toContain("消息来自 OpenClaw插件。");
 });

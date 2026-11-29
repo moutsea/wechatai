@@ -49,17 +49,42 @@ async function connectedAccount() {
   return stub;
 }
 describe("durable WeChat delivery", () => {
-  it("adds nullable receipts to a legacy inbox without fabricating acknowledgements", async () => {
+  it("migrates legacy queues and receipts without fabricating acknowledgements", async () => {
     const stub = await connectedAccount();
     await runInDurableObject(stub, async (_instance, state) => {
       const sql = state.storage.sql;
       sql.exec("ALTER TABLE inbox DROP COLUMN wechatTextReceipts");
-      sql.exec("INSERT INTO inbox (id,payload,state,createdAt) VALUES ('old','{}','done',1)");
-      initWechatInbox(sql);
-      initWechatInbox(sql);
-      expect(sql.exec("SELECT state,wechatTextReceipts FROM inbox WHERE id='old'").one()).toEqual({
-        state: "done",
+      sql.exec("INSERT INTO inbox (id,payload,state,createdAt) VALUES ('old','{}','reply',1)");
+      expect(initWechatInbox(sql)).toBe(false);
+      sql.exec("ALTER TABLE inbox DROP COLUMN replyRetryAt");
+      sql.exec("ALTER TABLE inbox DROP COLUMN replyCancelled");
+      for (const [id, httpStatus] of [
+        ["claw:retry", 503],
+        ["claw:refused", 200],
+      ]) {
+        sql.exec(
+          "INSERT INTO inbox(id,payload,state,reply,attempts,createdAt,wechatTextReceipts) VALUES(?,'{}','waiting_context','完成',5,?,?)",
+          id,
+          Date.now(),
+          JSON.stringify({ "0": { outcome: "error", httpStatus } }),
+        );
+      }
+      expect(initWechatInbox(sql)).toBe(true);
+      expect(initWechatInbox(sql)).toBe(false);
+      expect(
+        sql
+          .exec("SELECT id,state,attempts FROM inbox WHERE id GLOB 'claw:*' ORDER BY id")
+          .toArray(),
+      ).toEqual([
+        { id: "claw:refused", state: "waiting_context", attempts: 5 },
+        { id: "claw:retry", state: "reply", attempts: 0 },
+      ]);
+      expect(
+        sql.exec("SELECT state,wechatTextReceipts,replyRetryAt FROM inbox WHERE id='old'").one(),
+      ).toEqual({
+        state: "reply",
         wechatTextReceipts: null,
+        replyRetryAt: 0,
       });
       await state.storage.deleteAlarm();
     });

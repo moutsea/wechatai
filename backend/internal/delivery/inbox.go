@@ -24,6 +24,8 @@ CREATE TABLE IF NOT EXISTS inbox (
 		{Version: 7, SQL: "CREATE INDEX IF NOT EXISTS inbox_wechat_rounded ON inbox(wechatRoundedId) WHERE wechatRoundedId IS NOT NULL"},
 		{Version: 8, When: "SELECT NOT EXISTS (SELECT 1 FROM pragma_table_info('inbox') WHERE name='wechatTextReceipts')", SQL: "ALTER TABLE inbox ADD COLUMN wechatTextReceipts TEXT"},
 		{Version: 9, SQL: "CREATE INDEX IF NOT EXISTS inbox_active_bytes ON inbox(connectionId,(length(CAST(payload AS BLOB))+length(CAST(reply AS BLOB)))) WHERE state IN ('pending','reply','waiting_context')"},
+		{Version: 10, When: "SELECT NOT EXISTS (SELECT 1 FROM pragma_table_info('inbox') WHERE name='replyCancelled')", SQL: "ALTER TABLE inbox ADD COLUMN replyCancelled INTEGER NOT NULL DEFAULT 0"},
+		{Version: 11, When: "SELECT NOT EXISTS (SELECT 1 FROM pragma_table_info('inbox') WHERE name='replyRetryAt')", SQL: "ALTER TABLE inbox ADD COLUMN replyRetryAt INTEGER NOT NULL DEFAULT 0"},
 	}}
 }
 
@@ -85,7 +87,8 @@ func insertReceipt(ctx context.Context, tx *sql.Tx, connection string, now int64
 	budget.rows--
 	budget.bytes -= int64(len(payload))
 	if token != "" {
-		_, err = tx.ExecContext(ctx, "UPDATE inbox SET state='reply',attempts=0 WHERE connectionId=? AND state='waiting_context'", connection)
+		_, err = tx.ExecContext(ctx, `UPDATE inbox SET state='reply',attempts=0,replyRetryAt=0 WHERE connectionId=?
+			AND (state='waiting_context' OR (state='reply' AND replyRetryAt>0 AND id GLOB 'claw:*'))`, connection)
 	}
 	return true, err
 }

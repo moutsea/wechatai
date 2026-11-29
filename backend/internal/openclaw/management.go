@@ -44,7 +44,13 @@ type Delivery struct {
 }
 
 func Deliveries(ctx context.Context, tx *sql.Tx, id string) ([]Delivery, error) {
-	rows, err := tx.QueryContext(ctx, "SELECT id,state,createdAt FROM inbox WHERE id LIKE ? ORDER BY createdAt DESC LIMIT 10", "claw:"+id+":%")
+	rows, err := tx.QueryContext(ctx, `SELECT id,CASE
+        WHEN replyCancelled=1 THEN 'cancelled'
+        WHEN state='done' AND (
+            SELECT COUNT(*) FROM json_each(wechatTextReceipts)
+            WHERE json_extract(value,'$.outcome')='accepted'
+        )<>part+1 THEN 'unconfirmed'
+        ELSE state END,createdAt FROM inbox WHERE id LIKE ? ORDER BY createdAt DESC LIMIT 10`, "claw:"+id+":%")
 	if err != nil {
 		return nil, err
 	}
@@ -61,7 +67,8 @@ func Deliveries(ctx context.Context, tx *sql.Tx, id string) ([]Delivery, error) 
 }
 
 func Revoke(ctx context.Context, tx *sql.Tx, id string) error {
-	for _, q := range []string{"DELETE FROM claw_pairings WHERE pluginId=?", "DELETE FROM claw_agents WHERE pluginId=?", "DELETE FROM claw_connectors WHERE pluginId=?", `UPDATE inbox SET state='done',payload='{}',reply='' WHERE id LIKE ('claw:'||?||':%')`, "DELETE FROM claw_routes WHERE pluginId=?", `UPDATE claw_jobs SET state='cancelled',text='' WHERE pluginId=? AND state IN ('pending','claimed')`} {
+	for _, q := range []string{"DELETE FROM claw_pairings WHERE pluginId=?", "DELETE FROM claw_agents WHERE pluginId=?", "DELETE FROM claw_connectors WHERE pluginId=?", `UPDATE inbox SET state='done',payload='{}',reply='',replyCancelled=1
+        WHERE id LIKE ('claw:'||?||':%') AND state IN ('reply','waiting_context')`, "DELETE FROM claw_routes WHERE pluginId=?", `UPDATE claw_jobs SET state='cancelled',text='' WHERE pluginId=? AND state IN ('pending','claimed')`} {
 		if _, err := tx.ExecContext(ctx, q, id); err != nil {
 			return err
 		}

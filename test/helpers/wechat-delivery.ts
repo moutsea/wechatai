@@ -65,6 +65,7 @@ export async function deliverQueuedReplies(
   options: {
     beforeSendResult?: (account: PersonalAccount) => Promise<void>;
     incoming?: WxMessage[];
+    response?: () => Response;
     viaAlarm?: boolean;
   } = {},
 ) {
@@ -97,7 +98,10 @@ export async function deliverQueuedReplies(
             : { id: body.msg.client_id, text: item.text_item!.text },
         );
         await options.beforeSendResult?.(instance);
-        return fail ? Response.json({ ret: 1 }, { status: 503 }) : Response.json({ ret: 0 });
+        return (
+          options.response?.() ??
+          (fail ? Response.json({ ret: 1 }, { status: 503 }) : Response.json({ ret: 0 }))
+        );
       } catch (error) {
         // pollWechat catches transport errors, so rethrow mock/assertion failures
         // outside it as well; otherwise the original failure is hidden.

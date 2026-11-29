@@ -72,11 +72,24 @@ it("updates a paused connector to online after membership renewal without re-pai
     expect(reconnect().disabled).toBe(true);
     data.plan = "plus";
     data.planUntil = Date.now() + 86400000;
-    status = { ...status, access: null, lastSeen: Date.now() };
+    status = {
+      ...status,
+      access: null,
+      lastSeen: Date.now(),
+      deliveries: ["done", "unconfirmed", "cancelled"].map((state) => ({
+        id: state,
+        state,
+        createdAt: Date.now(),
+      })),
+    };
     await act(async () => vi.advanceTimersByTimeAsync(10000));
     expect(document.body.textContent).toContain("OpenClaw 已连接");
     expect(document.body.textContent).not.toContain("会员到期已暂停");
     expect(reconnect().disabled).toBe(false);
+    const deliveries = node.querySelector(".claw-deliveries")!.textContent;
+    expect(deliveries).toContain("微信接口已接收");
+    expect(deliveries).toContain("微信回执未确认");
+    expect(deliveries).toContain("投递已取消");
     expect(request.mock.calls.every((args) => args[0] === "/plugins/mac/openclaw/status")).toBe(
       true,
     );
