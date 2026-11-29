@@ -224,6 +224,7 @@ import {
   insertWechatMessage,
   recentAgentDeliveries,
   recordWechatReceipt,
+  runnableWechatInbox,
   wechatInboxBudget,
   wechatReceiptId,
 } from "./wechat-inbox";
@@ -851,6 +852,7 @@ export class PersonalAccount extends DurableObject<Env> {
       action === "claim"
         ? await this.execution.claim(() => this.pruneExecution())
         : this.execution.settle(payload.id!, payload.lease!, payload.result!);
+    if (result && "accepted" in result) this.wakeWechat();
     await this.scheduleWechat();
     return result;
   }
@@ -2469,6 +2471,7 @@ export class PersonalAccount extends DurableObject<Env> {
       ...(task.stale ? { stale: true } : {}),
       ...(delivery === "sent" ? { delivered: true } : {}),
       delivery,
+      ...(this.cloudDelivery.retryWithWechatContext(task) ? { retryWithWechatContext: true } : {}),
       ...(cloudTaskFilesPending(task) ? { canCancelFiles: true } : {}),
       ...((task.fileCancelled || (task.stopRequested && !task.outcome)) &&
       !cloudTaskTerminal(task.state)
@@ -3408,15 +3411,13 @@ export class PersonalAccount extends DurableObject<Env> {
     ].filter((v): v is number => v !== null);
     if (links.length) {
       const activeIds = new Set(links.map((l) => l.id));
-      const external = this.execution.active();
       const now = Date.now();
       const nextInboxAt = this.sql
         .exec<{ connectionId: string; readyAt: number }>(
           `SELECT connectionId, MIN(replyRetryAt) AS readyAt
-           FROM inbox WHERE state='reply' OR (state='pending' AND (?='' OR id=?))
+           FROM inbox WHERE ${runnableWechatInbox}
            GROUP BY connectionId`,
-          external?.id ?? "",
-          external && !this.execution.waiting(external.id) ? external.id : "",
+          ...this.wechatInboxExecution(),
         )
         .toArray()
         .reduce(
@@ -6262,8 +6263,9 @@ export class PersonalAccount extends DurableObject<Env> {
         this.sql
           .exec<{ connectionId: string; priority: number }>(
             `SELECT connectionId, MAX(CASE WHEN state='reply' THEN 2 ELSE 1 END) AS priority
-             FROM inbox WHERE state IN ('pending','reply') AND replyRetryAt<=?
+             FROM inbox WHERE ${runnableWechatInbox} AND replyRetryAt<=?
              GROUP BY connectionId`,
+            ...this.wechatInboxExecution(),
             Date.now(),
           )
           .toArray()
@@ -6300,14 +6302,14 @@ export class PersonalAccount extends DurableObject<Env> {
     body?: unknown,
     credentials?: WxCredentials,
     pollBaseUrl?: string,
-    replyAt: number | null = null,
+    inboxWake: number | null = null,
   ): Promise<T | null> {
     const cloudWake = this.cloudNextAt();
     const now = Date.now();
     const timeout = Math.min(
       this.links().length > 1 ? 5000 : 35000,
       (cloudWake ?? Infinity) - now,
-      (replyAt ?? Infinity) - now,
+      (inboxWake ?? Infinity) - now,
     );
     if (timeout <= 0) {
       if (cloudWake !== null && cloudWake <= now) this.wakeWechat();
@@ -6322,6 +6324,20 @@ export class PersonalAccount extends DurableObject<Env> {
       this.wechatPolls.delete(poll);
     }
   }
+  private wechatInboxExecution() {
+    const turn = this.execution.active();
+    if (!turn) return ["", "", "[]"] as const;
+    return [
+      turn.id,
+      this.execution.waiting(turn.id) ? "" : turn.id,
+      JSON.stringify(
+        this.links()
+          .slice(this.limits().connections)
+          .map((link) => link.id),
+      ),
+    ] as const;
+  }
+
   private async pollWechat(
     connectionId: string,
     deadline = Date.now() + MODEL_TURN_TIMEOUT_MS,
@@ -6485,21 +6501,14 @@ export class PersonalAccount extends DurableObject<Env> {
             createdAt: number;
           }>(
             `SELECT * FROM inbox WHERE connectionId=?
-             AND state IN ('pending','reply') AND replyRetryAt<=?
+             AND ${runnableWechatInbox} AND replyRetryAt<=?
              ORDER BY createdAt,rowid LIMIT 1`,
             connectionId,
+            ...this.wechatInboxExecution(),
             Date.now(),
           )
           .toArray()[0];
         if (pending) {
-          const external = this.execution.active();
-          if (
-            this.linkEnabled(connectionId) &&
-            pending.state === "pending" &&
-            external &&
-            (external.id !== pending.id || this.execution.waiting(pending.id))
-          )
-            return;
           const message = JSON.parse(pending.payload) as WxMessage & {
             remoteReply?: RemoteReplySource;
           };
@@ -6905,7 +6914,13 @@ export class PersonalAccount extends DurableObject<Env> {
             msgs?: WxMessage[];
             get_updates_buf?: string;
             sync_buf?: string;
-          }>("getupdates", { get_updates_buf: link.cursor || "" }, credentials, undefined, replyAt);
+          }>(
+            "getupdates",
+            { get_updates_buf: link.cursor || "" },
+            credentials,
+            undefined,
+            Math.min(replyAt ?? Infinity, this.execution.nextAt() ?? Infinity),
+          );
           if (!result) return;
           if (
             this.connection(connectionId).generation !== link.generation ||
@@ -6921,8 +6936,9 @@ export class PersonalAccount extends DurableObject<Env> {
             this.sql
               .exec(
                 `SELECT 1 FROM inbox WHERE connectionId=?
-                 AND state IN ('pending','reply') AND replyRetryAt<=? LIMIT 1`,
+                 AND ${runnableWechatInbox} AND replyRetryAt<=? LIMIT 1`,
                 connectionId,
+                ...this.wechatInboxExecution(),
                 Date.now(),
               )
               .toArray().length

@@ -1539,6 +1539,8 @@ const translations = {
   等待你在微信发送新消息后重试: "Aguardando uma nova mensagem sua no WeChat para tentar novamente",
   投递失败: "Entrega falhou",
   等待投递: "Aguardando entrega",
+  "微信暂时拒收。向原微信对话发送 /wx help 可立即重试。":
+    "O WeChat recusou a entrega temporariamente. Envie /wx help na conversa original para tentar de novo agora.",
   "{value0} 已断开": "{value0} desconectado",
   新角色: "Novo personagem",
   角色: "Personagem",

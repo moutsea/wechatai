@@ -9,6 +9,8 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+
+	"github.com/moutsea/wechatai/backend/internal/delivery"
 )
 
 const relayTables = `CREATE TABLE IF NOT EXISTS claw_routes(id TEXT PRIMARY KEY,pluginId TEXT NOT NULL,sessionId TEXT NOT NULL,connectionId TEXT NOT NULL,generation TEXT NOT NULL,epoch INTEGER NOT NULL);
@@ -38,9 +40,10 @@ func ReadStatus(ctx context.Context, tx *sql.Tx, id string) (Status, error) {
 }
 
 type Delivery struct {
-	ID        string `json:"id"`
-	State     string `json:"state"`
-	CreatedAt int64  `json:"createdAt"`
+	ID           string `json:"id"`
+	State        string `json:"state"`
+	CreatedAt    int64  `json:"createdAt"`
+	RetryContext bool   `json:"retryWithWechatContext,omitempty"`
 }
 
 func Deliveries(ctx context.Context, tx *sql.Tx, id string) ([]Delivery, error) {
@@ -50,7 +53,8 @@ func Deliveries(ctx context.Context, tx *sql.Tx, id string) ([]Delivery, error) 
             SELECT COUNT(*) FROM json_each(wechatTextReceipts)
             WHERE json_extract(value,'$.outcome')='accepted'
         )<>part+1 THEN 'unconfirmed'
-        ELSE state END,createdAt FROM inbox WHERE id LIKE ? ORDER BY createdAt DESC LIMIT 10`, "claw:"+id+":%")
+        ELSE state END,createdAt,CASE WHEN `+delivery.RetryWithWechatContextSQL+` THEN 1 ELSE 0 END
+        FROM inbox WHERE id LIKE ? ORDER BY createdAt DESC LIMIT 10`, "claw:"+id+":%")
 	if err != nil {
 		return nil, err
 	}
@@ -58,7 +62,7 @@ func Deliveries(ctx context.Context, tx *sql.Tx, id string) ([]Delivery, error) 
 	d := []Delivery{}
 	for rows.Next() {
 		var r Delivery
-		if err := rows.Scan(&r.ID, &r.State, &r.CreatedAt); err != nil {
+		if err := rows.Scan(&r.ID, &r.State, &r.CreatedAt, &r.RetryContext); err != nil {
 			return nil, err
 		}
 		d = append(d, r)

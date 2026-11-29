@@ -1381,6 +1381,27 @@ describe("durable AGT reply delivery", () => {
     expect(await deliverQueuedReplies(stub)).toEqual([{ id: `${inboxId}:0`, text: task.result }]);
   });
 
+  it("shows recovery guidance for a refused reply until the original chat sends new context", async () => {
+    const { stub, task, inboxId } = await setup();
+    await inAccount(stub, (storage, _store, delivery) => {
+      delivery.sync(task.id);
+      storage.sql.exec(
+        "UPDATE settings SET value=json_set(value,'$.lastSeen',?) WHERE key='connection'",
+        Date.now(),
+      );
+    });
+    const view = () => api(stub, "cloud.task", { id: task.id });
+    await deliverQueuedReplies(stub, 1, false, { response: () => Response.json({ errcode: -2 }) });
+    expect(await view()).toMatchObject({ delivery: "pending", retryWithWechatContext: true });
+    expect((await api(stub, "cloud.tasks")).tasks[0]).toMatchObject({
+      retryWithWechatContext: true,
+    });
+    await deliverQueuedReplies(stub, 1, false, { incoming: [incoming(1, "fresh-context")] });
+    expect(await view()).not.toHaveProperty("retryWithWechatContext");
+    expect(await deliverQueuedReplies(stub)).toEqual([{ id: `${inboxId}:0`, text: task.result }]);
+    expect(await view()).toMatchObject({ delivery: "sent" });
+  });
+
   it("does not lose a fresh-context wakeup received during the final failed send", async () => {
     const { stub, task, inboxId } = await setup();
     await inAccount(stub, (storage, _store, delivery) => {

@@ -41,6 +41,11 @@ func ReadInboxBudget(ctx context.Context, tx *sql.Tx, connection string) (InboxB
 
 func Migrate(ctx context.Context, db *sql.DB) error { return Schema().Apply(ctx, db) }
 
+const RetryWithWechatContextSQL = `state='reply' AND replyRetryAt>0 AND (
+  json_extract(wechatTextReceipts,'$."'||part||'".ret')=-2 OR
+  json_extract(wechatTextReceipts,'$."'||part||'".errcode')=-2
+)`
+
 // InsertIncoming runs inside the receiver transaction after sender, connection
 // generation and cursor validation. id is the existing Worker deduplication key.
 func InsertIncoming(ctx context.Context, tx *sql.Tx, id, connection string, payload json.RawMessage, now int64) (bool, error) {

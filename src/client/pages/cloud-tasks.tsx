@@ -597,7 +597,9 @@ export function CloudTasks() {
                           <MessageCircle size={13} />
                           {task.stale && task.delivery !== "sent" && task.delivery !== "unconfirmed"
                             ? deliveryLabels.stale
-                            : (deliveryLabels[task.delivery] ?? deliveryLabels.pending)}
+                            : task.retryWithWechatContext
+                              ? pageCopy["微信暂时拒收。向原微信对话发送 /wx help 可立即重试。"]
+                              : (deliveryLabels[task.delivery] ?? deliveryLabels.pending)}
                         </span>
                       )}
                     </div>

@@ -2,6 +2,17 @@ import type { WechatSendReceipt, WxMessage } from "./wechat";
 
 const activeInbox = "state IN ('pending','reply','waiting_context')";
 
+// With an active model turn, only its ready input and paused-link explanations
+// can run. Completed replies do not use the model executor.
+export const runnableWechatInbox = `(state='reply' OR (state='pending' AND (
+  ?='' OR id=? OR connectionId IN (SELECT value FROM json_each(?))
+)))`;
+
+export const retryWithWechatContextSql = `state='reply' AND replyRetryAt>0 AND (
+  json_extract(wechatTextReceipts,'$."'||part||'".ret')=-2 OR
+  json_extract(wechatTextReceipts,'$."'||part||'".errcode')=-2
+)`;
+
 export const clearInboxSql = `UPDATE inbox SET
   replyCancelled=CASE WHEN id GLOB 'claw:*' AND state IN ('reply','waiting_context') THEN 1 ELSE replyCancelled END,
   state='done',payload='{}',reply=''`;
@@ -19,15 +30,20 @@ export function earlierWechatPartsAccepted(sql: SqlStorage, id: string, part: nu
 
 export function recentAgentDeliveries(sql: SqlStorage, pluginId: string) {
   return sql
-    .exec(
+    .exec<{ id: string; createdAt: number; state: string; retryWithWechatContext: number }>(
       `SELECT id,createdAt,CASE
          WHEN replyCancelled=1 THEN 'cancelled'
          WHEN state='done' AND ${acceptedPartsSql}<>part+1 THEN 'unconfirmed'
          ELSE state
-       END AS state FROM inbox WHERE id LIKE ? ORDER BY createdAt DESC LIMIT 10`,
+       END AS state, CASE WHEN ${retryWithWechatContextSql} THEN 1 ELSE 0 END AS retryWithWechatContext
+       FROM inbox WHERE id LIKE ? ORDER BY createdAt DESC LIMIT 10`,
       `claw:${pluginId}:%`,
     )
-    .toArray();
+    .toArray()
+    .map(({ retryWithWechatContext, ...row }) => ({
+      ...row,
+      ...(retryWithWechatContext ? { retryWithWechatContext: true } : {}),
+    }));
 }
 export function wechatInboxBudget(sql: SqlStorage, connectionId: string) {
   const { rows, bytes } = sql

@@ -1,5 +1,8 @@
 import { abortAllDurableObjects, env, runInDurableObject } from "cloudflare:test";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import executionMigration from "../migrations/0012_execution_queue.sql?raw";
+import { ExecutionPending } from "../src/server/execution-context";
+import { ExecutionStore } from "../src/server/execution-store";
 import { WECHAT_REPLY_WINDOW_MS } from "../src/shared/wechat-readiness";
 import type { WxMessage } from "../src/server/wechat";
 import { connectForManualDelivery, deliverQueuedReplies } from "./helpers/wechat-delivery";
@@ -111,6 +114,53 @@ it("keeps a queued reply untouched while the test waits beyond the normal alarm 
     unexpectedFetch.mockRestore();
   }
   expect((await deliverQueuedReplies(ctx.stub))[0].text).toBe(ctx.event.text);
+});
+
+it("sends a ready OpenClaw reply while an older input waits for the executor", async () => {
+  for (const sql of executionMigration
+    .split(";")
+    .map((s) => s.trim())
+    .filter(Boolean))
+    await env.DB.prepare(sql).run();
+  const ctx = await setup();
+  expect(
+    await deliverQueuedReplies(ctx.stub, 1, false, { incoming: [freshContextMessage] }),
+  ).toEqual([]);
+  const runId = await runInDurableObject(ctx.stub, async (_, state) => {
+    const { id } = state.storage.sql
+      .exec<{ id: string }>("SELECT id FROM inbox WHERE state='pending'")
+      .one();
+    const store = new ExecutionStore(state.storage, env, ctx.stub.id.toString());
+    const now = Date.now();
+    await expect(
+      store.perform(
+        { id, connectionId: "default", generation: "g1", startedAt: now, deadline: now + 180000 },
+        {
+          kind: "http",
+          url: "https://llm.example.com/v1/chat/completions",
+          method: "POST",
+          headers: {},
+          body: "{}",
+          timeoutMs: 90000,
+          maxBytes: 100000,
+        },
+      ),
+    ).rejects.toBeInstanceOf(ExecutionPending);
+    return id;
+  });
+  const queued = await ctx.call("event", ctx.event);
+  expect(queued.ok).toBe(true);
+  expect(await deliverQueuedReplies(ctx.stub, 1, false, { viaAlarm: true })).toEqual([
+    { id: queued.data.id + ":0", text: ctx.event.text },
+  ]);
+  expect(await deliverQueuedReplies(ctx.stub, 1, false, { viaAlarm: true })).toEqual([]);
+  await runInDurableObject(ctx.stub, (_, state) => {
+    const store = new ExecutionStore(state.storage, env, ctx.stub.id.toString());
+    expect(store.waiting(runId)).toBe(true);
+    expect(state.storage.sql.exec("SELECT state FROM inbox WHERE id=?", runId).one()).toEqual({
+      state: "pending",
+    });
+  });
 });
 
 describe.each(["openclaw", "hermes"] as const)("%s delivery-time source notices", (kind) => {
@@ -370,10 +420,11 @@ it("reports accepted, ambiguous, and cancelled replies separately", async () => 
   });
 });
 
-it.each([false, true])(
-  "handles WeChat refusing a push (reply window elapsed: %s)",
-  async (expired) => {
+it.each(["automatic", "fresh context", "elapsed window"])(
+  "handles WeChat refusing a push (%s)",
+  async (mode) => {
     const ctx = await setup();
+    const expired = mode === "elapsed window";
     const clock = vi.spyOn(Date, "now").mockReturnValue(Date.now());
     await runInDurableObject(ctx.stub, (_, state) =>
       state.storage.sql.exec(
@@ -394,16 +445,20 @@ it.each([false, true])(
         ).toMatchObject({ state }),
       );
     await expectState(expired ? "waiting_context" : "reply");
+    const delivery = async () =>
+      (await api(ctx.stub, "plugin.clawStatus", { id: ctx.first.id })).data.deliveries[0];
+    expect((await delivery()).retryWithWechatContext).toBe(expired ? undefined : true);
     expect(await deliverQueuedReplies(ctx.stub)).toEqual([]);
-    clock.mockReturnValue(Date.now() + 30 * 60000);
-    if (expired) {
-      expect(await deliverQueuedReplies(ctx.stub)).toEqual([]);
+    if (mode === "automatic") clock.mockReturnValue(Date.now() + 30 * 60000);
+    else {
       await deliverQueuedReplies(ctx.stub, 1, false, {
         incoming: [freshContextMessage],
       });
+      expect((await delivery()).retryWithWechatContext).toBeUndefined();
     }
     expect(await deliverQueuedReplies(ctx.stub)).toEqual(failed);
     await expectState("done");
+    expect((await delivery()).retryWithWechatContext).toBeUndefined();
   },
 );
 

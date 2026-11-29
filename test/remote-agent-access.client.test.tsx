@@ -76,10 +76,11 @@ it("updates a paused connector to online after membership renewal without re-pai
       ...status,
       access: null,
       lastSeen: Date.now(),
-      deliveries: ["done", "unconfirmed", "cancelled"].map((state) => ({
+      deliveries: ["done", "unconfirmed", "cancelled", "reply"].map((state) => ({
         id: state,
         state,
         createdAt: Date.now(),
+        ...(state === "reply" ? { retryWithWechatContext: true } : {}),
       })),
     };
     await act(async () => vi.advanceTimersByTimeAsync(10000));
@@ -90,6 +91,7 @@ it("updates a paused connector to online after membership renewal without re-pai
     expect(deliveries).toContain("微信接口已接收");
     expect(deliveries).toContain("微信回执未确认");
     expect(deliveries).toContain("投递已取消");
+    expect(deliveries).toContain("向原微信对话发送 /wx help 可立即重试");
     expect(request.mock.calls.every((args) => args[0] === "/plugins/mac/openclaw/status")).toBe(
       true,
     );

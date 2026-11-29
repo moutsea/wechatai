@@ -561,7 +561,9 @@ export function OpenClawEditor({
                 {status.deliveries.map((d) => (
                   <li key={d.id}>
                     {new Date(d.createdAt).toLocaleString()} ·{" "}
-                    {deliveryLabels[d.state] ?? pageCopy["等待投递"]}
+                    {d.retryWithWechatContext
+                      ? pageCopy["微信暂时拒收。向原微信对话发送 /wx help 可立即重试。"]
+                      : (deliveryLabels[d.state] ?? pageCopy["等待投递"])}
                   </li>
                 ))}
               </ul>

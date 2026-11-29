@@ -121,6 +121,7 @@ export type CloudAgentTask = {
   stale?: boolean;
   delivered?: boolean;
   delivery: "pending" | "sent" | "unconfirmed" | "stale" | "failed";
+  retryWithWechatContext?: boolean;
   stopping?: boolean;
   /** Unbilled generated files are still being received and can be abandoned. */
   canCancelFiles?: boolean;

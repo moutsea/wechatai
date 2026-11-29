@@ -700,6 +700,12 @@ describe("cloud task status, cost and delivery", () => {
     expect(rows[3]).toContain("任务被拒绝");
   });
 
+  it("shows a recovery command for a temporarily refused WeChat delivery", async () => {
+    handle = () => page([task("retry", { delivery: "pending", retryWithWechatContext: true })]);
+    await mount();
+    expect(container.textContent).toContain("向原微信对话发送 /wx help 可立即重试");
+  });
+
   it.each(["/app/tasks", "/app/tasks/uncertain"])(
     "shows unconfirmed WeChat receipts and keeps the task result available on %s",
     async (path) => {

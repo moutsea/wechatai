@@ -5,6 +5,7 @@ import {
   cloudTaskTerminal,
   type CloudTask,
 } from "./cloud-agent-store";
+import { retryWithWechatContextSql } from "./wechat-inbox";
 
 type Reply = {
   state: string;
@@ -73,6 +74,15 @@ export class CloudAgentDelivery {
       )
       .toArray().length;
     return ambiguous ? "unconfirmed" : "sent";
+  }
+
+  retryWithWechatContext(task: CloudTask) {
+    return (
+      task.deliveryStatus === "pending" &&
+      this.storage.sql
+        .exec(`SELECT 1 FROM inbox WHERE id=? AND ${retryWithWechatContextSql}`, replyId(task.id))
+        .toArray().length > 0
+    );
   }
 
   private reconcileFinished(task: CloudTask) {
