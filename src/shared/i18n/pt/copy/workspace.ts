@@ -538,7 +538,6 @@ const translations = {
   "已结算 · {value0} credits": "Acerto concluído · {value0} credits",
   费用待结算: "Cobrança pendente",
   暂无扣费记录: "Sem registro de cobrança",
-  已送达微信: "Entregue ao WeChat",
   "结果仅保留在任务页，不再发送微信":
     "Resultado disponível apenas nesta página, sem novo envio ao WeChat",
   微信未送达: "Entrega ao WeChat falhou",
@@ -1534,10 +1533,14 @@ const translations = {
   "内部的模型与工具调用不计入微伴用量。当前支持文字和带转写的语音。":
     "As chamadas internas de modelos e ferramentas ficam fora do consumo do Wechatai. Atualmente aceita texto e áudio com transcrição.",
   最近投递: "Entregas recentes",
-  已投递: "Entregue",
+  微信接口已接收: "Aceita pela API do WeChat",
+  微信回执未确认: "Recebimento pelo WeChat não confirmado",
+  投递已取消: "Entrega cancelada",
   等待你在微信发送新消息后重试: "Aguardando uma nova mensagem sua no WeChat para tentar novamente",
   投递失败: "Entrega falhou",
   等待投递: "Aguardando entrega",
+  "微信暂时拒收。向原微信对话发送 /wx help 可立即重试。":
+    "O WeChat recusou a entrega temporariamente. Envie /wx help na conversa original para tentar de novo agora.",
   "{value0} 已断开": "{value0} desconectado",
   新角色: "Novo personagem",
   角色: "Personagem",

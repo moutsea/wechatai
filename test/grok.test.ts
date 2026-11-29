@@ -1290,7 +1290,17 @@ it.each([false, true])(
       text: "本周安排",
     });
     const part = { id: result.id + ":0", text: "本周安排" };
-    expect(await deliverQueuedReplies(c.stub, 5, true)).toEqual(Array(5).fill(part));
+    await runInDurableObject(c.stub, (_, state) =>
+      state.storage.sql.exec(
+        "UPDATE settings SET value=json_set(value,'$.lastSeen',?) WHERE key='connection'",
+        Date.now() - 86_400_000,
+      ),
+    );
+    expect(
+      await deliverQueuedReplies(c.stub, 1, false, {
+        response: () => Response.json({ ret: -2 }),
+      }),
+    ).toEqual([part]);
     const balance = (await c.stub.snapshot()).wallet.balance;
     expect((await c.api("plugin.grokToken", { id: c.id })).ok).toBe(true);
     expect(

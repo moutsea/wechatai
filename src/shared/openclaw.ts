@@ -39,7 +39,7 @@ export type OpenClawStatus = {
   connectorUpdate?: { version: string; notes: string[]; command: string };
   agents: OpenClawAgent[];
   agentId: string;
-  deliveries: { id: string; state: string; createdAt: number }[];
+  deliveries: { id: string; state: string; createdAt: number; retryWithWechatContext?: boolean }[];
 };
 
 export const openClawInputSchema = z

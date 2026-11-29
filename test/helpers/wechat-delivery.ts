@@ -63,8 +63,11 @@ export async function deliverQueuedReplies(
   count = 1,
   fail = false,
   options: {
+    beforeUploadResult?: (account: PersonalAccount) => Promise<void>;
+    beforeCdnUploadResult?: (account: PersonalAccount) => Promise<void>;
     beforeSendResult?: (account: PersonalAccount) => Promise<void>;
     incoming?: WxMessage[];
+    response?: () => Response;
     viaAlarm?: boolean;
   } = {},
 ) {
@@ -81,10 +84,13 @@ export async function deliverQueuedReplies(
           return Response.json({ ret: 0, msgs: options.incoming ?? [] });
         if (request.url.endsWith("getuploadurl")) {
           uploads.push((await request.json<{ rawsize: number }>()).rawsize);
+          await options.beforeUploadResult?.(instance);
           return Response.json({ upload_param: "upload-param" });
         }
-        if (new URL(request.url).hostname === "novac2c.cdn.weixin.qq.com")
+        if (new URL(request.url).hostname === "novac2c.cdn.weixin.qq.com") {
+          await options.beforeCdnUploadResult?.(instance);
           return new Response(null, { headers: { "x-encrypted-param": "download-param" } });
+        }
         if (!request.url.endsWith("sendmessage"))
           throw new Error(`Unexpected delivery endpoint: ${new URL(request.url).pathname}`);
         const body = await request.json<{
@@ -97,7 +103,10 @@ export async function deliverQueuedReplies(
             : { id: body.msg.client_id, text: item.text_item!.text },
         );
         await options.beforeSendResult?.(instance);
-        return fail ? Response.json({ ret: 1 }, { status: 503 }) : Response.json({ ret: 0 });
+        return (
+          options.response?.() ??
+          (fail ? Response.json({ ret: 1 }, { status: 503 }) : Response.json({ ret: 0 }))
+        );
       } catch (error) {
         // pollWechat catches transport errors, so rethrow mock/assertion failures
         // outside it as well; otherwise the original failure is hidden.
