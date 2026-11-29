@@ -555,6 +555,53 @@ describe("Muse hosted hook channel", () => {
     expect((await ctx.stub.snapshot()).wallet.balance).toBe(balance);
   });
 
+  it.each(["upload URL", "CDN upload"])(
+    "stops a revoked Muse attachment during %s",
+    async (stage) => {
+      const ctx = await setup();
+      await send(ctx.stub, "/use muse");
+      await send(ctx.stub, "画一只猫");
+      const job = (await ctx.call("poll")).data.jobs[0];
+      await ctx.call("claim", { id: job.id });
+      const res = await SELF.fetch(
+        `https://wechatai.app/api/muse/uploads?job=${job.id}&runner=${ctx.runnerId}`,
+        { method: "PUT", headers: { authorization: `Bearer ${ctx.token}` }, body: png },
+      );
+      expect(res.status).toBe(201);
+      const { imageId } = await res.json<{ imageId: string }>();
+      const event = await ctx.call("event", {
+        eventId: crypto.randomUUID(),
+        routeId: job.routeId,
+        jobId: job.id,
+        text: "画好了",
+        images: [imageId],
+      });
+      const id = event.data.id;
+      expect(await deliverQueuedReplies(ctx.stub)).toEqual([{ id: `${id}:0`, text: "画好了" }]);
+      const balance = (await ctx.stub.snapshot()).wallet.balance;
+      const revoke = vi.fn(async (instance: PersonalAccount) => {
+        expect(JSON.parse(await instance.api("plugin.museRevoke", { id: ctx.id })).ok).toBe(true);
+        const status = JSON.parse(await instance.api("plugin.museStatus", { id: ctx.id })).data;
+        expect(status.hasKey).toBe(false);
+        expect(status.deliveries[0]).toMatchObject({ id, state: "cancelled" });
+      });
+      const upload = stage === "CDN upload" ? revoke : vi.fn();
+      expect(
+        await deliverQueuedReplies(ctx.stub, 1, false, {
+          beforeUploadResult: stage === "upload URL" ? revoke : undefined,
+          beforeCdnUploadResult: upload,
+        }),
+      ).toEqual([]);
+      expect(revoke).toHaveBeenCalledTimes(1);
+      expect(upload).toHaveBeenCalledTimes(stage === "CDN upload" ? 1 : 0);
+      expect(await deliverQueuedReplies(ctx.stub)).toEqual([]);
+      expect(
+        (await api(ctx.stub, "plugin.museStatus", { id: ctx.id })).data.deliveries[0],
+      ).toMatchObject({ id, state: "cancelled" });
+      expect((await ctx.stub.snapshot()).wallet.balance).toBe(balance);
+    },
+  );
+
   it("rejects images on proactive notifications and on failed replies", async () => {
     const ctx = await setup();
     await send(ctx.stub, "/use muse");

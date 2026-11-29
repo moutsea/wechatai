@@ -924,7 +924,7 @@ export class PersonalAccount extends DurableObject<Env> {
         if (message.context_token)
           this.sql.exec(
             `UPDATE inbox SET state='reply', attempts=0, replyRetryAt=0 WHERE connectionId=?
-             AND (state='waiting_context' OR (state='reply' AND replyRetryAt>0 AND id GLOB 'claw:*'))`,
+             AND (state='waiting_context' OR (state='reply' AND replyRetryAt>0))`,
             connectionId,
           );
       }
@@ -3425,7 +3425,7 @@ export class PersonalAccount extends DurableObject<Env> {
           Infinity,
         );
       const hasPending = nextInboxAt <= now;
-      if (nextInboxAt > now && Number.isFinite(nextInboxAt)) wakeups.push(nextInboxAt);
+      if (nextInboxAt > 0 && Number.isFinite(nextInboxAt)) wakeups.push(nextInboxAt);
       // A link waiting for the phone's digits is not polled until they arrive,
       // so it only needs a wakeup when its QR code expires.
       const awaitingDigits = (l: Link) => l.status !== "connected" && l.verifyState && !l.verifyCode;
@@ -5338,11 +5338,20 @@ export class PersonalAccount extends DurableObject<Env> {
     clientId: string,
     connectionId: string,
     generation: string,
+    replyIsPending: () => boolean,
   ) {
     const media = await this.media.read(id);
     if (!media) throw new AppError("image_expired", "生成附件已过期或删除");
     const context = `${this.ctx.id}:output:${id}:${connectionId}:${generation}`;
     let uploaded: UploadedWechatImage | undefined;
+    const requirePending = () => {
+      if (
+        !replyIsPending() ||
+        !this.linkEnabled(connectionId) ||
+        this.media.row(id)?.committed !== 1
+      )
+        throw new AppError("connection_changed", "链接或会话已变更，附件发送已取消", 409);
+    };
     if (media.asset.wechat) {
       const saved = JSON.parse(media.asset.wechat) as {
         generation: string;
@@ -5356,7 +5365,13 @@ export class PersonalAccount extends DurableObject<Env> {
     }
     if (!uploaded) {
       const bytes = new Uint8Array(await new Response(media.body).arrayBuffer());
-      uploaded = await uploadWechatImage(credentials, bytes, media.asset.name ? 3 : 1);
+      requirePending();
+      uploaded = await uploadWechatImage(
+        credentials,
+        bytes,
+        media.asset.name ? 3 : 1,
+        requirePending,
+      );
       const payload = await encrypt(this.env, JSON.stringify(uploaded), context);
       this.sql.exec(
         "UPDATE output_assets SET wechat = ? WHERE id = ? AND committed = 1",
@@ -5364,12 +5379,7 @@ export class PersonalAccount extends DurableObject<Env> {
         id,
       );
     } else await media.body.cancel();
-    if (
-      this.connection(connectionId).generation !== generation ||
-      !this.linkEnabled(connectionId) ||
-      this.media.row(id)?.committed !== 1
-    )
-      throw new AppError("connection_changed", "链接或会话已变更，附件发送已取消", 409);
+    requirePending();
     if (media.asset.name)
       return sendUploadedWechatFile(
         credentials,
@@ -6283,21 +6293,24 @@ export class PersonalAccount extends DurableObject<Env> {
     this.wechatWakeVersion++;
     for (const poll of this.wechatPolls) poll.abort();
   }
-  /** Idle requests must yield when durable cloud work becomes due. Model calls
+  /** Idle requests must yield when a reply or cloud work becomes due. Model calls
    * and sends keep their own budgets and are never aborted by this wakeup. */
   private async pollWechatRequest<T>(
     path: string,
     body?: unknown,
     credentials?: WxCredentials,
     pollBaseUrl?: string,
+    replyAt: number | null = null,
   ): Promise<T | null> {
     const cloudWake = this.cloudNextAt();
+    const now = Date.now();
     const timeout = Math.min(
       this.links().length > 1 ? 5000 : 35000,
-      cloudWake === null ? Infinity : cloudWake - Date.now(),
+      (cloudWake ?? Infinity) - now,
+      (replyAt ?? Infinity) - now,
     );
     if (timeout <= 0) {
-      this.wakeWechat();
+      if (cloudWake !== null && cloudWake <= now) this.wakeWechat();
       return null;
     }
     const poll = new AbortController();
@@ -6706,6 +6719,7 @@ export class PersonalAccount extends DurableObject<Env> {
                   `${pending.id}:${pending.part}`,
                   connectionId,
                   link.generation,
+                  replyIsPending,
                 );
               else if (images.length)
                 sendReceipt = await this.deliverAsset(
@@ -6715,6 +6729,7 @@ export class PersonalAccount extends DurableObject<Env> {
                   `${pending.id}:${pending.part}`,
                   connectionId,
                   link.generation,
+                  replyIsPending,
                 );
               else
                 sendReceipt = await sendText(
@@ -6763,7 +6778,7 @@ export class PersonalAccount extends DurableObject<Env> {
                     errcode: error instanceof WechatRequestError ? (error.errcode ?? null) : null,
                     hasMessageId: null,
                   });
-                if (remoteReply) {
+                if (remoteReply || cloudTaskId) {
                   const latest = this.connection(connectionId);
                   const freshContext =
                     !!latest.contextToken &&
@@ -6774,8 +6789,7 @@ export class PersonalAccount extends DurableObject<Env> {
                     sendStartedAt - sendLink.lastSeen >= WECHAT_REPLY_WINDOW_MS;
                   const missingContext =
                     error instanceof AppError && error.code === "context_missing";
-                  const waitForContext =
-                    !freshContext && (missingContext || (refused && windowElapsed));
+                  waitingContext = !freshContext && (missingContext || (refused && windowElapsed));
                   // When WeChat refuses within the window, a temporary quota may
                   // be the cause. Give it time to recover without an inbound message.
                   const delay = refused
@@ -6785,40 +6799,21 @@ export class PersonalAccount extends DurableObject<Env> {
                       : Math.min(300_000, 5000 * 2 ** Math.min(pending.attempts - 4, 6));
                   this.sql.exec(
                     "UPDATE inbox SET state=?, attempts=?, replyRetryAt=? WHERE id=?",
-                    waitForContext ? "waiting_context" : "reply",
+                    waitingContext ? "waiting_context" : "reply",
                     freshContext ? 0 : pending.attempts + 1,
-                    freshContext || waitForContext || !delay ? 0 : Date.now() + delay,
+                    freshContext || waitingContext || !delay ? 0 : Date.now() + delay,
                     pending.id,
                   );
+                  if (cloudTaskId && (waitingContext || pending.attempts >= 4))
+                    this.cloudDelivery.sync(cloudTaskId);
                   return;
                 }
                 this.sql.exec("UPDATE inbox SET attempts = attempts + 1 WHERE id = ?", pending.id);
-                if (
-                  pending.attempts >= 4 ||
-                  (cloudTaskId && error instanceof AppError && error.code === "context_missing")
-                ) {
-                  // Keep settled async answers and their cursor until a fresh
-                  // inbound message wakes them.
-                  const durableReply = !!cloudTaskId;
-                  const latestToken = this.connection(connectionId).contextToken;
-                  // Ingestion may have supplied a new context while sendText was
-                  // awaiting I/O. Do not park after that wakeup has already happened.
-                  const freshContext = durableReply && !!latestToken && latestToken !== token;
-                  waitingContext = durableReply && !freshContext;
-                  if (durableReply)
-                    this.sql.exec(
-                      "UPDATE inbox SET state = ?, attempts = ? WHERE id = ?",
-                      freshContext ? "reply" : "waiting_context",
-                      freshContext ? 0 : pending.attempts + 1,
-                      pending.id,
-                    );
-                  else
-                    this.sql.exec(
-                      "UPDATE inbox SET state = 'failed', payload = '{}', reply = '' WHERE id = ?",
-                      pending.id,
-                    );
-                  if (cloudTaskId) this.cloudDelivery.sync(cloudTaskId);
-                }
+                if (pending.attempts >= 4)
+                  this.sql.exec(
+                    "UPDATE inbox SET state = 'failed', payload = '{}', reply = '' WHERE id = ?",
+                    pending.id,
+                  );
               });
               if (
                 cloudTaskId &&
@@ -6900,11 +6895,17 @@ export class PersonalAccount extends DurableObject<Env> {
           // An inbound hibernating socket delegates receive-only polling to the
           // server. Pending replies above still run normally in this account.
           if (this.receiver.socket()) return;
+          const { replyAt } = this.sql
+            .exec<{ replyAt: number | null }>(
+              "SELECT MIN(replyRetryAt) AS replyAt FROM inbox WHERE connectionId=? AND state='reply'",
+              connectionId,
+            )
+            .one();
           const result = await this.pollWechatRequest<{
             msgs?: WxMessage[];
             get_updates_buf?: string;
             sync_buf?: string;
-          }>("getupdates", { get_updates_buf: link.cursor || "" }, credentials);
+          }>("getupdates", { get_updates_buf: link.cursor || "" }, credentials, undefined, replyAt);
           if (!result) return;
           if (
             this.connection(connectionId).generation !== link.generation ||

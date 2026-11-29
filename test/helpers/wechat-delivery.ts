@@ -63,6 +63,8 @@ export async function deliverQueuedReplies(
   count = 1,
   fail = false,
   options: {
+    beforeUploadResult?: (account: PersonalAccount) => Promise<void>;
+    beforeCdnUploadResult?: (account: PersonalAccount) => Promise<void>;
     beforeSendResult?: (account: PersonalAccount) => Promise<void>;
     incoming?: WxMessage[];
     response?: () => Response;
@@ -82,10 +84,13 @@ export async function deliverQueuedReplies(
           return Response.json({ ret: 0, msgs: options.incoming ?? [] });
         if (request.url.endsWith("getuploadurl")) {
           uploads.push((await request.json<{ rawsize: number }>()).rawsize);
+          await options.beforeUploadResult?.(instance);
           return Response.json({ upload_param: "upload-param" });
         }
-        if (new URL(request.url).hostname === "novac2c.cdn.weixin.qq.com")
+        if (new URL(request.url).hostname === "novac2c.cdn.weixin.qq.com") {
+          await options.beforeCdnUploadResult?.(instance);
           return new Response(null, { headers: { "x-encrypted-param": "download-param" } });
+        }
         if (!request.url.endsWith("sendmessage"))
           throw new Error(`Unexpected delivery endpoint: ${new URL(request.url).pathname}`);
         const body = await request.json<{

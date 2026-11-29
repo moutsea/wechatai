@@ -353,6 +353,7 @@ export async function uploadWechatImage(
   credentials: WxCredentials,
   data: Uint8Array,
   mediaType = 1,
+  beforeUpload?: () => void,
 ): Promise<UploadedWechatImage> {
   const key = Buffer.from(crypto.getRandomValues(new Uint8Array(16)));
   const filekey = crypto.randomUUID().replaceAll("-", "");
@@ -387,6 +388,7 @@ export async function uploadWechatImage(
   )
     throw new AppError("wechat_upload_host", "微信附件上传地址无效", 502);
   const headers = { "content-type": "application/octet-stream" };
+  beforeUpload?.();
   const result = credentials.outbound
     ? await credentials.outbound("upload", url.href, encrypted, headers, 60000)
     : await fetch(url, {

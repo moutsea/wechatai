@@ -88,7 +88,7 @@ func insertReceipt(ctx context.Context, tx *sql.Tx, connection string, now int64
 	budget.bytes -= int64(len(payload))
 	if token != "" {
 		_, err = tx.ExecContext(ctx, `UPDATE inbox SET state='reply',attempts=0,replyRetryAt=0 WHERE connectionId=?
-			AND (state='waiting_context' OR (state='reply' AND replyRetryAt>0 AND id GLOB 'claw:*'))`, connection)
+			AND (state='waiting_context' OR (state='reply' AND replyRetryAt>0))`, connection)
 	}
 	return true, err
 }

@@ -66,6 +66,8 @@ describe("durable WeChat delivery", () => {
       for (const [id, httpStatus] of [
         ["claw:retry", 503],
         ["claw:refused", 200],
+        ["cloud:retry", 503],
+        ["cloud:refused", 200],
       ]) {
         sql.exec(
           "INSERT INTO inbox(id,payload,state,reply,attempts,createdAt,wechatTextReceipts) VALUES(?,'{}','waiting_context','完成',5,?,?)",
@@ -77,12 +79,12 @@ describe("durable WeChat delivery", () => {
       expect(initWechatInbox(sql)).toBe(true);
       expect(initWechatInbox(sql)).toBe(false);
       expect(
-        sql
-          .exec("SELECT id,state,attempts FROM inbox WHERE id GLOB 'claw:*' ORDER BY id")
-          .toArray(),
+        sql.exec("SELECT id,state,attempts FROM inbox WHERE id <> 'old' ORDER BY id").toArray(),
       ).toEqual([
         { id: "claw:refused", state: "waiting_context", attempts: 5 },
         { id: "claw:retry", state: "reply", attempts: 0 },
+        { id: "cloud:refused", state: "waiting_context", attempts: 5 },
+        { id: "cloud:retry", state: "reply", attempts: 0 },
       ]);
       expect(
         sql.exec("SELECT state,wechatTextReceipts,replyRetryAt FROM inbox WHERE id='old'").one(),

@@ -66,7 +66,7 @@ export function initWechatInbox(sql: SqlStorage) {
     sql
       .exec(
         `UPDATE inbox SET state='reply',attempts=0
-       WHERE id GLOB 'claw:*' AND state='waiting_context' AND reply<>'' AND createdAt>=?
+       WHERE (id GLOB 'claw:*' OR id GLOB 'cloud:*') AND state='waiting_context' AND reply<>'' AND createdAt>=?
          AND EXISTS (
            SELECT 1 FROM json_each(wechatTextReceipts) receipt
            WHERE receipt.key=CAST(inbox.part AS TEXT) AND json_extract(receipt.value,'$.outcome')='error'
