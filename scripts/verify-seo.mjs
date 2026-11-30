@@ -22,7 +22,7 @@ for (const section of [
   "channels", "assistants", "plugins", "tasks", "wechat", "sessions",
   "billing", "credits", "invite", "notices", "admin",
 ]) {
-  for (const locale of ["ko", "pt"]) {
+  for (const locale of ["ko", "pt", "es"]) {
     dashboardLocales.set(`/${locale}/app/${section}`, LOCALE_DEFINITIONS[locale].htmlLang);
   }
 }

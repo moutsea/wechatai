@@ -164,9 +164,11 @@ export const protocolLabels: Record<Protocol, string> = {
   responses: "OpenAI Responses",
   anthropic: "Anthropic Messages",
 };
-export const formatCredits = (value: number, locale = "zh-CN") =>
+export const formatCredits = (value: number, locale = "zh-CN", fractionDigits?: number) =>
   // 大额取整、小额保留三位小数：避免统计卡里出现「1,996.272」这种千分位逗号与小数点
   // 混排、在大字号下被读成「199 万」的歧义。
   new Intl.NumberFormat(locale, {
-    maximumFractionDigits: Math.abs(value) >= 100 ? 0 : 3,
+    useGrouping: locale === "es" || locale === "es-ES" ? true : undefined,
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits ?? (Math.abs(value) >= 100 ? 0 : 3),
   }).format(value);

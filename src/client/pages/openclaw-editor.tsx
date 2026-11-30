@@ -3,6 +3,7 @@ import { useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/openclaw-editor-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/openclaw-editor-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
+import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import {
   pluginShortcutForEdit,
@@ -51,7 +52,8 @@ export function OpenClawEditor({
   onComplete: (id: string) => void;
 }) {
   const { locale } = useLocale();
-  const pageCopy = locale === "ko" ? koCopy : locale === "pt" ? ptCopy : sourceCopy;
+  const pageCopy =
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
   const deliveryLabels: Record<string, string> = {
     done: pageCopy["微信接口已接收"],
     unconfirmed: pageCopy["微信回执未确认"],

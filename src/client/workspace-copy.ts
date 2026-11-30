@@ -1,18 +1,40 @@
 import { workspaceCopy as ptCopy } from "../shared/i18n/pt/copy/workspace";
+import { workspaceCopy as esCopy } from "../shared/i18n/es/copy/workspace";
 import { IMAGE_CREDITS } from "../shared/credits";
 import { CLOUD_AGENT_COST_NOTE, IMAGE_CREDIT_COST_NOTE } from "../shared/pricing-copy";
 import { formatCopy } from "../shared/i18n/dashboard";
 import type { Locale } from "../shared/i18n";
 import { ledgerCopy, workspaceErrors, workspaceLabels } from "../shared/i18n/ko/copy/workspace";
+import { formatCredits } from "../shared/types";
+
+export function workspaceCredits(locale: Locale, amount: number) {
+  return formatCredits(amount, locale === "es" ? locale : undefined);
+}
+
+export function workspaceCurrency(
+  locale: Locale,
+  amount: number,
+  currency: string,
+  maximumFractionDigits?: number,
+) {
+  return new Intl.NumberFormat(locale === "es" ? "es-ES" : locale === "ko" ? "ko-KR" : "zh-CN", {
+    style: "currency",
+    currency,
+    useGrouping: locale === "es" ? true : undefined,
+    minimumFractionDigits: maximumFractionDigits === undefined ? undefined : 0,
+    maximumFractionDigits,
+  }).format(amount);
+}
 
 // Apply only to product-owned labels. User names, messages and notice bodies stay verbatim.
 export function workspaceLabel(locale: Locale, value: string): string {
-  if (locale === "pt") {
+  if (locale === "pt" || locale === "es") {
+    const copy = locale === "es" ? esCopy : ptCopy;
     if (value === CLOUD_AGENT_COST_NOTE)
-      return formatCopy(ptCopy["费用说明.cloud"], { credits: IMAGE_CREDITS });
+      return formatCopy(copy["费用说明.cloud"], { credits: IMAGE_CREDITS });
     if (value === IMAGE_CREDIT_COST_NOTE)
-      return formatCopy(ptCopy["费用说明.images"], { credits: IMAGE_CREDITS });
-    return Object.hasOwn(ptCopy, value) ? ptCopy[value] : value;
+      return formatCopy(copy["费用说明.images"], { credits: IMAGE_CREDITS });
+    return Object.hasOwn(copy, value) ? copy[value] : value;
   }
   return locale === "ko"
     ? Object.hasOwn(workspaceLabels, value)
@@ -22,6 +44,7 @@ export function workspaceLabel(locale: Locale, value: string): string {
 }
 
 const portugueseMessages = new Set(Object.values(ptCopy));
+const spanishMessages = new Set(Object.values(esCopy));
 
 export function workspaceError(error: unknown, locale: Locale): string {
   const detail =
@@ -29,16 +52,20 @@ export function workspaceError(error: unknown, locale: Locale): string {
       ? (error as { message?: string; code?: string; status?: number })
       : { message: typeof error === "string" ? error : undefined };
   const message = detail.message ?? "";
-  if (locale === "pt") {
-    if (Object.hasOwn(ptCopy, message)) return ptCopy[message];
-    if (portugueseMessages.has(message)) return message;
-    if (detail.code && Object.hasOwn(ptCopy, `error.${detail.code}`))
-      return ptCopy[`error.${detail.code}`];
-    if (detail.status === 401) return ptCopy["error.unauthorized"];
-    if (detail.status === 403) return ptCopy["error.forbidden"];
-    if (detail.status === 404) return ptCopy["error.not_found"];
-    if (detail.status === 400 || detail.status === 422) return ptCopy["error.invalid_input"];
-    return ptCopy["操作未完成，请重试"];
+  if (locale === "es" && typeof error === "object" && error !== null &&
+    ("issues" in error || ("path" in error && "code" in error)))
+    return esCopy["请检查填写内容"];
+  if (locale === "pt" || locale === "es") {
+    const copy = locale === "es" ? esCopy : ptCopy;
+    if (Object.hasOwn(copy, message)) return copy[message];
+    if ((locale === "es" ? spanishMessages : portugueseMessages).has(message)) return message;
+    if (detail.code && Object.hasOwn(copy, `error.${detail.code}`))
+      return copy[`error.${detail.code}`];
+    if (detail.status === 401) return copy["error.unauthorized"];
+    if (detail.status === 403) return copy["error.forbidden"];
+    if (detail.status === 404) return copy["error.not_found"];
+    if (detail.status === 400 || detail.status === 422) return copy["error.invalid_input"];
+    return copy["操作未完成，请重试"];
   }
   if (locale !== "ko") return message;
   if (detail.code && Object.hasOwn(workspaceErrors, detail.code))
@@ -65,18 +92,21 @@ const ledgerNotes = new Set([
 ]);
 
 export function ledgerNote(locale: Locale, note: string): string {
-  if (locale === "pt") {
+  if (locale === "pt" || locale === "es") {
+    const copy = locale === "es" ? esCopy : ptCopy;
+    const amount = (raw: string) =>
+      locale === "es" ? formatCredits(Number(raw), locale, raw.split(".")[1]?.length ?? 0) : raw;
     const debt = /^(.*)；抵扣欠额 (\d+(?:\.\d+)?) credits$/.exec(note);
     const description = debt ? debt[1] : note;
     const usage = /^(实际消耗|上下文整理) (\d+(?:\.\d+)?) credits$/.exec(description);
     const translated = usage
-      ? `${ptCopy[usage[1]]} ${usage[2]} credits`
+      ? `${copy[usage[1]]} ${amount(usage[2])} credits`
       : ledgerNotes.has(description)
-        ? ptCopy[description]
+        ? copy[description]
         : description;
     if (translated === description) return note;
     return debt
-      ? translated + formatCopy(ptCopy["；抵扣欠额 {amount} credits"], { amount: debt[2] })
+      ? translated + formatCopy(copy["；抵扣欠额 {amount} credits"], { amount: amount(debt[2]) })
       : translated;
   }
   if (locale !== "ko") return note;

@@ -3,6 +3,7 @@ import { useLocale } from "./locale";
 import { copy as sourceCopy } from "../shared/i18n/zh-CN/copy/channel-connection-fields-page";
 import { copy as koCopy } from "../shared/i18n/ko/copy/channel-connection-fields-page";
 import { workspaceCopy as ptCopy } from "../shared/i18n/pt/copy/workspace";
+import { workspaceCopy as esCopy } from "../shared/i18n/es/copy/workspace";
 import { formatCopy } from "../shared/i18n/dashboard";
 import { ConnectionPrivacy } from "./connection-privacy";
 import type { ReactNode } from "react";
@@ -36,7 +37,7 @@ export function ChannelConnectionFields({
 }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
 
   const provider = channelProvider(providerId);
   const needsKey = channelNeedsApiKey(previous, form);

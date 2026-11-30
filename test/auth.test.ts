@@ -310,7 +310,7 @@ describe("Google and GitHub OAuth", () => {
       const target = `/${locale}/app?source=setup#help`;
       expect(authReturnPath(target)).toBe(target);
       expect(authReturnPath(`/${locale}/app/channels`)).toBe(
-        (locale === "pt" || locale === "ko") ? `/${locale}/app/channels` : "/app",
+        (locale === "pt" || locale === "ko" || locale === "es") ? `/${locale}/app/channels` : "/app",
       );
     }
     for (const path of [

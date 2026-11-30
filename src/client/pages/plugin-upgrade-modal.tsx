@@ -1,9 +1,11 @@
-import { workspaceError } from "../workspace-copy";
+import { workspaceCredits, workspaceCurrency, workspaceError } from "../workspace-copy";
 import { useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/plugin-upgrade-modal-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/plugin-upgrade-modal-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
+import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { pricingCopyPt } from "../../shared/i18n/pt/copy/pricing";
+import { pricingCopy as pricingCopyEs } from "../../shared/i18n/es/copy/pricing";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -30,7 +32,7 @@ export function PluginUpgradeModal({
 }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
 
   const { data, request, base, user } = useApp();
   const [catalog, setCatalog] = useState<BillingCatalog | null>(null);
@@ -80,13 +82,18 @@ export function PluginUpgradeModal({
     try {
       const result = await request<{ url: string }>(
         "/billing/checkout",
-        json({ offerId: offer.id }),
+        json({ offerId: offer.id, locale: locale === "es" ? locale : undefined }),
       );
       const url = new URL(result.url);
       if (url.protocol !== "https:" || url.hostname !== "checkout.stripe.com")
         throw new Error(pageCopy["支付链接无效，请重试。"]);
       rememberPluginUpgrade(user.email, target);
-      rememberBillingReturn(user.email, base);
+      rememberBillingReturn(
+        user.email,
+        locale === "es"
+          ? `${base}/billing${window.location.search}${window.location.hash}`
+          : base,
+      );
       window.location.assign(result.url);
     } catch (e) {
       setError(workspaceError(e as Error, locale));
@@ -119,7 +126,10 @@ export function PluginUpgradeModal({
         <ul className="plugin-upgrade-features">
           {[
             formatCopy(pageCopy["每天赠送 {value0} credits"], {
-              value0: data.wallet.dailyGrants.plus,
+              value0:
+                locale === "es"
+                  ? workspaceCredits(locale, data.wallet.dailyGrants.plus)
+                  : data.wallet.dailyGrants.plus,
             }),
             formatCopy(pageCopy["最多 {value0} 个微信连接"], { value0: WECHAT_LINK_LIMITS.plus }),
             pageCopy["插件配置数量不限"],
@@ -142,7 +152,8 @@ export function PluginUpgradeModal({
             const offer = catalog?.offers.find((item) => item.id === preset.id);
             const annual = preset.interval === "year";
             const name =
-              locale === "pt" ? pricingCopyPt.plans.offerName(preset.interval) : preset.name;
+              locale === "pt" ? pricingCopyPt.plans.offerName(preset.interval) :
+              locale === "es" ? pricingCopyEs.plans.offerName(preset.interval) : preset.name;
             return (
               <article
                 key={preset.id}
@@ -154,7 +165,15 @@ export function PluginUpgradeModal({
                 </span>
                 <h3>{name}</h3>
                 <p className="plugin-upgrade-price">
-                  <strong>¥{offer?.price ?? preset.amount / 100}</strong>
+                  <strong>
+                    {locale === "es"
+                      ? workspaceCurrency(
+                          locale,
+                          offer?.price ?? preset.amount / 100,
+                          offer?.currency ?? "cny",
+                        )
+                      : `¥${offer?.price ?? preset.amount / 100}`}
+                  </strong>
                   <span>/ {annual ? pageCopy["年"] : pageCopy["月"]}</span>
                 </p>
                 <p>{pageCopy["单次购买，到期手动续费"]}</p>

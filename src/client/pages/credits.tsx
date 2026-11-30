@@ -1,14 +1,14 @@
-import { ledgerNote, workspaceLabel } from "../workspace-copy";
+import { ledgerNote, workspaceCredits, workspaceLabel } from "../workspace-copy";
 import { useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/credits-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/credits-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
+import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, CreditCard } from "lucide-react";
 import { useApp } from "../context";
 import { PageHead, SectionTitle } from "../ui";
-import { formatCredits } from "../../shared/types";
 import {
   OWN_API_COST_NOTE,
   CLOUD_AGENT_COST_NOTE,
@@ -18,7 +18,7 @@ import {
 export function Credits() {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
 
   const { data, base } = useApp();
   if (!data) return null;
@@ -53,8 +53,9 @@ export function Credits() {
                 {l.meter && (
                   <small>
                     {pageCopy["平台计量 · "]}
-                    {l.meter.inputTokens.toLocaleString()}
-                    {pageCopy[" 输入 /"]} {l.meter.outputTokens.toLocaleString()}
+                    {l.meter.inputTokens.toLocaleString(locale === "es" ? locale : undefined)}
+                    {pageCopy[" 输入 /"]}{" "}
+                    {l.meter.outputTokens.toLocaleString(locale === "es" ? locale : undefined)}
                     {pageCopy[" 输出"]}
                     {l.meter.outputImages > 0 &&
                       formatCopy(pageCopy[" / {value0} 张图片"], { value0: l.meter.outputImages })}
@@ -84,7 +85,7 @@ export function Credits() {
                 )[l.kind] || l.kind}
               </span>
               <time dateTime={new Date(l.createdAt).toISOString()}>
-                {new Date(l.createdAt).toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : "zh-CN", {
+                {new Date(l.createdAt).toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : "zh-CN", {
                   month: "2-digit",
                   day: "2-digit",
                   hour: "2-digit",
@@ -93,7 +94,7 @@ export function Credits() {
               </time>
               <b className={l.amount > 0 ? "credit-positive" : ""}>
                 {l.amount > 0 ? "+" : ""}
-                {formatCredits(l.amount)}
+                {workspaceCredits(locale, l.amount)}
               </b>
             </div>
           ))
@@ -117,7 +118,7 @@ export function Credits() {
             </p>
             <p>
               {pageCopy["例如：4,000 输入 + 500 输出 = "]}
-              <strong>1.6 credits</strong>
+              <strong>{workspaceCredits(locale, 1.6)} credits</strong>
               {
                 pageCopy[
                   "。请求前不预扣，模型请求成功后按实际用量扣费，失败不扣费。余额大于 0 即可发起请求，余额为 0 或负数时暂停新请求。"

@@ -1,4 +1,5 @@
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
+import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { balanceCopy as koBalanceCopy } from "../../shared/i18n/ko/copy/workspace";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ExternalLink, LoaderCircle, RefreshCw } from "lucide-react";
@@ -173,16 +174,17 @@ export function KimiseekBalance({
   disabled: boolean;
 }) {
   const { locale } = useLocale();
+  const localizedCopy = locale === "es" ? esCopy : ptCopy;
   const balanceCopy =
     locale === "ko"
       ? koBalanceCopy
-      : locale === "pt" ? {
-          unavailable: ptCopy["余额暂不可用"],
-          title: ptCopy["KimiSeek 余额"],
-          loading: ptCopy["读取中…"],
-          refresh: ptCopy["刷新 KimiSeek 余额"],
-          updated: ptCopy["最近更新 {time}"],
-          recharge: ptCopy["充值"],
+      : locale === "pt" || locale === "es" ? {
+          unavailable: localizedCopy["余额暂不可用"],
+          title: localizedCopy["KimiSeek 余额"],
+          loading: localizedCopy["读取中…"],
+          refresh: localizedCopy["刷新 KimiSeek 余额"],
+          updated: localizedCopy["最近更新 {time}"],
+          recharge: localizedCopy["充值"],
         } : {
           unavailable: "余额暂不可用",
           title: "KimiSeek 余额",
@@ -239,10 +241,10 @@ export function KimiseekBalance({
           balance
             ? formatCopy(balanceCopy.updated, {
                 time: new Date(balance.checkedAt).toLocaleTimeString(
-                  locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : undefined,
+                  locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : undefined,
                 ),
               })
-            : (locale === "ko" || locale === "pt")
+            : (locale === "ko" || locale === "pt" || locale === "es")
               ? balanceCopy.refresh
               : "刷新余额"
         }

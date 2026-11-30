@@ -2,8 +2,10 @@ import { useLocale } from "./locale";
 import { copy as sourceCopy } from "../shared/i18n/zh-CN/copy/chat-message-page";
 import { copy as koCopy } from "../shared/i18n/ko/copy/chat-message-page";
 import { workspaceCopy as ptCopy } from "../shared/i18n/pt/copy/workspace";
+import { workspaceCopy as esCopy } from "../shared/i18n/es/copy/workspace";
 import { ChevronDown, MessageCircle, RotateCcw } from "lucide-react";
-import { formatCredits, type ChatMessage } from "../shared/types";
+import type { ChatMessage } from "../shared/types";
+import { workspaceCredits } from "./workspace-copy";
 import { ChatMarkdown, CopyMessage } from "./chat-markdown";
 
 export function ModelAvatar({ src }: { src?: string }) {
@@ -29,7 +31,7 @@ export function ChatMessageBubble({
 }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
 
   if (message.role === "system")
     return (
@@ -58,9 +60,9 @@ export function ChatMessageBubble({
           </span>
           <time
             dateTime={new Date(message.createdAt).toISOString()}
-            title={new Date(message.createdAt).toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : "zh-CN")}
+            title={new Date(message.createdAt).toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : "zh-CN")}
           >
-            {new Date(message.createdAt).toLocaleTimeString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : "zh-CN", {
+            {new Date(message.createdAt).toLocaleTimeString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : "zh-CN", {
               hour: "2-digit",
               minute: "2-digit",
             })}
@@ -78,7 +80,7 @@ export function ChatMessageBubble({
             <CopyMessage text={message.content} />
             <details className="message-usage">
               <summary>
-                {formatCredits(message.cost)} credits
+                {workspaceCredits(locale, message.cost)} credits
                 <ChevronDown size={12} />
               </summary>
               <span>

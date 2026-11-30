@@ -1,6 +1,6 @@
 import { NoticeBell, ImportantNotice } from "./notices";
 import { useState, type ReactNode } from "react";
-import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Link, matchPath, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
   Cpu,
@@ -61,12 +61,12 @@ export function Shell({
   const [busy, setBusy] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const page =
-    navigation.find((i) =>
-      i.path
-        ? location.pathname === base + i.path || location.pathname.startsWith(`${base}${i.path}/`)
-        : location.pathname === overview,
-    ) || items[0];
+  const channelAlias = locale === "es" && matchPath(`${base}/assistants`, location.pathname);
+  const activePath = channelAlias ? `${base}/channels` : location.pathname;
+  const currentPage = navigation.find((item) =>
+    matchPath({ path: item.path ? base + item.path : overview, end: !item.path }, activePath),
+  );
+  const page = currentPage ?? items[0];
   const clear = async () => {
     setBusy(true);
     try {
@@ -101,17 +101,17 @@ export function Shell({
         </div>
         <nav aria-label={copy.navigation}>
           {navigation.map((item) => (
-            <NavLink
+            <Link
               key={item.path}
               to={item.path ? base + item.path : overview}
-              end={!item.path}
               onClick={() => setMobile(false)}
-              className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}
+              className={`nav-item ${item === currentPage ? "active" : ""}`}
+              aria-current={item === currentPage ? "page" : undefined}
             >
               <item.icon size={19} />
               <span>{copy[item.label]}</span>
               {item.path === "/sessions" && <span className="nav-plus">PLUS</span>}
-            </NavLink>
+            </Link>
           ))}
         </nav>
         <div className="sidebar-bottom">

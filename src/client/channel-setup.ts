@@ -1,4 +1,5 @@
 import { workspaceCopy as ptCopy } from "../shared/i18n/pt/copy/workspace";
+import { workspaceCopy as esCopy } from "../shared/i18n/es/copy/workspace";
 import type { Locale } from "../shared/i18n";
 import { formatCopy } from "../shared/i18n/dashboard";
 import { modelImportCopy } from "../shared/i18n/ko/copy/workspace";
@@ -38,18 +39,19 @@ export function modelImportMessage(
   limit: number,
   locale: Locale = "zh-CN",
 ) {
+  const localizedCopy = locale === "es" ? esCopy : ptCopy;
   const copy =
     locale === "ko"
       ? modelImportCopy
-      : locale === "pt"
+      : locale === "pt" || locale === "es"
         ? {
-            imported: ptCopy["已导入 {count} 个模型"],
-            noNew: ptCopy["没有新模型可导入"],
-            empty: ptCopy["上游未返回可导入的模型，请手动添加模型"],
-            existing: ptCopy["{count} 个已存在"],
-            invalid: ptCopy["跳过 {count} 条无效记录"],
-            incompatible: ptCopy["跳过 {count} 个与当前协议不兼容的模型，可调整渠道协议后重新获取"],
-            limited: ptCopy["渠道最多 {limit} 个模型，另有 {count} 个未导入"],
+            imported: localizedCopy["已导入 {count} 个模型"],
+            noNew: localizedCopy["没有新模型可导入"],
+            empty: localizedCopy["上游未返回可导入的模型，请手动添加模型"],
+            existing: localizedCopy["{count} 个已存在"],
+            invalid: localizedCopy["跳过 {count} 条无效记录"],
+            incompatible: localizedCopy["跳过 {count} 个与当前协议不兼容的模型，可调整渠道协议后重新获取"],
+            limited: localizedCopy["渠道最多 {limit} 个模型，另有 {count} 个未导入"],
           }
         : {
             imported: "已导入 {count} 个模型",
@@ -72,5 +74,5 @@ export function modelImportMessage(
   if (result.incompatible)
     parts.push(formatCopy(copy.incompatible, { count: result.incompatible }));
   if (result.limited) parts.push(formatCopy(copy.limited, { limit, count: result.limited }));
-  return parts.join(locale === "ko" || locale === "pt" ? "; " : "；");
+  return parts.join(locale === "ko" || locale === "pt" || locale === "es" ? "; " : "；");
 }

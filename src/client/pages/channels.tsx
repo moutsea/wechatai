@@ -1,8 +1,9 @@
-import { workspaceError, workspaceLabel } from "../workspace-copy";
+import { workspaceCredits, workspaceError, workspaceLabel } from "../workspace-copy";
 import { useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/channels-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/channels-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
+import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -33,7 +34,6 @@ import { json, limitErrorCode } from "../api";
 import { LimitHint } from "../limit-hint";
 import {
   protocolLabels,
-  formatCredits,
   type Assistant,
   type Channel,
   type ChannelInput,
@@ -82,11 +82,11 @@ const newModel: ModelInput = {
 export function Channels() {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
 
   const { data, base, request, refresh, notify } = useApp();
   const initialModel =
-    locale === "ko" || locale === "pt"
+    locale === "ko" || locale === "pt" || locale === "es"
       ? {
           ...newModel,
           systemPrompt: pageCopy["你是一个友好、可靠的助手。请用清晰简洁的中文回答。"],
@@ -854,13 +854,13 @@ export function Channels() {
                 </div>
                 <small>
                   {pageCopy["有效输入上限 "]}
-                  {effectiveInput.toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : "zh-CN")}{" "}
+                  {effectiveInput.toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : "zh-CN")}{" "}
                   {
                     pageCopy[
                       "tokens，已为回复和安全余量预留空间。 按输入、输出上限估算，一次回答约"
                     ]
                   }{" "}
-                  {formatCredits(estimatedCallCredits)}
+                  {workspaceCredits(locale, estimatedCallCredits)}
                   {pageCopy[" credits；自动摘要不额外扣本站额度。"]}
                 </small>
                 <small>

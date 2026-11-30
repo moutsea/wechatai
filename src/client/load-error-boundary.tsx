@@ -44,7 +44,7 @@ export class LoadErrorBoundary extends Component<LoadErrorBoundaryProps, LoadErr
 export function RouteLoadErrorBoundary({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const { locale } = useLocale();
-  const localizedWorkspace = (locale === "ko" || locale === "pt")
+  const localizedWorkspace = (locale === "ko" || locale === "pt" || locale === "es")
     && (pathname === `/${locale}/app` || pathname.startsWith(`/${locale}/app/`));
   return (
     <LoadErrorBoundary
