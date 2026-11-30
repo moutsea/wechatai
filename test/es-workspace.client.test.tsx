@@ -109,9 +109,9 @@ describe("Spanish workspace route boundaries", () => {
 });
 
 it("localizes generated ledger notes without changing amounts or custom notes", () => {
-  expect(ledgerNote("es", "实际消耗 0.548 credits")).toBe("Consumo real 0.548 credits");
+  expect(ledgerNote("es", "实际消耗 0.548 credits")).toBe("Consumo real 0,548 credits");
   expect(ledgerNote("es", "每日赠送；抵扣欠额 2.340 credits")).toBe(
-    "Créditos diarios. Compensación de deuda de 2.340 credits",
+    "Créditos diarios. Compensación de deuda de 2,340 credits",
   );
   expect(ledgerNote("es", "管理员自定义中文说明")).toBe("管理员自定义中文说明");
   expect(ledgerNote("es", "通知")).toBe("通知");

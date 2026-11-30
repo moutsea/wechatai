@@ -5,6 +5,26 @@ import { CLOUD_AGENT_COST_NOTE, IMAGE_CREDIT_COST_NOTE } from "../shared/pricing
 import { formatCopy } from "../shared/i18n/dashboard";
 import type { Locale } from "../shared/i18n";
 import { ledgerCopy, workspaceErrors, workspaceLabels } from "../shared/i18n/ko/copy/workspace";
+import { formatCredits } from "../shared/types";
+
+export function workspaceCredits(locale: Locale, amount: number) {
+  return formatCredits(amount, locale === "es" ? locale : undefined);
+}
+
+export function workspaceCurrency(
+  locale: Locale,
+  amount: number,
+  currency: string,
+  maximumFractionDigits?: number,
+) {
+  return new Intl.NumberFormat(locale === "es" ? "es-ES" : locale === "ko" ? "ko-KR" : "zh-CN", {
+    style: "currency",
+    currency,
+    useGrouping: locale === "es" ? true : undefined,
+    minimumFractionDigits: maximumFractionDigits === undefined ? undefined : 0,
+    maximumFractionDigits,
+  }).format(amount);
+}
 
 // Apply only to product-owned labels. User names, messages and notice bodies stay verbatim.
 export function workspaceLabel(locale: Locale, value: string): string {
@@ -74,17 +94,19 @@ const ledgerNotes = new Set([
 export function ledgerNote(locale: Locale, note: string): string {
   if (locale === "pt" || locale === "es") {
     const copy = locale === "es" ? esCopy : ptCopy;
+    const amount = (raw: string) =>
+      locale === "es" ? formatCredits(Number(raw), locale, raw.split(".")[1]?.length ?? 0) : raw;
     const debt = /^(.*)；抵扣欠额 (\d+(?:\.\d+)?) credits$/.exec(note);
     const description = debt ? debt[1] : note;
     const usage = /^(实际消耗|上下文整理) (\d+(?:\.\d+)?) credits$/.exec(description);
     const translated = usage
-      ? `${copy[usage[1]]} ${usage[2]} credits`
+      ? `${copy[usage[1]]} ${amount(usage[2])} credits`
       : ledgerNotes.has(description)
         ? copy[description]
         : description;
     if (translated === description) return note;
     return debt
-      ? translated + formatCopy(copy["；抵扣欠额 {amount} credits"], { amount: debt[2] })
+      ? translated + formatCopy(copy["；抵扣欠额 {amount} credits"], { amount: amount(debt[2]) })
       : translated;
   }
   if (locale !== "ko") return note;

@@ -11,6 +11,7 @@ import { BILLING_OFFERS } from "../shared/billing-offers";
 import { DAILY_CREDIT_DEFAULTS } from "../shared/credits";
 import { PLUGIN_LIMITS } from "../shared/plugin-access";
 import { WECHAT_LINK_LIMITS } from "../shared/wechat-links";
+import { workspaceCredits, workspaceCurrency } from "./workspace-copy";
 
 const plusMonthly = BILLING_OFFERS.find((offer) => offer.id === "plus_monthly");
 const plusYuan = plusMonthly ? plusMonthly.amount / 100 : 9.9;
@@ -49,8 +50,12 @@ export function LimitHint({ code }: { code?: string }) {
           {label}
           {pageCopy["已达当前方案上限。"]}
         </strong>
-        Plus ¥{plusYuan}
-        {pageCopy[" / 月起：每天"]} {DAILY_CREDIT_DEFAULTS.plus} credits、{pluginText}
+        Plus {locale === "es" ? workspaceCurrency(locale, plusYuan, "cny") : `¥${plusYuan}`}
+        {pageCopy[" / 月起：每天"]}{" "}
+        {locale === "es"
+          ? workspaceCredits(locale, DAILY_CREDIT_DEFAULTS.plus)
+          : DAILY_CREDIT_DEFAULTS.plus}{" "}
+        credits、{pluginText}
         {pageCopy["、可绑定 "]}
         {WECHAT_LINK_LIMITS.plus} {pageCopy["个微信链接。"]}
       </p>

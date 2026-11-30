@@ -4,7 +4,8 @@ import { copy as koCopy } from "../shared/i18n/ko/copy/chat-message-page";
 import { workspaceCopy as ptCopy } from "../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../shared/i18n/es/copy/workspace";
 import { ChevronDown, MessageCircle, RotateCcw } from "lucide-react";
-import { formatCredits, type ChatMessage } from "../shared/types";
+import type { ChatMessage } from "../shared/types";
+import { workspaceCredits } from "./workspace-copy";
 import { ChatMarkdown, CopyMessage } from "./chat-markdown";
 
 export function ModelAvatar({ src }: { src?: string }) {
@@ -79,7 +80,7 @@ export function ChatMessageBubble({
             <CopyMessage text={message.content} />
             <details className="message-usage">
               <summary>
-                {formatCredits(message.cost)} credits
+                {workspaceCredits(locale, message.cost)} credits
                 <ChevronDown size={12} />
               </summary>
               <span>

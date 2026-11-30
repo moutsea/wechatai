@@ -131,6 +131,7 @@ const translations = {
   会员付费周期: "Periodo de pago de la suscripción",
   月付: "Mensual",
   "年付 · 省 ¥": "Anual · Ahorra ¥",
+  "年付 · 省 {value0}": "Anual · Ahorra {value0}",
   年: "año",
   月: "mes",
   "约 {value0} / 月，按年付费": "Aprox. {value0} / mes, con pago anual",

@@ -1,4 +1,4 @@
-import { workspaceError, workspaceLabel } from "../workspace-copy";
+import { workspaceCredits, workspaceError, workspaceLabel } from "../workspace-copy";
 import { useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/plugins-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/plugins-page";
@@ -38,7 +38,6 @@ import { useApp } from "../context";
 import { Modal, PageHead } from "../ui";
 import { json, limitErrorCode } from "../api";
 import { LimitHint } from "../limit-hint";
-import { formatCredits } from "../../shared/types";
 import {
   searchProviderLabels,
   searchEndpointHints,
@@ -769,7 +768,7 @@ export function Plugins() {
                   <MessageMarkdown content={reply.text} id="research-test" />
                   <small>
                     {pageCopy["本次使用 "]}
-                    {formatCredits(reply.cost)} credits
+                    {workspaceCredits(locale, reply.cost)} credits
                   </small>
                 </div>
               )}

@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import {
+  billingPagePosition,
   billingReturnPath,
   clearBillingReturn,
   rememberBillingReturn,
@@ -26,6 +27,17 @@ it("isolates return intent by account and replaces the previous departure intent
   expect(billingReturnPath("other@example.test")).toBeNull();
   rememberBillingReturn(email, "/app");
   expect(billingReturnPath(email)).toBe("/app/billing");
+});
+
+it("excludes checkout results from saved and legacy Spanish billing intent", () => {
+  const old = "/es/app/billing?tag=one&checkout=success&session_id=old&tag=two&offer=plus_yearly#plans";
+  const position = "/es/app/billing?tag=one&tag=two&offer=plus_yearly#plans";
+  const key = `wechatai:billing-return:${email}`;
+  rememberBillingReturn(email, old);
+  expect(sessionStorage.getItem(key)).toBe(position);
+  sessionStorage.setItem(key, old);
+  expect(billingReturnPath(email)).toBe(position);
+  expect(billingPagePosition(new URL(old, "https://wechatai.app"))).toBe(position);
 });
 
 it("rejects tampered storage, external destinations and unsupported workspace routes", () => {

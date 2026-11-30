@@ -1,4 +1,4 @@
-import { workspaceError, workspaceLabel } from "../workspace-copy";
+import { workspaceCredits, workspaceError, workspaceLabel } from "../workspace-copy";
 import { useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/invite-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/invite-page";
@@ -19,7 +19,6 @@ import {
 import { useApp } from "../context";
 import { trackFunnel } from "../analytics-client";
 import { PageHead, SectionTitle } from "../ui";
-import { formatCredits } from "../../shared/types";
 import { referralStatusLabel, type ReferralSummary } from "../../shared/referrals";
 import "./invite.css";
 
@@ -160,7 +159,7 @@ export function Invite() {
           <div key={String(label)}>
             <span>{label}</span>
             <strong>
-              {typeof value === "number" ? formatCredits(value) : "—"}
+              {typeof value === "number" ? workspaceCredits(locale, value) : "—"}
               <small>{unit}</small>
             </strong>
           </div>

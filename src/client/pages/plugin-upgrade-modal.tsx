@@ -1,4 +1,4 @@
-import { workspaceError } from "../workspace-copy";
+import { workspaceCredits, workspaceCurrency, workspaceError } from "../workspace-copy";
 import { useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/plugin-upgrade-modal-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/plugin-upgrade-modal-page";
@@ -126,7 +126,10 @@ export function PluginUpgradeModal({
         <ul className="plugin-upgrade-features">
           {[
             formatCopy(pageCopy["每天赠送 {value0} credits"], {
-              value0: data.wallet.dailyGrants.plus,
+              value0:
+                locale === "es"
+                  ? workspaceCredits(locale, data.wallet.dailyGrants.plus)
+                  : data.wallet.dailyGrants.plus,
             }),
             formatCopy(pageCopy["最多 {value0} 个微信连接"], { value0: WECHAT_LINK_LIMITS.plus }),
             pageCopy["插件配置数量不限"],
@@ -162,7 +165,15 @@ export function PluginUpgradeModal({
                 </span>
                 <h3>{name}</h3>
                 <p className="plugin-upgrade-price">
-                  <strong>¥{offer?.price ?? preset.amount / 100}</strong>
+                  <strong>
+                    {locale === "es"
+                      ? workspaceCurrency(
+                          locale,
+                          offer?.price ?? preset.amount / 100,
+                          offer?.currency ?? "cny",
+                        )
+                      : `¥${offer?.price ?? preset.amount / 100}`}
+                  </strong>
                   <span>/ {annual ? pageCopy["年"] : pageCopy["月"]}</span>
                 </p>
                 <p>{pageCopy["单次购买，到期手动续费"]}</p>

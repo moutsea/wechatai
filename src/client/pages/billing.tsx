@@ -1,4 +1,9 @@
-import { workspaceError, workspaceLabel } from "../workspace-copy";
+import {
+  workspaceCredits,
+  workspaceCurrency,
+  workspaceError,
+  workspaceLabel,
+} from "../workspace-copy";
 import { useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/billing-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/billing-page";
@@ -6,7 +11,7 @@ import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { useEffect, useState } from "react";
-import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -21,7 +26,6 @@ import { useApp } from "../context";
 import { browserAnalyticsHeaders, trackFunnel } from "../analytics-client";
 import { PageHead, SectionTitle } from "../ui";
 import { json } from "../api";
-import { formatCredits } from "../../shared/types";
 import {
   BILLING_OFFERS,
   type BillingCatalog,
@@ -32,13 +36,18 @@ import {
 } from "../../shared/billing";
 import { approxYuan, OWN_API_COST_NOTE, CLOUD_AGENT_COST_NOTE } from "../../shared/pricing-copy";
 import { clearPluginUpgrade, pluginUpgradeReturnPath } from "../plugin-upgrade";
-import { billingReturnPath, clearBillingReturn, rememberBillingReturn } from "../billing-return";
+import {
+  billingPagePosition,
+  billingReturnPath,
+  clearBillingReturn,
+  rememberBillingReturn,
+} from "../billing-return";
 
 /** 年付省多少、折合月价多少，都从 BILLING_OFFERS 推导：写死的「省 ¥49」早就和 990/8800 不符了。 */
 const plusMonthlyAmount = BILLING_OFFERS.find((offer) => offer.id === "plus_monthly")?.amount ?? 0;
 const plusYearlyAmount = BILLING_OFFERS.find((offer) => offer.id === "plus_yearly")?.amount ?? 0;
 const plusYearlySaving = (plusMonthlyAmount * 12 - plusYearlyAmount) / 100;
-const plusYearlyPerMonth = approxYuan(plusYearlyAmount / 12);
+const plusYearlyPerMonth = plusYearlyAmount / 12;
 
 export function Billing() {
   const { user } = useApp();
@@ -70,12 +79,13 @@ function AccountBilling({ email }: { email: string }) {
 
 function BillingContent() {
   const location = useLocation();
+  const navigate = useNavigate();
   const { locale } = useLocale();
   const pageCopy =
     locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
 
   const { data, request, refresh, notify, base, user } = useApp();
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const requestedOffer = BILLING_OFFERS.find((offer) => offer.id === params.get("offer"));
   const [offers, setOffers] = useState<BillingOffer[]>(
     BILLING_OFFERS.map((o) => ({ ...o, price: o.amount / 100, currency: "cny", enabled: false })),
@@ -132,7 +142,7 @@ function BillingContent() {
             result.kind === "plus"
               ? pageCopy["支付成功，Plus 会员有效期已更新。"]
               : formatCopy(pageCopy["{value0} credits 已到账。"], {
-                  value0: formatCredits(result.credits),
+                  value0: workspaceCredits(locale, result.credits),
                 }),
           );
         } else if (result.status === "pending" && ++attempts < 10)
@@ -170,10 +180,7 @@ function BillingContent() {
   const topup = offers.find((o) => o.id === packId);
   const price = (offer?: BillingOffer) =>
     offer?.price !== null && offer?.price !== undefined
-      ? new Intl.NumberFormat(locale === "ko" ? "ko-KR" : "zh-CN", {
-          style: "currency",
-          currency: offer.currency,
-        }).format(offer.price)
+      ? workspaceCurrency(locale, offer.price, offer.currency)
       : pageCopy["暂未开放"];
   const buy = async (kind: BillingOfferId | "portal") => {
     setBusy(kind);
@@ -248,7 +255,7 @@ function BillingContent() {
               aria-label={pageCopy["关闭支付提示"]}
               onClick={() => {
                 setPaymentState("");
-                setParams({}, { replace: true });
+                navigate(billingPagePosition(location), { replace: true });
               }}
             >
               ×
@@ -304,7 +311,7 @@ function BillingContent() {
             <Coins size={19} />
             {pageCopy["我的 Credits"]}
           </span>
-          <strong>{formatCredits(data.wallet.balance)}</strong>
+          <strong>{workspaceCredits(locale, data.wallet.balance)}</strong>
           <p>
             {data.wallet.debt > 0
               ? pageCopy["待抵扣欠额将从后续到账额度中扣除"]
@@ -313,7 +320,7 @@ function BillingContent() {
           <div>
             <span>
               {pageCopy["今日消耗 "]}
-              <b>{formatCredits(data.wallet.spentToday)}</b>
+              <b>{workspaceCredits(locale, data.wallet.spentToday)}</b>
             </span>
             <span className="tag">
               {data.plan === "plus" ? pageCopy["PLUS 会员"] : pageCopy["FREE 账户"]}
@@ -327,7 +334,7 @@ function BillingContent() {
               pageCopy["每日赠送"],
               data.wallet.daily,
               formatCopy(pageCopy["每天 {value0} credits，北京时间 00:00 刷新"], {
-                value0: formatCredits(data.wallet.dailyGrant),
+                value0: workspaceCredits(locale, data.wallet.dailyGrant),
               }),
             ],
             ...(data.wallet.subscription > 0
@@ -357,7 +364,7 @@ function BillingContent() {
                 <small>{note}</small>
               </span>
               <b>
-                {formatCredits(Number(amount))}
+                {workspaceCredits(locale, Number(amount))}
                 <small> credits</small>
               </b>
             </div>
@@ -396,7 +403,7 @@ function BillingContent() {
             <li>
               <Check size={16} />
               {pageCopy["每日赠送 "]}
-              {formatCredits(data.wallet.dailyGrants.free)} credits
+              {workspaceCredits(locale, data.wallet.dailyGrants.free)} credits
             </li>
           </ul>
           <div className="plan-card-bottom">
@@ -430,8 +437,11 @@ function BillingContent() {
               aria-pressed={interval === "year"}
               onClick={() => setInterval("year")}
             >
-              {pageCopy["年付 · 省 ¥"]}
-              {plusYearlySaving}
+              {locale === "es"
+                ? formatCopy(esCopy["年付 · 省 {value0}"], {
+                    value0: workspaceCurrency(locale, plusYearlySaving, "cny", 2),
+                  })
+                : `${pageCopy["年付 · 省 ¥"]}${plusYearlySaving}`}
             </button>
           </div>
           <div className="plan-price">
@@ -440,7 +450,11 @@ function BillingContent() {
           </div>
           <p className="billing-renewal-note">
             {interval === "year"
-              ? formatCopy(pageCopy["约 {value0} / 月，按年付费"], { value0: plusYearlyPerMonth })
+              ? formatCopy(pageCopy["约 {value0} / 月，按年付费"], {
+                  value0: locale === "es"
+                    ? workspaceCurrency(locale, plusYearlyPerMonth / 100, "cny", 1)
+                    : approxYuan(plusYearlyPerMonth),
+                })
               : pageCopy["按月付费"]}
             {pageCopy["，单次购买，不自动续费。支持微信支付、支付宝和银行卡。"]}
           </p>
@@ -472,7 +486,7 @@ function BillingContent() {
             <li>
               <Check size={16} />
               {pageCopy["每日赠送 "]}
-              {formatCredits(data.wallet.dailyGrants.plus)} credits
+              {workspaceCredits(locale, data.wallet.dailyGrants.plus)} credits
             </li>
           </ul>
           <div className="plan-card-bottom">
@@ -517,7 +531,7 @@ function BillingContent() {
                     checked={packId === offer.id}
                     onChange={() => setPackId(offer.id)}
                   />
-                  <span>{formatCredits(offer.credits)} credits</span>
+                  <span>{workspaceCredits(locale, offer.credits)} credits</span>
                   <strong>{price(offer)}</strong>
                 </label>
               ))}

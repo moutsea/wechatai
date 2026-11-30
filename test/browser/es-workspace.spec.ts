@@ -638,7 +638,7 @@ test("saved Grok editor uses Spanish connection status on mobile", async ({ page
   });
 });
 
-test("ledger figures and currency match the default workspace", async ({ page }) => {
+test("ledger and billing localize the same quantities and currency", async ({ page }) => {
   await fixture(page, { ledger: true });
   await page.goto(`${origin}/es/app/credits`);
   await expect(page.locator(".ledger-row")).toHaveCount(2);
@@ -649,30 +649,37 @@ test("ledger figures and currency match the default workspace", async ({ page })
       time: row.querySelector("time")?.getAttribute("datetime"),
     })),
   );
-  await expect(page.getByText("Consumo real 0.548 credits", { exact: true })).toBeVisible();
+  await expect(page.getByText("Consumo real 0,548 credits", { exact: true })).toBeVisible();
+  expect(localized.map((row) => row.amount)).toEqual(["-0,548", "+1.000"]);
   await page.goto(`${origin}/app/credits`);
   await expect(page.locator(".ledger-row")).toHaveCount(2);
-  expect(
-    await page.locator(".ledger-row").evaluateAll((rows) =>
-      rows.map((row) => ({
-        amount: row.querySelector("b")?.textContent,
-        time: row.querySelector("time")?.getAttribute("datetime"),
-      })),
-    ),
-  ).toEqual(localized);
+  const defaultRows = await page.locator(".ledger-row").evaluateAll((rows) =>
+    rows.map((row) => ({
+      amount: row.querySelector("b")?.textContent,
+      time: row.querySelector("time")?.getAttribute("datetime"),
+    })),
+  );
+  expect(defaultRows.map((row) => row.amount)).toEqual(["-0.548", "+1,000"]);
+  expect(defaultRows.map((row) => row.time)).toEqual(localized.map((row) => row.time));
+  const priceOffers = ["plus_yearly", "credits_5000"].map((id) =>
+    BILLING_OFFERS.find((offer) => offer.id === id)!,
+  );
+  const prices = (locale: string) =>
+    priceOffers.map((offer) =>
+      new Intl.NumberFormat(locale, { style: "currency", currency: "cny" }).format(
+        offer.amount / 100,
+      ),
+    );
   await page.goto(`${origin}/es/app/billing`);
   await expect(page.locator(".billing-page")).toBeVisible();
-  const prices = await page
-    .locator(".plan-price")
-    .evaluateAll((nodes) => nodes.map((node) => node.firstChild?.textContent?.trim()).slice(1));
-  expect(prices).toHaveLength(2);
+  const planPrices = page.locator(".plan-price").nth(1);
+  await expect(planPrices).toContainText(prices("es-ES")[0]);
+  await expect(page.locator(".plan-price").nth(2)).toContainText(prices("es-ES")[1]);
+  await expect(page.locator(".credit-pack-options")).toContainText("5.000 credits");
   await page.goto(`${origin}/app/billing`);
   await expect(page.locator(".billing-page")).toBeVisible();
-  expect(
-    await page
-      .locator(".plan-price")
-      .evaluateAll((nodes) => nodes.map((node) => node.firstChild?.textContent?.trim()).slice(1)),
-  ).toEqual(prices);
+  await expect(planPrices).toContainText(prices("zh-CN")[0]);
+  await expect(page.locator(".plan-price").nth(2)).toContainText(prices("zh-CN")[1]);
 });
 
 test("unknown workspace paths fall back to the Spanish dashboard", async ({ page }) => {
@@ -732,13 +739,20 @@ for (const [section, failure] of [
 test("the assistants alias activates the channels navigation item", async ({ page }) => {
   await fixture(page);
   await page.goto(`${origin}/es/app/assistants`);
-  await expect(page.locator("aside nav a.active")).toHaveAttribute("href", "/es/app/channels");
+  const selected = page.locator("aside nav a.active");
+  await expect(selected).toHaveAttribute("href", "/es/app/channels");
+  await expect(selected).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { name: "Canales y modelos", exact: true })).toBeVisible();
 });
 
 for (const checkout of ["success&session_id=fixture", "cancelled", "cancelled&tag=one&tag=two", "portal"]) {
   test(`billing restores Spanish after ${checkout}`, async ({ page }) => {
     await fixture(page);
+    if (checkout.startsWith("success")) {
+      await page.route("**/api/billing/checkout-status?*", (route) =>
+        route.fulfill({ json: { status: "paid", kind: "plus", credits: 0 } }),
+      );
+    }
     await page.goto(`${origin}/es/app/billing`);
     await expect(page.locator(".billing-page")).toBeVisible();
     await page.evaluate(() => {
@@ -767,6 +781,11 @@ for (const checkout of ["success&session_id=fixture", "cancelled", "cancelled&ta
       "/es/app/plugins?plugin=wechatai%2Fopenclaw&action=edit&config=fixture-config",
     );
     await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    if (checkout.startsWith("success") || checkout.includes("tag=")) {
+      await page.getByRole("button", { name: "Cerrar aviso de pago", exact: true }).click();
+      const retained = checkout.includes("tag=") ? "&tag=one&tag=two" : "";
+      await expect(page).toHaveURL(`${origin}/es/app/billing?source=plugin${retained}#plans`);
+    }
   });
 }
 
@@ -774,6 +793,7 @@ for (const flow of ["checkout", "portal", "plugin"]) {
   test(`the ${flow} action preserves return intent before leaving the site`, async ({ page }) => {
     const snapshot = await fixture(page, { models: true });
     if (flow === "plugin") snapshot.plan = "free";
+    let checkoutChecks = 0;
     await page.route("**/api/billing/catalog", (route) =>
       route.fulfill({
         json: {
@@ -788,6 +808,10 @@ for (const flow of ["checkout", "portal", "plugin"]) {
       }),
     );
     if (flow === "portal") {
+      await page.route("**/api/billing/checkout-status?*", (route) => {
+        checkoutChecks++;
+        return route.fulfill({ json: { status: "paid", kind: "plus", credits: 0 } });
+      });
       await page.route("**/api/billing/subscription", (route) =>
         route.fulfill({
           json: {
@@ -800,17 +824,25 @@ for (const flow of ["checkout", "portal", "plugin"]) {
         }),
       );
     }
+    const paymentOrigin =
+      flow === "portal" ? "https://billing.stripe.com" : "https://checkout.stripe.com";
+    const paymentUrl = `${paymentOrigin}/fixture`;
     let payload: unknown;
     await page.route(`**/api/billing/${flow === "portal" ? "portal" : "checkout"}`, (route) => {
       payload = route.request().postDataJSON();
-      return route.fulfill({ json: { url: "https://checkout.stripe.com/fixture" } });
+      return route.fulfill({ json: { url: paymentUrl } });
     });
-    await page.route("https://checkout.stripe.com/fixture", (route) =>
+    await page.route(paymentUrl, (route) =>
       route.fulfill({ contentType: "text/html", body: "<p>Fixture checkout</p>" }),
     );
+    const previousPayment = flow === "portal" ? "&checkout=success&session_id=previous" : "";
     await page.goto(
-      `${origin}/es/app/${flow === "plugin" ? "plugins" : "billing"}?source=fixture#plans`,
+      `${origin}/es/app/${flow === "plugin" ? "plugins" : "billing"}?source=fixture${previousPayment}#plans`,
     );
+    if (flow === "portal")
+      await expect(
+        page.getByText("Pago completado. La validez de Plus se ha actualizado.", { exact: true }),
+      ).toBeVisible();
     if (flow === "plugin") {
       await page.getByRole("button", { name: "Configurar Xiaowei", exact: true }).click();
       await expect(page.getByRole("heading", { name: "Plus anual", exact: true })).toBeVisible();
@@ -825,13 +857,21 @@ for (const flow of ["checkout", "portal", "plugin"]) {
         })
         .click();
     }
-    await expect(page).toHaveURL("https://checkout.stripe.com/fixture");
+    await expect(page).toHaveURL(paymentUrl);
     expect(payload).toEqual(flow === "portal" ? {} : { offerId: "plus_yearly" });
-    await page.goto(`${origin}/app/billing?checkout=cancelled`);
+    const checkoutReturn = flow === "portal" ? "" : "checkout=cancelled";
+    await page.goto(`${origin}/app/billing${checkoutReturn ? `?${checkoutReturn}` : ""}`);
     await expect(page).toHaveURL(
-      `${origin}/es/app/billing?source=fixture&checkout=cancelled#plans`,
+      `${origin}/es/app/billing?source=fixture${checkoutReturn ? `&${checkoutReturn}` : ""}#plans`,
     );
     await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    if (flow === "portal") {
+      await expect(page.locator(".billing-page")).toBeVisible();
+      await expect(
+        page.getByText("Pago completado. La validez de Plus se ha actualizado.", { exact: true }),
+      ).toHaveCount(0);
+      expect(checkoutChecks).toBe(1);
+    }
     if (flow === "plugin") {
       await expect(
         page.getByRole("link", { name: "Volver a configurar el plugin", exact: true }),

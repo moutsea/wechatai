@@ -1,4 +1,4 @@
-import { workspaceError, workspaceLabel } from "../workspace-copy";
+import { workspaceCredits, workspaceError, workspaceLabel } from "../workspace-copy";
 import { useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/channels-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/channels-page";
@@ -34,7 +34,6 @@ import { json, limitErrorCode } from "../api";
 import { LimitHint } from "../limit-hint";
 import {
   protocolLabels,
-  formatCredits,
   type Assistant,
   type Channel,
   type ChannelInput,
@@ -861,7 +860,7 @@ export function Channels() {
                       "tokens，已为回复和安全余量预留空间。 按输入、输出上限估算，一次回答约"
                     ]
                   }{" "}
-                  {formatCredits(estimatedCallCredits)}
+                  {workspaceCredits(locale, estimatedCallCredits)}
                   {pageCopy[" credits；自动摘要不额外扣本站额度。"]}
                 </small>
                 <small>

@@ -5,6 +5,7 @@ import { copy as koCopy } from "../../shared/i18n/ko/copy/cloud-tasks-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
+import { formatCredits } from "../../shared/types";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -584,7 +585,10 @@ export function CloudTasks() {
                         <Coins size={13} />
                         {task.credits !== undefined
                           ? formatCopy(pageCopy["已结算 · {value0} credits"], {
-                              value0: task.credits.toFixed(3),
+                              value0:
+                                locale === "es"
+                                  ? formatCredits(task.credits, locale, 3)
+                                  : task.credits.toFixed(3),
                             })
                           : active(task.status)
                             ? pageCopy["费用待结算"]
