@@ -1,4 +1,9 @@
-import { workspaceCredits, workspaceCurrency, workspaceError } from "../workspace-copy";
+import {
+  workspaceCredits,
+  workspaceCurrency,
+  workspaceError,
+  workspaceLabel,
+} from "../workspace-copy";
 import { useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/plugin-upgrade-modal-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/plugin-upgrade-modal-page";
@@ -82,7 +87,11 @@ export function PluginUpgradeModal({
     try {
       const result = await request<{ url: string }>(
         "/billing/checkout",
-        json({ offerId: offer.id, locale: locale === "es" ? locale : undefined }),
+        json({
+          offerId: offer.id,
+          locale: locale === "es" ? locale : undefined,
+          ...(locale === "ko" ? { returnPath: `${base}/billing` } : {}),
+        }),
       );
       const url = new URL(result.url);
       if (url.protocol !== "https:" || url.hostname !== "checkout.stripe.com")
@@ -152,8 +161,11 @@ export function PluginUpgradeModal({
             const offer = catalog?.offers.find((item) => item.id === preset.id);
             const annual = preset.interval === "year";
             const name =
-              locale === "pt" ? pricingCopyPt.plans.offerName(preset.interval) :
-              locale === "es" ? pricingCopyEs.plans.offerName(preset.interval) : preset.name;
+              locale === "pt"
+                ? pricingCopyPt.plans.offerName(preset.interval)
+                : locale === "es"
+                  ? pricingCopyEs.plans.offerName(preset.interval)
+                  : workspaceLabel(locale, preset.name);
             return (
               <article
                 key={preset.id}

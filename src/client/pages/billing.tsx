@@ -192,9 +192,12 @@ function BillingContent() {
     try {
       const r = await request<{ url: string }>(
         kind === "portal" ? "/billing/portal" : "/billing/checkout",
-        json(
-          kind === "portal" ? {} : { offerId: kind, locale: locale === "es" ? locale : undefined },
-        ),
+        json({
+          ...(kind === "portal"
+            ? {}
+            : { offerId: kind, locale: locale === "es" ? locale : undefined }),
+          ...(locale === "ko" ? { returnPath: `${base}/billing` } : {}),
+        }),
       );
       const url = new URL(r.url);
       if (
