@@ -101,8 +101,9 @@ function BillingContent() {
     "",
   );
   const [retry, setRetry] = useState(0);
-  const sessionId = params.get("session_id");
   const checkoutResult = params.get("checkout");
+  const checkoutCancelled = checkoutResult === "cancelled";
+  const sessionId = checkoutResult === "success" ? params.get("session_id") : null;
   const [busy, setBusy] = useState("");
   useEffect(() => {
     void Promise.all([
@@ -114,12 +115,15 @@ function BillingContent() {
     ]).catch((e) => notify(workspaceError(e, locale), true));
   }, [request, notify, locale]);
   useEffect(() => {
-    if (checkoutResult === "cancelled") {
+    if (checkoutCancelled) {
       setPaymentState("cancelled");
       setPaymentMessage(pageCopy["已返回工作台，你可以重新选择方案继续支付。"]);
       return;
     }
-    if (checkoutResult !== "success" || !sessionId) return;
+    if (!sessionId) {
+      setPaymentState("");
+      return;
+    }
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
     let attempts = 0;
@@ -167,7 +171,7 @@ function BillingContent() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [checkoutResult, sessionId, retry, request, refresh, pageCopy, locale]);
+  }, [checkoutCancelled, sessionId, retry, request, refresh, pageCopy, locale]);
   if (!data) return null;
   const pluginReturnPath = pluginUpgradeReturnPath(user.email, base);
   const plus = offers.find((o) => o.kind === "plus" && o.interval === interval);
@@ -188,7 +192,9 @@ function BillingContent() {
     try {
       const r = await request<{ url: string }>(
         kind === "portal" ? "/billing/portal" : "/billing/checkout",
-        json(kind === "portal" ? {} : { offerId: kind }),
+        json(
+          kind === "portal" ? {} : { offerId: kind, locale: locale === "es" ? locale : undefined },
+        ),
       );
       const url = new URL(r.url);
       if (
@@ -241,7 +247,7 @@ function BillingContent() {
           {pageCopy["测试模式 · 支付仅用于测试，不会产生真实扣款。"]}
         </div>
       )}
-      {paymentState && (
+      {(checkoutCancelled || sessionId) && paymentState && (
         <div className={`billing-notice ${paymentState === "paid" ? "success" : ""}`} role="status">
           <span>{paymentMessage}</span>
           {paymentState === "retry" && (
@@ -253,17 +259,14 @@ function BillingContent() {
             <button
               className="icon-button"
               aria-label={pageCopy["关闭支付提示"]}
-              onClick={() => {
-                setPaymentState("");
-                navigate(billingPagePosition(location), { replace: true });
-              }}
+              onClick={() => navigate(billingPagePosition(location), { replace: true })}
             >
               ×
             </button>
           )}
         </div>
       )}
-      {pluginReturnPath && (data.plan === "plus" || paymentState === "cancelled") && (
+      {pluginReturnPath && (
         <p className="billing-subscription-note">
           <Link
             className="text-link"

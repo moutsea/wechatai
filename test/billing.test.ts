@@ -6,6 +6,7 @@ import billingMigration from "../migrations/0002_billing.sql?raw";
 import prepaidMigration from "../migrations/0004_prepaid_membership.sql?raw";
 import notificationMigration from "../migrations/0006_billing_notifications.sql?raw";
 import funnelMigration from "../migrations/0016_funnel_events.sql?raw";
+import checkoutLocaleMigration from "../migrations/0022_billing_checkout_locale.sql?raw";
 import { ANALYTICS_SESSION_HEADER } from "../src/shared/analytics";
 import { pauseAnalyticsWrites } from "./helpers/analytics-write";
 import { dispatchPaymentNotices } from "../src/server/billing-notifications";
@@ -35,6 +36,7 @@ beforeAll(async () => {
       .filter((s) => s.trim())
       .map((s) => env.DB.prepare(s)),
   );
+  await env.DB.prepare(checkoutLocaleMigration).run();
 });
 beforeEach(async () => {
   await env.DB.prepare("DELETE FROM funnel_events").run();
@@ -802,13 +804,16 @@ describe("isolated Stripe fulfillment", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
   it.each([
-    [false, "credits_5000"],
-    [true, "credits_5000"],
-    [false, "plus_monthly"],
-    [false, "plus_yearly"],
+    [false, "credits_5000", "zh"],
+    [true, "credits_5000", "zh"],
+    [false, "plus_monthly", "zh"],
+    [false, "plus_yearly", "zh"],
+    [false, "credits_5000", "es"],
+    [false, "plus_monthly", "es"],
+    [false, "plus_yearly", "es"],
   ] as const)(
-    "creates wallet checkout and reuses pending orders (abandoned: %s, offer: %s)",
-    async (abandoned, offerId) => {
+    "creates and reuses checkout (abandoned: %s, offer: %s, locale: %s)",
+    async (abandoned, offerId, locale) => {
       const o = await seed(offerId);
       if (o.offer.kind === "plus")
         await env.ACCOUNTS.getByName(o.userId).applyPayment({
@@ -861,9 +866,17 @@ describe("isolated Stripe fulfillment", () => {
         });
       });
       const user = { id: o.userId, email: "tester@example.test" };
-      await checkout(testEnv, user, offerId);
-      await checkout(testEnv, user, offerId);
+      await checkout(testEnv, user, offerId, locale);
+      await checkout(testEnv, user, offerId, locale);
       expect(created).toBe(1);
+      expect(body!.get("locale")).toBe(locale);
+      if (locale === "es") {
+        const expected = o.offer.kind === "credits"
+          ? "Recibirás 5.000 créditos"
+          : `Plus durante ${o.offer.interval === "year" ? "un año" : "un mes"}, con 1.000 créditos al día. Pago único sin renovación automática.`;
+        expect(body!.get("custom_text[submit][message]")).toContain(expected);
+        expect(body!.get("custom_text[submit][message]")).toContain("El coste de la API del modelo se paga por separado.");
+      }
       expect(body!.get("mode")).toBe("payment");
       expect([0, 1, 2].map((i) => body!.get(`payment_method_types[${i}]`))).toEqual([
         "card",
@@ -887,6 +900,90 @@ describe("isolated Stripe fulfillment", () => {
           .first();
         expect(old).toMatchObject({ status: "expired", pending_key: null });
       }
+    },
+  );
+  it.each(["open", "created"] as const)(
+    "switches a legacy %s checkout to Spanish without changing an in-flight request",
+    async (status) => {
+      const o = await seed();
+      const pendingKey = `test:${o.userId}:credits_5000`;
+      const spanishSession = `cs_es_${o.id}`;
+      await env.DB.prepare(
+        "UPDATE billing_order SET pending_key = ?, status = ?, session_id = ?, checkout_mode = 'payment' WHERE id = ?",
+      )
+        .bind(pendingKey, status, status === "open" ? o.session : null, o.id)
+        .run();
+
+      const creates: { locale: string | null; key: string | null; message: string | null }[] = [];
+      let expired = 0;
+      vi.mocked(fetch).mockImplementation(async (url, init) => {
+        const path = new URL(String(url)).pathname;
+        if (path.includes("/prices/"))
+          return Response.json({
+            id: "price_credits_5000",
+            active: true,
+            livemode: false,
+            currency: "cny",
+            unit_amount: o.offer.amount,
+            type: "one_time",
+            metadata: { service: "wechatai", environment: "test", offerId: o.offer.id },
+            product: {
+              id: "prod_credits",
+              active: true,
+              metadata: { service: "wechatai", environment: "test" },
+            },
+          });
+        if (path.includes("/customers/"))
+          return Response.json({
+            id: o.customer,
+            metadata: { service: "wechatai", environment: "test", userId: o.userId },
+          });
+        if (path.endsWith("/expire")) {
+          expired++;
+          expect(path).toContain(o.session);
+          return Response.json({ id: o.session, status: "expired" });
+        }
+        let sessionId = path.split("/").at(-1);
+        if (path === "/v1/checkout/sessions" && init?.method === "POST") {
+          const body = new URLSearchParams(String(init.body));
+          creates.push({
+            locale: body.get("locale"),
+            key: new Headers(init.headers).get("idempotency-key"),
+            message: body.get("custom_text[submit][message]"),
+          });
+          sessionId = body.get("client_reference_id") === o.id ? o.session : spanishSession;
+        }
+        return Response.json({
+          id: sessionId,
+          mode: "payment",
+          payment_method_types: ["card", "alipay", "wechat_pay"],
+          status: "open",
+          url: `https://checkout.stripe.com/${sessionId}`,
+        });
+      });
+
+      const user = { id: o.userId, email: "tester@example.test" };
+      if (status === "created") {
+        const recovered = await checkout(testEnv, user, o.offer.id, "es");
+        expect(recovered.url).toBe(`https://checkout.stripe.com/${o.session}`);
+        expect(creates).toEqual([{
+          locale: "zh",
+          key: `wechatai:checkout:test:${o.id}`,
+          message: "到账 5,000 credits，不随每日刷新清零。模型 API 费用另付。",
+        }]);
+      }
+      const replacement = await checkout(testEnv, user, o.offer.id, "es");
+      expect(replacement.url).toBe(`https://checkout.stripe.com/${spanishSession}`);
+      expect(await checkout(testEnv, user, o.offer.id, "es")).toEqual(replacement);
+      expect(creates.map((request) => request.locale)).toEqual(status === "created" ? ["zh", "es"] : ["es"]);
+      expect(expired).toBe(1);
+
+      const order = await env.DB.prepare("SELECT id, checkout_locale FROM billing_order WHERE pending_key = ?")
+        .bind(pendingKey)
+        .first<{ id: string; checkout_locale: string }>();
+      expect(order?.checkout_locale).toBe("es");
+      expect(creates.at(-1)?.key).toBe(`wechatai:checkout:test:${order?.id}`);
+      expect(order?.id).not.toBe(o.id);
     },
   );
 });

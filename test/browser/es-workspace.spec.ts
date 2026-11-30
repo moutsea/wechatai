@@ -789,7 +789,23 @@ for (const checkout of ["success&session_id=fixture", "cancelled", "cancelled&ta
   });
 }
 
-for (const flow of ["checkout", "portal", "plugin"]) {
+for (const status of ["paid", "pending"]) {
+  test(`ordinary billing navigation clears the ${status} checkout notice`, async ({ page }) => {
+    await fixture(page);
+    await page.route("**/api/billing/checkout-status?*", (route) =>
+      route.fulfill({ json: { status, kind: "plus", credits: 0 } }),
+    );
+    await page.goto(`${origin}/es/app/billing?checkout=success&session_id=previous`);
+    const notice = page.locator(".billing-page [role=status]");
+    await expect(notice).toContainText(status === "paid" ? "Pago completado" : "Confirmando el pago");
+
+    await page.locator('aside nav a[href="/es/app/billing"]').click();
+    await expect(page).toHaveURL(`${origin}/es/app/billing`);
+    await expect(notice).toHaveCount(0);
+  });
+}
+
+for (const flow of ["checkout", "portal", "plugin", "pricing"]) {
   test(`the ${flow} action preserves return intent before leaving the site`, async ({ page }) => {
     const snapshot = await fixture(page, { models: true });
     if (flow === "plugin") snapshot.plan = "free";
@@ -836,9 +852,9 @@ for (const flow of ["checkout", "portal", "plugin"]) {
       route.fulfill({ contentType: "text/html", body: "<p>Fixture checkout</p>" }),
     );
     const previousPayment = flow === "portal" ? "&checkout=success&session_id=previous" : "";
-    await page.goto(
-      `${origin}/es/app/${flow === "plugin" ? "plugins" : "billing"}?source=fixture${previousPayment}#plans`,
-    );
+    const entry =
+      flow === "pricing" ? "/es/pricing" : flow === "plugin" ? "/es/app/plugins" : "/es/app/billing";
+    await page.goto(`${origin}${entry}?source=fixture${previousPayment}#plans`);
     if (flow === "portal")
       await expect(
         page.getByText("Pago completado. La validez de Plus se ha actualizado.", { exact: true }),
@@ -849,6 +865,8 @@ for (const flow of ["checkout", "portal", "plugin"]) {
       await expect(page.getByRole("heading", { name: "Plus mensual", exact: true })).toBeVisible();
       await spanishUi(page);
       await page.getByRole("button", { name: "Activar Plus anual", exact: true }).click();
+    } else if (flow === "pricing") {
+      await page.locator(".plan-year button.plan-cta").click();
     } else {
       await page
         .getByRole("button", {
@@ -858,12 +876,14 @@ for (const flow of ["checkout", "portal", "plugin"]) {
         .click();
     }
     await expect(page).toHaveURL(paymentUrl);
-    expect(payload).toEqual(flow === "portal" ? {} : { offerId: "plus_yearly" });
-    const checkoutReturn = flow === "portal" ? "" : "checkout=cancelled";
-    await page.goto(`${origin}/app/billing${checkoutReturn ? `?${checkoutReturn}` : ""}`);
-    await expect(page).toHaveURL(
-      `${origin}/es/app/billing?source=fixture${checkoutReturn ? `&${checkoutReturn}` : ""}#plans`,
-    );
+    expect(payload).toEqual(flow === "portal" ? {} : { offerId: "plus_yearly", locale: "es" });
+    const isCheckout = flow !== "portal";
+    const checkoutReturn = "checkout=cancelled&offer=plus_yearly";
+    await page.goto(`${origin}/app/billing${isCheckout ? `?${checkoutReturn}` : ""}`);
+    const returnedPath = flow === "pricing"
+      ? `/es/app/billing?${checkoutReturn}`
+      : `/es/app/billing?source=fixture${isCheckout ? `&${checkoutReturn}` : ""}#plans`;
+    await expect(page).toHaveURL(origin + returnedPath);
     await expect(page.locator("html")).toHaveAttribute("lang", "es");
     if (flow === "portal") {
       await expect(page.locator(".billing-page")).toBeVisible();
@@ -873,9 +893,16 @@ for (const flow of ["checkout", "portal", "plugin"]) {
       expect(checkoutChecks).toBe(1);
     }
     if (flow === "plugin") {
-      await expect(
-        page.getByRole("link", { name: "Volver a configurar el plugin", exact: true }),
-      ).toHaveAttribute("href", "/es/app/plugins?plugin=wechatai%2Fcloud-agent&action=create");
+      const returnLink = page.getByRole("link", { name: "Volver a configurar el plugin", exact: true });
+      await expect(returnLink).toBeVisible();
+      await page.getByRole("button", { name: "Cerrar aviso de pago", exact: true }).click();
+      await expect(page).toHaveURL(`${origin}/es/app/billing?source=fixture&offer=plus_yearly#plans`);
+      await returnLink.click();
+      await expect(page).toHaveURL(`${origin}/es/app/plugins?plugin=wechatai%2Fcloud-agent&action=create`);
+      await expect(page.getByRole("heading", { name: "Plus anual", exact: true })).toBeVisible();
+      expect(
+        await page.evaluate(() => sessionStorage.getItem("wechatai:plugin-upgrade:alex@example.test")),
+      ).toBeNull();
     }
   });
 }
