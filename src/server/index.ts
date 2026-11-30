@@ -1120,9 +1120,10 @@ app.post(
 app.post("/api/wechat/disconnect", invoke("wechat.disconnect"));
 app.get("/api/billing/catalog", async (c) => c.json(await catalog(c.env)));
 app.post("/api/billing/checkout", async (c) => {
-  const data = await c.req.json<{ offerId: string; returnPath?: unknown }>();
+  const data = await c.req.json<{ offerId: string; locale?: unknown; returnPath?: unknown }>();
   if (typeof data.offerId !== "string") throw new AppError("invalid_plan", "无效的购买方案");
-  return c.json(await checkout(c.env, c.var.user, data.offerId, data.returnPath));
+  const locale = data.locale === "es" ? "es" : "zh";
+  return c.json(await checkout(c.env, c.var.user, data.offerId, locale, data.returnPath));
 });
 app.get("/api/billing/checkout-status", async (c) => {
   const status = await checkoutStatus(c.env, c.var.user.id, c.req.query("session_id") || "", {

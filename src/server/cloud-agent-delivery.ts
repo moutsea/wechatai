@@ -5,6 +5,7 @@ import {
   cloudTaskTerminal,
   type CloudTask,
 } from "./cloud-agent-store";
+import { retryWithWechatContextSql } from "./wechat-inbox";
 
 type Reply = {
   state: string;
@@ -62,17 +63,40 @@ export class CloudAgentDelivery {
     });
   }
 
+  status(task: CloudTask): CloudTask["deliveryStatus"] {
+    if (task.deliveryStatus !== "sent") return task.deliveryStatus;
+    // Older senders finalized a reply as sent even if a part had no acknowledgement.
+    const ambiguous = this.storage.sql
+      .exec(
+        `SELECT 1 FROM inbox, json_each(wechatTextReceipts) receipt
+         WHERE inbox.id=? AND json_extract(receipt.value,'$.outcome')='unconfirmed' LIMIT 1`,
+        replyId(task.id),
+      )
+      .toArray().length;
+    return ambiguous ? "unconfirmed" : "sent";
+  }
+
+  retryWithWechatContext(task: CloudTask) {
+    return (
+      task.deliveryStatus === "pending" &&
+      this.storage.sql
+        .exec(`SELECT 1 FROM inbox WHERE id=? AND ${retryWithWechatContextSql}`, replyId(task.id))
+        .toArray().length > 0
+    );
+  }
+
+  private reconcileFinished(task: CloudTask) {
+    if (task.deliveryStatus === "sent" || task.deliveryStatus === "unconfirmed") return task;
+    return this.discard(task, task.stale || task.hidden ? "stale" : "failed");
+  }
+
   /** Idempotently queue a terminal reply or reconcile sender failure. Never bill
-   * or rebuild an existing body/part cursor. Only acknowledge() confirms sent. */
+   * or rebuild an existing body/part cursor. */
   sync(id: string): CloudTask | null {
     return this.storage.transactionSync(() => {
       const task = this.store.get(id);
       if (!task || !cloudTaskTerminal(task.state)) return null;
-      if (task.delivered) {
-        if (task.deliveryStatus !== "sent")
-          this.discard(task, task.stale || task.hidden ? "stale" : "failed");
-        return this.store.get(id)!;
-      }
+      if (task.delivered) return this.reconcileFinished(task);
       if (!this.current(task)) return this.discard(task, "stale");
       const row = this.reply(id);
       if (row && (row.sessionId !== task.sessionId || row.connectionId !== task.connectionId))
@@ -123,8 +147,7 @@ export class CloudAgentDelivery {
         return false;
       }
       if (task.delivered) {
-        if (task.deliveryStatus !== "sent")
-          this.discard(task, task.stale || task.hidden ? "stale" : "failed");
+        this.reconcileFinished(task);
         return false;
       }
       if (!this.current(task)) {
@@ -144,9 +167,9 @@ export class CloudAgentDelivery {
     });
   }
 
-  /** Called only after the final part is acknowledged by WeChat. Commit the
-   * receipt with inbox completion, so a crash cannot resend or guess success. */
-  acknowledge(id: string, part: number): boolean {
+  /** Finalize with the caller's persisted receipt. Ambiguous sends stop here
+   * too, so a crash or a subsequent sync cannot send a duplicate. */
+  finish(id: string, part: number, accepted: boolean): boolean {
     return this.storage.transactionSync(() => {
       if (!this.pending(id, part)) return false;
       this.storage.sql.exec(
@@ -155,7 +178,7 @@ export class CloudAgentDelivery {
       );
       this.store.patch(this.store.get(id)!, {
         delivered: 1,
-        deliveryStatus: "sent",
+        deliveryStatus: accepted ? "sent" : "unconfirmed",
         nextAt: 0,
         attempts: 0,
       });

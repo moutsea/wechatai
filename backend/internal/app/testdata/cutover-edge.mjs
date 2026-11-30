@@ -215,7 +215,7 @@ export class PersonalAccount extends SourceAccount {
           prompt: "private attachment input",
           displayPrompt: "附件任务",
           request: "private callback credential",
-          deliveryStatus: i === 0 ? "pending" : "sent",
+          deliveryStatus: i === 0 || i === 3 ? "pending" : "sent",
           ...(i === 0 ? { outcome: { status: "completed", attachments: [{}] } } : {}),
           ...(i > 1
             ? {
@@ -249,6 +249,19 @@ export class PersonalAccount extends SourceAccount {
           JSON.stringify(task),
         );
       }
+      sql.exec(
+        "INSERT INTO inbox(id,payload,state,createdAt,wechatTextReceipts) VALUES(?,'{}','done',?,?)",
+        "cloud:" + cloudId(2),
+        now,
+        JSON.stringify({ 0: { outcome: "unconfirmed" } }),
+      );
+      sql.exec(
+        "INSERT INTO inbox(id,payload,state,reply,createdAt,replyRetryAt,wechatTextReceipts) VALUES(?,'{}','reply','结果',?,?,?)",
+        "cloud:" + cloudId(3),
+        now,
+        now + 60000,
+        JSON.stringify({ 0: { outcome: "error", errcode: -2 } }),
+      );
       sql.exec(
         "INSERT INTO plugins VALUES(?,?)",
         notifyId,
@@ -286,6 +299,21 @@ export class PersonalAccount extends SourceAccount {
             agentId: "main",
             enabled: true,
           }),
+        );
+      }
+      for (const [i, [name, state, receipt]] of [
+        ["accepted", "done", { 0: { outcome: "accepted" } }],
+        ["uncertain", "done", { 0: { outcome: "unconfirmed" } }],
+        ["pending", "reply", { 0: { outcome: "error", ret: -2 } }],
+      ].entries()) {
+        sql.exec(
+          "INSERT INTO inbox(id,payload,state,reply,createdAt,replyRetryAt,wechatTextReceipts) VALUES(?,'{}',?,?,?,?,?)",
+          "claw:" + cloudId(100) + ":" + name,
+          state,
+          state === "reply" ? "测试回复" : "",
+          now - i,
+          state === "reply" ? now + 60000 : 0,
+          receipt && JSON.stringify(receipt),
         );
       }
       sql.exec("INSERT INTO context_summaries VALUES('history','previous plot',4,11)");
@@ -467,6 +495,20 @@ export default {
         const api = async (name, p) => JSON.parse(await account.api(name, p));
         const first = await api("cloud.tasks", {});
         const next = await api("cloud.tasks", { cursor: first.data.nextCursor });
+        const uncertain = await api("cloud.task", { id: cloudId(2) });
+        const retryable = await api("cloud.task", { id: cloudId(3) });
+        if (retryable.data?.retryWithWechatContext !== true)
+          throw new Error("cloud reply recovery guidance is missing");
+        const listed = [...first.data.tasks, ...next.data.tasks].find(
+          (task) => task.id === cloudId(2),
+        );
+        if (
+          uncertain.data?.delivery !== "unconfirmed" ||
+          uncertain.data.delivered ||
+          listed?.delivery !== "unconfirmed" ||
+          listed.delivered
+        )
+          throw new Error("historical cloud receipt misreported");
         return [
           first,
           next,
@@ -475,6 +517,8 @@ export default {
           await api("cloud.task", { id: cloudId(0) }),
           await api("cloud.task", { id: cloudId(1) }),
           await api("cloud.task", { id: cloudId(33) }),
+          uncertain,
+          retryable,
         ];
       };
       reference.cloud = await listCloud(original);
@@ -537,6 +581,17 @@ export default {
           const reported = await invoke("Status");
           if (!reported.data.hasKey || reported.data.pairingClaimed)
             throw new Error("unexpected rotated state");
+          if (kind === "openclaw") {
+            const states = (result) =>
+              result.data.deliveries.map((delivery) => delivery.state).join(",");
+            if (
+              states(before) !== "done,unconfirmed,reply" ||
+              before.data.deliveries[2].retryWithWechatContext !== true ||
+              reported.data.deliveries[2].retryWithWechatContext !== undefined ||
+              states(reported) !== "done,unconfirmed,cancelled"
+            )
+              throw new Error("incorrect connector delivery status");
+          }
           await invoke("Revoke");
           const after = await invoke("Status");
           if (after.data.hasKey) throw new Error("revocation did not clear credential");

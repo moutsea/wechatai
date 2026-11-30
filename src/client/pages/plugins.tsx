@@ -1,8 +1,9 @@
-import { workspaceError, workspaceLabel } from "../workspace-copy";
+import { workspaceCredits, workspaceError, workspaceLabel } from "../workspace-copy";
 import { useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/plugins-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/plugins-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
+import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { isCloudAgent, type CloudAgentPlugin } from "../../shared/cloud-agent";
 import { CloudAgentEditor } from "./cloud-agent-editor";
@@ -37,7 +38,6 @@ import { useApp } from "../context";
 import { Modal, PageHead } from "../ui";
 import { json, limitErrorCode } from "../api";
 import { LimitHint } from "../limit-hint";
-import { formatCredits } from "../../shared/types";
 import {
   searchProviderLabels,
   searchEndpointHints,
@@ -68,7 +68,7 @@ const initial: WebResearchInput = {
 export function Plugins() {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
 
   const { data, request, refresh, notify } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -768,7 +768,7 @@ export function Plugins() {
                   <MessageMarkdown content={reply.text} id="research-test" />
                   <small>
                     {pageCopy["本次使用 "]}
-                    {formatCredits(reply.cost)} credits
+                    {workspaceCredits(locale, reply.cost)} credits
                   </small>
                 </div>
               )}

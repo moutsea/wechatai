@@ -3,6 +3,7 @@ import { useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/openclaw-editor-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/openclaw-editor-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
+import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import {
   pluginShortcutForEdit,
@@ -52,7 +53,14 @@ export function OpenClawEditor({
 }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+  const deliveryLabels: Record<string, string> = {
+    done: pageCopy["微信接口已接收"],
+    unconfirmed: pageCopy["微信回执未确认"],
+    cancelled: pageCopy["投递已取消"],
+    waiting_context: pageCopy["等待你在微信发送新消息后重试"],
+    failed: pageCopy["投递失败"],
+  };
 
   const { data, base, request, refresh, notify } = useApp();
   const agentName = remoteAgentName(`wechatai/${kind}`);
@@ -555,13 +563,9 @@ export function OpenClawEditor({
                 {status.deliveries.map((d) => (
                   <li key={d.id}>
                     {new Date(d.createdAt).toLocaleString()} ·{" "}
-                    {d.state === "done"
-                      ? pageCopy["已投递"]
-                      : d.state === "waiting_context"
-                        ? pageCopy["等待你在微信发送新消息后重试"]
-                        : d.state === "failed"
-                          ? pageCopy["投递失败"]
-                          : pageCopy["等待投递"]}
+                    {d.retryWithWechatContext
+                      ? pageCopy["微信暂时拒收。向原微信对话发送 /wx help 可立即重试。"]
+                      : (deliveryLabels[d.state] ?? pageCopy["等待投递"])}
                   </li>
                 ))}
               </ul>

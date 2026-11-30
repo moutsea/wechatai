@@ -59,6 +59,8 @@ pnpm db:migrate:remote
 
 后台关键事件触达新增 `0016_funnel_events.sql`，仅创建事件表和索引，与旧版兼容。升级时先执行该迁移，再发布依赖此表的 Worker；报表展示访客日和事件次数。`/demo` 演示工作台已下线，上一版按路径过滤（`name='demo_view'` 或 `/demo` 前缀）的口径随之删除；历史 `demo_view` 行留在表里也不会进报表——`summarizeFunnel` 只按已知事件名取值，未知名字静默忽略。
 
+Stripe 收银台语言随订单保存。升级时先应用 `0022_billing_checkout_locale.sql`，`publish:edge` 会核对字段后再部署 Worker。迁移将既有订单的语言设为 `zh`，使进行中的创建请求能按原参数重试。
+
 邮箱验证升级包含 `0007_auth_email_limits.sql`，发布前先执行远程迁移。不要批量把已有用户的 `emailVerified` 改成已验证；原会话继续有效，未验证的邮箱账号在下次登录时完成验证。
 
 ## 3. 首次部署顺序

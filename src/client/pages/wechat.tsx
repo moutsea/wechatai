@@ -3,6 +3,7 @@ import { useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/wechat-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/wechat-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
+import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { ConnectionPrivacy } from "../connection-privacy";
 import { useState, type FormEvent } from "react";
@@ -46,7 +47,7 @@ function VerifyCodeForm({
 }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
 
   const [code, setCode] = useState("");
   const [sending, setSending] = useState(false);
@@ -96,7 +97,7 @@ function VerifyCodeForm({
 function PushWindowNote({ push }: { push: NonNullable<Connection["pushWindow"]> }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
 
   const closed = push.until <= Date.now();
   if (push.blockedAt || closed)
@@ -115,7 +116,7 @@ function PushWindowNote({ push }: { push: NonNullable<Connection["pushWindow"]> 
         {pageCopy[" 即可恢复，不消耗 credits；24 小时内未送达的提醒和通知会继续补发。"]}
       </div>
     );
-  const until = new Date(push.until).toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : "zh-CN", {
+  const until = new Date(push.until).toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : "zh-CN", {
     month: "numeric",
     day: "numeric",
     hour: "2-digit",
@@ -137,7 +138,7 @@ function PushWindowNote({ push }: { push: NonNullable<Connection["pushWindow"]> 
 export function Wechat() {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
 
   const { data, base, request, refresh, notify } = useApp();
   const [busy, setBusy] = useState(false);
@@ -448,7 +449,7 @@ export function Wechat() {
           )}
           {connection.error && (
             <div className="form-error">
-              {locale === "pt" ? workspaceError(connection.error, locale) : connection.error}
+              {(locale === "pt" || locale === "es") ? workspaceError(connection.error, locale) : connection.error}
             </div>
           )}
           {connected && connection.pushWindow && <PushWindowNote push={connection.pushWindow} />}
@@ -556,7 +557,7 @@ export function Wechat() {
         <aside>
           <div className="panel connection-guide">
             <span className="eyebrow">
-              {locale === "pt" ? ptCopy["READY IN A MOMENT"] : "READY IN A MOMENT"}
+              {locale === "es" ? esCopy["READY IN A MOMENT"] : locale === "pt" ? ptCopy["READY IN A MOMENT"] : "READY IN A MOMENT"}
             </span>
             <h2>{pageCopy["接下来，很简单。"]}</h2>
             {[

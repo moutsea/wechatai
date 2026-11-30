@@ -9,6 +9,7 @@ import { publicSiteUrl } from "../src/server/config";
 import type { WxMessage } from "../src/server/wechat";
 import { wechatHelp } from "../src/shared/guide";
 import { wechatLinkKey } from "../src/shared/wechat-links";
+import { WECHAT_REPLY_WINDOW_MS } from "../src/shared/wechat-readiness";
 import { PLUGIN_PROTOCOL_VERSION } from "../src/shared/plugins";
 import {
   connectForManualDelivery,
@@ -41,6 +42,15 @@ function inAccount<T>(
       new CloudAgentDelivery(state.storage, () => false),
     ),
   );
+}
+async function refuseAfterWindow(stub: Account) {
+  await inAccount(stub, (storage) => {
+    storage.sql.exec(
+      "UPDATE settings SET value=json_set(value,'$.lastSeen',?) WHERE key='connection'",
+      Date.now() - WECHAT_REPLY_WINDOW_MS,
+    );
+  });
+  return deliverQueuedReplies(stub, 1, false, { response: () => Response.json({ ret: -2 }) });
 }
 async function setup(
   text = "任务已完成🌱",
@@ -159,6 +169,43 @@ afterEach(async () => {
 });
 
 describe("durable AGT reply delivery", () => {
+  it("finalizes an ambiguous multipart send without claiming delivery or resending", async () => {
+    const { stub, task, inboxId } = await setup("长答案".repeat(600));
+    await inAccount(stub, (_, _store, delivery) => delivery.sync(task.id));
+    const balance = (await stub.snapshot()).wallet.balance;
+    expect(
+      await deliverQueuedReplies(stub, 1, false, { response: () => Response.json({}) }),
+    ).toHaveLength(1);
+    expect(await deliverQueuedReplies(stub)).toHaveLength(1);
+    await abortAllDurableObjects();
+    const reopened = env.ACCOUNTS.get(stub.id);
+    await inAccount(reopened, (storage, _store, delivery) => {
+      expect(delivery.sync(task.id)).toMatchObject({
+        delivered: 1,
+        deliveryStatus: "unconfirmed",
+        nextAt: 0,
+      });
+      expect(storage.sql.exec("SELECT state FROM inbox WHERE id=?", inboxId).one()).toEqual({
+        state: "done",
+      });
+    });
+    const expectUnconfirmed = async () => {
+      const view = await api(reopened, "cloud.task", { id: task.id });
+      expect(view).toMatchObject({ delivery: "unconfirmed", result: task.result });
+      expect(view.delivered).toBeUndefined();
+      const list = await api(reopened, "cloud.tasks");
+      expect(list.tasks).toContainEqual(view);
+    };
+    await expectUnconfirmed();
+    // Simulate the earlier implementation's stored task status for the same receipts.
+    await inAccount(reopened, (_, store) =>
+      store.patch(store.get(task.id)!, { deliveryStatus: "sent" }),
+    );
+    await expectUnconfirmed();
+    expect(await deliverQueuedReplies(reopened)).toEqual([]);
+    expect((await reopened.snapshot()).wallet.balance).toBe(balance);
+  });
+
   it.each([
     ["model_auth", "API Key"],
     ["model_payment", "余额、套餐或可用额度"],
@@ -621,7 +668,7 @@ describe("durable AGT reply delivery", () => {
     async (link) => {
       const { stub, task, plugin } = await setup();
       await inAccount(stub, (_, _store, delivery) => delivery.sync(task.id));
-      expect(await deliverQueuedReplies(stub, 5, true)).toHaveLength(5);
+      expect(await refuseAfterWindow(stub)).toHaveLength(1);
       let connectionId = task.connectionId;
       if (link === "other") {
         const snapshot = await api(stub, "wechat.create", { name: "另一个微信" });
@@ -670,7 +717,7 @@ describe("durable AGT reply delivery", () => {
     async (status) => {
       const { stub, task } = await setup();
       await inAccount(stub, (_, _store, delivery) => delivery.sync(task.id));
-      expect(await deliverQueuedReplies(stub, 5, true)).toHaveLength(5);
+      expect(await refuseAfterWindow(stub)).toHaveLength(1);
       const error =
         status === "expired" ? "微信连接已过期，请重新扫码" : "连接暂时中断，正在自动重试";
       await inAccount(stub, (storage) => {
@@ -693,7 +740,7 @@ describe("durable AGT reply delivery", () => {
     async (action) => {
       const { stub, task, inboxId } = await setup();
       await inAccount(stub, (_, _store, delivery) => delivery.sync(task.id));
-      expect(await deliverQueuedReplies(stub, 5, true)).toHaveLength(5);
+      expect(await refuseAfterWindow(stub)).toHaveLength(1);
       expect((await stub.snapshot()).connection.error).toContain("/wx help");
       const before = await inAccount(stub, (storage, store) => {
         const id = crypto.randomUUID();
@@ -843,7 +890,7 @@ describe("durable AGT reply delivery", () => {
         deletingModel,
       );
       await inAccount(stub, (_, _store, delivery) => delivery.sync(task.id));
-      expect(await deliverQueuedReplies(stub, 5, true)).toHaveLength(5);
+      expect(await refuseAfterWindow(stub)).toHaveLength(1);
       expect((await stub.snapshot()).connection.error).toContain("/wx help");
       const before = await inAccount(stub, async (storage, store) => {
         const pending = (sessionId = task.sessionId): CloudTask => {
@@ -1057,14 +1104,14 @@ describe("durable AGT reply delivery", () => {
       });
       storage.sql.exec(`CREATE TRIGGER fail_receipt BEFORE UPDATE ON cloud_tasks
         WHEN NEW.delivered=1 BEGIN SELECT RAISE(ABORT,'test receipt failure'); END`);
-      expect(() => delivery.acknowledge(task.id, 1)).toThrow("test receipt failure");
+      expect(() => delivery.finish(task.id, 1, true)).toThrow("test receipt failure");
       expect(storage.sql.exec("SELECT state FROM inbox WHERE id=?", inboxId).one()).toEqual({
         state: "reply",
       });
       expect(store.get(task.id)!.delivered).toBe(0);
       storage.sql.exec("DROP TRIGGER fail_receipt");
-      expect(delivery.acknowledge(task.id, 1)).toBe(true);
-      expect(delivery.acknowledge(task.id, 1)).toBe(false);
+      expect(delivery.finish(task.id, 1, true)).toBe(true);
+      expect(delivery.finish(task.id, 1, true)).toBe(false);
       expect(store.get(task.id)).toMatchObject({ delivered: 1, deliveryStatus: "sent", nextAt: 0 });
     });
   });
@@ -1185,9 +1232,7 @@ describe("durable AGT reply delivery", () => {
       const helpSteps = 1 + Math.ceil(Array.from(help).length / 1500);
       await inAccount(stub, (_, _store, delivery) => delivery.sync(task.id));
       const balance = (await stub.snapshot()).wallet.balance;
-      const failures = await deliverQueuedReplies(stub, 5, true);
-      expect(failures).toHaveLength(5);
-      expect(new Set(failures.map((part) => part.id)).size).toBe(1);
+      const [refused] = await refuseAfterWindow(stub);
       await inAccount(stub, (storage, store, delivery) => {
         delivery.sync(task.id);
         expect(store.get(task.id)).toMatchObject({
@@ -1200,7 +1245,7 @@ describe("durable AGT reply delivery", () => {
         });
         expect(
           storage.sql.exec("SELECT state,reply,part,attempts FROM inbox WHERE id=?", inboxId).one(),
-        ).toEqual({ state: "waiting_context", reply: failures[0].text, part: 0, attempts: 5 });
+        ).toEqual({ state: "waiting_context", reply: refused.text, part: 0, attempts: 1 });
         expect(new Wallet(storage).balance()).toBe(balance * 1000);
       });
       expect(await deliverQueuedReplies(stub)).toEqual([]);
@@ -1222,7 +1267,7 @@ describe("durable AGT reply delivery", () => {
         await deliverQueuedReplies(stub, 1, false, { incoming: [incoming(2, "fresh-context")] }),
       ).toEqual([]);
       expect((await stub.snapshot()).connection.error).toBeUndefined();
-      expect(await deliverQueuedReplies(stub)).toEqual([failures[0]]);
+      expect(await deliverQueuedReplies(stub)).toEqual([refused]);
       // Process and send the recovery command too; do not skip the new inbox row.
       expect((await deliverQueuedReplies(stub, helpSteps)).map((part) => part.text).join("")).toBe(
         help,
@@ -1260,35 +1305,46 @@ describe("durable AGT reply delivery", () => {
     },
   );
 
-  it("preserves the failed multipart cursor across eviction and resumes only the remaining parts", async () => {
+  it("automatically retries remaining parts after an outage and eviction without new WeChat messages", async () => {
     const { stub, task, inboxId } = await setup("任务进展🌱".repeat(650));
     await inAccount(stub, (_, _store, delivery) => delivery.sync(task.id));
     const balance = (await stub.snapshot()).wallet.balance;
     const first = await deliverQueuedReplies(stub);
-    const failures = await deliverQueuedReplies(stub, 5, true);
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.now());
+    const failures = await deliverQueuedReplies(stub, 5, true, { viaAlarm: true });
     expect(first).toHaveLength(1);
-    expect(failures).toHaveLength(5);
-    expect(failures[0].id).toBe(`${inboxId}:1`);
+    expect(failures).toEqual(
+      Array(5).fill({
+        id: `${inboxId}:1`,
+        text: Array.from(task.result).slice(1500, 3000).join(""),
+      }),
+    );
+    expect((await stub.snapshot()).connection.error).not.toContain("/wx help");
     await abortAllDurableObjects();
     const restored = env.ACCOUNTS.get(stub.id);
     await runInDurableObject(restored, (_, state) => useManualAlarms(state));
-    await inAccount(restored, (storage, store, delivery) => {
-      delivery.sync(task.id);
+    await inAccount(restored, (storage, store) => {
       expect(
-        storage.sql.exec("SELECT state,part,attempts FROM inbox WHERE id=?", inboxId).one(),
-      ).toEqual({ state: "waiting_context", part: 1, attempts: 5 });
+        storage.sql
+          .exec("SELECT state,part,attempts,replyRetryAt FROM inbox WHERE id=?", inboxId)
+          .one(),
+      ).toEqual({ state: "reply", part: 1, attempts: 5, replyRetryAt: Date.now() + 5000 });
       expect(store.get(task.id)).toMatchObject({
         delivered: 0,
         deliveryStatus: "pending",
         frozen: task.frozen,
       });
     });
-    expect(
-      await deliverQueuedReplies(restored, 1, false, { incoming: [incoming(1, "fresh-context")] }),
-    ).toEqual([]);
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    expect(await deliverQueuedReplies(restored, 1, false, { viaAlarm: true })).toEqual([]);
+    expect(timeout).toHaveBeenCalledWith(5000);
+    timeout.mockRestore();
+    clock.mockReturnValue(Date.now() + 5000);
     const remaining = await deliverQueuedReplies(
       restored,
       Math.ceil(Array.from(task.result).length / 1500) - 1,
+      false,
+      { viaAlarm: true },
     );
     expect(remaining[0]).toEqual(failures[0]);
     expect([...first, ...remaining].map((part) => part.text).join("")).toBe(task.result);
@@ -1323,6 +1379,27 @@ describe("durable AGT reply delivery", () => {
     });
     await deliverQueuedReplies(stub, 1, false, { incoming: [incoming(1, "fresh-context")] });
     expect(await deliverQueuedReplies(stub)).toEqual([{ id: `${inboxId}:0`, text: task.result }]);
+  });
+
+  it("shows recovery guidance for a refused reply until the original chat sends new context", async () => {
+    const { stub, task, inboxId } = await setup();
+    await inAccount(stub, (storage, _store, delivery) => {
+      delivery.sync(task.id);
+      storage.sql.exec(
+        "UPDATE settings SET value=json_set(value,'$.lastSeen',?) WHERE key='connection'",
+        Date.now(),
+      );
+    });
+    const view = () => api(stub, "cloud.task", { id: task.id });
+    await deliverQueuedReplies(stub, 1, false, { response: () => Response.json({ errcode: -2 }) });
+    expect(await view()).toMatchObject({ delivery: "pending", retryWithWechatContext: true });
+    expect((await api(stub, "cloud.tasks")).tasks[0]).toMatchObject({
+      retryWithWechatContext: true,
+    });
+    await deliverQueuedReplies(stub, 1, false, { incoming: [incoming(1, "fresh-context")] });
+    expect(await view()).not.toHaveProperty("retryWithWechatContext");
+    expect(await deliverQueuedReplies(stub)).toEqual([{ id: `${inboxId}:0`, text: task.result }]);
+    expect(await view()).toMatchObject({ delivery: "sent" });
   });
 
   it("does not lose a fresh-context wakeup received during the final failed send", async () => {
@@ -1364,7 +1441,7 @@ describe("durable AGT reply delivery", () => {
     async (action) => {
       const { stub, task, inboxId, plugin } = await setup();
       await inAccount(stub, (_, _store, delivery) => delivery.sync(task.id));
-      await deliverQueuedReplies(stub, 5, true);
+      await refuseAfterWindow(stub);
       if (["clear", "delete", "reset"].includes(action))
         await api(stub, "session.action", { id: task.sessionId, action });
       else

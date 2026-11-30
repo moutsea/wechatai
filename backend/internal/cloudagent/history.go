@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/moutsea/wechatai/backend/internal/delivery"
 	"github.com/moutsea/wechatai/backend/internal/rpc"
 )
 
@@ -37,6 +38,7 @@ type Task struct {
 	Stale          bool     `json:"stale,omitempty"`
 	Delivered      bool     `json:"delivered,omitempty"`
 	Delivery       *string  `json:"delivery,omitempty"`
+	RetryContext   bool     `json:"retryWithWechatContext,omitempty"`
 	CanCancelFiles bool     `json:"canCancelFiles,omitempty"`
 	Stopping       bool     `json:"stopping,omitempty"`
 	Unconfirmed    bool     `json:"unconfirmed,omitempty"`
@@ -46,7 +48,6 @@ type detail struct {
 	PluginName                                       *string
 	Prompt, DisplayPrompt                            *string
 	OutputFiles                                      []File
-	DeliveryStatus                                   *string
 	UpstreamStatus, Result, Error, Frozen, FileError string
 	Units                                            float64
 	Unconfirmed                                      int
@@ -58,7 +59,14 @@ type detail struct {
 }
 
 // scanTask projects the persisted task onto the user-visible response.
-const projection = `SELECT t.id,t.pluginId,s.id,json_extract(s.data,'$.title'),t.state,t.createdAt,t.updatedAt,t.stale,t.stopRequested,t.settled,t.data
+const projection = `SELECT t.id,t.pluginId,s.id,json_extract(s.data,'$.title'),t.state,t.createdAt,t.updatedAt,t.stale,t.stopRequested,t.settled,t.data,
+CASE WHEN json_extract(t.data,'$.deliveryStatus')='sent' AND EXISTS (
+  SELECT 1 FROM inbox,json_each(wechatTextReceipts) receipt
+  WHERE inbox.id='cloud:'||t.id AND json_extract(receipt.value,'$.outcome')='unconfirmed'
+) THEN 'unconfirmed' ELSE json_extract(t.data,'$.deliveryStatus') END,
+json_extract(t.data,'$.deliveryStatus') IS 'pending' AND EXISTS (
+  SELECT 1 FROM inbox WHERE inbox.id='cloud:'||t.id AND ` + delivery.RetryWithWechatContextSQL + `
+)
 FROM cloud_tasks t LEFT JOIN sessions s ON s.id=t.sessionId WHERE COALESCE(json_extract(t.data,'$.hidden'),0)=0`
 
 type scanner interface{ Scan(...any) error }
@@ -68,7 +76,7 @@ func scanTask(row scanner) (Task, error) {
 	var state, raw string
 	var title *string
 	var stop, settled bool
-	if err := row.Scan(&t.ID, &t.PluginID, &t.SessionID, &title, &state, &t.CreatedAt, &t.UpdatedAt, &t.Stale, &stop, &settled, &raw); err != nil {
+	if err := row.Scan(&t.ID, &t.PluginID, &t.SessionID, &title, &state, &t.CreatedAt, &t.UpdatedAt, &t.Stale, &stop, &settled, &raw, &t.Delivery, &t.RetryContext); err != nil {
 		return t, err
 	}
 	var d detail
@@ -112,7 +120,6 @@ func scanTask(row scanner) (Task, error) {
 		t.Credits = &cost
 	}
 	t.Upstream, t.Result, t.Error = d.UpstreamStatus, d.Result, d.Error
-	t.Delivery = d.DeliveryStatus
 	t.Delivered = t.Delivery != nil && *t.Delivery == "sent"
 	t.Unconfirmed = d.Unconfirmed != 0
 	return t, nil

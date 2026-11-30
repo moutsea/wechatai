@@ -3,7 +3,9 @@ import { useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/cloud-tasks-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/cloud-tasks-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
+import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
+import { formatCredits } from "../../shared/types";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -73,7 +75,7 @@ async function taskRequest<T>(
 function TaskResult({ id, content }: { id: string; content: string }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
 
   return (
     <>
@@ -88,7 +90,7 @@ function TaskResult({ id, content }: { id: string; content: string }) {
 function TaskStatus({ task }: { task: CloudAgentTask }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
 
   const labels: Record<CloudAgentTaskStatus, string> = {
     submitting: pageCopy["提交中"],
@@ -130,7 +132,7 @@ function storageSize(bytes: number, pageCopy: typeof sourceCopy = sourceCopy) {
 function CloudStorage({ tasks }: { tasks: CloudAgentTask[] }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
 
   const { request } = useApp();
   const [usage, setUsage] = useState<CloudAgentStorageUsage | null>(null);
@@ -186,7 +188,7 @@ function CloudStorage({ tasks }: { tasks: CloudAgentTask[] }) {
         <p className="cloud-storage-capacity">
           <strong>
             {((usage?.maxTotalBytes ?? CLOUD_AGENT_STORAGE_BYTES) / (1024 * 1024)).toLocaleString(
-              locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : "zh-CN",
+              locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : "zh-CN",
             )}
           </strong>
           <span>{pageCopy["MiB 总容量"]}</span>
@@ -255,7 +257,14 @@ function CloudStorage({ tasks }: { tasks: CloudAgentTask[] }) {
 export function CloudTasks() {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+  const deliveryLabels: Record<CloudAgentTask["delivery"], string> = {
+    pending: pageCopy["等待发送微信"],
+    sent: pageCopy["微信接口已接收"],
+    unconfirmed: pageCopy["微信回执未确认"],
+    failed: pageCopy["微信未送达"],
+    stale: pageCopy["结果仅保留在任务页，不再发送微信"],
+  };
 
   const { request, notify, data, base } = useApp();
   const [params, setParams] = useSearchParams();
@@ -566,7 +575,7 @@ export function CloudTasks() {
                       <time
                         dateTime={new Date(task.createdAt).toISOString()}
                         title={new Date(task.createdAt).toLocaleString(
-                          locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : "zh-CN",
+                          locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : "zh-CN",
                         )}
                       >
                         <Clock3 size={13} />
@@ -576,7 +585,10 @@ export function CloudTasks() {
                         <Coins size={13} />
                         {task.credits !== undefined
                           ? formatCopy(pageCopy["已结算 · {value0} credits"], {
-                              value0: task.credits.toFixed(3),
+                              value0:
+                                locale === "es"
+                                  ? formatCredits(task.credits, locale, 3)
+                                  : task.credits.toFixed(3),
                             })
                           : active(task.status)
                             ? pageCopy["费用待结算"]
@@ -589,13 +601,11 @@ export function CloudTasks() {
                           }
                         >
                           <MessageCircle size={13} />
-                          {task.delivery === "sent"
-                            ? pageCopy["已送达微信"]
-                            : task.delivery === "stale" || task.stale
-                              ? pageCopy["结果仅保留在任务页，不再发送微信"]
-                              : task.delivery === "failed"
-                                ? pageCopy["微信未送达"]
-                                : pageCopy["等待发送微信"]}
+                          {task.stale && task.delivery !== "sent" && task.delivery !== "unconfirmed"
+                            ? deliveryLabels.stale
+                            : task.retryWithWechatContext
+                              ? pageCopy["微信暂时拒收。向原微信对话发送 /wx help 可立即重试。"]
+                              : (deliveryLabels[task.delivery] ?? deliveryLabels.pending)}
                         </span>
                       )}
                     </div>

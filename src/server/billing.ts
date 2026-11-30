@@ -5,6 +5,8 @@ import { paymentNoticeStatements } from "./billing-notifications";
 import { recordServerFunnelEvent } from "./analytics";
 import { ANALYTICS_RETENTION_DAYS, ANALYTICS_SESSION_HEADER } from "../shared/analytics";
 import { analyticsSessionIdSchema } from "../shared/analytics-schema";
+import { DAILY_CREDIT_DEFAULTS } from "../shared/credits";
+import { formatCredits } from "../shared/types";
 import {
   BILLING_OFFERS,
   BILLING_SERVICE,
@@ -15,6 +17,7 @@ import {
 } from "../shared/billing";
 
 type Offer = (typeof BILLING_OFFERS)[number];
+type CheckoutLocale = "zh" | "es";
 type Order = {
   id: string;
   user_id: string;
@@ -29,6 +32,7 @@ type Order = {
   session_id: string | null;
   subscription_id: string | null;
   checkout_mode: "payment" | "subscription" | null;
+  checkout_locale: CheckoutLocale;
   membership_months: number;
   return_path: string;
   status: string;
@@ -140,6 +144,20 @@ async function ownedCustomer(env: Env, user: { id: string; email: string }) {
     .run();
   return customer.id;
 }
+function checkoutMessage(offer: Offer, locale: CheckoutLocale) {
+  if (locale === "es") {
+    const amount = formatCredits(
+      offer.kind === "credits" ? offer.credits : DAILY_CREDIT_DEFAULTS.plus,
+      locale,
+    );
+    return offer.kind === "credits"
+      ? `Recibirás ${amount} créditos que se conservan cuando se renueva la cuota diaria. El coste de la API del modelo se paga por separado.`
+      : `Plus durante ${offer.interval === "year" ? "un año" : "un mes"}, con ${amount} créditos al día. Pago único sin renovación automática. Si compras antes del vencimiento, se amplía el periodo actual. El coste de la API del modelo se paga por separado.`;
+  }
+  return offer.kind === "credits"
+    ? `到账 ${offer.credits.toLocaleString("en-US")} credits，不随每日刷新清零。模型 API 费用另付。`
+    : `${offer.interval === "year" ? "一年" : "一个月"} Plus，每日 1,000 credits。单次付费，不自动续费；提前购买顺延有效期。模型 API 费用另付。`;
+}
 function billingReturnPath(value: unknown) {
   return value === "/ko/app/billing" ? value : "/app/billing";
 }
@@ -165,13 +183,10 @@ async function createCheckoutSession(env: Env, stripe: Stripe, order: Order) {
       branding_settings: { display_name: "微伴 Wechatai", button_color: "#59f294" },
       custom_text: {
         submit: {
-          message:
-            offer.kind === "credits"
-              ? `到账 ${offer.credits.toLocaleString("en-US")} credits，不随每日刷新清零。模型 API 费用另付。`
-              : `${offer.interval === "year" ? "一年" : "一个月"} Plus，每日 1,000 credits。单次付费，不自动续费；提前购买顺延有效期。模型 API 费用另付。`,
+          message: checkoutMessage(offer, order.checkout_locale),
         },
       },
-      locale: "zh",
+      locale: order.checkout_locale,
       allow_promotion_codes: false,
       success_url: `${env.APP_URL}${order.return_path}?checkout=success&session_id={CHECKOUT_SESSION_ID}&offer=${offer.id}`,
       cancel_url: `${env.APP_URL}${order.return_path}?checkout=cancelled&offer=${offer.id}`,
@@ -191,6 +206,7 @@ export async function checkout(
   env: Env,
   user: { id: string; email: string },
   offerId: string,
+  locale: CheckoutLocale = "zh",
   returnIntent?: unknown,
 ) {
   const returnPath = billingReturnPath(returnIntent);
@@ -261,6 +277,7 @@ export async function checkout(
       order.price_id === price.id &&
       order.amount === offer.amount &&
       order.checkout_mode === "payment" &&
+      order.checkout_locale === locale &&
       order.return_path === returnPath &&
       previous.mode === "payment" &&
       ["card", "alipay", "wechat_pay"].every((method) =>
@@ -284,7 +301,7 @@ export async function checkout(
   if (!order) {
     const id = crypto.randomUUID();
     await env.DB.prepare(
-      "INSERT OR IGNORE INTO billing_order (id, user_id, mode, offer_id, kind, price_id, amount, currency, credits, customer_id, pending_key, created_at, checkout_mode, membership_months, return_path) VALUES (?, ?, ?, ?, ?, ?, ?, 'cny', ?, ?, ?, ?, 'payment', ?, ?)",
+      "INSERT OR IGNORE INTO billing_order (id, user_id, mode, offer_id, kind, price_id, amount, currency, credits, customer_id, pending_key, created_at, checkout_mode, membership_months, checkout_locale, return_path) VALUES (?, ?, ?, ?, ?, ?, ?, 'cny', ?, ?, ?, ?, 'payment', ?, ?, ?)",
     )
       .bind(
         id,
@@ -299,6 +316,7 @@ export async function checkout(
         pendingKey,
         Date.now(),
         offer.kind === "plus" ? (offer.interval === "year" ? 12 : 1) : 0,
+        locale,
         returnPath,
       )
       .run();

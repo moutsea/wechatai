@@ -287,7 +287,7 @@ export async function downloadImage(item: WxItem) {
   if (!mime) throw new AppError("image_format", "请发送 JPG、PNG 或 WebP 图片");
   return { mime, data: data.toString("base64") };
 }
-export type WechatTextReceipt = {
+export type WechatSendReceipt = {
   transport?: "vps";
   outcome: "accepted" | "unconfirmed" | "error";
   httpStatus: number | null;
@@ -295,13 +295,29 @@ export type WechatTextReceipt = {
   errcode: number | null;
   hasMessageId: boolean | null;
 };
-export async function sendText(
+export function sendText(
   credentials: WxCredentials,
   contextToken: string,
   clientId: string,
   text: string,
   timeout = 15000,
-): Promise<WechatTextReceipt> {
+) {
+  return sendWechatMessage(
+    credentials,
+    contextToken,
+    clientId,
+    [{ type: 1, text_item: { text } }],
+    timeout,
+  );
+}
+
+async function sendWechatMessage(
+  credentials: WxCredentials,
+  contextToken: string,
+  clientId: string,
+  items: object[],
+  timeout = 15000,
+): Promise<WechatSendReceipt> {
   const { data, httpStatus } = await wechatResponse<{ message_id?: unknown }>(
     "sendmessage",
     {
@@ -312,7 +328,7 @@ export async function sendText(
         message_type: 2,
         message_state: 2,
         context_token: contextToken,
-        item_list: [{ type: 1, text_item: { text } }],
+        item_list: items,
       },
     },
     credentials,
@@ -337,6 +353,7 @@ export async function uploadWechatImage(
   credentials: WxCredentials,
   data: Uint8Array,
   mediaType = 1,
+  beforeUpload?: () => void,
 ): Promise<UploadedWechatImage> {
   const key = Buffer.from(crypto.getRandomValues(new Uint8Array(16)));
   const filekey = crypto.randomUUID().replaceAll("-", "");
@@ -371,6 +388,7 @@ export async function uploadWechatImage(
   )
     throw new AppError("wechat_upload_host", "微信附件上传地址无效", 502);
   const headers = { "content-type": "application/octet-stream" };
+  beforeUpload?.();
   const result = credentials.outbound
     ? await credentials.outbound("upload", url.href, encrypted, headers, 60000)
     : await fetch(url, {
@@ -386,7 +404,7 @@ export async function uploadWechatImage(
     throw new AppError("wechat_upload", "微信附件上传失败，将自动重试", 502);
   return { downloadParam, aeskey: key.toString("hex"), size: encrypted.length };
 }
-export async function sendUploadedWechatFile(
+export function sendUploadedWechatFile(
   credentials: WxCredentials,
   contextToken: string,
   clientId: string,
@@ -394,68 +412,38 @@ export async function sendUploadedWechatFile(
   name: string,
   bytes: number,
 ) {
-  await wxRequest(
-    "sendmessage",
+  return sendWechatMessage(credentials, contextToken, clientId, [
     {
-      msg: {
-        from_user_id: "",
-        to_user_id: credentials.userId,
-        client_id: clientId,
-        message_type: 2,
-        message_state: 2,
-        context_token: contextToken,
-        item_list: [
-          {
-            type: 4,
-            file_item: {
-              file_name: name,
-              len: String(bytes),
-              media: {
-                encrypt_query_param: file.downloadParam,
-                aes_key: Buffer.from(file.aeskey).toString("base64"),
-                encrypt_type: 1,
-              },
-            },
-          },
-        ],
+      type: 4,
+      file_item: {
+        file_name: name,
+        len: String(bytes),
+        media: {
+          encrypt_query_param: file.downloadParam,
+          aes_key: Buffer.from(file.aeskey).toString("base64"),
+          encrypt_type: 1,
+        },
       },
     },
-    credentials,
-    15000,
-  );
+  ]);
 }
-export async function sendUploadedWechatImage(
+export function sendUploadedWechatImage(
   credentials: WxCredentials,
   contextToken: string,
   clientId: string,
   image: UploadedWechatImage,
 ) {
-  await wxRequest(
-    "sendmessage",
+  return sendWechatMessage(credentials, contextToken, clientId, [
     {
-      msg: {
-        from_user_id: "",
-        to_user_id: credentials.userId,
-        client_id: clientId,
-        message_type: 2,
-        message_state: 2,
-        context_token: contextToken,
-        item_list: [
-          {
-            type: 2,
-            image_item: {
-              media: {
-                encrypt_query_param: image.downloadParam,
-                aes_key: Buffer.from(image.aeskey).toString("base64"),
-                encrypt_type: 1,
-              },
-              mid_size: image.size,
-            },
-          },
-        ],
+      type: 2,
+      image_item: {
+        media: {
+          encrypt_query_param: image.downloadParam,
+          aes_key: Buffer.from(image.aeskey).toString("base64"),
+          encrypt_type: 1,
+        },
+        mid_size: image.size,
       },
     },
-    credentials,
-    15000,
-  );
+  ]);
 }

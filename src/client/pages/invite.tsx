@@ -1,8 +1,9 @@
-import { workspaceError, workspaceLabel } from "../workspace-copy";
+import { workspaceCredits, workspaceError, workspaceLabel } from "../workspace-copy";
 import { useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/invite-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/invite-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
+import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -18,14 +19,13 @@ import {
 import { useApp } from "../context";
 import { trackFunnel } from "../analytics-client";
 import { PageHead, SectionTitle } from "../ui";
-import { formatCredits } from "../../shared/types";
 import { referralStatusLabel, type ReferralSummary } from "../../shared/referrals";
 import "./invite.css";
 
 export function Invite() {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
 
   const { request, notify, base, data } = useApp();
   const [summary, setSummary] = useState<ReferralSummary | null>(null);
@@ -159,7 +159,7 @@ export function Invite() {
           <div key={String(label)}>
             <span>{label}</span>
             <strong>
-              {typeof value === "number" ? formatCredits(value) : "—"}
+              {typeof value === "number" ? workspaceCredits(locale, value) : "—"}
               <small>{unit}</small>
             </strong>
           </div>
@@ -216,7 +216,7 @@ export function Invite() {
             <div className="invite-record" key={row.id}>
               <strong>{row.name}</strong>
               <time dateTime={new Date(row.createdAt).toISOString()}>
-                {new Date(row.createdAt).toLocaleDateString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : "zh-CN")}
+                {new Date(row.createdAt).toLocaleDateString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : "zh-CN")}
               </time>
               <span className={`tag ${row.status === "rewarded" ? "invite-rewarded" : ""}`}>
                 {row.status === "rewarded"

@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ArrowRight, Check, Loader2, Minus } from "lucide-react";
 import { ApiError, api, json } from "../api";
 import { useAuth } from "../auth";
+import { rememberBillingReturn } from "../billing-return";
 import { trackFunnel } from "../analytics-client";
 import {
   BILLING_OFFERS,
@@ -150,7 +151,12 @@ export function PricingPlans() {
     setBusyOffer(offer.id);
     trackFunnel("checkout_start", { offer: offer.id, from: "pricing" });
     try {
-      const result = await api<{ url: string }>("/billing/checkout", json({ offerId: offer.id }));
+      const result = await api<{ url: string }>(
+        "/billing/checkout",
+        json({ offerId: offer.id, locale: locale === "es" ? locale : undefined }),
+      );
+      if (locale === "es" && session)
+        rememberBillingReturn(session.user.email, localizedHref(locale, "/app/billing"));
       window.location.assign(result.url);
     } catch (e) {
       const code = e instanceof ApiError ? e.code : undefined;

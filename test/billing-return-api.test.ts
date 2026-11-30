@@ -32,7 +32,20 @@ it("forwards the Korean return path from checkout JSON", async () => {
     (await request("checkout", { offerId: "plus_monthly", returnPath: "/ko/app/billing" })).status,
   ).toBe(200);
   expect(vi.mocked(billing.checkout).mock.calls.map((call) => call.slice(1))).toEqual([
-    [user, "plus_monthly", "/ko/app/billing"],
+    [user, "plus_monthly", "zh", "/ko/app/billing"],
+  ]);
+});
+it.each([
+  ["es", "es"],
+  ["ko", "zh"],
+  [undefined, "zh"],
+])("keeps checkout locale %s separate from the Korean return path", async (locale, expected) => {
+  expect(
+    (await request("checkout", { offerId: "plus_monthly", locale, returnPath: "/ko/app/billing" }))
+      .status,
+  ).toBe(200);
+  expect(vi.mocked(billing.checkout).mock.calls.map((call) => call.slice(1))).toEqual([
+    [user, "plus_monthly", expected, "/ko/app/billing"],
   ]);
 });
 it("forwards the Korean return path from portal JSON", async () => {
