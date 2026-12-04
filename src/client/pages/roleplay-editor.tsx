@@ -6,6 +6,7 @@ import { roleplayInstructions as ptInstructions } from "../../shared/i18n/pt/cop
 import { roleplayInstructions as enInstructions } from "../../shared/i18n/en/copy/roleplay";
 import { roleplayInstructions as esInstructions } from "../../shared/i18n/es/copy/roleplay";
 import { englishFormIssue, workspaceError, workspaceLabel } from "../workspace-copy";
+import { ZodError } from "zod";
 import { useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/roleplay-editor-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/roleplay-editor-page";
@@ -192,7 +193,11 @@ export function RoleplayEditor({
       setTab("role");
       setChoosingPreset(false);
     } catch (e) {
-      setError(workspaceError(e as Error, locale));
+      setError(
+        locale === "en" && e instanceof Error && e.cause instanceof ZodError
+          ? englishFormIssue(e.cause.issues[0])
+          : workspaceError(e, locale),
+      );
     } finally {
       setImporting(false);
       if (file.current) file.current.value = "";

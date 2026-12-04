@@ -116,7 +116,8 @@ export function readCharacterCard(
     loreTokenBudget: Math.max(0, Math.min(4000, integer(book.token_budget, 1000))),
     sourceCard: JSON.stringify(source),
   });
-  if (!result.success) throw new Error(`角色卡内容超出限制：${z.prettifyError(result.error)}`);
+  if (!result.success)
+    throw new Error(`角色卡内容超出限制：${z.prettifyError(result.error)}`, { cause: result.error });
   return { input: result.data, warnings: [...warnings] };
 }
 

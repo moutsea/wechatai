@@ -1152,6 +1152,28 @@ test("character validation identifies a missing description before saving", asyn
   expect(writes).toEqual(["A river guide."]);
 });
 
+test("character card import identifies the name limit and accepts a shorter name", async ({ page }) => {
+  await fixture(page, { models: true });
+  await page.goto(`${origin}/en/app/plugins`);
+  await page.locator('.plugin-entry[aria-label="Roleplay"]').getByRole("button").click();
+  const dialog = page.getByRole("dialog");
+  const importCard = (name: string) =>
+    dialog.locator('input[type="file"]').setInputFiles({
+      name: "curator.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({
+        spec: "chara_card_v2",
+        spec_version: "2.0",
+        data: { name, description: "A museum curator." },
+      })),
+    });
+  await importCard("Professor Amelia Hartwell, Curator of Lost Maps");
+  await expect(dialog.getByRole("alert")).toContainText(/name.*40 characters/i);
+  await importCard("Amelia Hartwell");
+  await expect(dialog.getByLabel("Character name", { exact: true })).toHaveValue("Amelia Hartwell");
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+});
+
 test("character card version error explains how to import again as V2", async ({ page }) => {
   await fixture(page, { models: true });
   await page.goto(`${origin}/en/app/plugins`);
