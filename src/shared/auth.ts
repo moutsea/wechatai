@@ -1,10 +1,18 @@
-import { DASHBOARD_PATH, splitLocalePath } from "./i18n";
+import { DASHBOARD_PATH, localizedPath, splitLocalePath } from "./i18n";
+
+const englishWorkspace = localizedPath("en", DASHBOARD_PATH);
 
 // Preserve workspace and pricing intent without allowing an external post-login redirect.
 export function authReturnPath(value: string | null): string {
   if (!value?.startsWith("/") || value.startsWith("//") || value.includes("\\")) return "/app";
   try {
     const url = new URL(value, "https://wechatai.app");
+    // A workspace return must stay there even if its normalized target is separately allowed.
+    if (
+      value.startsWith(`${englishWorkspace}/`) &&
+      url.pathname !== englishWorkspace &&
+      !url.pathname.startsWith(`${englishWorkspace}/`)
+    ) return DASHBOARD_PATH;
     const localized = splitLocalePath(url.pathname);
     if ((localized?.locale === "pt" || localized?.locale === "es" || localized?.locale === "en") && /%5c|%2f/i.test(url.pathname)) return "/app";
     return url.origin === "https://wechatai.app" &&

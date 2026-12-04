@@ -20,6 +20,10 @@ PR 负责人为本卡「开发中」承接人 Codex，agent profile 为 `92d6703
 
 **公开帮助入口（范围第 3 条）。** 微信已连接时的命令速查和 OpenClaw、Hermes、Muse 配置弹窗曾直接打开中文路径。四个入口现通过 `localizedHref` 查找已登记译本。修前四项浏览器断言均拿到中文路径，修后点击同一入口，分别到达 `/en/docs/commands` 和三个 `/en/developers/…` 教程，页面语言均为英语。[从配置打开的 OpenClaw 教程](evidence/en-workspace/openclaw-guide-1280.png)
 
+**登录回跳边界（AC5）。** 原校验先规范化 URL，再按目标白名单判断，因而把 `/en/app/../pricing` 接受为 `/en/pricing`。现在从英语工作台发起的返回路径，在规范化后仍须位于 `/en/app` 内，否则回到 `/app`。直接传入的 `/en/pricing?interval=year#plans` 保留完整目的地。相同回归断言在修前返回 `/en/pricing`，修后返回 `/app`。
+
+本轮全量复跑通过。`pnpm check` 完成 lint、类型检查、服务端 2,602 项、客户端 529 项及构建。全站浏览器 440 项通过（8.7 分钟），含英语专项 49 项。OpenClaw 27 项通过。浏览器使用实际构建页面，微信、支付等外部 API 使用模拟响应。
+
 ## 2026-12-04 实现与验证
 
 本次实现始于 2026-12-04，最终验收延续至 2026-12-05（Asia/Singapore）。

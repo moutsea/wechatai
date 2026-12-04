@@ -60,6 +60,7 @@ describe("English workspace route boundaries", () => {
       "/en/app/channels?channel=abc#settings",
       "/en/app/tasks/task-1?source=list#result",
       "/en/app/admin",
+      "/en/pricing?interval=year#plans",
       "/app/billing?checkout=cancelled#plans",
     ])
       expect(authReturnPath(path)).toBe(path);
@@ -72,10 +73,10 @@ describe("English workspace route boundaries", () => {
       "/en/application",
       "/en/app/..%5c..%5clogin",
       "/en/app/../pricing",
+      "/en/app/%2e%2e/pricing?interval=year#plans",
+      "/en/app/../../app/billing",
     ]) {
-      expect(authReturnPath(path), path).toBe(
-        path === "/en/app/../pricing" ? "/en/pricing" : "/app",
-      );
+      expect(authReturnPath(path), path).toBe("/app");
     }
   });
 
