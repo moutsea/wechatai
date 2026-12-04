@@ -1545,6 +1545,8 @@ const translations = {
   "角色已保存，发送 /use {value0} 开始聊天":
     "Character saved. Send /use {value0} to start chatting",
   "角色卡文件不能超过 5 MB": "Character card files must be at most 5 MB",
+  "目前支持 Character Card V2（chara_card_v2 / 2.0），请先导出为 V2 格式":
+    "Only Character Card V2 is supported. Export your card as V2, then import it again.",
   "请先填写角色名称、设定和模型，再导出角色卡":
     "Enter the character name, description, and model before exporting",
   选择你的聊天伙伴: "Choose your chat companion",

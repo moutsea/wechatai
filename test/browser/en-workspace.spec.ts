@@ -1104,6 +1104,26 @@ test("character validation identifies a missing description before saving", asyn
   expect(writes).toEqual(["A river guide."]);
 });
 
+test("character card version error explains how to import again as V2", async ({ page }) => {
+  await fixture(page, { models: true });
+  await page.goto(`${origin}/en/app/plugins`);
+  await page.locator('.plugin-entry[aria-label="Roleplay"]').getByRole("button").click();
+  const dialog = page.getByRole("dialog");
+  const file = dialog.locator('input[type="file"]');
+  const data = { name: "River", description: "A river guide." };
+  const importCard = (spec: string, version: string) =>
+    file.setInputFiles({
+      name: "river.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ spec, spec_version: version, data })),
+    });
+  await importCard("chara_card_v3", "3.0");
+  await expect(dialog.getByRole("alert")).toContainText(/export.*as V2/i);
+  await importCard("chara_card_v2", "2.0");
+  await expect(dialog.getByLabel("Character name", { exact: true })).toHaveValue(data.name);
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+});
+
 for (const [scenario, specifiedName, expected] of [
   ["uses the English default", undefined, "You"],
   ["preserves an explicit name", "你", "你"],
