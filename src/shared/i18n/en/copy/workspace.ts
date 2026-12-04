@@ -1706,6 +1706,16 @@ const translations = {
   "共享记录与各链接的独立记录分别保存，不会随设置切换自动复制或合并；可在「我的记录」切换范围查看。 修改共享方式会重置曾调用这份助理的会话上下文，聊天记录仍保留，已有提醒继续按原接收链接发送。 每份配置最多保存 10,000 条记录；清空聊天不会删除记录。":
     "Shared and per-connection records are stored separately and are not copied or merged when switching settings. Change scope in My records to view them. Changing sharing resets context for conversations that used this assistant, while preserving chat history. Existing reminders retain their receiving connection. Each configuration holds up to 10,000 records. Clearing chat does not delete records.",
   请检查填写内容: "Check the fields",
+  "{field} 为必填项": "The {field} field is required.",
+  "金额需小于一亿元，最多两位小数": "Enter an amount below 100,000,000 with at most two decimal places.",
+  "请输入大于 0 的金额，最多两位小数": "Enter an amount above zero with at most two decimal places.",
+  请输入有效日期: "Enter a valid date.",
+  请设置提醒时间: "Choose a reminder time.",
+  只有账目可以设置金额: "Only transactions can have an amount.",
+  只有待办笔记可以设置完成状态: "Only to-do notes can be marked complete.",
+  "请使用提醒类型设置定时提醒，笔记与待办不发送提醒": "Choose Reminder to schedule a notification.",
+  今日待办汇总必须是每天重复的独立提醒: "Set the daily to-do summary as a separate reminder that repeats every day.",
+  "角色配置过大，请减少设定或世界书内容（总计最多 120 KB）": "Shorten the character settings or lorebook to fit the 120 KB limit.",
   记录已保存: "Record saved",
   记录已删除: "Record deleted",
   "一次最多导出 1,000 条，请按日期或关键词缩小范围":

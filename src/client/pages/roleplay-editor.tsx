@@ -5,7 +5,7 @@ import {
 import { roleplayInstructions as ptInstructions } from "../../shared/i18n/pt/copy/roleplay";
 import { roleplayInstructions as enInstructions } from "../../shared/i18n/en/copy/roleplay";
 import { roleplayInstructions as esInstructions } from "../../shared/i18n/es/copy/roleplay";
-import { workspaceError, workspaceLabel } from "../workspace-copy";
+import { englishFormIssue, workspaceError, workspaceLabel } from "../workspace-copy";
 import { useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/roleplay-editor-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/roleplay-editor-page";
@@ -140,11 +140,19 @@ export function RoleplayEditor({
           secondaryKeys: e.secondaryKeys.map((k) => k.trim()).filter(Boolean),
         })),
       });
-      if (!parsed.success)
-        throw new Error(
-          pageCopy["请检查角色设定："] +
-            parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("；"),
+      if (!parsed.success) {
+        const issues = parsed.error.issues;
+        setError(
+          locale === "en"
+            ? englishFormIssue(issues[0])
+            : workspaceError(
+                pageCopy["请检查角色设定："] +
+                  issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("；"),
+                locale,
+              ),
         );
+        return;
+      }
       const saved = await request<RoleplayPlugin>(
         plugin === "new" ? "/plugins" : `/plugins/${plugin.id}`,
         json(

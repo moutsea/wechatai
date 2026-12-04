@@ -1,4 +1,4 @@
-import { workspaceError } from "../workspace-copy";
+import { englishFormIssue, workspaceError } from "../workspace-copy";
 import { useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/personal-records-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/personal-records-page";
@@ -202,8 +202,11 @@ function ScopedPersonalRecords({
     setError("");
     try {
       const parsed = personalRecordInputSchema.safeParse(form);
-      if (!parsed.success)
-        throw new Error(parsed.error.issues[0]?.message ?? pageCopy["请检查填写内容"]);
+      if (!parsed.success) {
+        const issue = parsed.error.issues[0];
+        setError(locale === "en" ? englishFormIssue(issue) : workspaceError(issue.message, locale));
+        return;
+      }
       const record = parsed.data;
       await request(
         `/plugins/${plugin.id}/records`,

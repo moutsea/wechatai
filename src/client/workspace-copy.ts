@@ -1,3 +1,4 @@
+import type { z } from "zod";
 import { workspaceCopy as ptCopy } from "../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../shared/i18n/es/copy/workspace";
 import { workspaceCopy as enCopy } from "../shared/i18n/en/copy/workspace";
@@ -47,6 +48,14 @@ export function workspaceLabel(locale: Locale, value: string): string {
 const portugueseMessages = new Set(Object.values(ptCopy));
 const spanishMessages = new Set(Object.values(esCopy));
 const englishMessages = new Set(Object.values(enCopy));
+
+export function englishFormIssue(issue: z.core.$ZodIssue) {
+  if (Object.hasOwn(enCopy, issue.message)) return enCopy[issue.message];
+  const field = issue.path.join(".");
+  if (issue.code === "too_small" && issue.origin === "string" && issue.minimum === 1)
+    return formatCopy(enCopy["{field} 为必填项"], { field });
+  return field ? `${field}: ${issue.message}` : issue.message;
+}
 
 export function workspaceError(error: unknown, locale: Locale): string {
   const detail =

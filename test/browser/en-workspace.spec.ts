@@ -1042,3 +1042,51 @@ for (const agent of ["OpenClaw", "Hermes", "Muse"]) {
     await expect(tutorial.locator("html")).toHaveAttribute("lang", "en");
   });
 }
+
+test("transaction validation explains the amount and saves the corrected value", async ({ page }) => {
+  await fixture(page, { models: true, personal: true });
+  await page.goto(`${origin}/en/app/plugins`);
+  await page.locator('.plugin-entry[aria-label="Personal assistant"]').getByRole("button").click();
+  await page.getByRole("button", { name: "View notes, transactions & reminders" }).click();
+  const dialog = page.getByRole("dialog").last();
+  await dialog.locator(".personal-tabs").getByRole("button", { name: "Transactions" }).click();
+  await dialog.getByRole("button", { name: /^Add / }).click();
+  await dialog.getByLabel("Title", { exact: true }).fill("Bus ticket");
+  const amount = dialog.getByLabel("Amount", { exact: true });
+  const save = dialog.getByRole("button", { name: "Save record" });
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && new URL(request.url()).pathname.endsWith("/records"))
+      writes.push(request.postDataJSON().record.amount);
+  });
+  await amount.fill("12.345");
+  await save.click();
+  await expect(dialog.getByRole("alert")).toContainText(/amount.*two decimal places/i);
+  expect(writes).toEqual([]);
+  await amount.fill("12.34");
+  await save.click();
+  await expect(dialog.getByRole("heading", { name: "Bus ticket" })).toBeVisible();
+  expect(writes).toEqual(["12.34"]);
+});
+
+test("character validation identifies a missing description before saving", async ({ page }) => {
+  await fixture(page, { models: true });
+  await page.goto(`${origin}/en/app/plugins`);
+  await page.locator('.plugin-entry[aria-label="Roleplay"]').getByRole("button").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Create your own character" }).click();
+  await dialog.getByLabel("Character name", { exact: true }).fill("River");
+  const save = dialog.getByRole("button", { name: "Save character" });
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && new URL(request.url()).pathname === "/api/plugins")
+      writes.push(request.postDataJSON().description);
+  });
+  await save.click();
+  await expect(dialog.getByRole("alert")).toContainText(/description.*required/i);
+  expect(writes).toEqual([]);
+  await dialog.getByRole("textbox", { name: "Character settings", exact: true }).fill("A river guide.");
+  await save.click();
+  await expect(save).toHaveCount(0);
+  expect(writes).toEqual(["A river guide."]);
+});
