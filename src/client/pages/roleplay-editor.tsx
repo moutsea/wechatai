@@ -3,6 +3,7 @@ import {
   presetInstructions as koPresetInstructions,
 } from "../../shared/i18n/ko/copy/roleplay-characters";
 import { roleplayInstructions as ptInstructions } from "../../shared/i18n/pt/copy/roleplay";
+import { roleplayInstructions as enInstructions } from "../../shared/i18n/en/copy/roleplay";
 import { roleplayInstructions as esInstructions } from "../../shared/i18n/es/copy/roleplay";
 import { workspaceError, workspaceLabel } from "../workspace-copy";
 import { useLocale } from "../locale";
@@ -10,6 +11,7 @@ import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/roleplay-editor
 import { copy as koCopy } from "../../shared/i18n/ko/copy/roleplay-editor-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import {
   pluginShortcutForEdit,
@@ -60,7 +62,7 @@ export function RoleplayEditor({
 }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
 
   const { data, request, refresh, notify } = useApp();
   const editSchema = roleplayInputSchema.safeExtend({
@@ -75,6 +77,7 @@ export function RoleplayEditor({
               ? { userName: defaultUserName }
               : locale === "pt"
                 ? { userName: ptCopy["你"] }
+                : locale === "en" ? { userName: enCopy["你"], instructions: enInstructions }
                 : locale === "es" ? { userName: esCopy["你"], instructions: esInstructions }
                 : {}),
             shortcut: pageCopy["角色"],
@@ -103,7 +106,7 @@ export function RoleplayEditor({
   const choosePreset = (preset: RoleplayPreset) => {
     const selected = createRoleplayFromPreset(preset, {
       instructions:
-        locale === "ko" ? koPresetInstructions : locale === "pt" ? ptInstructions : locale === "es" ? esInstructions : undefined,
+        locale === "ko" ? koPresetInstructions : locale === "pt" ? ptInstructions : locale === "es" ? esInstructions : locale === "en" ? enInstructions : undefined,
       modelId: form.modelId,
       enabled: form.enabled,
       occupiedShortcuts: [
@@ -111,7 +114,7 @@ export function RoleplayEditor({
         ...(data.plugins ?? []).map((p) => p.shortcut),
       ],
     });
-    setForm(locale === "es" ? { ...selected, userName: esCopy["你"] } : selected);
+    setForm(locale === "es" || locale === "en" ? { ...selected, userName: (locale === "en" ? enCopy : esCopy)["你"] } : selected);
     setTab("role");
     setWarnings([]);
     setError("");
@@ -372,7 +375,7 @@ export function RoleplayEditor({
                         <option value="">{pageCopy["默认图标"]}</option>
                         {roleAvatarChoices.map((a) => (
                           <option key={a.id} value={a.id}>
-                            {(locale === "pt" || locale === "es") ? workspaceLabel(locale, a.name) : a.name}
+                            {(locale === "pt" || locale === "es" || locale === "en") ? workspaceLabel(locale, a.name) : a.name}
                           </option>
                         ))}
                       </select>

@@ -139,11 +139,11 @@ describe("English terms, privacy and contact pages", () => {
       "/en/contact",
       "/en/docs/cloud-agent",
       "/en/docs/credits",
-      "/app/billing",
+      "/en/app/billing",
     ]) {
       expect(terms.querySelector(`a[href="${href}"]`), href).not.toBeNull();
     }
-    expect(terms.querySelector('a[href="/en/app/billing"]')).toBeNull();
+    expect(terms.querySelector('a[href="/app/billing"]')).toBeNull();
 
     const privacy = parse("/en/privacy");
     for (const href of [

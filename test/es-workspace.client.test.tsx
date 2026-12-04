@@ -52,7 +52,7 @@ describe("Spanish workspace route boundaries", () => {
       expect(localizedHref("es", path)).toBe(`/es${path}`);
     }
     expect(localizedHref("es", "/docs/credits#metering")).toBe("/docs/credits#metering");
-    expect(localizedHref("en", "/app/tasks/task-1")).toBe("/app/tasks/task-1");
+    expect(localizedHref("ja", "/app/tasks/task-1")).toBe("/app/tasks/task-1");
   });
 
   it("keeps valid login return intent and rejects normalized escapes", () => {

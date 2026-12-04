@@ -1,0 +1,203 @@
+# wechatai 英语工作台子路由本地化需求评估
+
+评估日期为 2026-11-27。当前卡为 `b834d2fa-8196-4154-8a1e-18d6e56722bb`，标题为「wechatai 工作台英语子路由本地化（/en/app/*）」。仓库为 `moutsea/wechatai`，PR 基线为 `main`。
+
+## 评估结论与交付责任
+
+本卡可作为一个原子任务，交付一个 PR。唯一目标是使英语工作台的现有页面可直接访问、导航保持英语、产品界面使用英语。路由登记、静态壳、导航链接、文案和回跳共同构成这一用户流程，允许在同一个 PR 中一次评审和整体回滚。
+
+预估规模为大，需覆盖 12 个静态入口、一个动态详情路由及其现有弹窗和管理页签。按代码调用链分批串行评审，最终对同一 base/head 做整卡验收。文件数和行数不作为拆卡标准。
+
+风险级别为中。若需要调整 `authReturnPath`，该小段按安全敏感项审查。账单和管理页仅接入本地化展示，评审须核对金额、权限判断和操作请求。
+
+PR 负责人为本卡「开发中」承接人 Codex，agent profile 为 `92d67037-1df0-4f19-bf5e-8cb0c4965f2b`。该负责人负责一个分支、一个 PR、测试证据和返工。工作流的独立评审负责最终 HEAD 的整卡审查，「开 PR」阶段负责推送或复用本卡 PR，并核对 OPEN 状态。用户要求禁止合并和部署，该限制随本卡全流程有效。
+
+用户已于 2026-11-27 选择「沿用权限行为并补回跳」，需求与验收现已明确。卡面于 2026-11-27 23:55 解除了日语依赖，2026-11-30 工具读回依赖为空。本卡以独立 main 分支推进。当前实现与验证以 2026-12-04 交付记录为准，早期阻塞记录保留为历史。
+
+## 2026-12-04 实现与验证
+
+本次实现始于 2026-12-04，最终验收延续至 2026-12-05（Asia/Singapore）。
+
+当前任务依赖为空，`blocked_by=[]`、`blockers=[]`。日语依赖清理已生效。先前冲突的西语 PR #60 已于 2026-11-30 合入，merge commit 为 `b1e2f0f759651c9838eda2d9dab382f07dbd7106`。韩语回跳修复 PR #61 同日合入，merge commit 为 `44c372794843fde07b6d2b81ead898986669bca3`。开工与交付前查询 OPEN PR 均返回 `[]`。
+
+本卡在独立分支 `feature/b834d2fa-en-app-subroutes` 上实现，实际 base 为 `44c372794843fde07b6d2b81ead898986669bca3`。本地分支已取得该 main 提交中的共用实现。最终 head 和本卡唯一 PR 地址记录在 PR 正文及任务计划中。
+
+### 实际改动
+
+- 将英语接入现有工作台路由、AppProvider base、导航、任务详情登记、静态壳及私有 SEO。覆盖 12 个静态入口、assistants 别名、动态任务详情与未知路径回退。
+- 新增英语工作台与内置角色 copy，复用现有取词和错误映射。覆盖页面、10 类插件配置入口、角色编辑、个人记录、提醒、管理页签和共享反馈。检查 1,811 个页面文案引用，缺键为 0。
+- 复用安全回跳校验支持英语子页、query 和 hash，复用浏览器账户隔离的账单返回记录保留英语支付返回位置。覆盖普通支付、管理订阅、插件升级及延迟恢复会话。
+- 工作台帮助链接指向已登记的英语教程，补齐英语金额与时间展示，并复用现有窄屏换行规则解决余额行间距问题。
+- 内置角色的产品文案采用英语表达，其中苏晚晴开场的错字笑话使用英语拼写笑话传达原意。用户自定义名称、模型名、通知正文及任务内容保留原文。
+
+### 验证记录
+
+最终源码的 `pnpm check` 已通过，退出码为 0。lint 与 typecheck 通过，服务端为 `116 passed / 2602 passed`，客户端为 `46 passed / 529 passed`。构建输出 `Prerendered 123 public pages, private route shells and a 404 page.`，SEO 输出 `SEO checks passed: rendered pages, metadata, indexing boundaries and social image.`。
+
+首轮英语浏览器测试发现窄屏间距、角色头像漏译和测试预期问题，已修正并复测。首轮全站测试为 432 通过、1 失败，唯一失败断言仍要求英语账户菜单退回 `/app/billing`。更新为已登记的 `/en/app/billing` 后重跑，最终 `pnpm test:browser` 输出 `433 passed (8.6m)`，退出码为 0，其中英语专项 42 项全部通过。
+
+`pnpm test:openclaw` 输出 `tests 27 / pass 27 / fail 0`，退出码为 0。修改最后一条浏览器预期后，另行复跑 lint 与 typecheck，均退出 0。
+
+`pnpm test:seo http://127.0.0.1:5174` 通过。使用文档规定的 Vite preview 验证实际构建的中英文静态壳、动态详情、HTTP 200、lang 与 noindex，公开页面规范化重定向和 404 边界通过。
+
+额外 HTTP 隔离检查中，`/llms.txt`、`/llms-full.txt`、`/docs`、`/en/docs` 均为 200 且无内部文档。内部需求文档 URL 为 404。源码未注册 `/api/docs`，匿名请求先经过既有 API 鉴权并返回 401，响应无内部文档。构建清理开发凭据后，首次该 API 探测因本地认证配置缺失返回 500。补入仅用于预览的随机测试密钥后完成上述验证，预览进程已停止，临时密钥文件已删除。
+
+构建隔离已扫描 264 个文本产物，内部需求文档标题、卡号及正文标记匹配为 0。仅构建工具配置 `dist/wechatai/wrangler.json` 的 `configPath`、`userConfigPath` 含本机 worktree 路径，扫描时按字段剔除这两个非公开路径。公开资源、客户端与服务端 bundle、文档和索引内容均纳入检查。
+
+运行环境为 Node `22.23.5`、pnpm `10.15.0`。检查期间保留了仓库已有的 Wrangler `redact_query_string` 配置提示和构建 chunk 大小提示。上述命令均按真实退出码与断言结果记录。测试和构建串行执行，各次启动前核对 load、可用内存和主机重活进程，可用内存始终高于 2 GiB。
+
+`git diff --check` 与暂存区差异检查通过。暂存区 `pnpm check:public` 输出 `Public-source check passed for 1235 indexed files (no secret values printed).`，退出码为 0。
+
+### 截图证据
+
+以下截图来自最终构建与测试夹具。
+
+- [桌面账单页](evidence/en-workspace/billing-1280.png)
+- [390px 账单页](evidence/en-workspace/billing-390.png)
+- [桌面管理统计](evidence/en-workspace/admin-traffic-1280.png)
+- [390px 管理统计](evidence/en-workspace/admin-traffic-390.png)
+
+### 验证边界与工作区
+
+浏览器使用实际构建资产和仓库 fake API，覆盖桌面 1280px 与窄屏 390px。支付、微信及模型服务使用模拟边界。本卡交付至独立评审，合并与部署由后续「部署与验收」处理。
+
+Kandev 仓库接管工具在最终复核时仍报告仓库未关联。按工具建议改用 GitHub URL 后返回环境 `5e044df6-e016-48ee-8f0c-13ebbed7e5b9` 未 provisioned，随后接管读回仍失败。本卡使用任务目录中的现有独立 linked worktree 完成实现与验证，GitHub PR 由该分支交付。接管问题需要编排在会话空闲时恢复，具体目录与 repository ID 保留在下方历史记录中。
+
+## 2026-11-30 开发入口复核（历史）
+
+当前远端 main 和本卡 HEAD 均为 `f8c64081fecd9091a39164b9760597226688342e`。本卡分支仍为 `feature/b834d2fa-en-app-subroutes`，已从原评估基线执行 fast-forward，同步 main 已合入的韩语、葡语共用本地化实现。本卡新增提交数为 0。
+
+本轮读取卡面后确认日语依赖已被清理，实际 `blocked_by` 与 `blockers` 均为空。历史计划中的日语 PASS 与合入要求已被这次依赖清理取代。当前 main 包含可复用的 `workspaceLabel`、`workspaceError`、页面 copy 接缝及本地化工作台壳，英语登记仍仅有 `/app`，相关分支仍只支持 ko 与 pt。恢复实现时按当前代码补英语。
+
+GitHub 只读查询返回唯一 OPEN PR #60「wechatai 工作台西班牙语子路由本地化（/es/app/*）」，head 为 `556c16bf7ca1aa83046ed95e8c32f89c4d12f553`，base 为 main。其文件列表与本卡必改接缝直接重叠，包括 `src/client/main.tsx`、`src/client/context.tsx`、`src/client/locale.tsx`、`src/client/workspace.tsx`、`src/client/workspace-copy.ts`、`src/shared/auth.ts`、`src/shared/i18n/index.ts`、`src/shared/seo.ts`、`public/_redirects`、`public/_headers` 及多个工作台页面。该 PR 的 check、secrets、Go backend 检查为 SUCCESS，两个部署检查为 SKIPPED。PR 正文要求保持 OPEN。按卡面同仓串行与文件重叠等待约束，本卡功能写入暂停，恢复需要上述冲突解除或用户明确调整串行约束。
+
+工作树接管再次返回 `VALIDATION_ERROR`，原因是业务仓库未关联到本卡。关联已核实 repository ID 再次返回 `CONFLICT`，原因是当前会话有 active turn。该步骤仍需在本会话空闲后由编排关联仓库，再接管现有 worktree。
+
+本轮 load 快照为 `1.16 / 1.36 / 1.64`，MemAvailable 显示约 23 GiB。沙箱外读取了主机进程摘要。本轮只执行前置核对、独立分支 fast-forward 和需求文档更新。业务源码尚无本卡改动，测试、类型检查、lint、构建和浏览器验收均待实施阶段执行。
+
+同步后的仓库根已有 `AGENTS.md`，已读取其问题复现、复用共用逻辑、回归检查和真实验证记录要求。
+
+## 首次评估时的基线事实
+
+- GitHub `main` 在首次评估的只读查询时为 `3f329352ac0d73da0ee1611ce4169bbfd7fe1443`，本任务 worktree HEAD 相同。
+- PR #47「Localize the dashboard and onboarding」已 MERGED，merge commit 为 `f78d953e94fa33dbe19071514d519f0b0eeb9c1d`。
+- `gh pr list -R moutsea/wechatai --state open` 在首次评估时返回空列表。这仅表示查询时的状态，开发及开 PR 时仍需重新核对。
+- 仓库未发现适用的 `AGENTS.md`。已读 `README.md`、`CONTRIBUTING.md`、`docs/development.md`、包脚本和相关路由、文案、测试。
+- `src/client/main.tsx` 的 `appRouteTarget` 只把拆分后路径等于 `/app` 的本地化请求送入 Workspace。`src/shared/i18n/en/dashboard.ts` 也只登记了 `/app`。
+- `src/client/workspace.tsx` 已有全部页面组件和 `tasks/:id?`，可以复用。`assistants` 是 Channels 的现有别名，未知子路由当前回到 `/app`。
+- `src/client/context.tsx` 提供的 `base` 固定为 `/app`。侧栏、通知铃铛、账单、任务等大量链接通过这个 base 生成，需从这里沿调用链处理。仍有少量硬编码链接，例如 admin 返回按钮与 `src/client/plugin-upgrade.ts` 的返回路径。
+- `src/shared/seo.ts` 的 `localizedDashboardPaths()` 仅枚举各语言 `/app`。`scripts/prerender.mjs` 据此生成私有页面壳，`public/_redirects` 的任务详情 rewrite 目前仅覆盖 `/app/tasks/*`。只修客户端路由无法满足生产式直接访问和刷新验收。
+- `src/shared/auth.ts` 允许 `/en/app`，当前拒绝 `/en/app/channels` 等子页，并回退 `/app`。`test/auth.test.ts` 对这个回退有明确断言。
+- `src/client/pages/admin.tsx` 对已登录但无权限用户显示禁止访问提示。未登录及会话失效的现有入口是 `/login?returnTo=...`。
+- 英语 dashboard copy 当前只有 dashboard、onboarding、shell、membership、notices 五组。Channels、Plugins、CloudTasks、Wechat、Sessions、Billing、Credits、Invite、Admin 及部分嵌套组件仍含硬编码中文，需逐项补齐实际界面文案。
+- 英语公开教程已由 `src/shared/i18n/en/docs.ts` 登记。工作台帮助链接可复用 `localizedHref` 指向对应 `/en/docs/...`，并保留 query/hash。
+
+## 范围
+
+1. 按既有页面路由补齐英语入口，复用 Workspace 和各页面组件。覆盖如下路径。
+
+   - `/en/app`
+   - `/en/app/channels`
+   - `/en/app/assistants`
+   - `/en/app/plugins`
+   - `/en/app/tasks`
+   - `/en/app/tasks/:id`
+   - `/en/app/wechat`
+   - `/en/app/sessions`
+   - `/en/app/billing`
+   - `/en/app/credits`
+   - `/en/app/invite`
+   - `/en/app/notices`
+   - `/en/app/admin`
+
+2. 工作台内部跳转统一保持 `/en/`，包括侧栏、面包屑对应页面状态、概览卡片、通知入口、插件升级返回、任务详情与返回列表、管理页返回入口和未知子路由回退。复用 `localizedPath`、`splitLocalePath`、`localizedHref` 及现有 base，检查二次加前缀和 query/hash 丢失问题。
+3. 工作台发出的公开帮助与定价链接使用已注册的英语目标。API 请求和资源下载仍使用现有 `/api/...` 契约，外部服务地址按原用途保留。
+4. 页面文案覆盖标题、说明、按钮、标签、表头、表单、可访问名称、加载、空态、失败提示、校验、确认弹窗及现有管理页签。Plugin 页面包含现有编辑器和记录弹窗，Admin 包含 overview、analytics、users、notices、server 各页签。
+5. 优先复用当前 main 已交付的取词接缝和现有 i18n copy。新增英语键放在 `src/shared/i18n/en/copy/` 的现有合适文件或该语言的必要分组中。新增键要适配当前类型约束，避免因 `typeof zh` 的结构要求而复制或改写其他语言文案。
+6. 产品提供的状态标签和错误提示使用英语。用户输入、通知正文、聊天记录、模型名及服务端返回的业务数据保持原始内容。错误码已可识别时复用现有映射，原始中文错误消息不得成为英语产品提示的默认回退。
+7. 补齐构建生成的静态私有壳、任务详情 rewrite、英文 head 和 noindex。继续沿用现有公开路径白名单，保证工作台私有路由与内部需求文档留在公开索引之外。
+8. 按用户已确认的边界补齐英语子页回跳。未登录进入现有 `/login`，returnTo 保留 `/en/app/*`、query 和 hash。已登录无权限显示英语拒绝提示及返回 `/en/app` 的入口。仅小幅扩展安全回跳校验，复用当前 main 的实现。
+
+## 不做范围
+
+- 本卡只交付英语工作台。中文原有体验、英语公开页行为及其他语言的业务功能属于回归边界。
+- 计费公式、货币金额、套餐与额度数值、扣费、退款、Stripe 回调业务逻辑、权限规则、身份认证协议、数据库 schema 和迁移均在本卡范围外。
+- 公开教程新增翻译、语言平台重构、新路由语义、新功能、依赖升级、队列、重试系统、生产配置和部署脚本均在范围外。
+- 通知正文或用户数据的自动翻译在范围外。
+- PR 保持 OPEN，合并及部署由用户另行决定。
+
+## 最小实现顺序
+
+1. 同仓文件冲突解除后同步最新 `main`，重新核对本节提到的缺口。main 已经修复的共用能力直接复用，英语卡只补剩余部分。
+2. 在现有本地化登记与私有路由机制内加入英语子页，并让客户端路由、SEO 和静态壳使用一致的页面清单。动态任务详情使用现有 rewrite 方式。
+3. 沿 AppProvider base 到 Shell、页面、通知和返回路径修正链接，保留 query/hash。
+4. 串行完成普通工作台页面、插件编辑与详情、管理页签的英语文案接入。每批提交信息含 `b834d2fa`，最终为同一个 PR。
+5. 对必要的回跳校验调整补回归测试。运行已有检查并覆盖直接打开、导航、刷新、未登录与权限不足场景。
+
+## 验收标准
+
+- AC1 路由完整。登录用户直接打开并刷新上列 12 个静态入口和一条测试夹具对应的动态任务详情，HTTP 壳返回 200，客户端渲染目标页面。`assistants` 沿用渠道页语义。未知子路径沿用工作台兜底语义并保持英语。
+- AC2 导航完整。桌面与 390px 窄屏侧栏逐项点击保持 `/en/app...`，激活项与面包屑正确。概览、通知铃铛、credits 与 billing 互链、invite、插件升级返回、任务详情与分页返回、admin 返回均验证一次。query/hash 在已有保留语义的跳转中完整保留。
+- AC3 英语可见。覆盖加载、空列表、有数据、失败、表单校验、确认弹窗和管理页签，固定产品界面文案均为英语。带中文的用户内容夹具仍原样显示，防止以全页面禁止汉字的测试误伤用户数据。
+- AC4 登录与权限。未登录和会话过期进入现有登录页，returnTo 包含完整 `/en/app/...`、query、hash，登录后回到同一目标。已登录但权限不足的用户看到英语拒绝访问提示，返回入口指向 `/en/app`。管理员页接口的既有权限校验有效。
+- AC5 回跳安全。允许合法英语工作台路径，继续拒绝外部 origin、协议相对地址、反斜线地址和规范化后越出工作台的穿越路径。中文 `/app/*`、公开 pricing 回跳及 main 已经支持的路径继续通过原有测试。
+- AC6 静态与 SEO。对实际 `pnpm build` 产物及生产式静态路由验证直接打开和任务详情刷新。英语工作台 head 的 lang 为 en，robots 为 noindex，私有页保持既有 canonical/hreflang 规则。sitemap、llms 文档和公开文档索引均不收录私有工作台路径。
+- AC7 数字与行为回归。相同 fixture 下对比中文和英语账单、credits、管理金额与数量，数值及计算一致。金额的单位、人民币币种、计费时区与套餐来源按既有规则表达，禁止因翻译产生价格口径变化。请求路径和操作负载保持原契约。
+- AC8 既有站点回归。`/app` 及全部现有 `/app/*`、英语公开页和 main 已交付的其他本地化路径继续可用。语言切换只展示实际已注册的目标。
+- AC9 文档隔离。本文件仅位于仓库根 `internal-docs/`。对构建静态资源、客户端/服务端文档 bundle、公开 docs 与 llms 内容及 `/api/docs`（若存在）验证不存在本文件标题、卡号和正文。
+- AC10 交付完整。仓库要求的检查通过，PR 正文提供最终 base/head SHA、测试命令与真实结果、桌面和窄屏截图、冲突检查结论、权限验收结果。一个 PR，base 为 main，状态保持 OPEN。
+
+## 验证计划与资源
+
+现有测试入口包括 `test/browser/dashboard-i18n.spec.ts`、`test/dashboard.client.test.tsx`、`test/auth.test.ts`、`test/auth-expiry.client.test.tsx` 和各页面的现有测试。开发时先枚举真实测试路径，再扩展相关用例。浏览器测试沿用仓库的独立 Chromium headless shell 与 fake API。
+
+增加能捕捉本次具体回归的断言，覆盖每个英语入口和链接、动态详情直接加载、回跳 query/hash、普通用户拒绝访问、管理员页签和英语错误提示。现有 dashboard 浏览器测试只覆盖首页，无法代替这些子页验收。它对 KimiSeek 手工配置链接仍断言 `/docs/model-providers#kimiseek`，若该链接按需求本地化，需同步到已注册的英语目标并验证可达。
+
+`CONTRIBUTING.md` 要求提交前执行 `pnpm check`、`pnpm test:openclaw`、`pnpm check:public`。`pnpm check` 已包含 lint、typecheck、服务端/客户端测试、build 和 SEO。此外运行 `pnpm test:browser` 完成真实构建产物的界面回归。命令及参数来自仓库脚本与文档，必要安装命令先核对现有环境。
+
+所有全量测试、构建和浏览器测试串行。启动重活前读取 load、MemAvailable 和正在执行的进程，已有重活或 MemAvailable 小于 2 GiB 时等待并说明。全局会话上限为 4，本卡由一个 agent 执行。需求评估阶段仅做源码和 GitHub 只读检查，功能测试及构建尚未执行。
+
+## 依赖、分支与冲突
+
+卡面于 2026-11-27 23:55 解除了日语卡 `9268595d-45ed-42ff-9795-03a094dae572` 的依赖。2026-11-30 工具读回当前依赖为空，开发遵循该更新。该次复核的 PR #60 冲突已于本次开发前解除，当前以 2026-12-04 的 OPEN PR 核对结果为准。
+
+当前独立分支为 `feature/b834d2fa-en-app-subroutes`。需求文档与后续实现共用此分支。实际 base 为 `44c372794843fde07b6d2b81ead898986669bca3`，开 PR 前再次核对远端 main 和在途文件。回滚方式为整体回退本卡 PR，恢复到最终记录的 main 基线，无数据迁移回滚步骤。
+
+共享文件以当前 main 已合入实现为基线，主要冲突面如下。
+
+- 路由与壳，包括 `src/client/main.tsx`、`src/client/workspace.tsx`、`src/client/context.tsx`、`src/client/shell.tsx`、`src/client/locale.tsx`、`src/client/prerender.tsx`、`src/shared/seo.ts`、`scripts/prerender.mjs`、`scripts/verify-seo.mjs`、`public/_redirects`、`public/_headers`。
+- 现有工作台页面及嵌套组件，包括 `src/client/pages/` 中本卡覆盖的页面、插件编辑器、个人记录弹窗、管理页签，以及 notifications、plugin-upgrade 和共享 UI 的本地化接缝。
+- 回跳与测试，包括 `src/shared/auth.ts`、`test/auth.test.ts`、`test/auth-expiry.client.test.tsx`、`test/browser/dashboard-i18n.spec.ts` 及相关页面测试。
+- 词典方面，本卡负责 `src/shared/i18n/en/dashboard.ts` 与 `src/shared/i18n/en/copy/`。如需改共用 `src/shared/i18n/dashboard.ts` 或文案类型，应复用 main 已有结构，避免同时编辑其他语种 copy。
+
+同仓 OPEN PR 重新查询后逐张读取 `files`，对照实际改动文件。文件有重叠时按卡面约束等待前序合入，再更新基线。当前各语言任务以卡面实际依赖为准。本卡保留单卡单 PR 的交付方式。
+
+## 文档发布隔离
+
+公开教程内容由 `src/shared/docs.ts`、`src/client/pages/docs-content.ts` 及 `src/shared/i18n/en/docs.ts` 等显式来源提供。翻译发现 glob 为 `src/shared/i18n/load.ts` 中的 `./*/*.ts`，本文件位于其扫描树外。预渲染仅处理现有公开/私有路由清单，静态资产目录为 `public`，本文件放在仓库根 `internal-docs/`。
+
+源码检查未发现将 `internal-docs` 导入文档 bundle 的引用，也未发现本仓库注册 `/api/docs`。开发交付仍须检查最终构建产物，以验证 AC9。
+
+## 用户确认与环境恢复
+
+### 已确认的权限和回跳验收
+
+2026-11-27 用户对「英语工作台采用哪种权限与登录回跳行为？」选择第一项「沿用权限行为并补回跳（建议）」。这一确认澄清了卡面中权限描述与代码现状的差异，并确定以下最终验收。
+
+- 未登录及会话过期进入现有 `/login`，returnTo 保留 `/en/app/*`、query 和 hash，登录后返回原目标。
+- 已登录但无权限显示英语拒绝访问提示，提供返回 `/en/app` 的入口。
+- 允许小幅扩展 `authReturnPath` 对英语现有工作台子路径的允许范围，保留外部 origin、协议相对地址、反斜线与路径穿越校验，优先复用当前 main 的实现。
+
+### 工作树接管
+
+原任务目录是无 remote 的占位仓库。本轮已从已核实的本机 wechatai 仓库创建独立 linked worktree，位置为任务目录下的 `wechatai/`，本文件写在该业务仓库根目录的 `internal-docs/`。
+
+2026-11-27 用户回复后再次尝试接管，工具仍返回仓库尚未关联到本卡。已观察到的工具结果如下。
+
+- 自动 materialize 返回任务环境尚未 provisioned。
+- 采用现有 worktree 返回该仓库尚未关联到任务。
+- 使用已核实 repository ID `e0c89250-2aa4-4e83-9d39-54668652d13f` 调用 `add_workspace_sources_kandev` 返回当前任务有 active turn，要求空闲状态。
+
+在会话空闲后先关联上述 repository ID，基线为 main，再使用 `add_branch_to_task_kandev` 的 `worktree_path` 接管当前任务目录下的 `wechatai/`，checkout_branch 为 `feature/b834d2fa-en-app-subroutes`。采用 worktree_path 时省略 repository_id、repository_url 和 local_path。保留已写入的文档与该分支。
+
+权限口径与验收已确认，按用户要求申请移动到「开发中」`ce7108c3-7888-4c98-9347-512e71ef0989`。本次已按 2026-12-04 记录继续开发，交付与流转结果同步记入任务计划。
