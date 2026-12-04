@@ -1007,6 +1007,19 @@ test("workspace help links use registered English tutorials", async ({ page }) =
   }
 });
 
+for (const section of ["wechat", "channels"]) {
+  test(`English ${section} settings open the English privacy policy`, async ({ page }) => {
+    await fixture(page);
+    await page.goto(`${origin}/en/app/${section}`);
+    if (section === "channels")
+      await page.getByRole("button", { name: "Add channel", exact: true }).first().click();
+    await page.getByRole("link", { name: "Privacy and deletion scope", exact: true }).click();
+    await expect(page).toHaveURL(`${origin}/en/privacy`);
+    await expect(page.getByRole("heading", { name: "Privacy Policy", level: 1 })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  });
+}
+
 test("connected WeChat opens the English command reference", async ({ page }) => {
   const snapshot = await fixture(page);
   snapshot.connection = { status: "connected", hasReplyContext: true };
