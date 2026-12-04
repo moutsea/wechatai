@@ -14,6 +14,12 @@ PR 负责人为本卡「开发中」承接人 Codex，agent profile 为 `92d6703
 
 用户已于 2026-11-27 选择「沿用权限行为并补回跳」，需求与验收现已明确。卡面于 2026-11-27 23:55 解除了日语依赖，2026-11-30 工具读回依赖为空。本卡以独立 main 分支推进。下方按时间倒序记录返工、首轮交付及早期阻塞。
 
+## 2026-12-05 第四次独立评审返工（AC3）
+
+从英语工作台的 Roleplay 弹窗导入普通 PNG 或语法错误的 JSON 时，解析器能识别具体原因，但英语词典缺少对应消息，使弹窗只提示重试。本轮在原词典补齐同一解析器缺少的 9 条固定错误译文，覆盖 PNG 元数据、编码、文件大小、JSON 语法和世界书条数。
+
+两项浏览器回归分别选择无 `chara` 元数据的 PNG 和截断的 JSON，在旧构建 `106c556` 上都收到 “Could not complete the operation. Try again”。修后两项均通过。前者提示选择带 `chara` 元数据的 PNG 或 V2 JSON，后者指出应修正 JSON 语法。两次在原弹窗改选有效 V2 文件，都成功读入 River 并清除了错误。[PNG 导入提示截图](evidence/en-workspace/card-png-en.png)
+
 ## 2026-12-05 第三次独立评审返工（AC2、AC3）
 
 **连接设置的隐私链接（AC2）。** 微信连接页与新增渠道弹窗共用 `ConnectionPrivacy`。修前从两处点击 “Privacy and deletion scope” 都打开中文 `/privacy`。共用链接改用 `localizedHref` 查找当前语言的隐私政策。两项浏览器回归实际点击链接，检查 `/en/privacy`、标题 “Privacy Policy” 和 `lang=en`。[英语隐私政策](evidence/en-workspace/privacy-en.png)

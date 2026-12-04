@@ -1124,6 +1124,42 @@ test("character card version error explains how to import again as V2", async ({
   await expect(dialog.getByRole("alert")).toHaveCount(0);
 });
 
+for (const format of ["PNG", "JSON"] as const) {
+  test(`character card import explains an invalid ${format} file and accepts a replacement`, async ({ page }) => {
+    await fixture(page, { models: true });
+    await page.goto(`${origin}/en/app/plugins`);
+    await page.locator('.plugin-entry[aria-label="Roleplay"]').getByRole("button").click();
+    const dialog = page.getByRole("dialog");
+    const file = dialog.locator('input[type="file"]');
+    if (format === "PNG") {
+      await file.setInputFiles({
+        name: "avatar.png",
+        mimeType: "image/png",
+        buffer: await readFile(new URL("images/channels/openai.png", assets)),
+      });
+      await expect(dialog.getByRole("alert")).toContainText(/PNG with chara metadata or a V2 JSON card/i);
+    } else {
+      await file.setInputFiles({
+        name: "river.json",
+        mimeType: "application/json",
+        buffer: Buffer.from('{"spec":'),
+      });
+      await expect(dialog.getByRole("alert")).toContainText(/fix the JSON syntax/i);
+    }
+    await file.setInputFiles({
+      name: "river.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({
+        spec: "chara_card_v2",
+        spec_version: "2.0",
+        data: { name: "River", description: "A river guide." },
+      })),
+    });
+    await expect(dialog.getByLabel("Character name", { exact: true })).toHaveValue("River");
+    await expect(dialog.getByRole("alert")).toHaveCount(0);
+  });
+}
+
 for (const [scenario, specifiedName, expected] of [
   ["uses the English default", undefined, "You"],
   ["preserves an explicit name", "你", "你"],

@@ -1545,8 +1545,20 @@ const translations = {
   "角色已保存，发送 /use {value0} 开始聊天":
     "Character saved. Send /use {value0} to start chatting",
   "角色卡文件不能超过 5 MB": "Character card files must be at most 5 MB",
+  "PNG 文件格式不正确": "This file is not a valid PNG. Choose a PNG character card or a V2 JSON card.",
+  "PNG 文件不完整": "This PNG is incomplete. Download the full character card and import it again.",
+  "PNG 中有重复的角色信息，请改用 JSON 角色卡":
+    "This PNG has duplicate character data. Import the V2 JSON card instead.",
+  "未找到 V2 角色信息，请选择带 chara 元数据的 PNG 或 V2 JSON":
+    "This PNG has no V2 character data. Choose a PNG with chara metadata or a V2 JSON card.",
+  "角色卡文字信息不能超过 64 KB": "Character card text exceeds 64 KB. Shorten the text before importing.",
+  "角色卡编码无效或文字信息超过 64 KB":
+    "The character data has an invalid encoding or exceeds 64 KB. Export the card again with valid UTF-8 text within the limit.",
+  "JSON 角色卡不能超过 64 KB": "The JSON character card exceeds 64 KB. Reduce its size before importing.",
+  "角色卡不是有效的 JSON 文件": "This file contains invalid JSON. Fix the JSON syntax or choose a valid V2 JSON card.",
   "目前支持 Character Card V2（chara_card_v2 / 2.0），请先导出为 V2 格式":
     "Only Character Card V2 is supported. Export your card as V2, then import it again.",
+  "世界书最多支持 50 条，请精简后再导入": "Reduce the lorebook to 50 entries or fewer before importing.",
   "请先填写角色名称、设定和模型，再导出角色卡":
     "Enter the character name, description, and model before exporting",
   选择你的聊天伙伴: "Choose your chat companion",
