@@ -624,6 +624,9 @@ export function Admin() {
   const [error, setError] = useState("");
   const [syncError, setSyncError] = useState("");
   const [forbidden, setForbidden] = useState(false);
+  const onTabLoadError = useCallback((error: unknown) => {
+    if (locale === "en" && error instanceof ApiError && error.status === 403) setForbidden(true);
+  }, [locale]);
   const [loading, setLoading] = useState(true);
   const [refresh, setRefresh] = useState(0);
   const [syncing, setSyncing] = useState(false);
@@ -873,11 +876,11 @@ export function Admin() {
         </div>
       )}
       {tab === "analytics" ? (
-        <AdminAnalytics />
+        <AdminAnalytics onLoadError={onTabLoadError} />
       ) : tab === "server" ? (
-        <AdminServer />
+        <AdminServer onLoadError={onTabLoadError} />
       ) : tab === "notices" ? (
-        <AdminNotices />
+        <AdminNotices onLoadError={onTabLoadError} />
       ) : loading ? (
         <div className="admin-loading" role="status">
           <span className="spinner" />

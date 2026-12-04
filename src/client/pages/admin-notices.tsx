@@ -243,7 +243,7 @@ function NoticeEditor({
   );
 }
 
-export function AdminNotices() {
+export function AdminNotices({ onLoadError }: { onLoadError: (error: unknown) => void }) {
   const { locale } = useLocale();
   const pageCopy =
     locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
@@ -273,13 +273,15 @@ export function AdminNotices() {
         }
       })
       .catch((e) => {
-        if (!controller.signal.aborted) setError(workspaceError(e, locale));
+        if (controller.signal.aborted) return;
+        onLoadError(e);
+        setError(workspaceError(e, locale));
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [request, page, refresh, locale]);
+  }, [request, page, refresh, locale, onLoadError]);
   const saved = () => {
     setRefresh((v) => v + 1);
     void refreshNotices();

@@ -97,7 +97,7 @@ function Status({
   );
 }
 
-export function AdminServer() {
+export function AdminServer({ onLoadError }: { onLoadError: (error: unknown) => void }) {
   const { locale } = useLocale();
   const pageCopy =
     locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
@@ -128,6 +128,7 @@ export function AdminServer() {
         }
       } catch (e) {
         if (!controller.signal.aborted) {
+          onLoadError(e);
           denied = e instanceof ApiError && [401, 403].includes(e.status);
           if (denied) setData(null);
           setError(
@@ -153,7 +154,7 @@ export function AdminServer() {
       window.clearInterval(ageTimer);
       document.removeEventListener("visibilitychange", load);
     };
-  }, [refresh, pageCopy, locale]);
+  }, [refresh, pageCopy, locale, onLoadError]);
   const report = data?.report;
   const stale =
     !data ||

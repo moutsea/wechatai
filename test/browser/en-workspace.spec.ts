@@ -467,15 +467,18 @@ test("anonymous return paths retain the English child, query and fragment", asyn
   );
 });
 
-test("non-admin users get an English denial with a localized return", async ({ page }) => {
-  await fixture(page);
-  await page.goto(`${origin}/en/app/admin`);
-  await expect(page.getByText("Your account does not have administrator access.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Back to workspace", exact: true })).toHaveAttribute(
-    "href",
-    "/en/app",
-  );
-});
+for (const tab of ["overview", "notices", "analytics", "server"]) {
+  test(`non-admin users can return to the English workspace from ${tab}`, async ({ page }) => {
+    await fixture(page);
+    await page.goto(`${origin}/en/app/admin${tab === "overview" ? "" : `?tab=${tab}`}`);
+    const main = page.getByRole("main");
+    await expect(main.getByRole("heading", { name: "Administrators only" })).toBeVisible();
+    await expect(main.getByText("Your account does not have administrator access.")).toBeVisible();
+    await expect(main.getByRole("button", { name: "New notice" })).toHaveCount(0);
+    await main.getByRole("link", { name: "Back to workspace" }).click();
+    await expect(page).toHaveURL(`${origin}/en/app`);
+  });
+}
 
 test("notice failures are localized and can be retried", async ({ page }) => {
   await fixture(page, { failure: "notices" });
