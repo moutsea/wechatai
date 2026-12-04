@@ -1,5 +1,5 @@
 import {
-  defaultUserName,
+  defaultUserName as koUserName,
   presetInstructions as koPresetInstructions,
 } from "../../shared/i18n/ko/copy/roleplay-characters";
 import { roleplayInstructions as ptInstructions } from "../../shared/i18n/pt/copy/roleplay";
@@ -63,6 +63,7 @@ export function RoleplayEditor({
   const { locale } = useLocale();
   const pageCopy =
     locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
+  const defaultUserName = locale === "ko" ? koUserName : workspaceLabel(locale, "你");
 
   const { data, request, refresh, notify } = useApp();
   const editSchema = roleplayInputSchema.safeExtend({
@@ -73,13 +74,8 @@ export function RoleplayEditor({
       ? {
           ...editSchema.parse({
             name: pageCopy["新角色"],
-            ...(locale === "ko"
-              ? { userName: defaultUserName }
-              : locale === "pt"
-                ? { userName: ptCopy["你"] }
-                : locale === "en" ? { userName: enCopy["你"], instructions: enInstructions }
-                : locale === "es" ? { userName: esCopy["你"], instructions: esInstructions }
-                : {}),
+            userName: defaultUserName,
+            instructions: locale === "en" ? enInstructions : locale === "es" ? esInstructions : undefined,
             shortcut: pageCopy["角色"],
             modelId: data?.assistants.find(isChatModel)?.id || "unselected",
             description: pageCopy["待填写"],
@@ -114,7 +110,7 @@ export function RoleplayEditor({
         ...(data.plugins ?? []).map((p) => p.shortcut),
       ],
     });
-    setForm(locale === "es" || locale === "en" ? { ...selected, userName: (locale === "en" ? enCopy : esCopy)["你"] } : selected);
+    setForm(locale === "es" || locale === "en" ? { ...selected, userName: defaultUserName } : selected);
     setTab("role");
     setWarnings([]);
     setError("");
@@ -182,6 +178,7 @@ export function RoleplayEditor({
     try {
       if (selected.size > 5 * 1024 * 1024) throw new Error(pageCopy["角色卡文件不能超过 5 MB"]);
       const result = readCharacterCard(new Uint8Array(await selected.arrayBuffer()), {
+        userName: defaultUserName,
         modelId: form.modelId || "unselected",
         shortcut: keepingLegacyShortcut ? pageCopy["角色"] : form.shortcut || pageCopy["角色"],
       });

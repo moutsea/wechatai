@@ -1090,3 +1090,33 @@ test("character validation identifies a missing description before saving", asyn
   await expect(save).toHaveCount(0);
   expect(writes).toEqual(["A river guide."]);
 });
+
+for (const [scenario, specifiedName, expected] of [
+  ["uses the English default", undefined, "You"],
+  ["preserves an explicit name", "你", "你"],
+] as const) {
+  test(`character card import ${scenario} in the editor and saved role`, async ({ page }) => {
+    await fixture(page, { models: true });
+    await page.goto(`${origin}/en/app/plugins`);
+    await page.locator('.plugin-entry[aria-label="Roleplay"]').getByRole("button").click();
+    const data = {
+      name: "River",
+      description: "A river guide.",
+      first_mes: "Hello, {{user}}!",
+      ...(specifiedName && { extensions: { wechatai: { userName: specifiedName } } }),
+    };
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "river.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ spec: "chara_card_v2", spec_version: "2.0", data })),
+    });
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("tab", { name: "Story & dialogue" }).click();
+    await expect(dialog.getByLabel("Your name in the story")).toHaveValue(expected);
+    const saved = page.waitForRequest((r) =>
+      r.method() === "POST" && new URL(r.url()).pathname === "/api/plugins",
+    );
+    await dialog.getByRole("button", { name: "Save character" }).click();
+    expect((await saved).postDataJSON()).toMatchObject({ userName: expected, firstMessage: data.first_mes });
+  });
+}

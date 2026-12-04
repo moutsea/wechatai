@@ -14,7 +14,7 @@ const integer = (v: unknown, fallback: number) =>
 // Files stay in the browser. Only bounded text settings are submitted to the API.
 export function readCharacterCard(
   bytes: Uint8Array,
-  defaults: Pick<RoleplayInput, "modelId" | "shortcut">,
+  defaults: Pick<RoleplayInput, "modelId" | "shortcut"> & Partial<Pick<RoleplayInput, "userName">>,
 ) {
   if (bytes.length > 5 * 1024 * 1024) throw new Error("角色卡文件不能超过 5 MB");
   let json: string;
@@ -103,7 +103,7 @@ export function readCharacterCard(
     avatar: roleAvatarSource(string(record(record(data.extensions).wechatai).avatar))
       ? string(record(record(data.extensions).wechatai).avatar)
       : "",
-    userName: string(record(record(data.extensions).wechatai).userName) || "你",
+    userName: string(record(record(data.extensions).wechatai).userName) || defaults.userName,
     userPersona: string(record(record(data.extensions).wechatai).userPersona),
     description: string(data.description) || string(data.personality),
     personality: string(data.personality),
