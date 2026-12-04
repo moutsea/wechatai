@@ -18,6 +18,8 @@ PR 负责人为本卡「开发中」承接人 Codex，agent profile 为 `92d6703
 
 英语渠道页的 KimiSeek 导入遇到邮箱验证要求时，共用验证入口现将本地化后的 `/en/app/channels?new=1` 编入 `returnTo`。修前点「进入工作台」会打开中文渠道页，修后回到英语渠道页并重新打开 Add channel 弹窗。浏览器使用本地 KimiSeek 响应和邮箱成功回调。[验证后的英语渠道弹窗](evidence/en-workspace/kimiseek-return-en.png)
 
+新角色的微信快捷名与已有模型重复时，服务端返回 HTTP 400 和 `shortcut_exists`。英语词典现用该错误码提示快捷名已被模型或插件使用，并请用户另取一个。修前只提示检查表单。回归用例仅将快捷名从 `model0` 改为 `river`，随后保存成功。[快捷名冲突提示](evidence/en-workspace/shortcut-en.png)
+
 ## 2026-12-05 第四次独立评审返工（AC3）
 
 从英语工作台的 Roleplay 弹窗导入普通 PNG 或语法错误的 JSON 时，解析器能识别具体原因，但英语词典缺少对应消息，使弹窗只提示重试。本轮在原词典补齐同一解析器缺少的 9 条固定错误译文，覆盖 PNG 元数据、编码、文件大小、JSON 语法和世界书条数。

@@ -1103,6 +1103,33 @@ test("transaction validation explains the amount and saves the corrected value",
   expect(writes).toEqual(["12.34"]);
 });
 
+test("duplicate character shortcut explains the conflict and accepts a new shortcut", async ({ page }) => {
+  const snapshot = await fixture(page, { models: true });
+  const taken = snapshot.assistants[0].shortcut;
+  await page.route("**/api/plugins", (route) => {
+    if (route.request().method() === "POST" && route.request().postDataJSON().shortcut === taken)
+      return route.fulfill({
+        status: 400,
+        json: { error: "shortcut_exists", message: "这个快捷名称已被模型或插件使用" },
+      });
+    return route.fallback();
+  });
+  await page.goto(`${origin}/en/app/plugins`);
+  await page.locator('.plugin-entry[aria-label="Roleplay"]').getByRole("button").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Create your own character" }).click();
+  await dialog.getByLabel("Character name", { exact: true }).fill("River");
+  await dialog.getByRole("textbox", { name: "Character settings", exact: true }).fill("A river guide.");
+  const shortcut = dialog.getByLabel(/^WeChat shortcut/);
+  const save = dialog.getByRole("button", { name: "Save character" });
+  await shortcut.fill(taken);
+  await save.click();
+  await expect(dialog.getByRole("alert")).toContainText(/shortcut.*already.*choose a different/i);
+  await shortcut.fill("river");
+  await save.click();
+  await expect(save).toHaveCount(0);
+});
+
 test("character validation identifies a missing description before saving", async ({ page }) => {
   await fixture(page, { models: true });
   await page.goto(`${origin}/en/app/plugins`);
