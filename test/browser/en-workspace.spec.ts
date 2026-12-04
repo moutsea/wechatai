@@ -489,6 +489,27 @@ test("notice failures are localized and can be retried", async ({ page }) => {
   await expect(page.locator(".notices-page [role=alert]")).toBeVisible();
 });
 
+test("KimiSeek email verification returns to the English add channel dialog", async ({ page }) => {
+  await fixture(page, { models: true });
+  await page.route("**/api/kimiseek/start", (route) =>
+    route.fulfill({ status: 403, json: { error: "EMAIL_VERIFICATION_REQUIRED" } }),
+  );
+  await page.goto(`${origin}/en/app/channels?new=1`);
+  await page.getByRole("button", { name: "Import from KimiSeek", exact: true }).click();
+  const popup = page.waitForEvent("popup");
+  await page.getByRole("link", { name: "Verify email", exact: true }).click();
+  const verify = await popup;
+  await verify.waitForURL("**/verify-email?**");
+  const callback = new URL(verify.url());
+  expect.soft(callback.searchParams.get("returnTo")).toBe("/en/app/channels?new=1");
+  callback.searchParams.set("verified", "1");
+  await verify.goto(callback.href);
+  await verify.getByRole("link", { name: "进入工作台" }).click();
+  await expect(verify).toHaveURL(`${origin}/en/app/channels`);
+  await expect(verify.locator("html")).toHaveAttribute("lang", "en");
+  await expect(verify.getByRole("dialog").getByRole("heading", { name: "Add channel" })).toBeVisible();
+});
+
 test("channel configuration and built-in provider labels use English", async ({ page }) => {
   await fixture(page);
   await page.goto(`${origin}/en/app/channels`);

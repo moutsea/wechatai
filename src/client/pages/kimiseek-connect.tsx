@@ -151,14 +151,14 @@ function connectErrorMessage(error: ConnectError, locale: keyof typeof dashboard
 export function KimiseekConnectError({ message, code }: { message: string; code?: string }) {
   const { locale } = useLocale();
   const copy = dashboardCopy[locale].onboarding;
-  const policy = kimiseekEmailError(code);
+  const policy = kimiseekEmailError(code, locale === "en" ? (path) => localizedHref(locale, path) : undefined);
   return (
     <span className="form-error" role="alert">
       {message}
       {policy && (
         <>
           {" "}
-          <a className="text-link" href={locale === "en" ? localizedHref(locale, policy.href) : policy.href} target="_blank" rel="noopener noreferrer">
+          <a className="text-link" href={policy.href} target="_blank" rel="noopener noreferrer">
             {policy.code === "EMAIL_VERIFICATION_REQUIRED" ? copy.verifyEmail : copy.manualSetup}
           </a>
         </>
