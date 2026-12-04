@@ -1,5 +1,5 @@
 import { workspaceError } from "../workspace-copy";
-import { useLocale } from "../locale";
+import { localizedHref, useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/wechat-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/wechat-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
@@ -463,7 +463,7 @@ export function Wechat() {
               }{" "}
               <code>/wx help</code>
               {pageCopy[" 不消耗 credits。"]}
-              <Link className="text-link" to={COMMANDS_GUIDE_PATH}>
+              <Link className="text-link" to={localizedHref(locale, COMMANDS_GUIDE_PATH)}>
                 {pageCopy["查看微信命令速查 "]}
                 <ArrowUpRight size={14} />
               </Link>

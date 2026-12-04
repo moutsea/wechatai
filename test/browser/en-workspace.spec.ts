@@ -119,7 +119,7 @@ async function fixture(
       ]
     : [];
   const now = Date.now();
-  await page.route("**/*", async (route) => {
+  await page.context().route("**/*", async (route) => {
     const url = new URL(route.request().url());
     const path = url.pathname;
     if (path === "/api/auth/get-session") {
@@ -1006,3 +1006,39 @@ test("workspace help links use registered English tutorials", async ({ page }) =
     await expect(page.locator(`main a[href="${href}"]`).first()).toBeVisible();
   }
 });
+
+test("connected WeChat opens the English command reference", async ({ page }) => {
+  const snapshot = await fixture(page);
+  snapshot.connection = { status: "connected", hasReplyContext: true };
+  snapshot.connections = [
+    {
+      ...snapshot.connection,
+      id: snapshot.selectedConnectionId,
+      name: "My WeChat",
+      createdAt: Date.now(),
+      paused: false,
+      currentSessionId: "session-1",
+    },
+  ];
+  await page.goto(`${origin}/en/app/wechat`);
+  await page.getByRole("link", { name: "View WeChat command reference" }).click();
+  await expect(page).toHaveURL(`${origin}/en/docs/commands`);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+});
+
+for (const agent of ["OpenClaw", "Hermes", "Muse"]) {
+  test(`${agent} configuration opens the English tutorial`, async ({ page }) => {
+    await fixture(page, { models: true });
+    await page.goto(`${origin}/en/app/plugins`);
+    await page.getByRole("button", { name: `Configure ${agent}`, exact: true }).click();
+    const [tutorial] = await Promise.all([
+      page.waitForEvent("popup"),
+      page.getByRole("dialog").getByRole("link", { name: "View tutorial" }).click(),
+    ]);
+    await expect(tutorial).toHaveURL(`${origin}/en/developers/${agent.toLowerCase()}`);
+    await expect(
+      tutorial.getByRole("heading", { name: `${agent} connection guide`, exact: true }),
+    ).toBeVisible();
+    await expect(tutorial.locator("html")).toHaveAttribute("lang", "en");
+  });
+}

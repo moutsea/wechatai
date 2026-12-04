@@ -1,5 +1,5 @@
 import { workspaceError, workspaceLabel } from "../workspace-copy";
-import { useLocale } from "../locale";
+import { localizedHref, useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/openclaw-editor-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/openclaw-editor-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
@@ -410,7 +410,12 @@ export function OpenClawEditor({
                   ? pageCopy["重新连接"]
                   : formatCopy(pageCopy["连接 {value0}"], { value0: agentName })}
           </button>
-          <a href={`/developers/${kind}`} target="_blank" rel="noreferrer" className="text-link">
+          <a
+            href={localizedHref(locale, `/developers/${kind}`)}
+            target="_blank"
+            rel="noreferrer"
+            className="text-link"
+          >
             {pageCopy["查看教程 "]}
             <ExternalLink size={13} />
           </a>

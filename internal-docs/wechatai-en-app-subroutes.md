@@ -18,6 +18,8 @@ PR 负责人为本卡「开发中」承接人 Codex，agent profile 为 `92d6703
 
 **管理页签的拒绝访问（AC4）。** 普通账户从书签打开通知、统计或服务器页签时，子页收到 HTTP 403，外层仍显示管理员身份，通知页还提供新建入口。三个子页现在将当前请求的错误告知管理页，英语管理页收到明确的 403 后使用已有的拒绝界面。浏览器回归分别从管理首页和三个页签直达，检查提示与操作，再点 “Back to workspace” 回到 `/en/app`。[390px 通知管理拒绝页](evidence/en-workspace/admin-denied-390.png)
 
+**公开帮助入口（范围第 3 条）。** 微信已连接时的命令速查和 OpenClaw、Hermes、Muse 配置弹窗曾直接打开中文路径。四个入口现通过 `localizedHref` 查找已登记译本。修前四项浏览器断言均拿到中文路径，修后点击同一入口，分别到达 `/en/docs/commands` 和三个 `/en/developers/…` 教程，页面语言均为英语。[从配置打开的 OpenClaw 教程](evidence/en-workspace/openclaw-guide-1280.png)
+
 ## 2026-12-04 实现与验证
 
 本次实现始于 2026-12-04，最终验收延续至 2026-12-05（Asia/Singapore）。
