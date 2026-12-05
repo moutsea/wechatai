@@ -18,6 +18,8 @@ PR 负责人为本卡「开发中」承接人 Codex，agent profile 为 `92d6703
 
 英语渠道页保存配置后自动获取模型，以及从渠道卡片手动获取模型，都使用服务端的模型列表鉴权提示。服务商拒绝密钥或读取权限时，两处均提示检查 API Key 和列出模型的权限。浏览器回归先验证连续两次失败，再编辑同一渠道的密钥并成功获取模型。[渠道鉴权提示](evidence/en-workspace/channel-key-en.png)
 
+OpenAI 渠道从 Chat Completions 切换到 Responses 后，原有音频模型保留在列表中。模型行复用工作台已有译文，并让整段指引换行显示协议要求及调整入口。浏览器回归核对英语指引、原始模型名和仍可用的编辑入口。[模型协议提示](evidence/en-workspace/channel-protocol-en.png)
+
 ## 2026-12-05 第五次独立评审返工（AC2、AC3）
 
 英语渠道页的 KimiSeek 导入遇到邮箱验证要求时，共用验证入口现将本地化后的 `/en/app/channels?new=1` 编入 `returnTo`。修前点「进入工作台」会打开中文渠道页，修后回到英语渠道页并重新打开 Add channel 弹窗。浏览器使用本地 KimiSeek 响应和邮箱成功回调。[验证后的英语渠道弹窗](evidence/en-workspace/kimiseek-return-en.png)

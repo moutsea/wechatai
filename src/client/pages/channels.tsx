@@ -429,7 +429,7 @@ export function Channels() {
                                     <strong title={label}>{label}</strong>
                                     {label !== a.model && <small title={a.model}>{a.model}</small>}
                                     {protocolIssue && (
-                                      <small className="form-error">{protocolIssue}</small>
+                                      <span className="form-error">{workspaceLabel(locale, protocolIssue)}</span>
                                     )}
                                     {shortcutConflicts.has(a.shortcut.toLowerCase()) && (
                                       <button

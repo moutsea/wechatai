@@ -774,6 +774,22 @@ test("channel catalog access explains a rejected API key on save and refetch", a
   await expect(page.locator(".channel-card")).toHaveCount(1);
 });
 
+test("channel model protocol guidance uses English and preserves the model name", async ({ page }) => {
+  const snapshot = await fixture(page, { models: true });
+  const audio = snapshot.assistants.find((model) => model.model === "gpt-4.1-mini")!;
+  // The saved audio model remains on the channel after it switches to Responses.
+  Object.assign(audio, { model: "gpt-audio-1.5", name: "我的语音模型" });
+  await page.goto(`${origin}/en/app/channels`);
+  const row = page.locator(".channel-model-row").filter({ has: page.getByTitle(audio.name, { exact: true }) });
+  await expect(row.locator("strong")).toHaveText(audio.name);
+  const guidance = row.locator(".form-error");
+  await expect(guidance).toContainText(/only supports OpenAI Chat Completions.*Custom endpoint/);
+  expect(await guidance.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  await expect(row.getByRole("button", { name: /^(Use|Test) model/ })).toHaveCount(0);
+  await expect(row.getByRole("button", { name: `Edit model ${audio.name}` })).toBeVisible();
+  await row.screenshot({ path: "test-results/en-workspace/channel-protocol-en.png" });
+});
+
 test("connection and post-save model import failures use English", async ({ page }) => {
   await fixture(page, { connectionError: true, failure: "models/import" });
   await page.goto(`${origin}/en/app/wechat`);
