@@ -14,6 +14,10 @@ PR 负责人为本卡「开发中」承接人 Codex，agent profile 为 `92d6703
 
 用户已于 2026-11-27 选择「沿用权限行为并补回跳」，需求与验收现已明确。卡面于 2026-11-27 23:55 解除了日语依赖，2026-11-30 工具读回依赖为空。本卡以独立 main 分支推进。下方按时间倒序记录返工、首轮交付及早期阻塞。
 
+## 2026-12-05 第九次独立评审返工（AC3）
+
+云任务需要补充信息时，英语详情提示补全后重新发送；仅部分完成时，详情保留原始结果并标明只完成了部分工作。两种终态都说明未扣 Wechatai credits。浏览器回归使用服务端 `prepareCloudAgentResult` 生成终态，分别核对原因、请求原文、已有结果和扣费状态。[补充信息](evidence/en-workspace/task-clarification_required.png) · [部分完成](evidence/en-workspace/task-partial.png)
+
 ## 2026-12-05 第八次独立评审返工（AC3）
 
 用户在英语账单页点击 `Renew Plus` 时，如果上一笔支付仍在确认，checkout 返回 HTTP 409 和 `payment_processing`。工作台按错误码复用英语价格页的提示，告诉用户稍后刷新。浏览器回归通过真实按钮触发请求，使用本地 checkout 响应验证完整提示。[续费确认提示](evidence/en-workspace/payment-processing-en.png)

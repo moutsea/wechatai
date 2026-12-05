@@ -540,8 +540,8 @@ test("cloud task model authentication failure explains recovery and charges", as
 // Use the server's result preparation and metering with an in-memory task record.
 async function showTaskSettlement(
   page: Page,
-  finishReason: "stop" | "length",
-  maxOutputTokens: number,
+  outcome: Pick<NonNullable<CloudTask["outcome"]>, "finishReason" | "text" | "task">,
+  maxOutputTokens = MAX_OUTPUT_TOKENS,
   creditUnits: number | null = null,
 ) {
   const id = "task-1";
@@ -549,7 +549,7 @@ async function showTaskSettlement(
     id,
     state: "accepted",
     modelConnection: { maxOutputTokens },
-    outcome: { status: "completed", finishReason, text: "a word".repeat(100) },
+    outcome: { status: "completed", text: "a word".repeat(100), ...outcome },
     invocation: {
       protocolVersion: "1.0",
       runId: id,
@@ -579,7 +579,7 @@ async function showTaskSettlement(
 }
 
 test("a completed clipped result explains the settled charge", async ({ page }) => {
-  const result = await showTaskSettlement(page, "stop", MAX_OUTPUT_TOKENS);
+  const result = await showTaskSettlement(page, { finishReason: "stop" });
   expect(result).toMatchObject({
     truncated: true,
     meter: { inputTokens: 1, outputTokens: 64, units: 103 },
@@ -596,7 +596,7 @@ test("a completed clipped result explains the settled charge", async ({ page }) 
 
 for (const limit of [2048, MAX_OUTPUT_TOKENS]) {
   test(`an unbilled task at the model output limit (${limit}) gives the available adjustments`, async ({ page }) => {
-    const result = await showTaskSettlement(page, "length", limit);
+    const result = await showTaskSettlement(page, { finishReason: "length" }, limit);
     expect(result).toMatchObject({ state: "failed", meter: null });
     const message = page.locator(".cloud-task-error");
     await expect(message).toContainText(/output limit.*no Wechatai credits were charged/i);
@@ -609,12 +609,29 @@ for (const limit of [2048, MAX_OUTPUT_TOKENS]) {
 }
 
 test("an unbilled task over the credit limit explains how to resend", async ({ page }) => {
-  const result = await showTaskSettlement(page, "stop", MAX_OUTPUT_TOKENS, 0);
+  const result = await showTaskSettlement(page, { finishReason: "stop" }, MAX_OUTPUT_TOKENS, 0);
   expect(result).toMatchObject({ state: "failed", meter: null });
   await expect(page.locator(".cloud-task-error")).toContainText(
     /per-task credit limit.*no Wechatai credits were charged.*reduce the input.*fewer images.*raise the limit.*resend/i,
   );
 });
+
+for (const [outcome, text, guidance] of [
+  ["clarification_required", "", /more information.*no Wechatai credits were charged.*add.*resend/i],
+  ["partial", "已整理前两章。", /only part of the task.*no Wechatai credits were charged/i],
+] as const) {
+  test(`unbilled cloud task explains ${outcome}`, async ({ page }) => {
+    const prepared = await showTaskSettlement(page, { finishReason: "stop", text, task: { outcome } });
+    expect(prepared).toMatchObject({ state: "failed", result: text, meter: null });
+    await expect(page.locator(".cloud-task-request pre")).toHaveText("用户原始中文任务");
+    await expect(page.locator(".cloud-task-meta")).toContainText("No charges recorded");
+    if (text) await expect(page.locator(".cloud-task-result")).toHaveText(text);
+    await expect(page.locator(".cloud-task-error")).toHaveText(guidance);
+    await page.locator(".cloud-task").screenshot({
+      path: `test-results/en-workspace/task-${outcome}.png`,
+    });
+  });
+}
 
 test("administrator notices preserve the original title and body", async ({ page }) => {
   await fixture(page, { userContent: true });

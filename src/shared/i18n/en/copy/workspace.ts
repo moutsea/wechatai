@@ -515,6 +515,10 @@ const translations = {
     "The task was never submitted. No credits were charged.",
   "云端任务已停止，本次未扣 credits。":
     "The cloud task stopped. No credits were charged.",
+  "任务需要补充信息，本次未扣 credits。请补充后重新发送。":
+    "This task needs more information. No Wechatai credits were charged. Add the missing details and resend your request.",
+  "任务只完成了部分工作，本次未扣 credits。":
+    "Only part of the task was completed. No Wechatai credits were charged.",
   "已取消生成文件的接收，本次未扣 credits；已发生的模型 API 费用以服务商账单为准。":
     "File reception was cancelled. No credits were charged. Check your provider’s bill for any model API charges already incurred.",
   "结果超过本次输出或 credits 上限，已截取；按本次输入和截取后结果计费。":
