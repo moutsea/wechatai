@@ -3,6 +3,8 @@ const translations = {
     "The service URL has changed. Enter the API key for the corresponding provider.",
   "请输入 API Key": "Enter an API key",
   获取可用模型失败: "Could not fetch available models",
+  "获取模型失败，请检查渠道 API Key 是否有效及是否有查看模型的权限":
+    "Check that your API key is valid and has permission to list models",
   "Plus 月付": "Plus monthly",
   "Plus 年付": "Plus yearly",
   通知: "Notices",

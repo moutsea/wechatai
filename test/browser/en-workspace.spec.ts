@@ -734,6 +734,46 @@ test("model names that match product labels retain their original text", async (
   ).toHaveCount(1);
 });
 
+test("channel catalog access explains a rejected API key on save and refetch", async ({ page }) => {
+  await fixture(page);
+  const catalog = "**/api/channels/*/models/import";
+  await page.route(catalog, (route) =>
+    route.fulfill({
+      status: 502,
+      json: {
+        error: "models_unauthorized",
+        message: "获取模型失败，请检查渠道 API Key 是否有效及是否有查看模型的权限",
+      },
+    }),
+  );
+  await page.goto(`${origin}/en/app/channels`);
+  await page.getByRole("button", { name: "Add channel", exact: true }).first().click();
+  await page.locator("#channel-provider").selectOption("openai");
+  await page.locator("#channel-api-key").fill("fixture-invalid");
+  await page.getByRole("button", { name: "Save and fetch models" }).click();
+
+  const result = page.locator(".channel-import-result");
+  const guidance = /check.*API key.*valid.*permission to list models/i;
+  await expect(result).toContainText(/Channel saved/);
+  await expect.soft(result).toContainText(guidance);
+  const refetch = page.getByRole("button", { name: "Fetch available models for OpenAI" });
+  await refetch.click();
+  await expect(result).not.toContainText("Channel saved");
+  await expect(result).toContainText(guidance);
+  await page.locator(".channel-card").screenshot({ path: "test-results/en-workspace/channel-key-en.png" });
+
+  await page.getByRole("button", { name: "Edit channel OpenAI" }).click();
+  await page.locator("#channel-api-key").fill("fixture-authorized");
+  const saved = page.waitForRequest((request) => request.method() === "PATCH" && request.url().includes("/api/channels/"));
+  await page.getByRole("button", { name: "Save channel", exact: true }).click();
+  expect((await saved).postDataJSON().apiKey).toBe("fixture-authorized");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.unroute(catalog);
+  await refetch.click();
+  await expect(result).toContainText(/Imported [1-9]\d* models/);
+  await expect(page.locator(".channel-card")).toHaveCount(1);
+});
+
 test("connection and post-save model import failures use English", async ({ page }) => {
   await fixture(page, { connectionError: true, failure: "models/import" });
   await page.goto(`${origin}/en/app/wechat`);
