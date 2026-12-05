@@ -286,7 +286,7 @@ import {
 
 type LinkRecord = { id: string; name: string; createdAt: number };
 type StoredAssistant = ResolvedModel;
-type StoredSession = ChatSession & { contextStart: number; autoTitle?: boolean };
+type StoredSession = ChatSession & { contextStart: number };
 type StoredPlugin = (
   | Omit<CloudAgentPlugin, "hasKey" | "access" | "status">
   | Omit<NotificationPlugin, "hasKey">
@@ -3574,6 +3574,7 @@ export class PersonalAccount extends DurableObject<Env> {
               ? (currentPlugin?.name ?? current.pluginName)
               : undefined,
             title: current.title,
+            autoTitle: current.autoTitle,
             assistantId: current.assistantId,
             assistantName:
               cloudModel?.name ??

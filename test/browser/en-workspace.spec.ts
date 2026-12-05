@@ -181,10 +181,13 @@ async function fixture(
         status: 500,
         json: { message: "服务器失败，不应展示原始提示", error: "fixture_failure" },
       });
-    if (path === "/api/dashboard")
+    if (path === "/api/dashboard") {
+      if (options.sessionHistory)
+        snapshot.currentSession = (await fake<Snapshot>("/dashboard")).currentSession;
       return options.authenticated === false
         ? route.fulfill({ status: 401, json: { error: "unauthorized" } })
         : route.fulfill({ json: snapshot });
+    }
     if (path === "/api/admin/access")
       return route.fulfill({ json: { isAdmin: options.admin ?? false } });
     if (path.startsWith("/api/admin/") && !options.admin)
@@ -451,6 +454,40 @@ for (const width of [1280, 390])
       await expect(page.locator("aside nav a.active")).toHaveAttribute("href", href!);
     }
   });
+
+test("blank conversation names use the English default and identical custom names stay verbatim", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await fixture(page, { models: true, sessionHistory: true });
+  await page.goto(`${origin}/en/app/sessions`);
+  const heading = page.locator(".session-heading h2");
+  const dialog = page.getByRole("dialog");
+  await page.getByRole("button", { name: "New conversation", exact: true }).click();
+  await expect(dialog.getByRole("textbox")).toHaveValue("");
+  await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(heading).toHaveText("New conversation");
+
+  await page.getByRole("button", { name: "Back to conversations" }).click();
+  await page.getByRole("textbox", { name: "Search conversation names" }).fill("New conversation");
+  const row = page.locator(".session-item");
+  await expect(row.locator("strong")).toHaveText("New conversation");
+  await row.click();
+  await page.reload();
+  await expect(heading).toHaveText("New conversation");
+  await page.locator(".session-detail-head").screenshot({ path: "test-results/en-workspace/session-default-title-en.png" });
+
+  await page.getByRole("button", { name: "Conversation actions" }).click();
+  await page.getByRole("button", { name: "Rename", exact: true }).click();
+  await expect(dialog.getByRole("textbox")).toHaveValue("New conversation");
+  await dialog.getByRole("textbox").fill("新的对话");
+  await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(heading).toHaveText("新的对话");
+  await page.reload();
+  await expect(heading).toHaveText("新的对话");
+  await page.goto(`${origin}/en/app`);
+  await expect(page.locator(".recent-row strong").first()).toHaveText("新的对话");
+  await page.goto(`${origin}/en/app/wechat`);
+  await expect(page.getByText("新的对话", { exact: true })).toBeVisible();
+});
 
 test("reset context shows the English divider and keeps conversation history after reload", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

@@ -5,7 +5,7 @@ import { copy as koCopy } from "../../shared/i18n/ko/copy/wechat-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
-import { formatCopy } from "../../shared/i18n/dashboard";
+import { formatCopy, localizedSessionTitle } from "../../shared/i18n/dashboard";
 import { ConnectionPrivacy } from "../connection-privacy";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -506,7 +506,11 @@ export function Wechat() {
             </div>
             <div>
               <span>{pageCopy["当前会话"]}</span>
-              <strong>{data.currentSession?.title || pageCopy["还没有会话"]}</strong>
+              <strong>
+                {data.currentSession && locale === "en"
+                  ? localizedSessionTitle(locale, data.currentSession)
+                  : data.currentSession?.title || pageCopy["还没有会话"]}
+              </strong>
             </div>
             <div>
               <span>{pageCopy["最近消息"]}</span>

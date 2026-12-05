@@ -5,7 +5,7 @@ import { copy as koCopy } from "../../shared/i18n/ko/copy/sessions-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
-import { formatCopy } from "../../shared/i18n/dashboard";
+import { formatCopy, localizedSessionTitle } from "../../shared/i18n/dashboard";
 import { isChatModel } from "../../shared/model-compatibility";
 import { readyCloudAgents } from "../../shared/wechat-readiness";
 import { isCloudAgent } from "../../shared/cloud-agent";
@@ -205,9 +205,10 @@ export function Sessions() {
   );
   const cloudSession = isCloudAgent(data.plugins?.find((p) => p.id === session?.pluginInstanceId));
   const assistant = data.assistants.find((a) => a.id === session?.assistantId);
+  const displayTitle = (s: ChatSession) => locale === "en" ? localizedSessionTitle(locale, s) : s.title;
   const visible = sessions.filter(
     (s) =>
-      s.archived === (tab === "archived") && s.title.toLowerCase().includes(query.toLowerCase()),
+      s.archived === (tab === "archived") && displayTitle(s).toLowerCase().includes(query.toLowerCase()),
   );
   const act = async (action: string) => {
     const signal = pageController.current?.signal;
@@ -408,7 +409,7 @@ export function Sessions() {
                     <ModelAvatar src={sessionAvatar(s)} />
                     <div className="session-item-copy">
                       <div className="session-item-title">
-                        <strong>{s.title}</strong>
+                        <strong>{displayTitle(s)}</strong>
                         <time>{relativeTime(s.updatedAt, locale)}</time>
                       </div>
                       <p>
@@ -468,7 +469,7 @@ export function Sessions() {
                 </button>
                 <div className="session-heading">
                   <h2>
-                    {session.title}
+                    {displayTitle(session)}
                     {session.archived && <span className="tag">{pageCopy["已归档"]}</span>}
                   </h2>
                   <p>
@@ -555,7 +556,7 @@ export function Sessions() {
                                 action === "delete" || action === "clear" ? "danger-text" : ""
                               }
                               onClick={() => {
-                                setTitle(session.title);
+                                setTitle(action === "rename" ? displayTitle(session) : session.title);
                                 setOperation(String(action));
                                 setMore(false);
                               }}
