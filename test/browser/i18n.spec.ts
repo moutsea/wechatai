@@ -146,4 +146,5 @@ test("an unregistered pricing locale shows 404 without the published language li
   // A closed menu has no links, so assert the trigger itself is absent.
   await expect(languageSwitcher(page)).toHaveCount(0);
   await expect(page.locator(".site-language button")).toHaveCount(0);
+  await expect(page.locator(".site-header a[hreflang]")).toHaveCount(0);
 });

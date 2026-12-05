@@ -558,6 +558,7 @@ for (const path of locale404Probes) {
     // A closed menu has no links, so assert the trigger itself is absent.
     await expect(languageSwitcher(page)).toHaveCount(0);
     await expect(page.locator(".site-language button")).toHaveCount(0);
+    await expect(page.locator(".site-header a[hreflang]")).toHaveCount(0);
   });
 }
 
@@ -568,6 +569,7 @@ test("returns a real 404 for an unregistered English document", async ({ page })
   await mounted;
   await expect(page.getByRole("heading", { name: "这个页面没有找到。" })).toBeVisible();
   await expect(languageSwitcher(page)).toHaveCount(0);
+  await expect(page.locator(".site-header a[hreflang]")).toHaveCount(0);
   await expect(page.getByText("Put your AI to work in WeChat.")).toHaveCount(0);
 });
 
