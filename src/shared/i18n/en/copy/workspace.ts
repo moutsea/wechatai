@@ -1,3 +1,5 @@
+import { pricingCopy } from "./pricing";
+
 const translations = {
   "服务地址已更改，请填写对应服务商的 API Key。":
     "The service URL has changed. Enter the API key for the corresponding provider.",
@@ -2322,6 +2324,7 @@ const translations = {
   "error.invalid_input": "Check the fields and save again.",
   "error.model_exists": "This model ID already exists in this channel. Select or edit the existing model.",
   "error.shortcut_exists": "This shortcut is already used by a model or plugin. Choose a different shortcut.",
+  "error.payment_processing": pricingCopy.plans.checkoutErrors.payment_processing,
   "error.plus_required": "This feature requires Plus. Review or renew your membership.",
   "error.cloud_agent_unavailable": "The cloud service is temporarily unavailable. Try again later.",
   "error.cloud_agent_admin_only": "Xiaowei is currently in an administrator-only preview.",

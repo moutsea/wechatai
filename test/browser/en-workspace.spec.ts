@@ -1035,24 +1035,44 @@ for (const status of ["paid", "pending"]) {
   });
 }
 
+async function enableBillingOffers(page: Page) {
+  await page.route("**/api/billing/catalog", (route) =>
+    route.fulfill({
+      json: {
+        mode: "test",
+        offers: BILLING_OFFERS.map((offer) => ({
+          ...offer,
+          price: offer.amount / 100,
+          currency: "cny",
+          enabled: true,
+        })),
+      },
+    }),
+  );
+}
+
+test("Renew Plus asks the customer to refresh while payment is being confirmed", async ({ page }) => {
+  await fixture(page);
+  await enableBillingOffers(page);
+  await page.route("**/api/billing/checkout", (route) =>
+    route.fulfill({
+      status: 409,
+      json: { error: "payment_processing", message: "支付正在确认，请稍后刷新" },
+    }),
+  );
+  await page.goto(origin + "/en/app/billing");
+  await page.getByRole("button", { name: "Renew Plus", exact: true }).click();
+  const notice = page.locator(".toast.error");
+  await expect(notice).toContainText("Your payment is being confirmed. Please refresh in a moment.");
+  await notice.screenshot({ path: "test-results/en-workspace/payment-processing-en.png" });
+});
+
 for (const flow of ["checkout", "portal", "plugin"]) {
   test(`the ${flow} action preserves return intent before leaving the site`, async ({ page }) => {
     const snapshot = await fixture(page, { models: true });
     if (flow === "plugin") snapshot.plan = "free";
     let checkoutChecks = 0;
-    await page.route("**/api/billing/catalog", (route) =>
-      route.fulfill({
-        json: {
-          mode: "test",
-          offers: BILLING_OFFERS.map((offer) => ({
-            ...offer,
-            price: offer.amount / 100,
-            currency: "cny",
-            enabled: true,
-          })),
-        },
-      }),
-    );
+    await enableBillingOffers(page);
     if (flow === "portal") {
       await page.route("**/api/billing/checkout-status?*", (route) => {
         checkoutChecks++;
