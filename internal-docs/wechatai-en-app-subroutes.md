@@ -20,6 +20,8 @@ PR 负责人为本卡「开发中」承接人 Codex，agent profile 为 `92d6703
 
 **普通模型服务商余额不足。** 在英语渠道页点击 **Test model**，普通服务商返回 402 时，页面提示去所选服务商核对余额与计费状态，说明模型 API 费用由服务商单独结算，本次未扣 Wechatai credits。浏览器回归使用服务端生成的 `upstream_payment_required` 响应。[服务商计费提示](evidence/en-workspace/test-model-provider-402.png)
 
+**模型测试限流。** 测试刚失败时再次点击 **Test model**，英语弹条提示等待该渠道的冷却期；过去一小时的额度已用完时，弹条提示等到先前的测试移出一小时窗口。两种 429 都按既有错误码翻译。[失败后冷却](evidence/en-workspace/model_test_cooldown.png) · [每小时额度](evidence/en-workspace/model_test_limit.png)
+
 ## 2026-12-05 第十一次独立评审返工（AC3）
 
 在英语渠道页点击 **Test model**，服务商返回 401 时，弹条提示核对 API Key、模型名和服务商余额；404 时提示按服务商文档核对 Base URL、协议和模型 ID。两条响应沿用同一个 API 错误码，英语词典按服务端固定消息区分。KimiSeek 402 沿用专用错误码，提示本次未扣微伴 credits，已关联的渠道可从卡片上的 **Top-up** 充值后重试。三个浏览器用例在旧构建 `c733663` 上分别只收到通用错误或余额不足，修后均通过。[401 提示](evidence/en-workspace/test-model-401.png) · [404 提示](evidence/en-workspace/test-model-404.png) · [KimiSeek 充值提示](evidence/en-workspace/test-model-kimiseek.png)

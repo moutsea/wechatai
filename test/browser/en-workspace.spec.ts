@@ -1132,6 +1132,25 @@ test("Test model explains billing for an ordinary provider 402", async ({ page }
   await notice.screenshot({ path: "test-results/en-workspace/test-model-provider-402.png" });
 });
 
+for (const [code, message, guidance] of [
+  ["model_test_cooldown", "该渠道刚刚测试失败，请稍后再试。", /test on this channel just failed.*wait.*before testing/i],
+  ["model_test_limit", "过去一小时的模型测试次数已用完，请稍后再试。", /hourly model test limit.*try again.*hour/i],
+] as const) {
+  test(`Test model explains the wait for ${code}`, async ({ page }) => {
+    const { assistants } = await fixture(page, { models: true });
+    const model = assistants[0];
+    await page.route(`**/api/models/${model.id}/test`, (route) =>
+      route.fulfill({ status: 429, json: { error: code, message } }),
+    );
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(origin + "/en/app/channels");
+    await page.getByRole("button", { name: `Test model ${model.name}`, exact: true }).click();
+    const notice = page.locator(".toast.error");
+    await expect(notice).toContainText(guidance);
+    await notice.screenshot({ path: `test-results/en-workspace/${code}.png` });
+  });
+}
+
 test("Test model explains KimiSeek charges and points to the channel top-up", async ({ page }) => {
   const { channels, assistants } = await fixture(page, { models: true });
   const model = assistants[0];

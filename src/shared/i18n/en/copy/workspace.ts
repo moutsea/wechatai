@@ -2377,6 +2377,8 @@ const translations = {
     "Insufficient KimiSeek balance. No Wechatai credits were charged. Add funds to KimiSeek before retrying. On a linked KimiSeek channel, select Top-up on the channel card.",
   "error.upstream_payment_required":
     "Your provider requires payment. Check your balance and billing status with your model provider. The provider bills model API usage separately. No Wechatai credits were charged for this request.",
+  "error.model_test_cooldown": "A model test on this channel just failed. Wait a moment before testing this channel again.",
+  "error.model_test_limit": "You’ve reached the hourly model test limit. Try again when an earlier test is at least an hour old.",
   "error.model_http_error": "Model service request failed.",
   "error.image_upstream": "Image generation service failed.",
   "error.remote_agent_failed": "The remote agent did not complete the task.",
