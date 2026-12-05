@@ -16,6 +16,10 @@ const {
   fileURLToPath(new URL("../../scripts/locale-expectations.ts", import.meta.url)),
 );
 
+const koreanLanguageNames: Partial<Record<string, string>> = {
+  "zh-CN": "중국어",
+  "ja-JP": "일본어",
+};
 const portugueseLanguageNames: Record<string, string> = {
   "zh-CN": "Chinês",
   en: "Inglês",
@@ -122,10 +126,10 @@ for (const group of localePageGroups) {
 
       const korean = expected.htmlLang === "ko-KR";
       for (const { htmlLang, label, path } of targets) {
-        const name = expected.htmlLang === "pt-BR" ? portugueseLanguageNames[htmlLang] : label;
-        const link = korean
-          ? menu.locator(`[role="menuitem"][hreflang="${htmlLang}"]`)
-          : menu.getByRole("menuitem", { name, exact: true });
+        let name = label;
+        if (korean) name = koreanLanguageNames[htmlLang] ?? label;
+        if (expected.htmlLang === "pt-BR") name = portugueseLanguageNames[htmlLang];
+        const link = menu.getByRole("menuitem", { name, exact: true });
         await expect(link).toHaveAttribute("href", path);
         await expect(link).toHaveAttribute("hreflang", htmlLang);
         if (korean && htmlLang === "zh-CN") await expect(link).toHaveText("중국어");
