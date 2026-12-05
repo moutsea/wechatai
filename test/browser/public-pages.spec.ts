@@ -174,13 +174,18 @@ for (const [suffix, selector, attribute, value] of [
     await page.goto(`${origin}/pricing${suffix}`);
     await mounted;
 
-    const switcher = page.locator(".site-language");
-    // 语言切换器是下拉菜单：先展开，再点菜单项。
-    await switcher
-      .getByRole("button", { name: languageTriggerName("zh-CN", "中文"), exact: true })
-      .click();
-    await switcher.getByRole("menuitem", { name: "Español", exact: true }).click();
-    await expect(page).toHaveURL(`${origin}/es/pricing${suffix}`);
+    const target = `/es/pricing${suffix}`;
+    const menu = await openLanguageMenu(page, "zh-CN", "中文");
+    await selectLanguage(menu, { name: "Español", href: target, hreflang: "es" });
+    await expect(page).toHaveURL(`${origin}${target}`);
+    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Empieza gratis y pasa a Plus cuando necesites más",
+        exact: true,
+      }),
+    ).toBeVisible();
     await expect(page.locator(selector)).toHaveAttribute(attribute, value);
   });
 }
@@ -356,11 +361,11 @@ test.describe("short touch viewport", () => {
   }
 });
 
-for (const [path, fragment] of [
-  ["", "how"],
-  ["/wechat-ai", "models"],
-  ["/wechat-bot", "routes"],
-  ["/wechat-deepseek", "config"],
+for (const [path, fragment, heading] of [
+  ["", "how", "Bring your AI into WeChat"],
+  ["/wechat-ai", "models", "WeChat AI: bring your own model into WeChat chat"],
+  ["/wechat-bot", "routes", "How to build a WeChat bot: choose the right route first"],
+  ["/wechat-deepseek", "config", "Want to use DeepSeek in WeChat? Start here"],
 ]) {
   test(`keeps #${fragment} when switching ${path || "home"} from Portuguese to English`, async ({
     page,
@@ -368,13 +373,17 @@ for (const [path, fragment] of [
     const mounted = page.waitForRequest("**/api/auth/get-session");
     await page.goto(`${origin}/pt${path}#${fragment}`);
     await mounted;
-    const switcher = page.getByRole("navigation", { name: "Idioma" });
-    await switcher.getByRole("button", { name: portugueseTrigger, exact: true }).click();
-    await switcher.getByRole("menuitem", { name: "Inglês", exact: true }).click();
-    await expect(page).toHaveURL(`${origin}/en${path}#${fragment}`);
+    const target = `/en${path}#${fragment}`;
+    const menu = await openLanguageMenu(page, "pt-BR", "Português");
+    await selectLanguage(menu, { name: "Inglês", href: target, hreflang: "en" });
+    await expect(page).toHaveURL(`${origin}${target}`);
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.getByRole("heading", { level: 1, name: heading, exact: true })).toBeVisible();
     await expect(page.locator(`#${fragment}`)).toBeInViewport();
   });
 }
+
+const englishPricingHeading = "Start free, upgrade to Plus when you need more";
 
 test("keeps the selected annual plan when switching Portuguese pricing to English", async ({
   page,
@@ -385,10 +394,14 @@ test("keeps the selected annual plan when switching Portuguese pricing to Englis
   await mounted;
   await expect(page.locator("#plan-year")).toHaveAttribute("aria-current", "true");
 
-  const switcher = page.getByRole("navigation", { name: "Idioma" });
-  await switcher.getByRole("button", { name: portugueseTrigger, exact: true }).click();
-  await switcher.getByRole("menuitem", { name: "Inglês", exact: true }).click();
-  await expect(page).toHaveURL(`${origin}/en/pricing${suffix}`);
+  const target = `/en/pricing${suffix}`;
+  const menu = await openLanguageMenu(page, "pt-BR", "Português");
+  await selectLanguage(menu, { name: "Inglês", href: target, hreflang: "en" });
+  await expect(page).toHaveURL(`${origin}${target}`);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(
+    page.getByRole("heading", { level: 1, name: englishPricingHeading, exact: true }),
+  ).toBeVisible();
   await expect(page.locator("#plan-year")).toHaveAttribute("aria-current", "true");
   await expect(page.locator("#plan-year h3")).toBeInViewport();
 });
@@ -403,10 +416,14 @@ test("keeps the pricing estimator open when switching Portuguese to English on m
   await expect(page.locator("#pricing-estimate")).toHaveAttribute("open", "");
 
   await page.getByRole("button", { name: "Abrir menu", exact: true }).click();
-  const mobile = page.locator(".site-mobile-menu");
-  await mobile.getByRole("button", { name: portugueseTrigger, exact: true }).click();
-  await mobile.getByRole("menuitem", { name: "Inglês", exact: true }).click();
-  await expect(page).toHaveURL(`${origin}/en/pricing#estimate`);
+  const menu = await openLanguageMenu(page, "pt-BR", "Português");
+  const target = "/en/pricing#estimate";
+  await selectLanguage(menu, { name: "Inglês", href: target, hreflang: "en" });
+  await expect(page).toHaveURL(`${origin}${target}`);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(
+    page.getByRole("heading", { level: 1, name: englishPricingHeading, exact: true }),
+  ).toBeVisible();
   await expect(page.locator("#pricing-estimate")).toHaveAttribute("open", "");
   await expect(page.locator("#estimate h2")).toBeInViewport();
 });
