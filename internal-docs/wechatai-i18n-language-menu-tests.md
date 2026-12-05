@@ -84,3 +84,4 @@
 ### 同步 main 后的二次返工
 
 - 基线 `44c372794843fde07b6d2b81ead898986669bca3` 已发布葡语五页。在该构建上运行旧 HEAD `c95eda3` 的 `serves /pt… with pt-BR metadata and published alternatives`，五例都在查找“中文”时失败。葡语菜单按当前页语言展示 `Chinês`、`Inglês` 等名称。桌面和 390px 移动抽屉共用基线的葡语名称映射，打开菜单后按完整名称逐项核对 `href` 和 `hreflang`。
+- 在同一份构建上，将日英机器人页的 `seo-landing` 脚本在临时测试副本中延迟 600 毫秒。旧用例在日文页点击后 `aria-expanded` 持续为 `false`，5 秒超时。迁移到共用菜单助手时保留两次 `appMounted`：先监听目标页面的 `get-session`，再发起日文导航或点击英语选项，接管完成后操作各自菜单。完整日英用例在相同延迟下通过，五个葡语用例也全部通过。

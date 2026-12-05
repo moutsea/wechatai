@@ -2096,24 +2096,19 @@ test("serves the Japanese landing pages with localized chrome and Chinese guide 
   await page.goto(`${origin}/ja/wechat-bot`);
   await japaneseMounted;
   await expect(page.locator("h1")).toHaveText("WeChat ボットの作り方：まず経路を選ぶ");
-  const switcher = page.locator(".site-language");
-  await switcher.getByRole("button", { name: "言語：日本語", exact: true }).click();
-  await expect(switcher.getByRole("menuitem", { name: "English", exact: true })).toHaveAttribute(
-    "href",
-    "/en/wechat-bot",
-  );
-  await expect(switcher.getByRole("menuitem", { name: "Español", exact: true })).toHaveAttribute(
+  const jaMenu = await openLanguageMenu(page, "ja-JP", "日本語");
+  await expect(jaMenu.getByRole("menuitem", { name: "Español", exact: true })).toHaveAttribute(
     "href",
     "/es/wechat-bot",
   );
-  await expect(switcher.getByRole("menuitem", { name: "中文", exact: true })).toHaveAttribute(
+  await expect(jaMenu.getByRole("menuitem", { name: "中文", exact: true })).toHaveAttribute(
     "href",
     "/wechat-bot",
   );
   const englishPath = "/en/wechat-bot";
   const destination = page.waitForResponse(`${origin}${englishPath}`);
   const englishMounted = appMounted(page, `${origin}${englishPath}`);
-  await switcher.getByRole("menuitem", { name: "English", exact: true }).click();
+  await selectLanguage(jaMenu, { name: "English", href: englishPath, hreflang: "en" });
   expect((await destination).status()).toBe(200);
   await englishMounted;
   await expect(page).toHaveURL(`${origin}${englishPath}`);
@@ -2125,8 +2120,8 @@ test("serves the Japanese landing pages with localized chrome and Chinese guide 
       exact: true,
     }),
   ).toBeVisible();
-  await switcher.getByRole("button", { name: "Language: English", exact: true }).click();
-  await expect(switcher.getByRole("menuitem", { name: "日本語", exact: true })).toHaveAttribute(
+  const enMenu = await openLanguageMenu(page, "en", "English");
+  await expect(enMenu.getByRole("menuitem", { name: "日本語", exact: true })).toHaveAttribute(
     "href",
     "/ja/wechat-bot",
   );
