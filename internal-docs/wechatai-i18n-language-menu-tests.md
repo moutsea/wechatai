@@ -49,11 +49,11 @@
   - `for (const group of localePageGroups)` 内的 `serves … published alternatives`：用 `openLanguageMenu(page, expected.htmlLang, expected.label)` 替换可见 `.site-language` 触发按钮点击；候选数、`aria-current`、各项 `href`/`hreflang` 全部限定在返回的 `menu` 上。该处直接覆盖 `Idioma：Español`。
   - `preserves pricing state when switching to Spanish…`：`openLanguageMenu(page, "zh-CN", "中文")` 后 `selectLanguage(menu, { name: "Español", href: \`/es/pricing${suffix}\`, hreflang: "es" })`；产品已保留 query/hash，断言不变。
   - 日文落地页切英文块：同一助手打开日文菜单，保留新增的 `Español` 选项断言，再 `selectLanguage` 点 `English`。
-  - 404 用例建议改为 `languageSwitcher(page)` 数量 0（闭合菜单本无链接，不能再只查 `a[hreflang]`）。
+  - 404 用例保留页头语言链接断言 `await expect(page.locator(".site-header a[hreflang]")).toHaveCount(0)`，并新增 `await expect(languageSwitcher(page)).toHaveCount(0)`，同时检查页头残留链接和可见语言控件。
   - 组件测试已通过 `mountSwitcher(...).open()` 操作，无需改动。
 - **T10 #30（`1d15f858`）`test/browser/public-pages.spec.ts`**
   - 通用语种循环同上，使用 `openLanguageMenu(page, "pt-BR", "Português")`，保留 `portugueseLanguageNames` 映射。
-  - 葡语移动端块：先点 `Abrir menu`，再 `openLanguageMenu(page, "pt-BR", "Português")`；改为断言菜单内 `role="menuitem"`（数量 `targets.length + 1`），显式覆盖 `Inglês`，并保留 `:lang(pt-BR)`。
+  - 葡语移动端（含移动估算器）先点 `Abrir menu`，用 `const mobile = page.locator(".site-mobile-menu.is-open:visible")` 定位已展开且可见的抽屉，再调用 `openLanguageMenu(mobile, "pt-BR", "Português")`。公共页在返回的菜单内断言 `role="menuitem"` 数量为 `targets.length + 1`，显式覆盖 `Inglês`，并保留 `:lang(pt-BR)`。
   - 平板页头 5 例：`Inglês` 在菜单内，先打开菜单再检查；展开问题修复后暴露产品布局问题 `toBeInViewport({ ratio: 1 })` 实测 0.9756，应留在 T10 处理。
   - 4 个片段用例、年度方案、移动端估算器：打开葡语菜单后 `selectLanguage(..., { name: "Inglês", href: "/en…" + suffix })`，保留 URL、片段和状态断言。
   - 5 个页脚首页链接 + 6 个短触屏抽屉失败与本卡无关，留在 T10。
