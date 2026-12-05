@@ -1467,6 +1467,14 @@ test("Get QR code creates the first English WeChat link and its name survives re
   await expect(selected).toHaveText("No connections yet");
   await page.getByRole("button", { name: "Get QR code", exact: true }).click();
   await expect(selected).toHaveText("My WeChat · Awaiting connection");
+  await page.route("**/api/wechat/links/default/rebind", (route) => route.fulfill({
+    status: 429,
+    json: { error: "qr_cooldown", message: "二维码刚刚申请过，请稍等 30 秒再重新获取。" },
+  }));
+  await page.getByRole("button", { name: "Generate new QR code", exact: true }).click();
+  const notice = page.locator(".toast.error");
+  await expect(notice).toContainText("Wait 30 seconds after the last QR code request before generating a new one.");
+  await notice.screenshot({ path: "test-results/en-workspace/qr-cooldown-en.png" });
   await page.reload();
   await expect(page.locator(".binding-card h2")).toHaveText("My WeChat");
   await expect(selected).toHaveText("My WeChat · Awaiting connection");

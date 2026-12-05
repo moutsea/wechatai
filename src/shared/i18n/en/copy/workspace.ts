@@ -2113,6 +2113,7 @@ const translations = {
     "Membership expired. Renew Plus or delete unused configurations to restore access.",
   "error.plugin_disabled": "This plugin is disabled. Enable it in Plugins.",
   "error.wechat_expired": "WeChat connection expired. Scan again to reconnect.",
+  "error.qr_cooldown": "Wait 30 seconds after the last QR code request before generating a new one.",
   "error.forbidden": "You do not have permission to perform this action.",
   "error.unauthorized": "Your session has expired. Sign in again.",
   复制回答: "Copy reply",
