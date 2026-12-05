@@ -819,6 +819,31 @@ test("model names that match product labels retain their original text", async (
   ).toHaveCount(1);
 });
 
+test("a blank channel name saves the displayed provider default and preserves custom names", async ({ page }) => {
+  await fixture(page);
+  await page.goto(origin + "/en/app/channels");
+  for (const custom of ["", "我的 Qwen"]) {
+    await page.getByRole("button", { name: "Add channel", exact: true }).first().click();
+    const dialog = page.getByRole("dialog");
+    await dialog.locator("#channel-provider").selectOption("qwen");
+    await dialog.locator(".provider-advanced summary").click();
+    const name = dialog.getByLabel("Channel name", { exact: true });
+    const preset = "Qwen (Alibaba Cloud Bailian)";
+    await expect(name).toHaveAttribute("placeholder", preset);
+    await name.fill(custom);
+    await dialog.getByLabel("API Key", { exact: true }).fill("fixture-key");
+    const post = page.waitForRequest(
+      (r) => r.method() === "POST" && new URL(r.url()).pathname === "/api/channels",
+    );
+    await dialog.getByRole("button", { name: "Save and fetch models" }).click();
+    expect((await post).postDataJSON().name).toBe(custom || preset);
+    await expect(page.getByRole("heading", { name: custom || preset, exact: true })).toBeVisible();
+  }
+  await page.locator(".channel-card-grid").screenshot({
+    path: "test-results/en-workspace/channel-names-en.png",
+  });
+});
+
 test("channel catalog access explains a rejected API key on save and refetch", async ({ page }) => {
   await fixture(page);
   const catalog = "**/api/channels/*/models/import";

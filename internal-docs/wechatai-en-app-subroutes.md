@@ -18,6 +18,8 @@ PR 负责人为本卡「开发中」承接人 Codex，agent profile 为 `92d6703
 
 云端任务的停止接口返回 HTTP 200 后，会将受理状态记录在任务的 `error` 字段里。英语任务卡按服务端两种受理消息显示等待云端确认或正在取消文件接收，与按钮状态一致。模型鉴权失败时，卡片从同一字段还原更新 API Key 的指引、本次未扣平台 credits 及服务商费用说明；任务用过附件时还会提示重新发送。[模型鉴权失败提示](evidence/en-workspace/cloud-auth-en.png)
 
+在英语渠道页添加 Qwen 并清空可选名称时，保存请求使用输入框显示的默认名 `Qwen (Alibaba Cloud Bailian)`。手填的 `我的 Qwen` 保留原文。浏览器在真实构建上对两次 POST 的 `name` 和保存后的卡片标题逐一断言。[默认名和自定义名](evidence/en-workspace/channel-names-en.png)
+
 ## 2026-12-05 第六次独立评审返工（AC3）
 
 英语渠道页保存配置后自动获取模型，以及从渠道卡片手动获取模型，都使用服务端的模型列表鉴权提示。服务商拒绝密钥或读取权限时，两处均提示检查 API Key 和列出模型的权限。浏览器回归先验证连续两次失败，再编辑同一渠道的密钥并成功获取模型。[渠道鉴权提示](evidence/en-workspace/channel-key-en.png)
