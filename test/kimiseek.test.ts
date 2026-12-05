@@ -356,7 +356,7 @@ describe("browser flow boundary", () => {
     const start = await request("/api/kimiseek/start", {
       method: "POST",
       headers: { ...headers, cookie },
-      body: '{"operation":"connect"}',
+      body: '{"operation":"connect","locale":"en"}',
     });
     const flow = await start.json<{ flowId: string; url: string }>();
     expect(start.status).toBe(200);
@@ -369,6 +369,12 @@ describe("browser flow boundary", () => {
       .join("; ");
     const callback = await request(url, { headers: { cookie: `${cookie}; ${flowCookie}` } });
     expect(callback.status).toBe(303);
+    const dashboard = await request("/api/dashboard", { headers: { cookie } });
+    expect(await dashboard.json()).toMatchObject({
+      assistants: expect.arrayContaining([
+        expect.objectContaining({ kind: "text", systemPrompt: expect.stringContaining("English") }),
+      ]),
+    });
     expect(callback.headers.get("location")).toContain("/api/integrations/wechatai/finish?code=");
     expect(callback.headers.get("location")).not.toContain(result.apiKey);
     expect(

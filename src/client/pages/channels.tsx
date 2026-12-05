@@ -4,6 +4,7 @@ import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/channels-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/channels-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -22,7 +23,7 @@ import { useApp } from "../context";
 import { Modal, PageHead, Empty } from "../ui";
 import { ChannelIcon } from "../channel-icon";
 import { ChannelConnectionFields } from "../channel-connection-fields";
-import { saveChannelSetup, modelImportMessage } from "../channel-setup";
+import { importChannelModels, saveChannelSetup, modelImportMessage } from "../channel-setup";
 import { trackChannelModelImport, trackFunnel } from "../analytics-client";
 import {
   DEFAULT_CHANNEL_PROVIDER,
@@ -38,7 +39,6 @@ import {
   type Channel,
   type ChannelInput,
   type ModelInput,
-  type ModelImportResult,
 } from "../../shared/types";
 import {
   DEFAULT_CONTEXT_TOKENS,
@@ -82,11 +82,11 @@ const newModel: ModelInput = {
 export function Channels() {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
 
   const { data, base, request, refresh, notify } = useApp();
   const initialModel =
-    locale === "ko" || locale === "pt" || locale === "es"
+    locale === "ko" || locale === "pt" || locale === "es" || locale === "en"
       ? {
           ...newModel,
           systemPrompt: pageCopy["你是一个友好、可靠的助手。请用清晰简洁的中文回答。"],
@@ -163,10 +163,11 @@ export function Channels() {
         request,
         {
           ...channelForm,
-          name: channelForm.name.trim() || channelProvider(providerId)?.name || "",
+          name: channelForm.name.trim() || workspaceLabel(locale, channelProvider(providerId)?.name ?? ""),
         },
         channelEditor && channelEditor !== "new" ? channelEditor : undefined,
         providerId !== "custom",
+        locale,
       );
       // 保存配置和成功导入模型是两件事；无效 Key 也可能保存成功。
       trackFunnel("channel_saved", { provider: providerId, created: channelEditor === "new" });
@@ -235,9 +236,7 @@ export function Channels() {
       [channel.id]: { text: pageCopy["正在获取上游模型…"], failed: false },
     }));
     try {
-      const result = await request<ModelImportResult>(`/channels/${channel.id}/models/import`, {
-        method: "POST",
-      }).catch((error: unknown) => {
+      const result = await importChannelModels(request, channel.id, locale).catch((error: unknown) => {
         trackFunnel("channel_test_failed", { provider: detectChannelProvider(channel) });
         throw error;
       });
@@ -428,7 +427,7 @@ export function Channels() {
                                     <strong title={label}>{label}</strong>
                                     {label !== a.model && <small title={a.model}>{a.model}</small>}
                                     {protocolIssue && (
-                                      <small className="form-error">{protocolIssue}</small>
+                                      <span className="form-error">{workspaceLabel(locale, protocolIssue)}</span>
                                     )}
                                     {shortcutConflicts.has(a.shortcut.toLowerCase()) && (
                                       <button
@@ -854,7 +853,7 @@ export function Channels() {
                 </div>
                 <small>
                   {pageCopy["有效输入上限 "]}
-                  {effectiveInput.toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : "zh-CN")}{" "}
+                  {effectiveInput.toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "en" ? "en-US" : "zh-CN")}{" "}
                   {
                     pageCopy[
                       "tokens，已为回复和安全余量预留空间。 按输入、输出上限估算，一次回答约"

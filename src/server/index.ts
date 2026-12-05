@@ -708,13 +708,14 @@ app.post("/api/admin/sync", async (c) => {
   return c.json(await syncAdminStats(c.env, body.cursor, c.var.adminGrant));
 });
 app.post("/api/kimiseek/start", async (c) => {
-  const body = await c.req.json<{ operation?: string }>();
+  const body = await c.req.json<{ operation?: string; locale?: unknown }>();
   if (body.operation !== "connect" && body.operation !== "recharge")
     throw new AppError("invalid_operation", "不支持的关联操作");
   const account = await accountForUser(c.env, c.var.user.id, true);
   const flow = await callKimiseek<KimiseekFlow>(account, {
     action: "start",
     operation: body.operation,
+    locale: body.locale === "en" ? "en" : undefined,
   });
   setCookie(c, "wx_kimiseek_flow", flow.id, {
     httpOnly: true,
@@ -852,6 +853,11 @@ function invoke(
           result.status as ContentfulStatusCode,
         );
   };
+}
+// Older workspace clients send these POST requests without a body.
+async function workspaceLocalePayload(c: import("hono").Context<App>) {
+  const body = await c.req.json<{ locale?: unknown }>().catch(() => null);
+  return body?.locale === "en" ? { locale: "en" } : {};
 }
 // A client can name its visible link explicitly so two open tabs cannot switch
 // the other tab's conversation. Empty bodies remain compatible with old clients.
@@ -1006,7 +1012,10 @@ app.delete(
 app.post("/api/channels/:id/activate", invoke("channel.activate", activationPayload));
 app.post(
   "/api/channels/:id/models/import",
-  invoke("channel.importModels", (c) => ({ id: c.req.param("id") })),
+  invoke("channel.importModels", async (c) => ({
+    id: c.req.param("id"),
+    ...(await workspaceLocalePayload(c)),
+  })),
 );
 app.post(
   "/api/channels/:id/models",
@@ -1112,7 +1121,7 @@ app.post(
   "/api/wechat/links/:id/verify",
   invoke("wechat.verify", async (c) => ({ ...(await c.req.json()), id: c.req.param("id") })),
 );
-app.post("/api/wechat/bind", invoke("wechat.bind"));
+app.post("/api/wechat/bind", invoke("wechat.bind", workspaceLocalePayload));
 app.post(
   "/api/wechat/verify",
   invoke("wechat.verify", (c) => c.req.json()),

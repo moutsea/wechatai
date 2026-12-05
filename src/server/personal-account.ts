@@ -1,3 +1,7 @@
+import {
+  defaultModelPrompt as englishModelPrompt,
+  defaultWechatLinkName as englishWechatLinkName,
+} from "../shared/i18n/en/copy/workspace-defaults";
 import { failModelTest, reserveModelTest } from "./model-test-admission";
 import { accountForReferral } from "./account-route";
 import {
@@ -286,7 +290,7 @@ import {
 
 type LinkRecord = { id: string; name: string; createdAt: number };
 type StoredAssistant = ResolvedModel;
-type StoredSession = ChatSession & { contextStart: number; autoTitle?: boolean };
+type StoredSession = ChatSession & { contextStart: number };
 type StoredPlugin = (
   | Omit<CloudAgentPlugin, "hasKey" | "access" | "status">
   | Omit<NotificationPlugin, "hasKey">
@@ -2099,7 +2103,7 @@ export class PersonalAccount extends DurableObject<Env> {
     try {
       const data =
         command.action === "start"
-          ? this.beginKimiseek(command.operation)
+          ? this.beginKimiseek(command.operation, command.locale)
           : command.action === "status"
             ? this.kimiseekFlow(command.id)
             : command.action === "claim"
@@ -2119,7 +2123,7 @@ export class PersonalAccount extends DurableObject<Env> {
       });
     }
   }
-  private beginKimiseek(operation: "connect" | "recharge") {
+  private beginKimiseek(operation: "connect" | "recharge", locale?: "en") {
     if (operation === "connect") this.busy();
     kimiseekConfig(this.env);
     const channel = this.channels().find((c) => c.integration === "kimiseek");
@@ -2133,6 +2137,7 @@ export class PersonalAccount extends DurableObject<Env> {
     const flow: KimiseekFlow = {
       id: integrationNonce(),
       operation,
+      locale,
       expires: Date.now() + 300000,
       status: "pending",
     };
@@ -2196,7 +2201,7 @@ export class PersonalAccount extends DurableObject<Env> {
       ];
       const imported =
         flow.operation === "connect"
-          ? this.importCatalog(channel!, models, (result.models?.length ?? 0) - models.length)
+          ? this.importCatalog(channel!, models, (result.models?.length ?? 0) - models.length, flow.locale)
           : null;
       const message = imported
         ? `已关联 KimiSeek，导入 ${imported.imported} 个模型${imported.existing ? `，${imported.existing} 个已存在` : ""}${imported.limited ? `，${imported.limited} 个因数量上限未导入` : ""}`
@@ -3574,6 +3579,7 @@ export class PersonalAccount extends DurableObject<Env> {
               ? (currentPlugin?.name ?? current.pluginName)
               : undefined,
             title: current.title,
+            autoTitle: current.autoTitle,
             assistantId: current.assistantId,
             assistantName:
               cloudModel?.name ??
@@ -3953,7 +3959,7 @@ export class PersonalAccount extends DurableObject<Env> {
           typeof p.connectionId === "string" ? p.connectionId : this.selectedLink(),
         );
       } else if (action === "channel.importModels") {
-        data = await this.importModels(String(p.id));
+        data = await this.importModels(String(p.id), p.locale === "en" ? "en" : undefined);
       } else if (action === "model.save") {
         data = this.ctx.storage.transactionSync(() =>
           this.saveModel(typeof p.id === "string" ? p.id : undefined, modelSchema.parse(p)),
@@ -4102,6 +4108,7 @@ export class PersonalAccount extends DurableObject<Env> {
         data = await this.bind(
           typeof p.id === "string" ? p.id : this.selectedLink(),
           p.regenerate === true,
+          p.locale === "en" ? englishWechatLinkName : undefined,
         );
       else if (action === "wechat.verify")
         data = await this.submitVerifyCode(
@@ -4226,7 +4233,7 @@ export class PersonalAccount extends DurableObject<Env> {
       return this.saveModel(id, modelSchema.parse({ ...input, channelId: channel.id }));
     });
   }
-  private async importModels(id: string): Promise<ModelImportResult> {
+  private async importModels(id: string, locale?: "en"): Promise<ModelImportResult> {
     this.busy();
     const channel = this.channel(id);
     const key = await decrypt(
@@ -4240,13 +4247,14 @@ export class PersonalAccount extends DurableObject<Env> {
     if (JSON.stringify(this.channel(id)) !== JSON.stringify(channel))
       throw new AppError("channel_changed", "渠道已被更新，请重新获取模型", 409);
     return this.ctx.storage.transactionSync(() =>
-      this.importCatalog(channel, catalog.models, catalog.invalid),
+      this.importCatalog(channel, catalog.models, catalog.invalid, locale),
     );
   }
   private importCatalog(
     channel: StoredChannel,
     catalog: AvailableModel[],
     invalid: number,
+    locale?: "en",
   ): ModelImportResult {
     const id = channel.id;
     const compatible = catalog.filter(
@@ -4283,6 +4291,7 @@ export class PersonalAccount extends DurableObject<Env> {
         modelSchema.parse({
           channelId: id,
           model: model.id,
+          systemPrompt: locale === "en" ? englishModelPrompt : undefined,
           name: model.name,
           kind: model.kind,
           color: channel.color,
@@ -5393,9 +5402,9 @@ export class PersonalAccount extends DurableObject<Env> {
     return sendUploadedWechatImage(credentials, token, clientId, uploaded);
   }
 
-  private async bind(connectionId = this.selectedLink(), regenerate = false) {
+  private async bind(connectionId = this.selectedLink(), regenerate = false, defaultName = "我的微信") {
     const needsLink = !this.links().length && connectionId === DEFAULT_WECHAT_LINK;
-    if (needsLink) connectionId = this.createLink("我的微信");
+    if (needsLink) connectionId = this.createLink(defaultName);
     else this.requireLink(connectionId, true);
     const link = this.connection(connectionId);
     const active = this.qrRequests.get(connectionId);

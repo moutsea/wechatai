@@ -2,6 +2,7 @@ import { env, SELF, runInDurableObject } from "cloudflare:test";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { encrypt } from "../src/server/security";
 import { parseOpenClawToken } from "../src/server/openclaw-token";
+import type { ChatMessage } from "../src/shared/types";
 import type { PersonalAccount } from "../src/server/personal-account";
 import type { WxMessage } from "../src/server/wechat";
 import { creditUnits } from "../src/server/wallet";
@@ -171,18 +172,18 @@ describe("OpenClaw native relay", () => {
     expect(await ctx.stub.connectorUpdateNotice()).toBeNull();
   });
 
-  it("requires a capable connector and keeps native /new separate from platform history", async () => {
+  it.each(["new", "reset"])("keeps native /%s separate from platform history", async (command) => {
     const ctx = await setup();
     if (!ctx.call) throw new Error("setup");
     await send(ctx.stub, "/use claw");
-    await expect(send(ctx.stub, "/new")).rejects.toThrow("升级连接器");
+    await expect(send(ctx.stub, `/${command}`)).rejects.toThrow("升级连接器");
     await ctx.call("heartbeat", { nativeCommands: true });
     const before = (await api(ctx.stub, "snapshot")).data.currentSession;
     const id = crypto.randomUUID();
-    expect(await send(ctx.stub, "/new", id)).toBe("");
+    expect(await send(ctx.stub, `/${command}`, id)).toBe("");
     expect((await ctx.call("poll")).data.jobs).toEqual([]); // Old runners cannot claim native commands.
     const job = (await ctx.call("poll", { nativeCommands: true })).data.jobs[0];
-    expect(job).toMatchObject({ id, text: "/new", command: "new" });
+    expect(job).toMatchObject({ id, text: `/${command}`, command });
     expect((await ctx.call("claim", { id })).error).toBe("connector_upgrade_required");
     await ctx.call("claim", { id, nativeCommands: true });
     const event = {
@@ -195,16 +196,11 @@ describe("OpenClaw native relay", () => {
     expect((await ctx.call("event", event)).ok).toBe(true);
     const after = (await api(ctx.stub, "snapshot")).data.currentSession;
     expect(after.id).toBe(before.id);
-    await runInDurableObject(ctx.stub, (_, state) => {
-      const rows = state.storage.sql
-        .exec<{ role: string; content: string }>(
-          "SELECT role,content FROM messages WHERE sessionId = ?",
-          before.id,
-        )
-        .toArray();
-      expect(rows.filter((r) => r.role === "system")).toHaveLength(1);
-      expect(rows.some((r) => r.content === "/new")).toBe(true);
-    });
+    const rows = (await api(ctx.stub, "session.messages", { id: before.id })).data;
+    expect(rows.filter((row: ChatMessage) => row.role === "system")).toEqual([
+      expect.objectContaining({ content: `OpenClaw 原生命令 /${command} 已返回；微伴历史记录保留。` }),
+    ]);
+    expect(rows).toContainEqual(expect.objectContaining({ role: "user", content: `/${command}` }));
     await send(ctx.stub, "/wx new");
     expect((await api(ctx.stub, "snapshot")).data.currentSession.id).not.toBe(before.id);
   });

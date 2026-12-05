@@ -1,5 +1,6 @@
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { balanceCopy as koBalanceCopy } from "../../shared/i18n/ko/copy/workspace";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ExternalLink, LoaderCircle, RefreshCw } from "lucide-react";
@@ -9,7 +10,7 @@ import { trackChannelModelImport, trackFunnel } from "../analytics-client";
 import type { ModelImportResult } from "../../shared/types";
 import { kimiseekEmailError } from "../../shared/kimiseek-errors";
 import { dashboardCopy, formatCopy } from "../../shared/i18n/dashboard";
-import { useLocale } from "../locale";
+import { localizedHref, useLocale } from "../locale";
 
 type ConnectError = { message: string; code?: string; timedOut?: boolean };
 type ConnectResult = { message?: string; modelImport?: ModelImportResult };
@@ -114,7 +115,7 @@ export function useKimiseekConnect(onComplete: () => void) {
     try {
       const result = await request<{ flowId: string; url: string }>(
         "/kimiseek/start",
-        json({ operation }),
+        json({ operation, locale: operation === "connect" && locale === "en" ? locale : undefined }),
       );
       setPending({ id: result.flowId, url: result.url, expires: Date.now() + 300000, operation });
       if (popup) popup.location.replace(result.url);
@@ -150,7 +151,7 @@ function connectErrorMessage(error: ConnectError, locale: keyof typeof dashboard
 export function KimiseekConnectError({ message, code }: { message: string; code?: string }) {
   const { locale } = useLocale();
   const copy = dashboardCopy[locale].onboarding;
-  const policy = kimiseekEmailError(code);
+  const policy = kimiseekEmailError(code, locale === "en" ? (path) => localizedHref(locale, path) : undefined);
   return (
     <span className="form-error" role="alert">
       {message}
@@ -174,11 +175,11 @@ export function KimiseekBalance({
   disabled: boolean;
 }) {
   const { locale } = useLocale();
-  const localizedCopy = locale === "es" ? esCopy : ptCopy;
+  const localizedCopy = locale === "en" ? enCopy : locale === "es" ? esCopy : ptCopy;
   const balanceCopy =
     locale === "ko"
       ? koBalanceCopy
-      : locale === "pt" || locale === "es" ? {
+      : locale === "pt" || locale === "es" || locale === "en" ? {
           unavailable: localizedCopy["余额暂不可用"],
           title: localizedCopy["KimiSeek 余额"],
           loading: localizedCopy["读取中…"],
@@ -241,10 +242,10 @@ export function KimiseekBalance({
           balance
             ? formatCopy(balanceCopy.updated, {
                 time: new Date(balance.checkedAt).toLocaleTimeString(
-                  locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : undefined,
+                  locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "en" ? "en-US" : undefined,
                 ),
               })
-            : (locale === "ko" || locale === "pt" || locale === "es")
+            : (locale === "ko" || locale === "pt" || locale === "es" || locale === "en")
               ? balanceCopy.refresh
               : "刷新余额"
         }

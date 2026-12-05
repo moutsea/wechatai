@@ -29,7 +29,7 @@ describe("channel setup and model discovery", () => {
       .fn<typeof api>()
       .mockResolvedValueOnce(saved)
       .mockResolvedValueOnce(imported);
-    expect(await saveChannelSetup(request as typeof api, input, undefined, true)).toEqual({
+    expect(await saveChannelSetup(request as typeof api, input, undefined, true, "en")).toEqual({
       channel: saved,
       models: imported,
     });
@@ -37,6 +37,7 @@ describe("channel setup and model discovery", () => {
       "/channels",
       "/channels/created-channel/models/import",
     ]);
+    expect(JSON.parse(request.mock.calls[1][1]!.body as string)).toEqual({ locale: "en" });
     expect(JSON.parse(request.mock.calls[0][1]!.body as string).apiKey).toBe("test-key");
   });
 

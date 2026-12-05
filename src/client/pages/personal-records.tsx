@@ -1,9 +1,10 @@
-import { workspaceError } from "../workspace-copy";
+import { englishFormIssue, workspaceError } from "../workspace-copy";
 import { useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/personal-records-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/personal-records-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { pluginAvailable } from "../../shared/plugin-access";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -115,7 +116,7 @@ function ScopedPersonalRecords({
 }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
 
   const labels = {
     note: pageCopy["普通笔记"],
@@ -201,8 +202,11 @@ function ScopedPersonalRecords({
     setError("");
     try {
       const parsed = personalRecordInputSchema.safeParse(form);
-      if (!parsed.success)
-        throw new Error(parsed.error.issues[0]?.message ?? pageCopy["请检查填写内容"]);
+      if (!parsed.success) {
+        const issue = parsed.error.issues[0];
+        setError(locale === "en" ? englishFormIssue(issue) : workspaceError(issue.message, locale));
+        return;
+      }
       const record = parsed.data;
       await request(
         `/plugins/${plugin.id}/records`,
@@ -315,7 +319,7 @@ function ScopedPersonalRecords({
               ? pageCopy["已取消"]
               : (statuses[r.reminderState ?? ""] ?? pageCopy["等待设置"])
             : "",
-          r.remindAt ? beijingTime(Date.parse(r.remindAt), locale === "es" ? "es-ES" : "zh-CN") : "",
+          r.remindAt ? beijingTime(Date.parse(r.remindAt), locale === "es" ? "es-ES" : locale === "en" ? "en-US" : "zh-CN") : "",
           r.repeat,
         ]),
       ];
@@ -496,6 +500,7 @@ function ScopedPersonalRecords({
           <form className="personal-record-form" onSubmit={save}>
             <h3>
               {editing === "new" ? pageCopy["新增"] : pageCopy["编辑"]}
+              {locale === "en" ? " " : ""}
               {labels[form.kind]}
             </h3>
             <label>
@@ -713,6 +718,7 @@ function ScopedPersonalRecords({
               >
                 <Plus size={15} />
                 {pageCopy["新增"]}
+                {locale === "en" ? " " : ""}
                 {labels[kind]}
               </button>
             </div>
@@ -887,7 +893,7 @@ function ScopedPersonalRecords({
                       <div className="personal-reminder">
                         <Bell size={13} />
                         <span>
-                          {beijingTime(r.nextReminderAt ?? Date.parse(r.remindAt), locale === "es" ? "es-ES" : "zh-CN")}
+                          {beijingTime(r.nextReminderAt ?? Date.parse(r.remindAt), locale === "es" ? "es-ES" : locale === "en" ? "en-US" : "zh-CN")}
                           {r.repeat === "daily"
                             ? pageCopy[" · 每天"]
                             : r.repeat === "weekly"

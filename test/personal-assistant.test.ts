@@ -518,15 +518,19 @@ describe("personal assistant records", () => {
       expect(store.recordState("a")).toEqual(receipt);
     });
   });
-  it("preserves records and configuration after deleting the answer model", async () => {
-    const { stub, model } = await setup();
-    const p = await savePlugin(stub, model.id);
-    await save(stub, p.id, note);
-    expect((await api(stub, "assistant.delete", { id: model.id })).ok).toBe(true);
-    expect((await stub.snapshot()).plugins?.find((v) => v.id === p.id)?.hasKey).toBe(false);
-    expect((await list(stub, p.id)).data.total).toBe(1);
-    expect((await save(stub, p.id, entry)).ok).toBe(true);
-  });
+  it.each(["assistant.delete", "channel.delete"] as const)(
+    "preserves personal assistant records and configuration after %s",
+    async (action) => {
+      const { stub, model } = await setup();
+      const p = await savePlugin(stub, model.id);
+      await save(stub, p.id, note);
+      const id = action === "channel.delete" ? model.channelId : model.id;
+      expect((await api(stub, action, { id })).ok).toBe(true);
+      expect((await stub.snapshot()).plugins?.find((v) => v.id === p.id)?.hasKey).toBe(false);
+      expect((await list(stub, p.id)).data.total).toBe(1);
+      expect((await save(stub, p.id, entry)).ok).toBe(true);
+    },
+  );
   it("retains excess plugin records after downgrade while blocking its writes and calls", async () => {
     const { stub, model } = await setup();
     expect(
