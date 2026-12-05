@@ -1,3 +1,4 @@
+import { cloudServiceStatusText } from "../../src/shared/i18n/en/copy/cloud-agent";
 import { BILLING_OFFERS } from "../../src/shared/billing-offers";
 import { expect, test, type Page } from "@playwright/test";
 import { readFile, mkdir } from "node:fs/promises";
@@ -986,6 +987,40 @@ for (const [kind, title, status] of [
       page.getByRole("dialog").locator(".plugin-config-selector .plugin-status"),
     ).toHaveText(kind === "grok" ? "已配置" : "已连接");
   });
+
+test("Check service status requests English and shows the latest cloud usage", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const snapshot = await fixture(page, { models: true });
+  snapshot.plugins = [
+    {
+      id: "saved-cloud",
+      pluginId: "wechatai/cloud-agent",
+      version: "1.0.0",
+      name: "My cloud assistant",
+      shortcut: "cloud",
+      modelId: snapshot.assistants[0].id,
+      enabled: true,
+      hasKey: true,
+      waitingMessageEnabled: false,
+      waitingMessage: "",
+      status: snapshot.cloudAgent,
+      createdAt: Date.now(),
+    },
+  ];
+  const status = { ...snapshot.cloudAgent, usedToday: 3, active: 1, maxActive: 2 };
+  await page.route("**/api/plugins/saved-cloud/test", (route) => {
+    const text = route.request().postDataJSON()?.locale === "en"
+      ? cloudServiceStatusText(status)
+      : "云端服务已配置";
+    return route.fulfill({ json: { cost: 0, text } });
+  });
+  await page.goto(origin + "/en/app/plugins?plugin=wechatai%2Fcloud-agent&config=saved-cloud");
+  await page.getByRole("button", { name: "Check service status" }).click();
+  const result = page.getByRole("dialog").getByRole("status").filter({ hasText: "Send a task in WeChat" });
+  await expect(result).toContainText("3 of 30 tasks used today. 1 of 2 running.");
+  await result.click({ trial: true });
+  await result.screenshot({ path: "test-results/en-workspace/cloud-service-status-en.png" });
+});
 
 test("saved Grok editor uses English connection status on mobile", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });

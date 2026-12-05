@@ -1599,6 +1599,11 @@ describe("cloud Agent user entry", () => {
     const checked = await api(stub, "plugin.test", { id: p.id });
     expect(checked).toMatchObject({ ok: true, data: { cost: 0 } });
     expect(checked.data.text).toContain("请在微信发送任务验证实际运行");
+    const english = await api(stub, "plugin.test", { id: p.id, locale: "en" });
+    expect(english).toMatchObject({ ok: true, data: { cost: 0 } });
+    expect(english.data.text).toContain(`${p.status!.usedToday} of ${p.status!.dailyLimit} tasks used today`);
+    expect(english.data.text).toContain(`${p.status!.active} of ${p.status!.maxActive} running`);
+    expect(english.data.text).toContain("Send a task in WeChat");
     expect(fetch).not.toHaveBeenCalled();
     expect(await tasks(stub)).toEqual([]);
     expect((await stub.snapshot()).ledger.filter((row) => row.kind === "usage")).toEqual([]);

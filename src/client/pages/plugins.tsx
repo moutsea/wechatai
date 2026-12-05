@@ -393,17 +393,21 @@ export function Plugins() {
             }}
             onAdd={configure}
             onEdit={open}
-            onTest={(p) => {
+            onTest={(p, showStatus) => {
               if (isRemoteAgent(p)) {
                 setAgentKind(remoteAgentKind(p.pluginId));
                 setClawEditor(p);
                 return;
               }
               if (isCloudAgent(p)) {
+                const report = locale === "en" ? showStatus : notify;
                 setBusy(p.id);
-                void request<{ text: string; cost: number }>(`/plugins/${p.id}/test`, json({}))
-                  .then((result) => notify(result.text))
-                  .catch((e: Error) => notify(workspaceError(e, locale), true))
+                void request<{ text: string; cost: number }>(
+                  `/plugins/${p.id}/test`,
+                  json(locale === "en" ? { locale } : {}),
+                )
+                  .then((result) => report(result.text))
+                  .catch((e: Error) => report(workspaceError(e, locale), true))
                   .finally(() => setBusy(""));
                 return;
               }

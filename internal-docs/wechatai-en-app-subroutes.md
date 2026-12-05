@@ -18,6 +18,8 @@ PR 负责人为本卡「开发中」承接人 Codex，agent profile 为 `92d6703
 
 从英语渠道页一键导入 KimiSeek，邮箱需验证或域名不受支持时，回调窗口按发起流程保存的语言显示原因和下一步。验证链接保留 `/en/app/channels?new=1`，手动接入链接打开英语指南，两种回调均可返回英语添加渠道弹窗。HTTP 回归覆盖两种错误的中英文回调以及重试。390px Chromium 使用本地 Worker 实际返回的 HTML 核验返回入口。[邮箱验证](evidence/en-workspace/kimiseek-callback-verify.png) · [手动接入](evidence/en-workspace/kimiseek-callback-domain.png)
 
+英语插件页点击 **Check service status** 时，请求携带当前语言。账户服务用本次检查取得的已用次数、每日上限、执行数和并发上限生成英语提示，随后指引用户在微信发送任务验证。服务端用例核对 `cost=0`、用量账本、任务列表和上游调用次数。390px 浏览器另用与旧快照不同的计数，核验结果在当前配置弹窗内清晰可见。[云端助手服务状态](evidence/en-workspace/cloud-service-status-en.png)
+
 ## 2026-12-05 第十五次独立评审返工（AC3）
 
 英语渠道页保存后自动导入或点击 **Fetch available models** 时，新模型与手动添加共用英语默认系统提示词。KimiSeek 一键关联在本地关联流程保存所选语言，并在首次导入时使用同一默认值。重复获取目录保留已有提示词。服务端回归读取本地模型上游收到的 system 消息，手机浏览器对照手动添加及导入后的编辑框。[导入模型的系统提示词](evidence/en-workspace/imported-model-prompt.png)

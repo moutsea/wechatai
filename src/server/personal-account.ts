@@ -1,3 +1,4 @@
+import { cloudServiceStatusText } from "../shared/i18n/en/copy/cloud-agent";
 import {
   defaultModelPrompt as englishModelPrompt,
   defaultWechatLinkName as englishWechatLinkName,
@@ -3922,7 +3923,9 @@ export class PersonalAccount extends DurableObject<Env> {
               text:
                 cloudAgentAvailabilityIssue(this.plan(), status)?.message ??
                 this.cloudAccess(plugin)?.message ??
-                `云端服务已配置，首次提交时会自动开通。今日已用 ${status.usedToday} / ${status.dailyLimit} 次，执行中 ${status.active} / ${status.maxActive} 个。请在微信发送任务验证实际运行。`,
+                (p.locale === "en"
+                  ? cloudServiceStatusText(status)
+                  : `云端服务已配置，首次提交时会自动开通。今日已用 ${status.usedToday} / ${status.dailyLimit} 次，执行中 ${status.active} / ${status.maxActive} 个。请在微信发送任务验证实际运行。`),
               cost: 0,
             },
           });
