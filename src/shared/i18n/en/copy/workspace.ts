@@ -517,6 +517,14 @@ const translations = {
     "The cloud task stopped. No credits were charged.",
   "已取消生成文件的接收，本次未扣 credits；已发生的模型 API 费用以服务商账单为准。":
     "File reception was cancelled. No credits were charged. Check your provider’s bill for any model API charges already incurred.",
+  "结果超过本次输出或 credits 上限，已截取；按本次输入和截取后结果计费。":
+    "The result was truncated to fit the output or credit limit. You were charged for the input and the truncated result.",
+  "模型单次输出达到长度上限，任务未完成，本次未扣 credits。可在「渠道与模型」中适当提高该模型的「输出 Token 上限」，或减少单次输出、分批处理后重试。已发生的模型 API 费用以服务商账单为准。":
+    "The model reached its output limit before finishing. No Wechatai credits were charged. Increase the model’s Output token limit in Channels and models, request less output, or split the task into smaller parts. Check your provider’s bill for any model API charges.",
+  "模型单次输出达到长度上限，任务未完成，本次未扣 credits。请减少单次输出，或将任务拆分为多次处理后重试。已发生的模型 API 费用以服务商账单为准。":
+    "The model reached its output limit before finishing. No Wechatai credits were charged. Request less output or split the task into smaller parts. Check your provider’s bill for any model API charges.",
+  "本次输入或结果图片超过单次 credits 上限，未扣 credits。请减少输入、返回图片，或提高上限后重新发送。":
+    "The input or returned images exceeded the per-task credit limit. No Wechatai credits were charged. Reduce the input, request fewer images, or raise the limit, then resend the task.",
   "任务输入（含系统提示词、历史和工具信息）超过云端上下文长度或所选模型的输入上限。请新建会话、减少附件或缩短内容；若为模型输入限制，也可在「渠道与模型」中调整上限后重试。":
     "The task input, including the system prompt, history and tool information, exceeds the cloud context window or model input limit. Start a new conversation, send fewer attachments or shorten the input. You can also adjust the model input limit in Channels and models.",
   "所选模型的身份验证失败。请在「渠道与模型」中检查或更新 API Key 后重试。":

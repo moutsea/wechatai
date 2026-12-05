@@ -7,6 +7,9 @@ import {
   cloudAgentFailureMessage,
   cloudAgentRetryMessage,
 } from "../../src/server/cloud-agent-failure";
+import { prepareCloudAgentResult } from "../../src/server/cloud-agent-result";
+import type { CloudAgentStore, CloudTask } from "../../src/server/cloud-agent-store";
+import { MAX_OUTPUT_TOKENS } from "../../src/shared/context";
 import type { Snapshot } from "../../src/shared/types";
 import type { AdminAnalytics } from "../../src/shared/analytics";
 import type { RemoteAgentKind } from "../../src/shared/remote-agent";
@@ -532,6 +535,85 @@ test("cloud task model authentication failure explains recovery and charges", as
   await expect(error).toContainText(/check or update.*API key/i);
   await expect(error).toContainText(/no Wechatai credits were charged.*provider.s bill/i);
   await expect(error).toContainText(/resend.*attachments/i);
+});
+
+// Use the server's result preparation and metering with an in-memory task record.
+async function showTaskSettlement(
+  page: Page,
+  finishReason: "stop" | "length",
+  maxOutputTokens: number,
+  creditUnits: number | null = null,
+) {
+  const id = "task-1";
+  const record = {
+    id,
+    state: "accepted",
+    modelConnection: { maxOutputTokens },
+    outcome: { status: "completed", finishReason, text: "a word".repeat(100) },
+    invocation: {
+      protocolVersion: "1.0",
+      runId: id,
+      instanceId: "plugin-one",
+      pluginId: "wechatai/cloud-agent",
+      pluginVersion: "1.0.0",
+      sessionId: "session-1",
+      messages: [{ role: "user", content: [{ type: "text", text: "Hello" }] }],
+      limits: { inputTokens: 1000, outputTokens: 64, outputImages: 0, creditUnits },
+    },
+  } as CloudTask;
+  const store: Pick<CloudAgentStore, "get" | "patch"> = {
+    get: () => record,
+    patch: (task, changes) => Object.assign(task, changes),
+  };
+  const prepared = (await prepareCloudAgentResult(store as CloudAgentStore, id))!;
+  await fixture(page, {
+    cloudTask: taskDetail({
+      status: prepared.state,
+      error: prepared.error,
+      result: prepared.result,
+      credits: prepared.meter ? prepared.meter.units / 1000 : undefined,
+    }),
+  });
+  await page.goto(origin + "/en/app/tasks/" + id);
+  return prepared;
+}
+
+test("a completed clipped result explains the settled charge", async ({ page }) => {
+  const result = await showTaskSettlement(page, "stop", MAX_OUTPUT_TOKENS);
+  expect(result).toMatchObject({
+    truncated: true,
+    meter: { inputTokens: 1, outputTokens: 64, units: 103 },
+  });
+  await expect(page.locator(".cloud-task-status")).toHaveText("Completed");
+  await expect(page.locator(".cloud-task-result")).toHaveText(result.result);
+  await expect(page.locator(".cloud-task-meta")).toContainText("Settled · 0.103 credits");
+  await expect(page.locator(".cloud-task-notice")).toContainText(
+    /output or credit limit.*charged for the input and the truncated result/i,
+  );
+  await expect(page.locator(".cloud-task-error")).toHaveCount(0);
+  await page.locator(".cloud-task").screenshot({ path: "test-results/en-workspace/task-settlement-en.png" });
+});
+
+for (const limit of [2048, MAX_OUTPUT_TOKENS]) {
+  test(`an unbilled task at the model output limit (${limit}) gives the available adjustments`, async ({ page }) => {
+    const result = await showTaskSettlement(page, "length", limit);
+    expect(result).toMatchObject({ state: "failed", meter: null });
+    const message = page.locator(".cloud-task-error");
+    await expect(message).toContainText(/output limit.*no Wechatai credits were charged/i);
+    await expect(message).toContainText(/less output.*split the task/i);
+    await expect(message).toContainText(/provider.s bill/i);
+    if (limit < MAX_OUTPUT_TOKENS)
+      await expect(message).toContainText(/increase.*output token limit.*Channels and models/i);
+    else await expect(message).not.toContainText(/increase/i);
+  });
+}
+
+test("an unbilled task over the credit limit explains how to resend", async ({ page }) => {
+  const result = await showTaskSettlement(page, "stop", MAX_OUTPUT_TOKENS, 0);
+  expect(result).toMatchObject({ state: "failed", meter: null });
+  await expect(page.locator(".cloud-task-error")).toContainText(
+    /per-task credit limit.*no Wechatai credits were charged.*reduce the input.*fewer images.*raise the limit.*resend/i,
+  );
 });
 
 test("administrator notices preserve the original title and body", async ({ page }) => {

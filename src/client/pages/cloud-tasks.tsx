@@ -122,7 +122,7 @@ function TaskFeedback({ task }: { task: CloudAgentTask }) {
           })
           .join(" ")
       : workspaceError(task.error, locale);
-  if (locale === "en" && task.status === "cancelled")
+  if (locale === "en" && (task.status === "completed" || task.status === "cancelled"))
     return <p className="cloud-task-notice">{text}</p>;
   return (
     <p className="form-error cloud-task-error">
