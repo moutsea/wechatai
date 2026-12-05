@@ -108,48 +108,36 @@ for (const group of localePageGroups) {
           href,
         );
       }
-      const switchers = page.locator(".site-language");
-      const switcher = switchers.filter({ visible: true });
       const targets = group.filter((target) => target !== expected);
-      await expect(targets.length ? switcher : switchers).toHaveCount(targets.length ? 1 : 0);
-      if (targets.length) {
-        const trigger = switcher.getByRole("button", {
-          name: languageTriggerName(expected.htmlLang, expected.label),
-          exact: true,
-        });
-        await expect(trigger).toContainText(expected.label);
-        await expect(trigger).toHaveAttribute("aria-haspopup", "menu");
-        await expect(trigger).toHaveAttribute("aria-expanded", "false");
-        // Closed menu items do not exist, so they cannot receive Tab focus.
-        await expect(switcher.locator("a")).toHaveCount(0);
-        await trigger.click();
-        await expect(trigger).toHaveAttribute("aria-expanded", "true");
-        await expect(switcher.locator('[role="menuitem"]')).toHaveCount(group.length);
-        const current = switcher.locator('[role="menuitem"][aria-current="true"]');
-        await expect(current).toHaveCount(1);
-        await expect(current).toHaveAttribute("href", expected.path);
+      if (!targets.length) {
+        await expect(page.locator(".site-language")).toHaveCount(0);
+        return;
       }
+
+      const menu = await openLanguageMenu(page, expected.htmlLang, expected.label);
+      await expect(menu.getByRole("menuitem")).toHaveCount(group.length);
+      const current = menu.locator('[role="menuitem"][aria-current="true"]');
+      await expect(current).toHaveCount(1);
+      await expect(current).toHaveAttribute("href", expected.path);
+
       const korean = expected.htmlLang === "ko-KR";
-      if (targets.length) await expect(page.getByRole("menu")).toBeVisible();
       for (const { htmlLang, label, path } of targets) {
         const name = expected.htmlLang === "pt-BR" ? portugueseLanguageNames[htmlLang] : label;
         const link = korean
-          ? switcher.locator(`[role="menuitem"][hreflang="${htmlLang}"]`)
-          : switcher.getByRole("menuitem", { name, exact: true });
+          ? menu.locator(`[role="menuitem"][hreflang="${htmlLang}"]`)
+          : menu.getByRole("menuitem", { name, exact: true });
         await expect(link).toHaveAttribute("href", path);
         await expect(link).toHaveAttribute("hreflang", htmlLang);
         if (korean && htmlLang === "zh-CN") await expect(link).toHaveText("중국어");
       }
       if (korean) {
-        await expect(switcher).not.toContainText(/\p{Script=Han}/u);
+        await expect(languageSwitcher(page)).not.toContainText(/\p{Script=Han}/u);
         await page.keyboard.press("Escape");
         await page.setViewportSize({ width: 390, height: 844 });
         await page.getByRole("button", { name: "메뉴 열기", exact: true }).click();
         const mobile = page.locator(".site-mobile-menu");
-        const mobileTrigger = mobile.getByRole("button", { name: "언어：한국어", exact: true });
-        await expect(mobileTrigger).toBeVisible();
-        await mobileTrigger.click();
-        const chinese = mobile.getByRole("menuitem", { name: "중국어", exact: true });
+        const mobileMenu = await openLanguageMenu(page, "ko-KR", "한국어");
+        const chinese = mobileMenu.getByRole("menuitem", { name: "중국어", exact: true });
         await expect(chinese).toBeVisible();
         await expect(chinese).toHaveAttribute("href", group[0].path);
         await expect(chinese).toHaveAttribute("hreflang", "zh-CN");
@@ -159,15 +147,15 @@ for (const group of localePageGroups) {
         await page.keyboard.press("Escape");
         await page.setViewportSize({ width: 390, height: 844 });
         await page.getByRole("button", { name: "Abrir menu", exact: true }).click();
-        const mobile = page.locator(".site-mobile-menu");
-        await mobile.getByRole("button", { name: portugueseTrigger, exact: true }).click();
-        await expect(mobile.locator('[role="menuitem"][hreflang]')).toHaveCount(group.length);
+        const mobileMenu = await openLanguageMenu(page, "pt-BR", "Português");
+        await expect(mobileMenu.locator('[role="menuitem"][hreflang]')).toHaveCount(group.length);
         for (const { htmlLang, path } of targets) {
-          const link = mobile.getByRole("menuitem", {
+          const link = mobileMenu.getByRole("menuitem", {
             name: portugueseLanguageNames[htmlLang],
             exact: true,
           });
           await expect(link).toHaveAttribute("href", path);
+          await expect(link).toHaveAttribute("hreflang", htmlLang);
           await expect(link.and(page.locator(":lang(pt-BR)"))).toBeVisible();
         }
       }

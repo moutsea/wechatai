@@ -80,3 +80,7 @@
 - 浏览器对照（原评审 HEAD `501b4f8922a2d9175a89c7ef26dd7c11dd7aa0fe`）：保持目标 URL 和文档语言正确，分别注入错语入门文档、机器人页、比较页标题，或让中文定价页按钮继续以 `Language: English` 命名。旧版四例全部漏检；返工后分别在三个目标一级标题和 `语言：中文` 按钮定位处失败。不注入错误时，同四例全部通过。
 - Node `22.19.0` / pnpm `10.15.0`：串行运行 `pnpm check` 和 `pnpm test:browser`，均退出 0。前者 lint、类型检查、Workers Vitest 2,302 例、客户端 Vitest 410 例、构建和 SEO 均通过；后者 247 通过、0 失败、0 跳过。
 - 最终构建中文件名和标题均未进入客户端、Worker 或公开文档索引。本地预览 `/docs` 为 200，`/docs/wechatai-i18n-language-menu-tests` 和 `/internal-docs/wechatai-i18n-language-menu-tests.md` 均为 404，匿名 `/api/docs` 为 401；四个响应都不含本文。
+
+### 同步 main 后的二次返工
+
+- 基线 `44c372794843fde07b6d2b81ead898986669bca3` 已发布葡语五页。在该构建上运行旧 HEAD `c95eda3` 的 `serves /pt… with pt-BR metadata and published alternatives`，五例都在查找“中文”时失败。葡语菜单按当前页语言展示 `Chinês`、`Inglês` 等名称。桌面和 390px 移动抽屉共用基线的葡语名称映射，打开菜单后按完整名称逐项核对 `href` 和 `hreflang`。
