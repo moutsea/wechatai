@@ -262,7 +262,11 @@ describe("browser flow boundary", () => {
   const request = (path: string, init?: RequestInit) =>
     worker.fetch(new Request(`${env.APP_URL}${path}`, init), env, createExecutionContext());
   let signupIp = 0;
-  async function failedCallback(locale: "en" | undefined, upstream: Response) {
+  async function failedCallback(
+    locale: "en" | undefined,
+    upstream: Response,
+    operation: "connect" | "recharge" = "connect",
+  ) {
     const headers = {
       origin: env.APP_URL,
       "content-type": "application/json",
@@ -280,11 +284,17 @@ describe("browser flow boundary", () => {
     expect(registered.status).toBe(200);
     const { user } = await registered.json<{ user: { id: string } }>();
     const cookie = await verifiedFixtureCookie(user.id, "test-password-long");
+    if (operation === "recharge") {
+      const account = env.ACCOUNTS.getByName(user.id);
+      const link = await callKimiseek<KimiseekFlow>(account, { action: "start", operation: "connect" });
+      await callKimiseek(account, { action: "claim", id: link.id });
+      await callKimiseek(account, { action: "complete", id: link.id, result });
+    }
     const start = () =>
       request("/api/kimiseek/start", {
         method: "POST",
         headers: { ...headers, cookie },
-        body: JSON.stringify({ operation: "connect", locale }),
+        body: JSON.stringify({ operation, locale }),
       });
     const first = await start();
     expect(first.status).toBe(200);
@@ -354,16 +364,23 @@ describe("browser flow boundary", () => {
   );
   it.each([
     [
+      "connect",
       "en",
       "The KimiSeek connection is unavailable. Close this window and try again from Channels and models in Wechatai.",
     ],
-    [undefined, "KimiSeek 关联服务暂不可用，请稍后重试。你可以关闭此页面，回微伴重新操作。"],
+    [
+      "recharge",
+      "en",
+      "Could not open the KimiSeek top-up page. Return to Channels and models and select Top-up to try again.",
+    ],
+    ["connect", undefined, "KimiSeek 关联服务暂不可用，请稍后重试。你可以关闭此页面，回微伴重新操作。"],
   ] as const)(
-    "returns retry instructions for the %s callback when KimiSeek returns 503",
-    async (locale, expected) => {
-      const { callback, start } = await failedCallback(
+    "returns retry instructions for the %s callback in %s when KimiSeek returns 503",
+    async (operation, locale, expected) => {
+      const { callback, start, flow, cookie } = await failedCallback(
         locale,
         new Response("upstream detail", { status: 503 }),
+        operation,
       );
       expect(callback.status).toBe(400);
       const body = await callback.text();
@@ -374,6 +391,8 @@ describe("browser flow boundary", () => {
         expect(body).toContain(`<p>${expected}</p>`);
         expect(body).not.toContain("upstream detail");
       } else expect(body).toBe(expected);
+      const status = await request(`/api/kimiseek/status/${flow.flowId}`, { headers: { cookie } });
+      expect(await status.json()).toMatchObject({ status: "failed", operation });
       expect((await start()).status).toBe(200);
     },
   );

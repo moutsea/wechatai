@@ -44,6 +44,7 @@ import { Hono } from "hono";
 import { html } from "hono/html";
 import {
   dashboardCopy as englishDashboard,
+  kimiseekTopUpFailed,
   kimiseekUnavailableCallback,
 } from "../shared/i18n/en/copy/dashboard";
 import { kimiseekEmailError } from "../shared/kimiseek-errors";
@@ -761,10 +762,9 @@ app.get("/api/kimiseek/callback", async (c) => {
   )
     return c.text("关联请求已失效，请回微伴重新点击一键导入。", 400);
   const account = await accountForUser(c.env, c.var.user.id);
-  let locale: KimiseekFlow["locale"];
+  let flow: KimiseekFlow | undefined;
   try {
-    const flow = await callKimiseek<KimiseekFlow>(account, { action: "claim", id });
-    locale = flow.locale;
+    flow = await callKimiseek<KimiseekFlow>(account, { action: "claim", id });
     const result = await kimiseekRequest(c.env, c.var.user, flow.operation, {
       id,
       state,
@@ -778,15 +778,18 @@ app.get("/api/kimiseek/callback", async (c) => {
     return c.redirect(target.toString(), 303);
   } catch (e) {
     const message = e instanceof AppError ? e.message : "关联未完成，请返回微伴重新尝试";
+    const locale = flow?.locale;
     const policy = kimiseekEmailError(e instanceof AppError ? e.code : undefined, locale);
     await callKimiseek(account, { action: "fail", id, message, errorCode: policy?.code });
     if (policy || locale === "en") {
       if (policy) deleteCookie(c, "wx_kimiseek_flow", { path: "/api/kimiseek" });
       const detail =
         policy?.message ??
-        (e instanceof AppError && e.code === "kimiseek_unavailable"
-          ? kimiseekUnavailableCallback
-          : englishDashboard.onboarding.kimiseekFailed);
+        (flow?.operation === "recharge"
+          ? kimiseekTopUpFailed
+          : e instanceof AppError && e.code === "kimiseek_unavailable"
+            ? kimiseekUnavailableCallback
+            : englishDashboard.onboarding.kimiseekFailed);
       const heading =
         locale !== "en" ? "KimiSeek 关联未完成" : policy ? `KimiSeek · ${policy.label}` : "KimiSeek";
       return c.html(

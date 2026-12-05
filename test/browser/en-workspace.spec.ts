@@ -1342,6 +1342,32 @@ test("Test model explains KimiSeek charges and points to the channel top-up", as
   await notice.screenshot({ path: "test-results/en-workspace/test-model-kimiseek.png" });
 });
 
+test("a linked KimiSeek channel can retry a failed English top-up", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { channels } = await fixture(page, { models: true });
+  Object.assign(channels[0], { name: "KimiSeek", integration: "kimiseek" });
+  await page.route("**/api/kimiseek/balance", (route) =>
+    route.fulfill({ json: { amount: 0, currency: "CNY", checkedAt: Date.now() } }),
+  );
+  await page.route("**/api/kimiseek/start", (route) =>
+    route.fulfill({ json: { flowId: "top-up", url: "about:blank" } }),
+  );
+  await page.route("**/api/kimiseek/status/top-up", (route) =>
+    route.fulfill({ json: { status: "failed", operation: "recharge", message: "KimiSeek 关联服务暂不可用，请稍后重试" } }),
+  );
+  await page.goto(origin + "/en/app/channels");
+  const topUp = page.getByRole("button", { name: "Top-up", exact: true });
+  const start = page.waitForRequest("**/api/kimiseek/start");
+  await topUp.click();
+  expect.soft((await start).postDataJSON()).toEqual({ operation: "recharge", locale: "en" });
+  const notice = page.locator(".toast.error");
+  await expect(notice).toContainText("select Top-up to try again");
+  await notice.screenshot({ path: "test-results/en-workspace/kimiseek-top-up-failure.png" });
+  const retry = page.waitForRequest("**/api/kimiseek/start");
+  await topUp.click();
+  expect((await retry).postDataJSON()).toEqual({ operation: "recharge", locale: "en" });
+});
+
 test("channel model protocol guidance uses English and preserves the model name", async ({ page }) => {
   const snapshot = await fixture(page, { models: true });
   const audio = snapshot.assistants.find((model) => model.model === "gpt-4.1-mini")!;
