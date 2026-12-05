@@ -18,27 +18,18 @@ export function languageTriggerName(htmlLang: string, label: string): string {
   return `${languageNavigationName(htmlLang)}${htmlLang === "en" ? ": " : "："}${label}`;
 }
 
-/**
- * The switcher the reader can currently see: the desktop header, or the one in
- * an already expanded mobile drawer. Both instances exist in the markup, so
- * every locator below is scoped to the visible one.
- */
-export function languageSwitcher(page: Page): Locator {
-  return page.locator(".site-language").filter({ visible: true });
+/** The visible language switcher within the page or the open mobile drawer. */
+export function languageSwitcher(scope: Page | Locator): Locator {
+  return scope.locator(".site-language").filter({ visible: true });
 }
 
-/**
- * Opens the visible language menu and returns its menu region.
- *
- * Mobile callers must expand the navigation drawer first; the drawer's hidden
- * copy of the switcher is never selected.
- */
+/** Mobile callers pass the open navigation drawer as the scope. */
 export async function openLanguageMenu(
-  page: Page,
+  scope: Page | Locator,
   htmlLang: string,
   label: string,
 ): Promise<Locator> {
-  const switcher = languageSwitcher(page);
+  const switcher = languageSwitcher(scope);
   await expect(switcher).toHaveCount(1);
   const trigger = switcher.getByRole("button", {
     name: languageTriggerName(htmlLang, label),

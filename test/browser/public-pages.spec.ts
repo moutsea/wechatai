@@ -139,8 +139,8 @@ for (const group of localePageGroups) {
         await page.keyboard.press("Escape");
         await page.setViewportSize({ width: 390, height: 844 });
         await page.getByRole("button", { name: "메뉴 열기", exact: true }).click();
-        const mobile = page.locator(".site-mobile-menu");
-        const mobileMenu = await openLanguageMenu(page, "ko-KR", "한국어");
+        const mobile = page.locator(".site-mobile-menu.is-open:visible");
+        const mobileMenu = await openLanguageMenu(mobile, "ko-KR", "한국어");
         const chinese = mobileMenu.getByRole("menuitem", { name: "중국어", exact: true });
         await expect(chinese).toBeVisible();
         await expect(chinese).toHaveAttribute("href", group[0].path);
@@ -151,7 +151,8 @@ for (const group of localePageGroups) {
         await page.keyboard.press("Escape");
         await page.setViewportSize({ width: 390, height: 844 });
         await page.getByRole("button", { name: "Abrir menu", exact: true }).click();
-        const mobileMenu = await openLanguageMenu(page, "pt-BR", "Português");
+        const mobile = page.locator(".site-mobile-menu.is-open:visible");
+        const mobileMenu = await openLanguageMenu(mobile, "pt-BR", "Português");
         await expect(mobileMenu.locator('[role="menuitem"][hreflang]')).toHaveCount(group.length);
         for (const { htmlLang, path } of targets) {
           const link = mobileMenu.getByRole("menuitem", {
@@ -426,7 +427,8 @@ test("keeps the pricing estimator open when switching Portuguese to English on m
   await expect(page.locator("#pricing-estimate")).toHaveAttribute("open", "");
 
   await page.getByRole("button", { name: "Abrir menu", exact: true }).click();
-  const menu = await openLanguageMenu(page, "pt-BR", "Português");
+  const mobile = page.locator(".site-mobile-menu.is-open:visible");
+  const menu = await openLanguageMenu(mobile, "pt-BR", "Português");
   const target = "/en/pricing#estimate";
   const destinationMounted = appMounted(page, origin + target);
   await selectLanguage(menu, { name: "Inglês", href: target, hreflang: "en" });
