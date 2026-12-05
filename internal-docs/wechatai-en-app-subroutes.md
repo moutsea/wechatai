@@ -18,6 +18,8 @@ PR 负责人为本卡「开发中」承接人 Codex，agent profile 为 `92d6703
 
 已保存的渠道获取模型时，服务端将上游跳转和目录格式不兼容分别报告为 `models_redirect` 和 `models_format`。英语渠道卡现在按这两条固定消息给出对应指引：编辑渠道并填写服务商最终 API 地址，或点击 Add model 手动填写模型 ID。回归覆盖上游 301、HTTP 200 返回非标准目录、修改地址后重新获取以及打开手动添加表单。[跳转提示](evidence/en-workspace/catalog-redirect-en.png) · [目录格式提示](evidence/en-workspace/model-list-format.png)
 
+云任务收到模型拒答时，英语详情提示修改请求后重试，并保留模型的拒答原文。内容过滤导致任务中断时，详情提示缩小任务范围或修改请求。两种提示都说明本次未扣 Wechatai credits。浏览器回归使用服务端 `prepareCloudAgentResult` 生成结果，核对拒答原文、中断草稿未展示、未扣费和恢复指引。[拒答提示](evidence/en-workspace/task-refusal.png) · [内容过滤提示](evidence/en-workspace/task-content_filter.png)
+
 ## 2026-12-05 第九次独立评审返工（AC3）
 
 云任务需要补充信息时，英语详情提示补全后重新发送；仅部分完成时，详情保留原始结果并标明只完成了部分工作。两种终态都说明未扣 Wechatai credits。浏览器回归使用服务端 `prepareCloudAgentResult` 生成终态，分别核对原因、请求原文、已有结果和扣费状态。[补充信息](evidence/en-workspace/task-clarification_required.png) · [部分完成](evidence/en-workspace/task-partial.png)

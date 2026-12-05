@@ -540,7 +540,7 @@ test("cloud task model authentication failure explains recovery and charges", as
 // Use the server's result preparation and metering with an in-memory task record.
 async function showTaskSettlement(
   page: Page,
-  outcome: Pick<NonNullable<CloudTask["outcome"]>, "finishReason" | "text" | "task">,
+  outcome: Pick<NonNullable<CloudTask["outcome"]>, "finishReason" | "text" | "task" | "refusal">,
   maxOutputTokens = MAX_OUTPUT_TOKENS,
   creditUnits: number | null = null,
 ) {
@@ -630,6 +630,24 @@ for (const [outcome, text, guidance] of [
     await page.locator(".cloud-task").screenshot({
       path: `test-results/en-workspace/task-${outcome}.png`,
     });
+  });
+}
+
+for (const [reason, outcome, result, guidance] of [
+  ["refusal", { finishReason: "stop", text: "", refusal: "无法完成这个请求。" }, "无法完成这个请求。", /adjust your request/i],
+  ["content_filter", { finishReason: "content_filter", text: "中断的草稿" }, "", /narrow the task scope or adjust your request/i],
+] as const) {
+  test(`unbilled cloud task explains how to revise the request after ${reason}`, async ({ page }) => {
+    const prepared = await showTaskSettlement(page, outcome);
+    expect(prepared).toMatchObject({ state: "failed", result, meter: null });
+    const output = page.locator(".cloud-task-result");
+    if (result) await expect(output).toHaveText(result);
+    else await expect(output).toHaveCount(0);
+    const feedback = page.locator(".cloud-task-error");
+    await expect(feedback).toContainText(guidance);
+    await expect(feedback).toContainText("No Wechatai credits were charged");
+    await expect(page.locator(".cloud-task-meta")).toContainText("No charges recorded");
+    await feedback.screenshot({ path: `test-results/en-workspace/task-${reason}.png` });
   });
 }
 

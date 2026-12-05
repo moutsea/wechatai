@@ -521,6 +521,10 @@ const translations = {
     "The task was never submitted. No credits were charged.",
   "云端任务已停止，本次未扣 credits。":
     "The cloud task stopped. No credits were charged.",
+  "小薇未能完成本次请求，本次未扣 credits。请调整请求后重试。":
+    "Xiaowei could not complete this request. No Wechatai credits were charged. Adjust your request and try again.",
+  "云端未返回完整结果，本次未扣 credits。可缩小任务范围或调整请求后重试。":
+    "The cloud task ended without a complete result. No Wechatai credits were charged. Narrow the task scope or adjust your request, then try again.",
   "任务需要补充信息，本次未扣 credits。请补充后重新发送。":
     "This task needs more information. No Wechatai credits were charged. Add the missing details and resend your request.",
   "任务只完成了部分工作，本次未扣 credits。":
