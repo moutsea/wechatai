@@ -854,6 +854,11 @@ function invoke(
         );
   };
 }
+// Older workspace clients send these POST requests without a body.
+async function workspaceLocalePayload(c: import("hono").Context<App>) {
+  const body = await c.req.json<{ locale?: unknown }>().catch(() => null);
+  return body?.locale === "en" ? { locale: "en" } : {};
+}
 // A client can name its visible link explicitly so two open tabs cannot switch
 // the other tab's conversation. Empty bodies remain compatible with old clients.
 async function activationPayload(c: import("hono").Context<App>) {
@@ -1009,7 +1014,7 @@ app.post(
   "/api/channels/:id/models/import",
   invoke("channel.importModels", async (c) => ({
     id: c.req.param("id"),
-    locale: (await c.req.json<{ locale?: unknown }>().catch(() => null))?.locale,
+    ...(await workspaceLocalePayload(c)),
   })),
 );
 app.post(
@@ -1116,7 +1121,7 @@ app.post(
   "/api/wechat/links/:id/verify",
   invoke("wechat.verify", async (c) => ({ ...(await c.req.json()), id: c.req.param("id") })),
 );
-app.post("/api/wechat/bind", invoke("wechat.bind"));
+app.post("/api/wechat/bind", invoke("wechat.bind", workspaceLocalePayload));
 app.post(
   "/api/wechat/verify",
   invoke("wechat.verify", (c) => c.req.json()),

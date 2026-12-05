@@ -1,3 +1,4 @@
+import { defaultWechatLinkName } from "./workspace-defaults";
 import type { DashboardCopy } from "../../zh-CN/copy/dashboard";
 
 export const dashboardCopy: DashboardCopy = {
@@ -8,7 +9,7 @@ export const dashboardCopy: DashboardCopy = {
     remoteAgent: "Remote agent",
     deletedPlugin: "Deleted plugin",
     model: "Model",
-    myWechat: "My WeChat",
+    myWechat: defaultWechatLinkName,
     newConversation: "New conversation",
     cloudName: "Xiaowei",
     creditUnit: "credits",

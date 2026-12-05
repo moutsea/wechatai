@@ -202,9 +202,7 @@ export function Wechat() {
       else
         await request(
           selected || type === "rebind" ? `/wechat/links/${id}/${type}` : `/wechat/${type}`,
-          {
-            method: "POST",
-          },
+          !selected && type === "bind" && locale === "en" ? json({ locale }) : { method: "POST" },
         );
       await refresh();
       setLimitCode(undefined);

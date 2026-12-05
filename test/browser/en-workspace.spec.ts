@@ -1348,6 +1348,30 @@ test("channel model ID conflict points to the existing model", async ({ page }) 
   await expect(dialog.getByPlaceholder("Enter the model ID supplied by your provider")).toHaveValue(model.model);
 });
 
+test("Get QR code creates the first English WeChat link and its name survives refresh", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const snapshot = await fixture(page);
+  await page.route("**/api/wechat/bind", async (route) => {
+    const locale = route.request().postDataJSON()?.locale;
+    snapshot.connection = { status: "waiting", qrUrl: "https://example.test/qr" };
+    snapshot.selectedConnectionId = "default";
+    snapshot.connections = [{
+      ...snapshot.connection, id: "default", name: locale === "en" ? "My WeChat" : "我的微信",
+      createdAt: Date.now(), paused: false, currentSessionId: "",
+    }];
+    await route.fulfill({ json: snapshot });
+  });
+  await page.goto(origin + "/en/app/wechat");
+  const selected = page.locator("#wechat-link-select option:checked");
+  await expect(selected).toHaveText("No connections yet");
+  await page.getByRole("button", { name: "Get QR code", exact: true }).click();
+  await expect(selected).toHaveText("My WeChat · Awaiting connection");
+  await page.reload();
+  await expect(page.locator(".binding-card h2")).toHaveText("My WeChat");
+  await expect(selected).toHaveText("My WeChat · Awaiting connection");
+  await page.locator(".wechat-link-toolbar").screenshot({ path: "test-results/en-workspace/first-wechat-link-en.png" });
+});
+
 test("connection and post-save model import failures use English", async ({ page }) => {
   await fixture(page, { connectionError: true, failure: "models/import" });
   await page.goto(`${origin}/en/app/wechat`);

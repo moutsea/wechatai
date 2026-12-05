@@ -1,4 +1,7 @@
-import { defaultModelPrompt as englishModelPrompt } from "../shared/i18n/en/copy/workspace-defaults";
+import {
+  defaultModelPrompt as englishModelPrompt,
+  defaultWechatLinkName as englishWechatLinkName,
+} from "../shared/i18n/en/copy/workspace-defaults";
 import { failModelTest, reserveModelTest } from "./model-test-admission";
 import { accountForReferral } from "./account-route";
 import {
@@ -4105,6 +4108,7 @@ export class PersonalAccount extends DurableObject<Env> {
         data = await this.bind(
           typeof p.id === "string" ? p.id : this.selectedLink(),
           p.regenerate === true,
+          p.locale === "en" ? englishWechatLinkName : undefined,
         );
       else if (action === "wechat.verify")
         data = await this.submitVerifyCode(
@@ -5398,9 +5402,9 @@ export class PersonalAccount extends DurableObject<Env> {
     return sendUploadedWechatImage(credentials, token, clientId, uploaded);
   }
 
-  private async bind(connectionId = this.selectedLink(), regenerate = false) {
+  private async bind(connectionId = this.selectedLink(), regenerate = false, defaultName = "我的微信") {
     const needsLink = !this.links().length && connectionId === DEFAULT_WECHAT_LINK;
-    if (needsLink) connectionId = this.createLink("我的微信");
+    if (needsLink) connectionId = this.createLink(defaultName);
     else this.requireLink(connectionId, true);
     const link = this.connection(connectionId);
     const active = this.qrRequests.get(connectionId);

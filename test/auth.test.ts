@@ -1,6 +1,6 @@
 import accountRoutes from "../migrations/0019_account_backend_routes.sql?raw";
 import { authEmailMigration, verifiedFixtureCookie } from "./auth-fixtures";
-import { env, createExecutionContext } from "cloudflare:test";
+import { env, createExecutionContext, runInDurableObject } from "cloudflare:test";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import migration from "../migrations/0001_auth.sql?raw";
 import referralMigration from "../migrations/0003_referrals.sql?raw";
@@ -101,7 +101,7 @@ describe("application origin validation", () => {
     );
     expect(response.status).toBe(200);
     const { user } = await response.json<{ user: { id: string } }>();
-    return { email, password, cookie: await verifiedFixtureCookie(user.id, password, origin) };
+    return { id: user.id, email, password, cookie: await verifiedFixtureCookie(user.id, password, origin) };
   }
   it.each(localOrigins)("allows email login and authenticated writes from %s", async (origin) => {
     const { email, password } = await signUp(origin);
@@ -177,6 +177,33 @@ describe("application origin validation", () => {
       expect(save.status).toBe(403);
       expect(await save.json()).toMatchObject({ error: "invalid_origin" });
     }
+  });
+  it("persists My WeChat on the first English QR request and preserves a renamed link on retry", async ({ onTestFinished }) => {
+    const { id, cookie } = await signUp(env.APP_URL);
+    onTestFinished(() =>
+      runInDurableObject(env.ACCOUNTS.getByName(id), (_, state) => state.storage.deleteAlarm()),
+    );
+    const auth = { ...headers, cookie };
+    vi.mocked(fetch).mockImplementation(async (input) => {
+      expect(new Request(input).url).toContain("get_bot_qrcode");
+      return Response.json({ qrcode: "test-qr", qrcode_img_content: "https://example.test/qr" });
+    });
+    const bind = () => request("/api/wechat/bind", {
+      method: "POST", headers: auth, body: JSON.stringify({ locale: "en" }),
+    });
+    expect((await bind()).status).toBe(200);
+    const dashboard = await request("/api/dashboard", { headers: auth });
+    expect(await dashboard.json()).toMatchObject({
+      connections: [{ id: "default", name: "My WeChat", status: "waiting" }],
+    });
+    const renamed = await request("/api/wechat/links/default", {
+      method: "PATCH", headers: auth, body: JSON.stringify({ name: "我的微信" }),
+    });
+    expect(renamed.status).toBe(200);
+    expect(await (await bind()).json()).toMatchObject({
+      connections: [{ id: "default", name: "我的微信", status: "waiting" }],
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
   it("serves authenticated channel/model CRUD and switching without exposing keys", async () => {
     const { cookie } = await signUp(env.APP_URL);

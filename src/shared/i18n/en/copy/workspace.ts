@@ -1,4 +1,4 @@
-import { defaultModelPrompt } from "./workspace-defaults";
+import { defaultModelPrompt, defaultWechatLinkName } from "./workspace-defaults";
 import { pricingCopy } from "./pricing";
 
 const modelDeletionDetails =
@@ -2297,7 +2297,7 @@ const translations = {
   "A LITTLE MORE POSSIBILITY": "A LITTLE MORE POSSIBILITY",
   "YOUR CONNECTIONS": "YOUR CONNECTIONS",
   关闭登记: "close registration",
-  我的微信: "My WeChat",
+  我的微信: defaultWechatLinkName,
   "创建会话不会提交任务或消耗执行次数。已有任务继续执行，结果可在云端任务页查看。":
     "Creating a conversation submits no task and uses no execution allowance. Existing tasks continue running and their results remain on the Cloud tasks page.",
   "正则或无关键词的非常驻条目已停用，请手动设置关键词后启用。":
