@@ -1072,6 +1072,30 @@ test("a blank channel name saves the displayed provider default and preserves cu
   });
 });
 
+test("fetching models uses the English default shown by Add model", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const snapshot = await fixture(page, { models: true });
+  const channel = snapshot.channels[0];
+  const imported = { ...snapshot.assistants[0], id: "atlas", name: "Atlas", model: "atlas" };
+  snapshot.assistants = [];
+  await page.goto(origin + "/en/app/channels");
+  await page.getByRole("button", { name: `Add a model to ${channel.name}` }).click();
+  const prompt = page.getByLabel("System prompt (optional)");
+  const manualDefault = await prompt.inputValue();
+  expect(manualDefault).toContain("clear, concise English");
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await page.route("**/api/channels/*/models/import", async (route) => {
+    const locale = route.request().postDataJSON()?.locale;
+    imported.systemPrompt = locale === "en" ? manualDefault : "请用清晰简洁的中文回答。";
+    snapshot.assistants = [imported];
+    await route.fulfill({ json: { total: 1, imported: 1, limited: 0, invalid: 0, existing: 0 } });
+  });
+  await page.getByRole("button", { name: `Fetch available models for ${channel.name}` }).click();
+  await page.getByRole("button", { name: "Edit model Atlas" }).click();
+  await expect(prompt).toHaveValue(manualDefault);
+  await prompt.locator("..").screenshot({ path: "test-results/en-workspace/imported-model-prompt.png" });
+});
+
 test("channel catalog access explains a rejected API key on save and refetch", async ({ page }) => {
   await fixture(page);
   const catalog = "**/api/channels/*/models/import";

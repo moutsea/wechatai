@@ -35,6 +35,28 @@ beforeEach(() =>
 afterEach(() => vi.unstubAllGlobals());
 
 describe("model catalog import", () => {
+  it("sends the English default from the first catalog import upstream and preserves edits on refetch", async () => {
+    const stub = account();
+    const c = await channel(stub, "chat-completions");
+    const prompt = "You are a friendly, reliable assistant. Respond in clear, concise English.";
+    let messages: unknown;
+    mockCatalog((url, init) => {
+      if (url.endsWith("/models")) return Response.json({ data: [{ id: "atlas" }] });
+      expect(url).toMatch(/\/chat\/completions$/);
+      messages = JSON.parse(String(init?.body)).messages;
+      return Response.json({ choices: [{ message: { content: "OK" } }] });
+    });
+    const fetchModels = () => api(stub, "channel.importModels", { id: c.id, locale: "en" });
+    expect(await fetchModels()).toMatchObject({ ok: true, data: { imported: 1 } });
+    const [model] = (await stub.snapshot()).assistants;
+    expect(await api(stub, "assistant.test", { id: model.id })).toMatchObject({ ok: true });
+    expect(messages).toContainEqual({ role: "system", content: prompt });
+    expect(model.systemPrompt).toBe(prompt);
+    expect(await api(stub, "model.save", { ...model, systemPrompt: "我的自定义提示" })).toMatchObject({ ok: true });
+    expect(await fetchModels()).toMatchObject({ ok: true, data: { imported: 0 } });
+    expect((await stub.snapshot()).assistants[0].systemPrompt).toBe("我的自定义提示");
+  });
+
   it.each([false, true])(
     "classifies Gemini image catalogs without metadata and only selects text models (with text: %s)",
     async (withText) => {

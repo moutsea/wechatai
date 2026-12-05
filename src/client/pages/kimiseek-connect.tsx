@@ -115,7 +115,7 @@ export function useKimiseekConnect(onComplete: () => void) {
     try {
       const result = await request<{ flowId: string; url: string }>(
         "/kimiseek/start",
-        json({ operation }),
+        json({ operation, locale: operation === "connect" && locale === "en" ? locale : undefined }),
       );
       setPending({ id: result.flowId, url: result.url, expires: Date.now() + 300000, operation });
       if (popup) popup.location.replace(result.url);

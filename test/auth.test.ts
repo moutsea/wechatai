@@ -251,7 +251,7 @@ describe("application origin validation", () => {
         ? Response.json({ Answer: [{ type: 1, data: "1.1.1.1" }] })
         : Response.json({ data: [{ id: "alpha" }, { id: "gamma" }] }),
     );
-    const imported = await write(importPath, {});
+    const imported = await write(importPath, { locale: "en" });
     expect(imported.status).toBe(200);
     expect(await imported.json()).toEqual({
       total: 2,
@@ -259,6 +259,12 @@ describe("application origin validation", () => {
       existing: 1,
       invalid: 0,
       limited: 0,
+    });
+    const importedDashboard = await request("/api/dashboard", { headers: { cookie } });
+    expect(await importedDashboard.json()).toMatchObject({
+      assistants: expect.arrayContaining([
+        expect.objectContaining({ model: "gamma", systemPrompt: expect.stringContaining("English") }),
+      ]),
     });
     expect((await write(`/api/models/${a.id}`, {}, "DELETE")).status).toBe(200);
     expect((await write(`/api/channels/${channel.id}`, {}, "DELETE")).status).toBe(200);

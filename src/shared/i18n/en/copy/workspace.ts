@@ -1,3 +1,4 @@
+import { defaultModelPrompt } from "./workspace-defaults";
 import { pricingCopy } from "./pricing";
 
 const modelDeletionDetails =
@@ -1999,7 +2000,7 @@ const translations = {
   "等待终端执行和新版连接器上线，状态会自动更新。":
     "Waiting for terminal execution and the updated connector to come online. Status updates automatically.",
   "你是一个友好、可靠的助手。请用清晰简洁的中文回答。":
-    "You are a friendly, reliable assistant. Respond in clear, concise English.",
+    defaultModelPrompt,
   提交中: "Submitting",
   排队中: "Queued",
   执行中: "Running",

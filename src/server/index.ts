@@ -708,13 +708,14 @@ app.post("/api/admin/sync", async (c) => {
   return c.json(await syncAdminStats(c.env, body.cursor, c.var.adminGrant));
 });
 app.post("/api/kimiseek/start", async (c) => {
-  const body = await c.req.json<{ operation?: string }>();
+  const body = await c.req.json<{ operation?: string; locale?: unknown }>();
   if (body.operation !== "connect" && body.operation !== "recharge")
     throw new AppError("invalid_operation", "不支持的关联操作");
   const account = await accountForUser(c.env, c.var.user.id, true);
   const flow = await callKimiseek<KimiseekFlow>(account, {
     action: "start",
     operation: body.operation,
+    locale: body.locale === "en" ? "en" : undefined,
   });
   setCookie(c, "wx_kimiseek_flow", flow.id, {
     httpOnly: true,
@@ -1006,7 +1007,10 @@ app.delete(
 app.post("/api/channels/:id/activate", invoke("channel.activate", activationPayload));
 app.post(
   "/api/channels/:id/models/import",
-  invoke("channel.importModels", (c) => ({ id: c.req.param("id") })),
+  invoke("channel.importModels", async (c) => ({
+    id: c.req.param("id"),
+    locale: (await c.req.json<{ locale?: unknown }>().catch(() => null))?.locale,
+  })),
 );
 app.post(
   "/api/channels/:id/models",
