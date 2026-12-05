@@ -1114,6 +1114,24 @@ for (const kind of ["model", "channel"] as const) {
   });
 }
 
+test("Test model explains billing for an ordinary provider 402", async ({ page }) => {
+  const { assistants } = await fixture(page, { models: true });
+  const model = assistants[0];
+  const error = upstreamPaymentError({ APP_URL: origin } as Env, model.baseUrl, 402)!;
+  expect(error.code).toBe("upstream_payment_required");
+  await page.route(`**/api/models/${model.id}/test`, (route) =>
+    route.fulfill({ status: error.status, json: { error: error.code, message: error.message } }),
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(origin + "/en/app/channels");
+  await page.getByRole("button", { name: `Test model ${model.name}`, exact: true }).click();
+  const notice = page.locator(".toast.error");
+  await expect(notice).toContainText(/check your balance and billing status with your model provider/i);
+  await expect(notice).toContainText(/provider bills.*separately/i);
+  await expect(notice).toContainText("No Wechatai credits were charged");
+  await notice.screenshot({ path: "test-results/en-workspace/test-model-provider-402.png" });
+});
+
 test("Test model explains KimiSeek charges and points to the channel top-up", async ({ page }) => {
   const { channels, assistants } = await fixture(page, { models: true });
   const model = assistants[0];
