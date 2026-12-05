@@ -9,6 +9,10 @@ const translations = {
     "Check that your API key is valid and has permission to list models",
   "上游未提供模型列表接口，请手动添加模型":
     "This channel does not provide a model list. Select Add model to enter the model ID manually.",
+  "上游返回了跳转，请将渠道地址改为供应商提供的最终 API 地址":
+    "The model list request was redirected. Edit the channel and use the provider’s final API URL.",
+  "上游返回的模型列表格式不正确，请手动添加模型":
+    "The provider returned a model list in an unsupported format. Select Add model to enter the model ID manually.",
   "Plus 月付": "Plus monthly",
   "Plus 年付": "Plus yearly",
   通知: "Notices",

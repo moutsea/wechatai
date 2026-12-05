@@ -484,7 +484,7 @@ describe("model catalog import", () => {
     expect((await stub.snapshot()).currentSession?.model).toBe("alpha");
     expect((await stub.snapshot()).stats.sessions).toBe(1);
   });
-  it.each([401, 403, 404, 405, 429, 500, 302])(
+  it.each([401, 403, 404, 405, 429, 500, 301, 302])(
     "reports upstream %s without exposing its response or importing anything",
     async (status) => {
       const stub = account();
@@ -498,6 +498,11 @@ describe("model catalog import", () => {
       );
       const result = await api(stub, "channel.importModels", { id: c.id });
       expect(result).toMatchObject({ ok: false, status: 502 });
+      if (status === 301 || status === 302)
+        expect(result).toMatchObject({
+          error: "models_redirect",
+          message: "上游返回了跳转，请将渠道地址改为供应商提供的最终 API 地址",
+        });
       if (status === 404 || status === 405)
         expect(result).toMatchObject({
           error: "models_unsupported",
@@ -516,9 +521,15 @@ describe("model catalog import", () => {
       ok: true,
       data: { total: 0, imported: 0 },
     });
+    mockCatalog(() => Response.json({ models: [] }));
+    expect(await api(stub, "channel.importModels", { id: c.id })).toMatchObject({
+      ok: false,
+      status: 502,
+      error: "models_format",
+      message: "上游返回的模型列表格式不正确，请手动添加模型",
+    });
     for (const body of [
       "<html>not an API</html>",
-      '{"models":[]}',
       JSON.stringify({ data: [], error: "denied" }),
       "x".repeat(2_000_001),
     ]) {

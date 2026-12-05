@@ -983,23 +983,58 @@ test("channel catalog access explains a rejected API key on save and refetch", a
   await expect(page.locator(".channel-card")).toHaveCount(1);
 });
 
-test("a channel without a model list points to Add model", async ({ page }) => {
+test("a redirected model catalog points to the provider's final API URL", async ({ page }) => {
   const snapshot = await fixture(page, { models: true });
   const channel = snapshot.channels[0];
-  await page.route(`**/api/channels/${channel.id}/models/import`, (route) =>
-    route.fulfill({
-      status: 502,
-      json: { error: "models_unsupported", message: "上游未提供模型列表接口，请手动添加模型" },
-    }),
-  );
+  const catalog = `**/api/channels/${channel.id}/models/import`;
+  await page.route(catalog, (route) => route.fulfill({
+    status: 502,
+    json: { error: "models_redirect", message: "上游返回了跳转，请将渠道地址改为供应商提供的最终 API 地址" },
+  }));
   await page.goto(origin + "/en/app/channels");
-  await page.getByRole("button", { name: `Fetch available models for ${channel.name}` }).click();
+  const fetchModels = page.getByRole("button", { name: `Fetch available models for ${channel.name}` });
+  await fetchModels.click();
   const result = page.locator(".channel-import-result.is-error");
-  await expect(result).toHaveText(/does not provide a model list.*Add model/i);
-  await result.screenshot({ path: "test-results/en-workspace/model-list-unsupported.png" });
-  await page.getByRole("button", { name: `Add a model to ${channel.name}` }).click();
-  await expect(page.getByRole("dialog").getByLabel("Model ID", { exact: true })).toBeEditable();
+  await expect(result).toHaveText(/redirect.*provider.s final API URL/i);
+  await result.screenshot({ path: "test-results/en-workspace/catalog-redirect-en.png" });
+
+  await page.getByRole("button", { name: `Edit channel ${channel.name}` }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Custom endpoint" }).click();
+  const finalUrl = "https://final.example.com/v1";
+  await dialog.getByLabel("Base URL").fill(finalUrl);
+  await dialog.getByLabel("API Key", { exact: true }).fill("fixture-key");
+  const saved = page.waitForRequest((r) => r.method() === "PATCH" && r.url().endsWith(`/channels/${channel.id}`));
+  await dialog.getByRole("button", { name: "Save channel" }).click();
+  expect((await saved).postDataJSON().baseUrl).toBe(finalUrl);
+  await expect(dialog).toHaveCount(0);
+  await page.unroute(catalog);
+  await fetchModels.click();
+  await expect(page.locator(".channel-import-result")).toHaveText(/Imported [1-9]\d* models/i);
 });
+
+for (const [reason, message, guidance] of [
+  ["unsupported", "上游未提供模型列表接口，请手动添加模型", /does not provide a model list.*Add model/i],
+  ["format", "上游返回的模型列表格式不正确，请手动添加模型", /model list.*format.*Add model/i],
+] as const) {
+  test(`catalog error models_${reason} points to Add model`, async ({ page }) => {
+    const snapshot = await fixture(page, { models: true });
+    const channel = snapshot.channels[0];
+    await page.route(`**/api/channels/${channel.id}/models/import`, (route) =>
+      route.fulfill({
+        status: 502,
+        json: { error: `models_${reason}`, message },
+      }),
+    );
+    await page.goto(origin + "/en/app/channels");
+    await page.getByRole("button", { name: `Fetch available models for ${channel.name}` }).click();
+    const result = page.locator(".channel-import-result.is-error");
+    await expect(result).toHaveText(guidance);
+    await result.screenshot({ path: `test-results/en-workspace/model-list-${reason}.png` });
+    await page.getByRole("button", { name: `Add a model to ${channel.name}` }).click();
+    await expect(page.getByRole("dialog").getByLabel("Model ID", { exact: true })).toBeEditable();
+  });
+}
 
 test("channel model protocol guidance uses English and preserves the model name", async ({ page }) => {
   const snapshot = await fixture(page, { models: true });
