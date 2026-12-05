@@ -4,6 +4,7 @@ import { dashboardCopy as chineseDashboard } from "../shared/i18n/zh-CN/copy/das
 import {
   defaultModelPrompt as englishModelPrompt,
   defaultWechatLinkName as englishWechatLinkName,
+  personalPreviewNotice,
 } from "../shared/i18n/en/copy/workspace-defaults";
 import { failModelTest, reserveModelTest } from "./model-test-admission";
 import { accountForReferral } from "./account-route";
@@ -3937,7 +3938,14 @@ export class PersonalAccount extends DurableObject<Env> {
         const query = typeof p.query === "string" ? p.query.trim() : "";
         if (!query || query.length > 2000)
           throw new AppError("invalid_query", "请输入 1–2000 字的测试问题");
-        data = await this.testModel(a, query, Math.min(1024, a.maxOutputTokens), plugin);
+        const result = await this.testModel(a, query, Math.min(1024, a.maxOutputTokens), plugin);
+        if (plugin.pluginId === "wechatai/personal-assistant") {
+          const notice = p.locale === "en"
+            ? personalPreviewNotice
+            : "测试模式：笔记、账目与提醒未保存，也不会发送提醒。";
+          result.text += `\n\n${notice}`;
+        }
+        data = result;
       } else if (action === "channel.save") {
         const channel = await this.prepareChannel(
           typeof p.id === "string" ? p.id : undefined,
@@ -5098,9 +5106,7 @@ export class PersonalAccount extends DurableObject<Env> {
           (result.truncated
             ? "\n\n提示：回复已达到你设置的输出或 credits 上限，已截取可用部分。"
             : "");
-        const preview =
-          personalDraft && !s ? "\n\n测试模式：笔记、账目与提醒未保存，也不会发送提醒。" : "";
-        const reply = { text: result.text + note + preview, cost: units / 1000 };
+        const reply = { text: result.text + note, cost: units / 1000 };
         if (s) {
           this.sql.exec("UPDATE inbox SET sessionId = ? WHERE id = ?", s.id, id);
           this.sql.exec(

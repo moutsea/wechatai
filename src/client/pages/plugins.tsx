@@ -285,7 +285,8 @@ export function Plugins() {
     setError("");
     setReply(null);
     try {
-      setReply(await request(`/plugins/${testing.id}/test`, json({ query })));
+      const previewLocale = testing.pluginId === "wechatai/personal-assistant" && locale === "en" ? locale : undefined;
+      setReply(await request(`/plugins/${testing.id}/test`, json({ query, locale: previewLocale })));
       await refresh();
     } catch (e) {
       setError(workspaceError(e as Error, locale));

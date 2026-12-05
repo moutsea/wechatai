@@ -989,6 +989,28 @@ for (const [kind, title, status] of [
     ).toHaveText(kind === "grok" ? "已配置" : "已连接");
   });
 
+test("personal assistant test requests an English preview notice and preserves the reply", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const snapshot = await fixture(page, { models: true, personal: true });
+  const path = `/api/plugins/${snapshot.plugins![0].id}/test`;
+  const notice = "Test mode: Notes, transactions, and reminders were not saved. No reminders will be sent.";
+  await page.route(origin + path, (route) =>
+    route.fulfill({ json: { text: `模型原文\n\n${notice}`, cost: 0.219 } }),
+  );
+  await page.goto(origin + "/en/app/plugins");
+  await page.locator('.plugin-entry[aria-label="Personal assistant"]').getByRole("button").click();
+  await page.getByRole("button", { name: "Test configuration", exact: true }).click();
+  await page.getByLabel("Test question").fill("Show today's tasks.");
+  const posted = page.waitForRequest(origin + path);
+  await page.getByRole("button", { name: "Start test", exact: true }).click();
+  expect((await posted).postDataJSON()).toEqual({ query: "Show today's tasks.", locale: "en" });
+  const result = page.locator(".research-test-result");
+  await expect(result).toContainText("模型原文");
+  await expect(result).toContainText(notice);
+  await expect(result).toContainText("0.219 credits");
+  await result.screenshot({ path: "test-results/en-workspace/personal-preview-en.png" });
+});
+
 test("Check service status requests English and shows the latest cloud usage", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const snapshot = await fixture(page, { models: true });

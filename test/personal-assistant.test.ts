@@ -1300,16 +1300,20 @@ describe("personal assistant execution", () => {
     expect((await list(stub, p.id)).data.total).toBe(0);
     expect((await stub.snapshot()).wallet.balance).toBe(before);
   });
-  it("does not save records in the web test; reports that it is a preview", async () => {
+  it.each([
+    [undefined, "测试模式：笔记、账目与提醒未保存，也不会发送提醒。"],
+    ["en", "Test mode: Notes, transactions, and reminders were not saved. No reminders will be sent."],
+  ] as const)("does not save records and reports the preview in %s", async (locale, notice) => {
     const { stub, model } = await setup();
     const p = await savePlugin(stub, model.id);
     modelNetwork("chat-completions", [
       response("chat-completions", "", [{ id: "c", name: "personal_create", args: note }]),
       response("chat-completions", "已演示记事。"),
     ]);
-    const r = await api(stub, "plugin.test", { id: p.id, query: "记一下摄影展" });
+    const r = await api(stub, "plugin.test", { id: p.id, query: "记一下摄影展", locale });
     expect(r.ok, JSON.stringify(r)).toBe(true);
-    expect(r.data.text).toContain("未保存");
+    expect(r.data.text.split("\n\n").at(-1)).toBe(notice);
+    expect(r.data.cost).toBeGreaterThan(0);
     expect((await list(stub, p.id)).data.total).toBe(0);
     await runInDurableObject(stub, (_, state) => {
       expect(new PersonalRecordsStore(state.storage.sql).recordState(p.id)).toEqual({
