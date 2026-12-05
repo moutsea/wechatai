@@ -1094,6 +1094,26 @@ for (const [status, message, guidance] of [
   });
 }
 
+for (const kind of ["model", "channel"] as const) {
+  test(`deleting a ${kind} explains which personal assistant data survives`, async ({ page }) => {
+    const { assistants, channels } = await fixture(page, { models: true, personal: true });
+    const model = assistants[0];
+    const channel = channels.find((item) => item.id === model.channelId)!;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(origin + "/en/app/channels");
+    await page.getByRole("button", {
+      name: `Delete ${kind} ${kind === "model" ? model.name : channel.name}`,
+      exact: true,
+    }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText(/personal assistant configurations and their records are kept/i);
+    await expect(dialog).toContainText(/select a new answer model/i);
+    await expect(dialog).toContainText(/other linked plugin configurations are permanently deleted/i);
+    await expect(dialog).toContainText(/permanently deletes.*related conversation messages/i);
+    await dialog.screenshot({ path: `test-results/en-workspace/delete-${kind}-en.png` });
+  });
+}
+
 test("Test model explains KimiSeek charges and points to the channel top-up", async ({ page }) => {
   const { channels, assistants } = await fixture(page, { models: true });
   const model = assistants[0];

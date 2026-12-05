@@ -1,5 +1,8 @@
 import { pricingCopy } from "./pricing";
 
+const modelDeletionDetails =
+  "Linked personal assistant configurations and their records are kept. Select a new answer model to use an affected assistant again. Other linked plugin configurations are permanently deleted.";
+
 const translations = {
   "服务地址已更改，请填写对应服务商的 API Key。":
     "The service URL has changed. Enter the API key for the corresponding provider.",
@@ -339,9 +342,9 @@ const translations = {
   保存模型: "Save model",
   "删除{value0}「{value1}」？": "Delete {value0} “{value1}”?",
   "此渠道、所属模型、绑定的插件配置及相关会话消息将永久删除，无法恢复。":
-    "This channel, its models, linked plugin configurations, and related conversation messages will be permanently deleted.",
+    `This permanently deletes the channel, its models, and their related conversation messages. ${modelDeletionDetails}`,
   "此模型、绑定的插件配置及相关会话消息将永久删除，无法恢复。渠道和其他模型会保留。":
-    "This model, linked plugin configurations, and related conversation messages will be permanently deleted. The channel and other models will be retained.",
+    `This permanently deletes the model and its related conversation messages. The channel and its other models are kept. ${modelDeletionDetails}`,
   "正在删除…": "Deleting…",
   确认删除: "Confirm deletion",
   输入手机微信上显示的数字: "Enter the digits shown in WeChat on your phone",

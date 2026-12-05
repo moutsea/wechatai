@@ -14,6 +14,10 @@ PR 负责人为本卡「开发中」承接人 Codex，agent profile 为 `92d6703
 
 用户已于 2026-11-27 选择「沿用权限行为并补回跳」，需求与验收现已明确。卡面于 2026-11-27 23:55 解除了日语依赖，2026-11-30 工具读回依赖为空。本卡以独立 main 分支推进。下方按时间倒序记录返工、首轮交付及早期阻塞。
 
+## 2026-12-05 第十二次独立评审返工（AC3）
+
+**删除回答模型或渠道。** 英语确认框说明哪些模型、会话消息和关联插件配置会永久删除。个人助理配置及其记录保留，重新选择回答模型后即可继续调用。两种删除操作都经过浏览器确认框验证和服务端持久化测试，删除后原笔记仍能读取，也能新增记录。[删除模型](evidence/en-workspace/delete-model-en.png) · [删除渠道](evidence/en-workspace/delete-channel-en.png)
+
 ## 2026-12-05 第十一次独立评审返工（AC3）
 
 在英语渠道页点击 **Test model**，服务商返回 401 时，弹条提示核对 API Key、模型名和服务商余额；404 时提示按服务商文档核对 Base URL、协议和模型 ID。两条响应沿用同一个 API 错误码，英语词典按服务端固定消息区分。KimiSeek 402 沿用专用错误码，提示本次未扣微伴 credits，已关联的渠道可从卡片上的 **Top-up** 充值后重试。三个浏览器用例在旧构建 `c733663` 上分别只收到通用错误或余额不足，修后均通过。[401 提示](evidence/en-workspace/test-model-401.png) · [404 提示](evidence/en-workspace/test-model-404.png) · [KimiSeek 充值提示](evidence/en-workspace/test-model-kimiseek.png)
