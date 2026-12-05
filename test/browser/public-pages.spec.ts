@@ -176,7 +176,9 @@ for (const [suffix, selector, attribute, value] of [
 
     const target = `/es/pricing${suffix}`;
     const menu = await openLanguageMenu(page, "zh-CN", "中文");
+    const destinationMounted = appMounted(page, origin + target);
     await selectLanguage(menu, { name: "Español", href: target, hreflang: "es" });
+    await destinationMounted;
     await expect(page).toHaveURL(`${origin}${target}`);
     await expect(page.locator("html")).toHaveAttribute("lang", "es");
     await expect(
@@ -375,7 +377,9 @@ for (const [path, fragment, heading] of [
     await mounted;
     const target = `/en${path}#${fragment}`;
     const menu = await openLanguageMenu(page, "pt-BR", "Português");
+    const destinationMounted = appMounted(page, origin + target);
     await selectLanguage(menu, { name: "Inglês", href: target, hreflang: "en" });
+    await destinationMounted;
     await expect(page).toHaveURL(`${origin}${target}`);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.getByRole("heading", { level: 1, name: heading, exact: true })).toBeVisible();
@@ -396,7 +400,9 @@ test("keeps the selected annual plan when switching Portuguese pricing to Englis
 
   const target = `/en/pricing${suffix}`;
   const menu = await openLanguageMenu(page, "pt-BR", "Português");
+  const destinationMounted = appMounted(page, origin + target);
   await selectLanguage(menu, { name: "Inglês", href: target, hreflang: "en" });
+  await destinationMounted;
   await expect(page).toHaveURL(`${origin}${target}`);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(
@@ -418,7 +424,9 @@ test("keeps the pricing estimator open when switching Portuguese to English on m
   await page.getByRole("button", { name: "Abrir menu", exact: true }).click();
   const menu = await openLanguageMenu(page, "pt-BR", "Português");
   const target = "/en/pricing#estimate";
+  const destinationMounted = appMounted(page, origin + target);
   await selectLanguage(menu, { name: "Inglês", href: target, hreflang: "en" });
+  await destinationMounted;
   await expect(page).toHaveURL(`${origin}${target}`);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(
