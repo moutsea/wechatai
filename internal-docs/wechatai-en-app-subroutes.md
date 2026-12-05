@@ -18,6 +18,8 @@ PR 负责人为本卡「开发中」承接人 Codex，agent profile 为 `92d6703
 
 在英语渠道页首次一键导入 KimiSeek 后，渠道卡显示 **Chinese AI models · KimiSeek**。账户服务按发起导入时保存的语言写入这条默认备注。刷新页面可从账户接口读回同一备注。重新关联已有渠道时保留用户填写的备注。[英语导入后的渠道卡](evidence/en-workspace/kimiseek-import-note.png)
 
+当 KimiSeek 在一键导入时返回 503，微伴回调窗口用发起流程的语言说明连接暂不可用。英语用户可关闭窗口，回到 **Channels and models** 再次导入。HTTP 回归检查了英语和默认语言的回调正文，并验证失败后能重新发起导入。英语回调复用已有错误页面，390px 弹窗完整显示重试指引。[英语回调重试提示](evidence/en-workspace/kimiseek-unavailable-callback.png)
+
 ## 2026-12-06 第十六次独立评审返工（AC2、AC3）
 
 从英语渠道页一键导入 KimiSeek，邮箱需验证或域名不受支持时，回调窗口按发起流程保存的语言显示原因和下一步。验证链接保留 `/en/app/channels?new=1`，手动接入链接打开英语指南，两种回调均可返回英语添加渠道弹窗。HTTP 回归覆盖两种错误的中英文回调以及重试。390px Chromium 使用本地 Worker 实际返回的 HTML 核验返回入口。[邮箱验证](evidence/en-workspace/kimiseek-callback-verify.png) · [手动接入](evidence/en-workspace/kimiseek-callback-domain.png)

@@ -262,6 +262,47 @@ describe("browser flow boundary", () => {
   const request = (path: string, init?: RequestInit) =>
     worker.fetch(new Request(`${env.APP_URL}${path}`, init), env, createExecutionContext());
   let signupIp = 0;
+  async function failedCallback(locale: "en" | undefined, upstream: Response) {
+    const headers = {
+      origin: env.APP_URL,
+      "content-type": "application/json",
+      "cf-connecting-ip": `192.0.2.${++signupIp}`,
+    };
+    const registered = await request("/api/auth/sign-up/email", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        email: `callback-${crypto.randomUUID()}@example.com`,
+        password: "test-password-long",
+        name: "Test",
+      }),
+    });
+    expect(registered.status).toBe(200);
+    const { user } = await registered.json<{ user: { id: string } }>();
+    const cookie = await verifiedFixtureCookie(user.id, "test-password-long");
+    const start = () =>
+      request("/api/kimiseek/start", {
+        method: "POST",
+        headers: { ...headers, cookie },
+        body: JSON.stringify({ operation: "connect", locale }),
+      });
+    const first = await start();
+    expect(first.status).toBe(200);
+    const flow = await first.json<{ flowId: string }>();
+    const flowCookie = first.headers
+      .getSetCookie()
+      .map((c) => c.split(";")[0])
+      .join("; ");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => upstream),
+    );
+    const callback = await request(
+      `/api/kimiseek/callback?flow=${flow.flowId}&state=${integrationNonce()}&challenge=${integrationNonce()}`,
+      { headers: { cookie: `${cookie}; ${flowCookie}` } },
+    );
+    return { callback, start, flow, cookie };
+  }
   it.each([
     ["EMAIL_DOMAIN_BLOCKED", undefined],
     ["EMAIL_VERIFICATION_REQUIRED", undefined],
@@ -270,43 +311,9 @@ describe("browser flow boundary", () => {
   ] as const)(
     "shows recovery for %s in the %s callback and polling flow, then permits a new attempt",
     async (code, locale) => {
-      const headers = {
-        origin: env.APP_URL,
-        "content-type": "application/json",
-        "cf-connecting-ip": `192.0.2.${++signupIp}`,
-      };
-      const registered = await request("/api/auth/sign-up/email", {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          email: `policy-${crypto.randomUUID()}@example.com`,
-          password: "test-password-long",
-          name: "Test",
-        }),
-      });
-      expect(registered.status).toBe(200);
-      const { user } = await registered.json<{ user: { id: string } }>();
-      const cookie = await verifiedFixtureCookie(user.id, "test-password-long");
-      const start = () =>
-        request("/api/kimiseek/start", {
-          method: "POST",
-          headers: { ...headers, cookie },
-          body: JSON.stringify({ operation: "connect", locale }),
-        });
-      const first = await start();
-      expect(first.status).toBe(200);
-      const flow = await first.json<{ flowId: string }>();
-      const flowCookie = first.headers
-        .getSetCookie()
-        .map((c) => c.split(";")[0])
-        .join("; ");
-      vi.stubGlobal(
-        "fetch",
-        vi.fn(async () => Response.json({ code }, { status: 403 })),
-      );
-      const callback = await request(
-        `/api/kimiseek/callback?flow=${flow.flowId}&state=${integrationNonce()}&challenge=${integrationNonce()}`,
-        { headers: { cookie: `${cookie}; ${flowCookie}` } },
+      const { callback, start, flow, cookie } = await failedCallback(
+        locale,
+        Response.json({ code }, { status: 403 }),
       );
       expect(callback.status).toBe(403);
       expect(callback.headers.get("content-type")).toContain("text/html");
@@ -343,6 +350,31 @@ describe("browser flow boundary", () => {
         headers: { cookie },
       });
       expect(await nextStatus.json()).not.toHaveProperty("errorCode");
+    },
+  );
+  it.each([
+    [
+      "en",
+      "The KimiSeek connection is unavailable. Close this window and try again from Channels and models in Wechatai.",
+    ],
+    [undefined, "KimiSeek 关联服务暂不可用，请稍后重试。你可以关闭此页面，回微伴重新操作。"],
+  ] as const)(
+    "returns retry instructions for the %s callback when KimiSeek returns 503",
+    async (locale, expected) => {
+      const { callback, start } = await failedCallback(
+        locale,
+        new Response("upstream detail", { status: 503 }),
+      );
+      expect(callback.status).toBe(400);
+      const body = await callback.text();
+      if (locale === "en") {
+        expect(callback.headers.get("content-type")).toContain("text/html");
+        expect(body).toContain('<html lang="en">');
+        expect(body).toContain('content="width=device-width,initial-scale=1"');
+        expect(body).toContain(`<p>${expected}</p>`);
+        expect(body).not.toContain("upstream detail");
+      } else expect(body).toBe(expected);
+      expect((await start()).status).toBe(200);
     },
   );
   it("requires login, Origin and a browser-bound flow before issuing a KimiSeek assertion", async () => {

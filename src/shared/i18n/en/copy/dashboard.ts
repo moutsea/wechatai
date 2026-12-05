@@ -1,6 +1,9 @@
 import { defaultWechatLinkName } from "./workspace-defaults";
 import type { DashboardCopy } from "../../zh-CN/copy/dashboard";
 
+export const kimiseekUnavailableCallback =
+  "The KimiSeek connection is unavailable. Close this window and try again from Channels and models in Wechatai.";
+
 export const dashboardCopy: DashboardCopy = {
   dashboard: {
     kimiseekChannelDescription: "Chinese AI models · KimiSeek",

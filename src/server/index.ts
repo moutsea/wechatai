@@ -42,7 +42,10 @@ import {
 } from "./account-route";
 import { Hono } from "hono";
 import { html } from "hono/html";
-import { dashboardCopy as englishDashboard } from "../shared/i18n/en/copy/dashboard";
+import {
+  dashboardCopy as englishDashboard,
+  kimiseekUnavailableCallback,
+} from "../shared/i18n/en/copy/dashboard";
 import { kimiseekEmailError } from "../shared/kimiseek-errors";
 import {
   receiverAuthorized,
@@ -777,15 +780,22 @@ app.get("/api/kimiseek/callback", async (c) => {
     const message = e instanceof AppError ? e.message : "关联未完成，请返回微伴重新尝试";
     const policy = kimiseekEmailError(e instanceof AppError ? e.code : undefined, locale);
     await callKimiseek(account, { action: "fail", id, message, errorCode: policy?.code });
-    if (policy) {
-      deleteCookie(c, "wx_kimiseek_flow", { path: "/api/kimiseek" });
+    if (policy || locale === "en") {
+      if (policy) deleteCookie(c, "wx_kimiseek_flow", { path: "/api/kimiseek" });
+      const detail =
+        policy?.message ??
+        (e instanceof AppError && e.code === "kimiseek_unavailable"
+          ? kimiseekUnavailableCallback
+          : englishDashboard.onboarding.kimiseekFailed);
+      const heading =
+        locale !== "en" ? "KimiSeek 关联未完成" : policy ? `KimiSeek · ${policy.label}` : "KimiSeek";
       return c.html(
         html`<!doctype html>
           <html lang="${locale ?? "zh-CN"}">
             <head>
               <meta charset="utf-8" />
               <meta name="viewport" content="width=device-width,initial-scale=1" />
-              <title>${locale === "en" ? `${policy.label} · Wechatai` : "完成邮箱设置 · 微伴"}</title>
+              <title>${locale === "en" ? `${policy?.label ?? "KimiSeek"} · Wechatai` : "完成邮箱设置 · 微伴"}</title>
               <style>
                 body {
                   margin: 0;
@@ -822,14 +832,14 @@ app.get("/api/kimiseek/callback", async (c) => {
             </head>
             <body>
               <main>
-                <h1>${locale === "en" ? `KimiSeek · ${policy.label}` : "KimiSeek 关联未完成"}</h1>
-                <p>${policy.message}</p>
-                <a href="${policy.href}">${policy.label}</a><br />
-                <a href="${policy.channelsHref}">${locale === "en" ? englishDashboard.shell.channels : "返回渠道与模型"}</a>
+                <h1>${heading}</h1>
+                <p>${detail}</p>
+                ${policy && html`<a href="${policy.href}">${policy.label}</a><br />
+                  <a href="${policy.channelsHref}">${locale === "en" ? englishDashboard.shell.channels : "返回渠道与模型"}</a>`}
               </main>
             </body>
           </html>`,
-        403,
+        policy ? 403 : 400,
       );
     }
     return c.text(`${message}。你可以关闭此页面，回微伴重新操作。`, 400);
