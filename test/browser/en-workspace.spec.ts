@@ -455,6 +455,28 @@ for (const width of [1280, 390])
     }
   });
 
+test("a first model session without a WeChat link shows its unlinked status after refresh", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const snapshot = await fixture(page, { models: true });
+  const now = Date.now();
+  await page.route("**/api/sessions", (route) => route.fulfill({ json: [{
+    id: "first-session", connectionId: "default", assistantId: snapshot.assistants[0].id,
+    title: "新的对话", autoTitle: true, archived: false, messageCount: 0,
+    createdAt: now, updatedAt: now, resetAt: 0,
+  }] }));
+  await page.route("**/api/sessions/first-session/messages", (route) => route.fulfill({ json: [] }));
+  await page.goto(origin + "/en/app/sessions");
+  const row = page.locator(".session-item");
+  const status = "No linked WeChat connection";
+  await expect(row).toContainText(status);
+  await row.click();
+  const heading = page.locator(".session-heading");
+  await expect(heading).toContainText(status);
+  await page.reload();
+  await expect(heading).toBeVisible();
+  await expect(heading).toContainText(status);
+});
+
 test("blank conversation names use the English default and identical custom names stay verbatim", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await fixture(page, { models: true, sessionHistory: true });

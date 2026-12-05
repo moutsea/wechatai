@@ -18,6 +18,8 @@ PR 负责人为本卡「开发中」承接人 Codex，agent profile 为 `92d6703
 
 英语渠道页保存后自动导入或点击 **Fetch available models** 时，新模型与手动添加共用英语默认系统提示词。KimiSeek 一键关联在本地关联流程保存所选语言，并在首次导入时使用同一默认值。重复获取目录保留已有提示词。服务端回归读取本地模型上游收到的 system 消息，手机浏览器对照手动添加及导入后的编辑框。[导入模型的系统提示词](evidence/en-workspace/imported-model-prompt.png)
 
+首次导入模型会在尚未绑定微信的账户创建会话，关联 ID 为 `default`。如果当前链接列表找不到会话的链接，英语列表与详情统一显示 **No linked WeChat connection**。390px 回归核对列表、打开详情及刷新后的结果。[未关联微信的会话](evidence/en-workspace/session-default-title-en.png)
+
 ## 2026-12-05 第十四次独立评审返工（AC3）
 
 Plus 用户在英语会话页新建会话并留空名称时，列表、详情和搜索使用 `New conversation`。概览的最近会话和微信页的当前会话沿用同一显示规则。手工命名为「新的对话」时保留原文，未命名会话收到第一条消息后继续按原逻辑自动命名。[默认会话标题](evidence/en-workspace/session-default-title-en.png)

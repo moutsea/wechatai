@@ -683,7 +683,7 @@ const translations = {
   搜索会话名称: "Search conversation names",
   "搜索会话名称…": "Search conversation names…",
   "正在加载会话…": "Loading conversations…",
-  已删除链接: "Deleted connection",
+  已删除链接: "No linked WeChat connection",
   模型: "Model",
   微信当前会话: "Current WeChat conversation",
   没有匹配的会话: "No matching conversations",
