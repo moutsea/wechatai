@@ -60,6 +60,7 @@ async function fixture(
   options: {
     cloudTask?: CloudAgentTask;
     admin?: boolean;
+    sessionHistory?: boolean;
     sessionDelay?: number;
     authenticated?: boolean;
     userContent?: boolean;
@@ -216,7 +217,7 @@ async function fixture(
           important: null,
         },
       });
-    if (path === "/api/sessions") return route.fulfill({ json: [] });
+    if (path === "/api/sessions" && !options.sessionHistory) return route.fulfill({ json: [] });
     if (path === "/api/cloud/tasks")
       return route.fulfill({ json: { tasks: [], nextCursor: null } });
     if (path === "/api/cloud/tasks/task-1")
@@ -450,6 +451,30 @@ for (const width of [1280, 390])
       await expect(page.locator("aside nav a.active")).toHaveAttribute("href", href!);
     }
   });
+
+test("reset context shows the English divider and keeps conversation history after reload", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await fixture(page, { models: true, sessionHistory: true });
+  await page.goto(`${origin}/en/app/sessions?id=s1`);
+  const history = page.locator(".chat-message .message-content");
+  await expect(history).toHaveCount(4);
+  const original = await history.allTextContents();
+  expect(original[0]).toContain("这周有点累");
+  expect(original[1]).toContain("三个很小的期待");
+
+  await page.getByRole("button", { name: "Conversation actions" }).click();
+  await page.getByRole("button", { name: "Reset context", exact: true }).click();
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  const divider = page.locator(".context-divider");
+  const resetMessage = "Context reset. Earlier messages will no longer be sent to the model.";
+  await expect(divider).toHaveText(resetMessage);
+  await expect(history).toHaveText(original);
+
+  await page.reload();
+  await expect(divider).toHaveText(resetMessage);
+  await expect(history).toHaveText(original);
+  await page.locator(".session-messages").screenshot({ path: "test-results/en-workspace/session-reset-en.png" });
+});
 
 test("task detail keeps its address and original user content", async ({ page }) => {
   await fixture(page);

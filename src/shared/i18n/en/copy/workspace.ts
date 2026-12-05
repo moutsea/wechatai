@@ -648,6 +648,8 @@ const translations = {
   已切换微信当前会话: "Switched the current WeChat conversation",
   会话已重命名: "Conversation renamed",
   "上下文已重置，原记录保留": "Context reset. Existing messages retained",
+  "上下文已重置，之前的消息不会再发送给模型。":
+    "Context reset. Earlier messages will no longer be sent to the model.",
   会话已归档: "Conversation archived",
   会话已恢复: "Conversation restored",
   当前会话记录已清空: "Current conversation cleared",

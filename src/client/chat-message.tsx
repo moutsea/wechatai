@@ -6,7 +6,7 @@ import { workspaceCopy as esCopy } from "../shared/i18n/es/copy/workspace";
 import { workspaceCopy as enCopy } from "../shared/i18n/en/copy/workspace";
 import { ChevronDown, MessageCircle, RotateCcw } from "lucide-react";
 import type { ChatMessage } from "../shared/types";
-import { workspaceCredits } from "./workspace-copy";
+import { workspaceCredits, workspaceLabel } from "./workspace-copy";
 import { ChatMarkdown, CopyMessage } from "./chat-markdown";
 
 export function ModelAvatar({ src }: { src?: string }) {
@@ -38,7 +38,7 @@ export function ChatMessageBubble({
     return (
       <div className="context-divider">
         <RotateCcw size={13} />
-        {message.content}
+        {locale === "en" ? workspaceLabel(locale, message.content) : message.content}
       </div>
     );
   const isUser = message.role === "user";

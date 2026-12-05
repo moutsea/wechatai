@@ -546,6 +546,10 @@ describe("account and session isolation", () => {
     const afterReset = (await action(stub, "session.messages", { id })).data;
     expect(afterReset).toHaveLength(2);
     expect(afterReset[0].content).toBe("old message");
+    expect(afterReset[1]).toMatchObject({
+      role: "system",
+      content: "上下文已重置，之前的消息不会再发送给模型。",
+    });
     await action(stub, "session.action", { id, action: "clear" });
     expect((await action(stub, "session.messages", { id })).data).toEqual([]);
   });
