@@ -513,6 +513,33 @@ test("reset context shows the English divider and keeps conversation history aft
   await page.locator(".session-messages").screenshot({ path: "test-results/en-workspace/session-reset-en.png" });
 });
 
+test("native command history localizes system dividers and preserves identical message text", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await fixture(page, { models: true, sessionHistory: true });
+  const dialogText = "OpenClaw 原生命令 /new 已返回；微伴历史记录保留。";
+  const messages = [
+    { role: "user", content: dialogText },
+    { role: "assistant", content: dialogText },
+    { role: "system", content: dialogText },
+    { role: "system", content: "OpenClaw 原生命令 /reset 已返回；微伴历史记录保留。" },
+  ].map((message, i) => ({
+    ...message, id: i + 1, sessionId: "s1", createdAt: Date.now() + i,
+    inputTokens: 0, outputTokens: 0, cost: 0, model: "", estimated: false,
+  }));
+  await page.route("**/api/sessions/s1/messages", (route) => route.fulfill({ json: messages }));
+  await page.goto(`${origin}/en/app/sessions?id=s1`);
+  const dividers = page.locator(".context-divider");
+  const labels = [
+    "OpenClaw responded to /new. Your Wechatai conversation history is preserved.",
+    "OpenClaw responded to /reset. Your Wechatai conversation history is preserved.",
+  ];
+  await expect(dividers).toHaveText(labels);
+  await page.reload();
+  await expect(dividers).toHaveText(labels);
+  await expect(page.locator(".chat-message .message-content")).toHaveText([dialogText, dialogText]);
+  await page.locator(".session-messages").screenshot({ path: "test-results/en-workspace/session-native-command-en.png" });
+});
+
 test("task detail keeps its address and original user content", async ({ page }) => {
   await fixture(page);
   const url = `${origin}/en/app/tasks/task-1?source=history#result`;

@@ -18,6 +18,8 @@ PR 负责人为本卡「开发中」承接人 Codex，agent profile 为 `92d6703
 
 Plus 用户在英语会话页新建会话并留空名称时，列表、详情和搜索使用 `New conversation`。概览的最近会话和微信页的当前会话沿用同一显示规则。手工命名为「新的对话」时保留原文，未命名会话收到第一条消息后继续按原逻辑自动命名。[默认会话标题](evidence/en-workspace/session-default-title-en.png)
 
+OpenClaw 返回原生 `/new` 或 `/reset` 命令后，英语会话页会显示对应命令和平台保留历史的英语分隔线。服务端回归通过连接器处理命令并回读持久化历史，390px 浏览器检查了刷新后的分隔线，以及与系统提示同文的用户和模型消息。[原生命令分隔线](evidence/en-workspace/session-native-command-en.png)
+
 ## 2026-12-05 第十三次独立评审返工（AC3）
 
 英语会话页点击 **Conversation actions → Reset context → Confirm** 后，服务端保存一条重置上下文的系统消息。会话页在操作完成及刷新后都从历史接口读取这条记录，现在用英语显示分隔线，说明之前的消息不会再发送给模型。用户消息和模型回复按原文展示。390px 浏览器回归使用带四条中文消息的 Plus 会话，核对重置后和刷新后的分隔线与四条消息正文。[会话重置分隔线](evidence/en-workspace/session-reset-en.png)
