@@ -2205,7 +2205,10 @@ test("serves the Korean homepage and pricing page without Chinese page copy", as
   await expect(faq).toContainText("모델 API 키를 직접 준비해야 하나요?");
   expect(await page.locator("body").innerText()).not.toMatch(/\p{Script=Han}/u);
 
-  await page.goto(`${origin}/pricing`);
+  const pricingUrl = `${origin}/pricing`;
+  const pricingMounted = appMounted(page, pricingUrl);
+  await page.goto(pricingUrl);
+  await pricingMounted;
   const zhMenu = await openLanguageMenu(page, "zh-CN", "中文");
   await selectLanguage(zhMenu, { name: "한국어", href: "/ko/pricing", hreflang: "ko-KR" });
   await expect(page).toHaveURL(`${origin}/ko/pricing`);
