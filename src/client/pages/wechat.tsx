@@ -5,7 +5,7 @@ import { copy as koCopy } from "../../shared/i18n/ko/copy/wechat-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
-import { formatCopy, localizedSessionTitle } from "../../shared/i18n/dashboard";
+import { dashboardCopy, formatCopy, localizedSessionTitle } from "../../shared/i18n/dashboard";
 import { ConnectionPrivacy } from "../connection-privacy";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -187,6 +187,14 @@ export function Wechat() {
     !!cloud &&
     (!data.assistants.some(isChatModel) || data.currentSession?.pluginInstanceId === cloud.id);
   const pluginMode = cloudMode || remoteMode || notificationMode;
+  const session = data.currentSession;
+  const entryName =
+    locale === "en" &&
+    session?.pluginInstanceId &&
+    !session.channelId &&
+    session.channelName === dashboardCopy["zh-CN"].dashboard.remoteAgent
+      ? dashboardCopy.en.dashboard.remoteAgent
+      : session?.channelName;
   const cloudSetupIssue =
     setupIssue &&
     ["cloud_plus_required", "cloud_agent_unavailable", "plugin_disabled"].includes(setupIssue.code);
@@ -475,7 +483,7 @@ export function Wechat() {
                   : pageCopy["当前渠道"]}
               </span>
               <strong>
-                {data.currentSession?.channelName ||
+                {entryName ||
                   (cloudMode
                     ? pageCopy["微伴托管"]
                     : remoteMode

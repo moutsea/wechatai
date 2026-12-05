@@ -20,6 +20,8 @@ PR 负责人为本卡「开发中」承接人 Codex，agent profile 为 `92d6703
 
 英语插件页点击 **Check service status** 时，请求携带当前语言。账户服务用本次检查取得的已用次数、每日上限、执行数和并发上限生成英语提示，随后指引用户在微信发送任务验证。服务端用例核对 `cost=0`、用量账本、任务列表和上游调用次数。390px 浏览器另用与旧快照不同的计数，核验结果在当前配置弹窗内清晰可见。[云端助手服务状态](evidence/en-workspace/cloud-service-status-en.png)
 
+在微信通过 `/use claw` 切换到 OpenClaw 后，账户快照中的空渠道 ID 和系统入口名标识远程入口。英语微信连接页以 **Remote agent** 显示该入口。390px 回归同时核验插件的自定义名称，以及切换到同名模型渠道并刷新时保留的中文渠道名。[微信当前入口](evidence/en-workspace/wechat-remote-entry-en.png)
+
 ## 2026-12-05 第十五次独立评审返工（AC3）
 
 英语渠道页保存后自动导入或点击 **Fetch available models** 时，新模型与手动添加共用英语默认系统提示词。KimiSeek 一键关联在本地关联流程保存所选语言，并在首次导入时使用同一默认值。重复获取目录保留已有提示词。服务端回归读取本地模型上游收到的 system 消息，手机浏览器对照手动添加及导入后的编辑框。[导入模型的系统提示词](evidence/en-workspace/imported-model-prompt.png)

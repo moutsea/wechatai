@@ -1734,6 +1734,43 @@ for (const section of ["wechat", "channels"]) {
   });
 }
 
+test("WeChat localizes the built-in remote entry and preserves custom names", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const snapshot = await fixture(page, { models: true, remotePlugin: "openclaw" });
+  const plugin = snapshot.plugins![0];
+  snapshot.currentSession = {
+    id: "remote-session",
+    title: "新的对话",
+    autoTitle: true,
+    pluginInstanceId: plugin.id,
+    pluginName: plugin.name,
+    assistantId: null,
+    assistantName: plugin.name,
+    channelId: "",
+    channelName: "远程 Agent",
+    model: "",
+  };
+  await page.goto(origin + "/en/app/wechat");
+  const details = page.locator(".binding-details");
+  const entry = details.locator("strong").first();
+  await expect(entry).toHaveText("Remote agent");
+  await expect(details.locator("strong").nth(1)).toHaveText(plugin.name);
+  await details.screenshot({ path: "test-results/en-workspace/wechat-remote-entry-en.png" });
+
+  const model = snapshot.assistants[0];
+  snapshot.currentSession = {
+    id: "model-session",
+    title: "Chat",
+    assistantId: model.id,
+    assistantName: model.name,
+    channelId: model.channelId,
+    channelName: "远程 Agent",
+    model: model.model,
+  };
+  await page.reload();
+  await expect(entry).toHaveText("远程 Agent");
+});
+
 test("connected WeChat opens the English command reference", async ({ page }) => {
   const snapshot = await fixture(page);
   snapshot.connection = { status: "connected", hasReplyContext: true };

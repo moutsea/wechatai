@@ -85,6 +85,17 @@ async function ready(plus = true) {
   return { ...ctx, call: ctx.call, id, text, job, event };
 }
 describe("OpenClaw native relay", () => {
+  it("identifies the built-in remote entry separately from a named model channel", async () => {
+    const ctx = await setup();
+    await send(ctx.stub, "/use claw");
+    expect((await ctx.stub.snapshot()).currentSession).toMatchObject({
+      pluginInstanceId: ctx.pluginId,
+      assistantName: "我的 Agent",
+      channelId: "",
+      channelName: "远程 Agent",
+    });
+  });
+
   it("preserves custom and explicitly renamed session titles after clearing messages", async () => {
     const ctx = await setup();
     const created = await api(ctx.stub, "session.create", {
