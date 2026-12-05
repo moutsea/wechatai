@@ -505,6 +505,40 @@ const translations = {
     "Cancelling file reception. This task uses no credits. Any model API charges already incurred depend on your provider's bill.",
   "已请求停止，等待云端确认。已发生的外部操作无法撤销，费用以最终结算为准。":
     "Stop requested. Waiting for cloud confirmation. External actions already performed cannot be undone. Charges depend on final settlement.",
+  "用户请求停止云端任务。":
+    "You requested a stop.",
+  "任务已停止。":
+    "The task stopped.",
+  "任务未提交，未扣 credits。":
+    "The task was never submitted. No credits were charged.",
+  "云端任务已停止，本次未扣 credits。":
+    "The cloud task stopped. No credits were charged.",
+  "已取消生成文件的接收，本次未扣 credits；已发生的模型 API 费用以服务商账单为准。":
+    "File reception was cancelled. No credits were charged. Check your provider’s bill for any model API charges already incurred.",
+  "任务输入（含系统提示词、历史和工具信息）超过云端上下文长度或所选模型的输入上限。请新建会话、减少附件或缩短内容；若为模型输入限制，也可在「渠道与模型」中调整上限后重试。":
+    "The task input, including the system prompt, history and tool information, exceeds the cloud context window or model input limit. Start a new conversation, send fewer attachments or shorten the input. You can also adjust the model input limit in Channels and models.",
+  "所选模型的身份验证失败。请在「渠道与模型」中检查或更新 API Key 后重试。":
+    "Model authentication failed. Check or update the API key in Channels and models, then try again.",
+  "所选模型服务返回计费或额度错误。请检查服务商账号的余额、套餐或可用额度后重试。":
+    "The model provider reported a billing or quota issue. Check your balance, plan or available quota with the provider, then try again.",
+  "所选模型服务拒绝访问。请检查 API Key 的模型权限及服务商的访问限制。":
+    "The model provider denied access. Check the API key’s model permissions and the provider’s access restrictions.",
+  "所选模型服务地址或模型不可用。请在「渠道与模型」中核对服务地址、接口协议和模型 ID。":
+    "The model or its endpoint is unavailable. Check the service URL, protocol and model ID in Channels and models.",
+  "所选模型服务触发限流或额度限制。请检查服务商的可用额度，稍后重试；若持续限流，请降低请求频率或调整服务商限额。":
+    "The model provider reported a rate or quota limit. Check the available quota and try again later. If rate limiting continues, send requests less often or adjust your provider limits.",
+  "所选模型服务暂时不可用或请求超时。请稍后重试；若持续失败，请检查服务商状态和渠道配置。":
+    "The model provider is temporarily unavailable or the request timed out. Try again later. If it keeps failing, check the provider’s status and channel settings.",
+  "所选模型服务拒绝了请求参数。请检查接口协议、模型 ID、输出上限及工具调用支持；若普通聊天可用但云端仍失败，请联系运营方。":
+    "The model provider rejected the request parameters. Check the protocol, model ID, output limit and tool support. If regular chat works but cloud tasks still fail, contact the operator.",
+  "所选模型服务拒绝了图片或其他请求参数。请确认模型支持视觉输入，并检查接口协议、图片格式和工具调用支持后重试。":
+    "The model provider rejected the image or other request parameters. Confirm the model supports image input and check the protocol, image format and tool support before trying again.",
+  "云端任务执行失败。请稍后重试；若持续失败，请联系运营方。":
+    "The cloud task failed. Try again later. If it keeps failing, contact the operator.",
+  "本次未扣 credits；已发生的模型 API 费用以服务商账单为准。":
+    "No Wechatai credits were charged. Check your provider’s bill for any model API charges already incurred.",
+  "本次暂存附件已在任务受理时清空。如需重试，请重新发送附件，等暂存成功后再发送完整处理要求。":
+    "The staged attachments were cleared when the task was accepted. To try again, resend the attachments, wait for them to be staged, then send the full request.",
   "任务已停止，费用以最终结算为准。": "Task stopped. Charges depend on final settlement.",
   "任务已结束，正在处理结果，无法再停止。":
     "Task has ended and its result is being processed. It can no longer be stopped.",

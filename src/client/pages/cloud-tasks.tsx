@@ -88,6 +88,50 @@ function TaskResult({ id, content }: { id: string; content: string }) {
   );
 }
 
+const stopAcknowledgements = new Map([
+  [
+    "已请求停止云端任务，等待确认。已发生的外部操作无法撤销。",
+    enCopy["已请求停止，等待云端确认。已发生的外部操作无法撤销，费用以最终结算为准。"],
+  ],
+  [
+    "正在取消生成文件的接收，本次不扣 credits。",
+    enCopy["正在取消文件接收，本次不扣 credits。已发生的模型 API 费用以服务商账单为准。"],
+  ],
+]);
+
+const unbilledTaskNote = "本次未扣 credits；已发生的模型 API 费用以服务商账单为准。";
+
+function TaskFeedback({ task }: { task: CloudAgentTask }) {
+  const { locale } = useLocale();
+  if (!task.error) return null;
+  if (locale === "en" && task.stopping) {
+    const notice = stopAcknowledgements.get(task.error);
+    if (notice) return <p className="cloud-task-notice">{notice}</p>;
+  }
+  // Stored failures can include a stop reason, the billing sentence and attachment instructions.
+  const text =
+    locale === "en"
+      ? task.error
+          .split("\n\n")
+          .map((paragraph) => {
+            if (paragraph.endsWith(unbilledTaskNote) && !Object.hasOwn(enCopy, paragraph)) {
+              const reason = paragraph.slice(0, -unbilledTaskNote.length);
+              return `${workspaceError(reason, locale)} ${enCopy[unbilledTaskNote]}`;
+            }
+            return workspaceError(paragraph, locale);
+          })
+          .join(" ")
+      : workspaceError(task.error, locale);
+  if (locale === "en" && task.status === "cancelled")
+    return <p className="cloud-task-notice">{text}</p>;
+  return (
+    <p className="form-error cloud-task-error">
+      <TriangleAlert size={16} />
+      {text}
+    </p>
+  );
+}
+
 function TaskStatus({ task }: { task: CloudAgentTask }) {
   const { locale } = useLocale();
   const pageCopy =
@@ -565,12 +609,7 @@ export function CloudTasks() {
                       </p>
                     </section>
                   ) : null}
-                  {task.error && (
-                    <p className="form-error cloud-task-error">
-                      <TriangleAlert size={16} />
-                      {workspaceError(task.error, locale)}
-                    </p>
-                  )}
+                  <TaskFeedback task={task} />
                   <div className="cloud-task-footer">
                     <div className="cloud-task-meta">
                       <time

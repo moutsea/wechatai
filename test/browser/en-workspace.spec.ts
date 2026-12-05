@@ -2,6 +2,11 @@ import { BILLING_OFFERS } from "../../src/shared/billing-offers";
 import { expect, test, type Page } from "@playwright/test";
 import { readFile, mkdir } from "node:fs/promises";
 import { extname } from "node:path";
+import type { CloudAgentTask } from "../../src/shared/cloud-agent";
+import {
+  cloudAgentFailureMessage,
+  cloudAgentRetryMessage,
+} from "../../src/server/cloud-agent-failure";
 import type { Snapshot } from "../../src/shared/types";
 import type { AdminAnalytics } from "../../src/shared/analytics";
 import type { RemoteAgentKind } from "../../src/shared/remote-agent";
@@ -25,9 +30,30 @@ const sections = [
   "admin",
 ];
 
+function taskDetail(overrides: Partial<CloudAgentTask> = {}): CloudAgentTask {
+  const now = Date.now();
+  return {
+    id: "task-1",
+    status: "completed",
+    pluginInstanceId: "fixture-plugin",
+    pluginName: "Xiaowei",
+    sessionId: "session-1",
+    sessionTitle: "Session",
+    createdAt: now,
+    updatedAt: now,
+    prompt: "用户原始中文任务",
+    result: "用户原始中文结果",
+    delivery: "sent",
+    files: [],
+    credits: 12.5,
+    ...overrides,
+  };
+}
+
 async function fixture(
   page: Page,
   options: {
+    cloudTask?: CloudAgentTask;
     admin?: boolean;
     sessionDelay?: number;
     authenticated?: boolean;
@@ -119,6 +145,7 @@ async function fixture(
       ]
     : [];
   const now = Date.now();
+  const task = options.cloudTask ?? taskDetail();
   await page.context().route("**/*", async (route) => {
     const url = new URL(route.request().url());
     const path = url.pathname;
@@ -188,23 +215,7 @@ async function fixture(
     if (path === "/api/cloud/tasks")
       return route.fulfill({ json: { tasks: [], nextCursor: null } });
     if (path === "/api/cloud/tasks/task-1")
-      return route.fulfill({
-        json: {
-          id: "task-1",
-          status: "completed",
-          createdAt: now,
-          updatedAt: now,
-          prompt: "用户原始中文任务",
-          result: "用户原始中文结果",
-          pluginId: "fixture-plugin",
-          pluginName: "Xiaowei",
-          sessionId: "session-1",
-          connectionId: "connection-1",
-          delivery: "sent",
-          files: [],
-          credits: 12.5,
-        },
-      });
+      return route.fulfill({ json: task });
     if (path === "/api/cloud/storage")
       return route.fulfill({
         json: {
@@ -447,6 +458,80 @@ test("task detail keeps its address and original user content", async ({ page })
     "href",
     "/en/app/tasks",
   );
+});
+
+for (const scenario of [
+  {
+    status: "running",
+    button: "Stop",
+    acknowledgement: "已请求停止云端任务，等待确认。已发生的外部操作无法撤销。",
+    guidance: /waiting for cloud confirmation.*cannot be undone/i,
+    terminal: "用户请求停止云端任务。\n\n云端任务已停止，本次未扣 credits。",
+  },
+  {
+    status: "finalizing",
+    button: "Cancel file reception",
+    acknowledgement: "正在取消生成文件的接收，本次不扣 credits。",
+    guidance: /cancelling file reception.*no credits.*provider/i,
+    terminal: "已取消生成文件的接收，本次未扣 credits；已发生的模型 API 费用以服务商账单为准。",
+  },
+] as const) {
+  test(`cloud task shows the acknowledged ${scenario.button} request after refresh`, async ({ page }) => {
+    const task = taskDetail({
+      status: scenario.status,
+      canCancelFiles: scenario.status === "finalizing",
+      result: undefined,
+      credits: undefined,
+      delivery: "pending",
+    });
+    await fixture(page, { cloudTask: task });
+    await page.goto(origin + "/en/app/tasks/task-1");
+    await page.route("**/api/cloud/tasks/task-1/cancel", (route) => {
+      expect(route.request().method()).toBe("POST");
+      Object.assign(task, { stopping: true, error: scenario.acknowledgement });
+      return route.fulfill({ json: task });
+    });
+    const stop = page.getByRole("button", { name: scenario.button, exact: true });
+    await stop.click();
+    await expect(stop).toBeDisabled();
+    const message = page.locator(".cloud-task .cloud-task-notice, .cloud-task .cloud-task-error");
+    await expect(message).toHaveText(scenario.guidance);
+    await expect(page.locator(".cloud-task-error")).toHaveCount(0);
+    await page.reload();
+    await expect(message).toHaveText(scenario.guidance);
+    await expect(stop).toBeDisabled();
+
+    Object.assign(task, {
+      status: "cancelled",
+      stopping: false,
+      canCancelFiles: false,
+      error: scenario.terminal,
+    });
+    await page.reload();
+    await expect(message).toContainText(/no credits/i);
+    await expect(stop).toHaveCount(0);
+  });
+}
+
+test("cloud task model authentication failure explains recovery and charges", async ({ page }) => {
+  const reason = cloudAgentFailureMessage("model_auth");
+  const task = taskDetail({
+    status: "failed",
+    result: undefined,
+    credits: undefined,
+    error: reason,
+  });
+  await fixture(page, { cloudTask: task });
+  await page.goto(origin + "/en/app/tasks/task-1");
+  const error = page.locator(".cloud-task-error");
+  await expect(error).toContainText(/check or update.*API key/i);
+  await expect(error).toContainText(/no Wechatai credits were charged.*provider.s bill/i);
+  await error.screenshot({ path: "test-results/en-workspace/cloud-auth-en.png" });
+  task.error = cloudAgentRetryMessage(reason, { hasAttachments: true });
+  await page.reload();
+  await expect(error).toContainText(/check or update.*API key/i);
+  await expect(error).toContainText(/no Wechatai credits were charged.*provider.s bill/i);
+  await expect(error).toContainText(/resend.*attachments/i);
 });
 
 test("administrator notices preserve the original title and body", async ({ page }) => {
