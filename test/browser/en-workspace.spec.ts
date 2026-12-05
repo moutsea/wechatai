@@ -1269,6 +1269,23 @@ for (const [reason, message, guidance] of [
   });
 }
 
+test("Test model sends the English locale and displays the successful reply and charge", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { assistants } = await fixture(page, { models: true });
+  const model = assistants[0];
+  const url = origin + `/api/models/${model.id}/test`;
+  await page.route(url, (route) =>
+    route.fulfill({ json: { text: "Connection successful", cost: 0.006 } }),
+  );
+  await page.goto(origin + "/en/app/channels");
+  const posted = page.waitForRequest(url);
+  await page.getByRole("button", { name: `Test model ${model.name}`, exact: true }).click();
+  expect((await posted).postDataJSON()).toEqual({ locale: "en" });
+  const notice = page.locator(".toast");
+  await expect(notice).toContainText("Connection successful · Used 0.006 credits");
+  await notice.screenshot({ path: "test-results/en-workspace/test-model-success-en.png" });
+});
+
 for (const [status, message, guidance] of [
   [401, "模型服务返回 401，请检查 Key、模型名称和余额", /401.*API key.*model.*balance/i],
   [404, "模型服务返回 404，请检查渠道 Base URL、接口协议和模型 ID 是否匹配服务商文档", /404.*Base URL.*protocol.*model ID/i],

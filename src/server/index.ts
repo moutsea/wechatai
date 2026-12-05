@@ -1051,7 +1051,7 @@ app.delete(
 );
 app.post(
   "/api/models/:id/test",
-  invoke("assistant.test", (c) => ({ id: c.req.param("id") })),
+  invoke("assistant.test", async (c) => ({ id: c.req.param("id"), ...(await workspaceLocalePayload(c)) })),
 );
 app.post("/api/models/:id/activate", invoke("assistant.activate", activationPayload));
 app.post(

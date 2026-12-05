@@ -18,6 +18,8 @@ PR 负责人为本卡「开发中」承接人 Codex，agent profile 为 `92d6703
 
 英语插件页的个人助理 **Test configuration** 将本页语言交给测试接口。账户服务在模型试运行完成后附上英语说明，告知笔记、账目及提醒不会保存，也不会发送提醒。回归覆盖原始模型文字、实际计费和试运行后为空的记录库。[390px 试运行结果](evidence/en-workspace/personal-preview-en.png)
 
+英语渠道页点击 **Test model** 时，服务端向上游请求回复 **Connection successful**。同一路径的无请求体调用沿用中文测试指令。模型返回值与实际扣费由界面直接展示。[390px 模型测试结果](evidence/en-workspace/test-model-success-en.png)
+
 ## 2026-12-06 第十八次独立评审返工（AC3）
 
 已关联 KimiSeek 的用户在英语渠道卡点击 **Top-up** 时，充值流程记录英语。上游 503 后，微伴回调和原渠道页都指引用户回到 **Channels and models** 再点 **Top-up**。HTTP 回归在已关联的本地账户验证回调正文、失败状态和重新发起充值；390px 浏览器回归核对两次按钮请求以及原页可见提示。[充值失败后的重试提示](evidence/en-workspace/kimiseek-top-up-failure.png)

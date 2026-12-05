@@ -4,6 +4,7 @@ import { dashboardCopy as chineseDashboard } from "../shared/i18n/zh-CN/copy/das
 import {
   defaultModelPrompt as englishModelPrompt,
   defaultWechatLinkName as englishWechatLinkName,
+  modelTestPrompt as englishModelTestPrompt,
   personalPreviewNotice,
 } from "../shared/i18n/en/copy/workspace-defaults";
 import { failModelTest, reserveModelTest } from "./model-test-admission";
@@ -3990,7 +3991,8 @@ export class PersonalAccount extends DurableObject<Env> {
         data = this.snapshot();
       } else if (action === "assistant.test") {
         const a = this.assistant(String(p.id));
-        data = await this.testModel(a, "请只回复：连接成功", 64);
+        const prompt = p.locale === "en" ? englishModelTestPrompt : "请只回复：连接成功";
+        data = await this.testModel(a, prompt, 64);
         if (!this.getSetting("firstModelTestAt", 0))
           this.setSetting("firstModelTestAt", Date.now());
       } else if (action === "assistant.activate") {

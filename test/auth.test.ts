@@ -205,6 +205,32 @@ describe("application origin validation", () => {
     });
     expect(fetch).toHaveBeenCalledTimes(1);
   });
+  it.each([
+    ["en", "Reply only with: Connection successful"],
+    [undefined, "请只回复：连接成功"],
+  ] as const)("sends the requested model test prompt for locale %s", async (locale, prompt) => {
+    const { cookie } = await signUp(env.APP_URL);
+    const auth = { ...headers, cookie };
+    const saved = await request("/api/assistants", {
+      method: "POST", headers: auth, body: JSON.stringify(assistantInput),
+    });
+    expect(saved.status).toBe(200);
+    const { id } = await saved.json<{ id: string }>();
+    let messages: { role: string; content: string }[] = [];
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      if (String(url).includes("cloudflare-dns.com"))
+        return Response.json({ Answer: [{ type: 1, data: "1.1.1.1" }] });
+      messages = JSON.parse(String(init?.body)).messages;
+      return Response.json({ choices: [{ message: { content: "Provider reply · 原文" } }] });
+    });
+    const tested = await request(`/api/models/${id}/test`, {
+      method: "POST", headers: auth, body: locale && JSON.stringify({ locale }),
+    });
+    expect(tested.status).toBe(200);
+    expect(messages.at(-1)).toEqual({ role: "user", content: prompt });
+    expect(await tested.json()).toMatchObject({ text: "Provider reply · 原文", cost: expect.any(Number) });
+  });
+
   it("serves authenticated channel/model CRUD and switching without exposing keys", async () => {
     const { cookie } = await signUp(env.APP_URL);
     const write = (path: string, body: unknown, method = "POST", sessionCookie = cookie) =>
