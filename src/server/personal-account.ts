@@ -3939,9 +3939,12 @@ export class PersonalAccount extends DurableObject<Env> {
         const query = typeof p.query === "string" ? p.query.trim() : "";
         if (!query || query.length > 2000)
           throw new AppError("invalid_query", "请输入 1–2000 字的测试问题");
-        const result = await this.testModel(a, query, Math.min(1024, a.maxOutputTokens), plugin);
+        const previewLocale = p.locale === "en" ? "en" : undefined;
+        const result = await this.testModel(
+          a, query, Math.min(1024, a.maxOutputTokens), plugin, previewLocale,
+        );
         if (plugin.pluginId === "wechatai/personal-assistant") {
-          const notice = p.locale === "en"
+          const notice = previewLocale === "en"
             ? personalPreviewNotice
             : "测试模式：笔记、账目与提醒未保存，也不会发送提醒。";
           result.text += `\n\n${notice}`;
@@ -4611,6 +4614,7 @@ export class PersonalAccount extends DurableObject<Env> {
     query: string,
     output: number,
     plugin?: StoredPlugin,
+    previewLocale?: "en",
   ) {
     this.busy();
     const id = "test:" + crypto.randomUUID();
@@ -4629,6 +4633,7 @@ export class PersonalAccount extends DurableObject<Env> {
         output,
         now + duration,
         plugin?.id,
+        { previewLocale },
       );
     } catch (error) {
       if (
@@ -4649,9 +4654,12 @@ export class PersonalAccount extends DurableObject<Env> {
     outputLimit = a.maxOutputTokens,
     deadline = Date.now() + MODEL_TURN_TIMEOUT_MS,
     pluginInstanceId: string | null | undefined = s?.pluginInstanceId,
-    attachmentBatch?: { connectionId: string; token: string },
-    onImagePending?: (text: string) => Promise<void>,
-    recovery?: PersonalRun,
+    { previewLocale, attachmentBatch, onImagePending, recovery }: {
+      previewLocale?: "en";
+      attachmentBatch?: { connectionId: string; token: string };
+      onImagePending?: (text: string) => Promise<void>;
+      recovery?: PersonalRun;
+    } = {},
   ) {
     const existing = this.sql
       .exec<{ status: string; response: string }>(
@@ -4892,6 +4900,7 @@ export class PersonalAccount extends DurableObject<Env> {
                     }
                   : undefined,
                 toolReplyRetry,
+                previewLocale,
               )
             : plugin?.pluginId === "wechatai/web-research" && !internal
               ? await invokeWebResearch(
@@ -5610,9 +5619,7 @@ export class PersonalAccount extends DurableObject<Env> {
           saved.outputLimit,
           Math.min(deadline, saved.deadline),
           saved.pluginId,
-          saved.attachmentBatch,
-          undefined,
-          saved,
+          { attachmentBatch: saved.attachmentBatch, recovery: saved },
         )
       ).text;
     } catch (error) {
@@ -6080,8 +6087,7 @@ export class PersonalAccount extends DurableObject<Env> {
           model.maxOutputTokens,
           deadline,
           once.pluginId,
-          undefined,
-          onImagePending,
+          { onImagePending },
         )
       ).text;
     }
@@ -6219,8 +6225,10 @@ export class PersonalAccount extends DurableObject<Env> {
         a.maxOutputTokens,
         deadline,
         once ? once.pluginId : s.pluginInstanceId,
-        pending ? { connectionId, token: pending.token } : undefined,
-        onImagePending,
+        {
+          attachmentBatch: pending ? { connectionId, token: pending.token } : undefined,
+          onImagePending,
+        },
       )
     ).text;
   }

@@ -1301,19 +1301,25 @@ describe("personal assistant execution", () => {
     expect((await stub.snapshot()).wallet.balance).toBe(before);
   });
   it.each([
-    [undefined, "测试模式：笔记、账目与提醒未保存，也不会发送提醒。"],
-    ["en", "Test mode: Notes, transactions, and reminders were not saved. No reminders will be sent."],
-  ] as const)("does not save records and reports the preview in %s", async (locale, notice) => {
+    [undefined, "已保存笔记\n\n- 笔记：Friday groceries\n\n测试模式：笔记、账目与提醒未保存，也不会发送提醒。"],
+    ["en", "Would create note: Friday groceries\n\nTest mode: Notes, transactions, and reminders were not saved. No reminders will be sent."],
+  ] as const)("does not save records and reports the preview in %s", async (locale, receipt) => {
     const { stub, model } = await setup();
     const p = await savePlugin(stub, model.id);
+    const before = (await stub.snapshot()).wallet.balance;
     modelNetwork("chat-completions", [
-      response("chat-completions", "", [{ id: "c", name: "personal_create", args: note }]),
-      response("chat-completions", "已演示记事。"),
+      response("chat-completions", "", [
+        { id: "c", name: "personal_create", args: { ...note, title: "Friday groceries" } },
+      ]),
+      response("chat-completions", "Saved!"),
     ]);
-    const r = await api(stub, "plugin.test", { id: p.id, query: "记一下摄影展", locale });
+    const r = await api(stub, "plugin.test", {
+      id: p.id, query: "Create a note called Friday groceries.", locale,
+    });
     expect(r.ok, JSON.stringify(r)).toBe(true);
-    expect(r.data.text.split("\n\n").at(-1)).toBe(notice);
+    expect(r.data.text).toBe(receipt);
     expect(r.data.cost).toBeGreaterThan(0);
+    expect(before - (await stub.snapshot()).wallet.balance).toBeCloseTo(r.data.cost, 3);
     expect((await list(stub, p.id)).data.total).toBe(0);
     await runInDurableObject(stub, (_, state) => {
       expect(new PersonalRecordsStore(state.storage.sql).recordState(p.id)).toEqual({

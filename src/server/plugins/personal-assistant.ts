@@ -89,6 +89,7 @@ export async function invokePersonalAssistant(
   checkpoint: () => Promise<void>,
   journal?: PersonalAssistantJournal,
   toolReplyRetry: ToolReplyRetryState = { used: false },
+  previewLocale?: "en",
 ) {
   // The advertised default and the applied default must agree with this user's config.
   const createSchema = personalRecordFields.extend({
@@ -155,7 +156,7 @@ export async function invokePersonalAssistant(
       runId,
       status: "completed" as const,
       content: [
-        { type: "text" as const, text: personalReceipt(draft, [...failures.values()]) ?? text },
+        { type: "text" as const, text: personalReceipt(draft, [...failures.values()], previewLocale) ?? text },
       ],
     });
     if (saved?.finalText !== undefined) return completed(saved.finalText);
