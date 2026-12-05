@@ -13,6 +13,9 @@ const monthly = BILLING_OFFERS.find((offer) => offer.id === "plus_monthly")!;
 const yearly = BILLING_OFFERS.find((offer) => offer.id === "plus_yearly")!;
 const monthlyPrice = `¥${monthly.amount / 100}/month`;
 const yearlyPrice = `¥${yearly.amount / 100}/year`;
+const intro = `Use Free for text conversations in WeChat. Plus adds image and file input, multiple plugin configurations, up to ${WECHAT_LINK_LIMITS.plus} WeChat connections, and chat history on the web. Where Xiaowei is available, Plus members can enable it with their own model to handle tasks. Your API provider bills model usage separately.`;
+const plusDescription =
+  "Send images and files, ask Xiaowei for help, and review your chats on the web.";
 
 const packs = BILLING_OFFERS.filter((offer) => offer.kind === "credits")
   .map((offer) => `¥${offer.amount / 100} for ${offer.credits} credits`)
@@ -20,13 +23,12 @@ const packs = BILLING_OFFERS.filter((offer) => offer.kind === "credits")
 
 export const pricingCopy = {
   seo: {
-    title: `Pricing: ${DAILY_CREDIT_DEFAULTS.free} free credits per day, Plus ${monthlyPrice}`,
-    description: `Compare Wechatai Free and Plus: daily credits, WeChat connections, plugins, attachments, and Xiaowei AI. Free includes ${DAILY_CREDIT_DEFAULTS.free} credits per day; Plus is ${monthlyPrice} or ${yearlyPrice}, a one-time purchase with no auto-renewal. Model API fees are billed separately.`,
+    title: `Free and Plus pricing · Xiaowei and file input with Plus at ${monthlyPrice}`,
+    description: `Compare Free and Plus access to Xiaowei, file input, plugins, WeChat connections, and web chat history. Estimate daily credit usage. Plus costs ${monthlyPrice} or ${yearlyPrice} with no auto-renewal. Model API fees are billed separately.`,
     eyebrow: "Pricing & plans",
     h1: "Start free, upgrade to Plus when you need more",
-    lede: "The free plan covers everyday questions. Plus adds more credits and Xiaowei AI. Bring your own model API key; model fees are billed separately by the provider.",
-    answer:
-      "The free plan covers everyday questions. Plus adds more credits and Xiaowei AI. Bring your own model API key; model fees are billed separately by the provider.",
+    lede: intro,
+    answer: intro,
     primaryKeyword: "WeChat AI pricing",
     secondaryKeywords: [
       "Wechatai pricing",
@@ -99,8 +101,8 @@ export const pricingCopy = {
     },
     badgeFlexible: "Flexible",
     badgeSave: (saving: string) => `Save ${saving}`,
-    descriptionAnnual: "Long-term use; the yearly plan is better value",
-    descriptionMonthly: "More credits and Xiaowei AI",
+    descriptionAnnual: plusDescription,
+    descriptionMonthly: plusDescription,
     unitYear: "/ year",
     unitMonth: "/ month",
     noteAnnual: (approx: string, saving: string) =>
@@ -122,22 +124,26 @@ export const pricingCopy = {
     },
     offerName: (interval: "month" | "year") => (interval === "year" ? "Plus Yearly" : "Plus Monthly"),
     features: [
-      {
-        label: "Credits per day",
-        free: DAILY_CREDIT_DEFAULTS.free,
-        plus: DAILY_CREDIT_DEFAULTS.plus,
-      },
+      { label: "Xiaowei AI cloud assistant", free: false, plus: true, href: "/docs/cloud-agent" },
       {
         label: "WeChat connections",
         free: WECHAT_LINK_LIMITS.free,
         plus: WECHAT_LINK_LIMITS.plus,
       },
-      { label: "Plugin configurations", free: PLUGIN_LIMITS.free, plus: "Unlimited" },
+      {
+        label: "Plugin configurations",
+        free: PLUGIN_LIMITS.free,
+        plus: PLUGIN_LIMITS.plus ?? "Unlimited",
+      },
       { label: "Image and file input", free: false, plus: true },
       { label: "View chat history on the web", free: false, plus: true },
-      { label: "Xiaowei AI cloud assistant", free: false, plus: true, href: "/docs/cloud-agent" },
+      {
+        label: "Daily allowance",
+        free: `${DAILY_CREDIT_DEFAULTS.free} credits`,
+        plus: `${DAILY_CREDIT_DEFAULTS.plus} credits`,
+      },
     ],
-    highlights: ["Credits per day", "WeChat connections", "Plugin configurations"],
+    highlights: ["Xiaowei", "WeChat connections", "Plugin configurations"],
     supported: "Supported",
     unsupported: "Not supported",
     comparisonCaption: "Benefits comparison · Monthly and yearly Plus include the same benefits",
@@ -152,7 +158,7 @@ export const pricingCopy = {
     eyebrow: "Two costs when you bring your own API",
     title: "Estimate your text usage first",
     intro:
-      "Calculated in your browser only; no login required. The provider rate estimates model API cost. Xiaowei also uses your own model and may call it several times; actual API fees follow the provider's bill. The cloud service still requires Plus and availability, and task counts have separate limits.",
+      "The example estimates a day spent reviewing batches of long, pasted text. Adjust the size of each request and the number of requests to see whether the Free daily allowance covers your usage. The estimate runs in your browser without signing in.",
     fields: [
       "Input tokens per turn (including history)",
       "Output tokens per turn",
@@ -163,8 +169,17 @@ export const pricingCopy = {
     placeholder: "Optional, CNY price",
     creditsUnit: "credits",
     platformLabel: "Wechatai usage / day",
-    platformHint: (free: number, plus: number) =>
-      `Free includes ${free} per day; Plus includes ${plus}. Daily credits do not roll over.`,
+    platformHint: (free: number, plus: number, remaining: number) => {
+      const allowance = `Free includes ${free} credits per day.`;
+      const plusHint = `Plus includes ${plus.toLocaleString("en-US")} per day.`;
+      const difference = Math.abs(remaining);
+      const amount = `${difference.toLocaleString("en-US")} ${difference === 1 ? "credit" : "credits"}`;
+      if (remaining < 0)
+        return `${allowance} This usage exceeds the daily allowance by ${amount}. ${plusHint}`;
+      if (remaining === 0)
+        return `${allowance} This usage exactly matches the daily allowance. ${plusHint}`;
+      return `${allowance} The daily allowance covers this usage with ${amount} to spare. ${plusHint}`;
+    },
     providerLabel: "Provider model cost / day",
     providerValue: (amount: string) => `About ¥${amount}`,
     providerEmpty: "Enter a price to see the estimate",

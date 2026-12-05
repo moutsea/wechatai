@@ -20,7 +20,8 @@ it("estimates costs without credentials or network requests", async () => {
       ),
     );
     expect(node.querySelector("input[type=password]")).toBeNull();
-    expect(node.textContent).toContain("18 credits");
+    expect(node.textContent).toContain("520 credits");
+    expect(node.textContent).toContain("还差 420 credits");
     expect(node.textContent).toContain("填写单价后显示");
     expect(fetch).not.toHaveBeenCalled();
   } finally {

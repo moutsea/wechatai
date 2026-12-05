@@ -1,6 +1,7 @@
 import type { SeoPage } from "../seo-pages";
 import { BILLING_OFFERS } from "../billing-offers";
 import { DAILY_CREDIT_DEFAULTS } from "../credits";
+import { WECHAT_LINK_LIMITS } from "../wechat-links";
 import { DEFAULT_LOCALE, type Locale } from "../i18n";
 import { pricingCopyFor } from "../i18n/copy";
 import { approxYuan } from "../pricing-copy";
@@ -13,14 +14,13 @@ const yearlyPrice = `¥${yearly.amount / 100}/年`;
 const packs = BILLING_OFFERS.filter((offer) => offer.kind === "credits")
   .map((offer) => `¥${offer.amount / 100} / ${offer.credits} credits`)
   .join("、");
-const intro =
-  "免费版满足日常问答，Plus 解锁更多额度与小薇 AI。模型需自备 API Key，费用另付服务商。";
+const intro = `免费版适合在微信里用文字问答。Plus 支持图片与文件输入，可配置多个插件，最多使用 ${WECHAT_LINK_LIMITS.plus} 个微信连接，还能在网页回看聊天记录。服务开放时，Plus 会员可用自备模型启用小薇处理任务。模型 API 费用另付服务商。`;
 
 export const pricingPage: SeoPage = {
   path: "/pricing",
   kind: "pricing",
-  title: `价格：免费版每天 ${DAILY_CREDIT_DEFAULTS.free} credits，Plus ${monthlyPrice}`,
-  description: `对比微伴免费版与 Plus：每日额度、微信连接、插件、附件与小薇 AI。免费版每天 ${DAILY_CREDIT_DEFAULTS.free} credits，Plus ${monthlyPrice}或 ${yearlyPrice}，单次购买，不自动续费。模型 API 费用另付。`,
+  title: `免费版与 Plus 定价 · Plus ${monthlyPrice}，支持小薇与文件输入`,
+  description: `比较微伴免费版与 Plus 的小薇、附件输入、插件、微信连接和网页聊天记录权益，试算每天的 credits 用量。Plus ${monthlyPrice}或 ${yearlyPrice}，单次购买，不自动续费。模型 API 费用另付。`,
   eyebrow: "价格与方案",
   h1: "免费开始，按需升级 Plus",
   lede: intro,
@@ -70,7 +70,7 @@ export const pricingPage: SeoPage = {
     },
   ],
   related: [{ label: "微信接入 Muse 托管助理", href: "/wechat-muse" }],
-  updatedAt: "2026-11-19",
+  updatedAt: "2026-12-06",
 };
 
 /**

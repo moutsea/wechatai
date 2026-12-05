@@ -819,9 +819,59 @@ test("adopts all typed estimate values, calculates from them and allows further 
   await expect(page).toHaveURL(`${origin}/docs`);
   await expect(page.locator(".docs-page")).toBeVisible();
   await page.locator('.site-header-nav a[href="/pricing"]').click();
-  await expect(inputs.first()).toHaveValue("1000");
-  await expect(page.locator(".cost-results strong")).toHaveText(["18 credits", "填写单价后显示"]);
+  await expect(inputs.first()).toHaveValue("25000");
+  await expect(page.locator(".cost-results strong")).toHaveText(["520 credits", "填写单价后显示"]);
 });
+
+for (const sample of [
+  {
+    path: "/pricing",
+    short: "还差 420 credits",
+    spare: "还剩 10 credits",
+    exact: "恰好用完",
+    over: "还差 10 credits",
+    zero: "还剩 100 credits",
+    invalid: "请填写有效的非负数字",
+  },
+  {
+    path: "/en/pricing",
+    short: "by 420 credits",
+    spare: "10 credits to spare",
+    exact: "exactly matches",
+    over: "by 10 credits",
+    zero: "100 credits to spare",
+    invalid: "Enter valid non-negative numbers",
+  },
+]) {
+  test(`compares estimated usage with the Free daily allowance on ${sample.path}`, async ({
+    page,
+  }) => {
+    const mounted = page.waitForRequest("**/api/auth/get-session");
+    await page.goto(`${origin}${sample.path}#estimate`);
+    await mounted;
+    const result = page.locator("#estimate .cost-results");
+    await expect(result.locator("strong").first()).toHaveText("520 credits");
+    await expect(result).toContainText(sample.short);
+    await page.locator("#estimate-input-tokens").fill("10000");
+    const rounds = page.locator("#estimate-rounds");
+    for (const [count, expected] of [
+      ["9", sample.spare],
+      ["10", sample.exact],
+      ["11", sample.over],
+    ]) {
+      await rounds.fill(count);
+      await expect(result).toContainText(expected);
+    }
+    await rounds.fill("0");
+    await expect(result.locator("strong").first()).toHaveText("0 credits");
+    await expect(result).toContainText(sample.zero);
+    for (const invalid of ["", "-1", "0.5"]) {
+      await rounds.fill(invalid);
+      await expect(result.locator("strong")).toHaveCount(0);
+      await expect(result).toContainText(sample.invalid);
+    }
+  });
+}
 
 test("preserves cleared and zero estimate fields instead of substituting defaults", async ({
   page,
@@ -1493,6 +1543,18 @@ test("preserves an expanded mobile footer and focus when React takes over", asyn
 
 test.describe("static public pages", () => {
   test.use({ javaScriptEnabled: false });
+  test("fits English Xiaowei availability in the mobile pricing cards", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${origin}/en/pricing`);
+    const highlights = page.locator(".plan-highlights > div:first-child");
+    await expect(highlights.locator("dt")).toHaveText(["Xiaowei", "Xiaowei", "Xiaowei"]);
+    await expect(highlights.locator("dd")).toHaveText(["Not supported", "Supported", "Supported"]);
+    for (const cell of await highlights.all()) {
+      await expect(cell).toBeVisible();
+      expect(await cell.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    }
+  });
+
   for (const width of [390, 1280]) {
     test(`includes guide and pricing styles without JavaScript at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
