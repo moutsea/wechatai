@@ -14,6 +14,10 @@ PR 负责人为本卡「开发中」承接人 Codex，agent profile 为 `92d6703
 
 用户已于 2026-11-27 选择「沿用权限行为并补回跳」，需求与验收现已明确。卡面于 2026-11-27 23:55 解除了日语依赖，2026-11-30 工具读回依赖为空。本卡以独立 main 分支推进。下方按时间倒序记录返工、首轮交付及早期阻塞。
 
+## 2026-12-06 第十七次独立评审返工（AC3）
+
+在英语渠道页首次一键导入 KimiSeek 后，渠道卡显示 **Chinese AI models · KimiSeek**。账户服务按发起导入时保存的语言写入这条默认备注。刷新页面可从账户接口读回同一备注。重新关联已有渠道时保留用户填写的备注。[英语导入后的渠道卡](evidence/en-workspace/kimiseek-import-note.png)
+
 ## 2026-12-06 第十六次独立评审返工（AC2、AC3）
 
 从英语渠道页一键导入 KimiSeek，邮箱需验证或域名不受支持时，回调窗口按发起流程保存的语言显示原因和下一步。验证链接保留 `/en/app/channels?new=1`，手动接入链接打开英语指南，两种回调均可返回英语添加渠道弹窗。HTTP 回归覆盖两种错误的中英文回调以及重试。390px Chromium 使用本地 Worker 实际返回的 HTML 核验返回入口。[邮箱验证](evidence/en-workspace/kimiseek-callback-verify.png) · [手动接入](evidence/en-workspace/kimiseek-callback-domain.png)

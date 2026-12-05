@@ -88,13 +88,18 @@ describe("KimiSeek import", () => {
     ).toMatchObject({ imported: 2, existing: 0 });
     const before = await account.snapshot();
     expect(before.channels).toHaveLength(1);
-    expect(before.channels[0]).toMatchObject({ integration: "kimiseek", hasKey: true });
+    expect(before.channels[0]).toMatchObject({
+      integration: "kimiseek",
+      hasKey: true,
+      description: "国产大模型 · KimiSeek",
+    });
     expect(before.assistants.map((a) => a.kind)).toEqual(["text", "image"]);
     expect(before.currentSession?.model).toBe("qwen3.8-max");
     expect(before.assistants[0].contextTokens).toBe(262144);
     expect(before.assistants[0].maxOutputTokens).toBe(8192);
     expect(JSON.stringify(before)).not.toMatch(/ks-test-secret|encryptedKey|keyContext/);
     const model = before.assistants[0];
+    await api(account, "channel.save", { ...before.channels[0], description: "我的渠道备注" });
     await api(account, "model.save", {
       ...model,
       systemPrompt: "用户的提示词",
@@ -104,6 +109,7 @@ describe("KimiSeek import", () => {
     const again = await callKimiseek<KimiseekFlow>(account, {
       action: "start",
       operation: "connect",
+      locale: "en",
     });
     await callKimiseek(account, { action: "claim", id: again.id });
     await callKimiseek(account, { action: "complete", id: again.id, result });
@@ -111,7 +117,7 @@ describe("KimiSeek import", () => {
       (await callKimiseek<KimiseekFlow>(account, { action: "status", id: again.id })).modelImport,
     ).toMatchObject({ imported: 0, existing: 2 });
     const after = await account.snapshot();
-    expect(after.channels[0].id).toBe(before.channels[0].id);
+    expect(after.channels[0]).toMatchObject({ id: before.channels[0].id, description: "我的渠道备注" });
     expect(after.assistants).toHaveLength(2);
     expect(after.assistants[0]).toMatchObject({
       id: model.id,
@@ -393,6 +399,7 @@ describe("browser flow boundary", () => {
     expect(callback.status).toBe(303);
     const dashboard = await request("/api/dashboard", { headers: { cookie } });
     expect(await dashboard.json()).toMatchObject({
+      channels: [{ integration: "kimiseek", description: "Chinese AI models · KimiSeek" }],
       assistants: expect.arrayContaining([
         expect.objectContaining({ kind: "text", systemPrompt: expect.stringContaining("English") }),
       ]),

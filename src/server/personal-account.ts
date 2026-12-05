@@ -1,4 +1,6 @@
 import { cloudServiceStatusText } from "../shared/i18n/en/copy/cloud-agent";
+import { dashboardCopy as englishDashboard } from "../shared/i18n/en/copy/dashboard";
+import { dashboardCopy as chineseDashboard } from "../shared/i18n/zh-CN/copy/dashboard";
 import {
   defaultModelPrompt as englishModelPrompt,
   defaultWechatLinkName as englishWechatLinkName,
@@ -2173,9 +2175,10 @@ export class PersonalAccount extends DurableObject<Env> {
     const previous = channel;
     if (flow.operation === "connect") {
       if (!result.apiKey) throw new AppError("key_missing", "KimiSeek 未返回可用密钥", 502);
+      const copy = flow.locale === "en" ? englishDashboard : chineseDashboard;
       channel = await this.prepareChannel(channel?.id, {
         name: channel?.name ?? "KimiSeek",
-        description: channel?.description ?? "国产大模型 · KimiSeek",
+        description: channel?.description ?? copy.dashboard.kimiseekChannelDescription,
         protocol: "chat-completions",
         baseUrl: kimiseekConfig(this.env).apiUrl,
         color: channel?.color ?? "sage",
