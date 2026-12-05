@@ -14,6 +14,10 @@ PR 负责人为本卡「开发中」承接人 Codex，agent profile 为 `92d6703
 
 用户已于 2026-11-27 选择「沿用权限行为并补回跳」，需求与验收现已明确。卡面于 2026-11-27 23:55 解除了日语依赖，2026-11-30 工具读回依赖为空。本卡以独立 main 分支推进。下方按时间倒序记录返工、首轮交付及早期阻塞。
 
+## 2026-12-05 第十一次独立评审返工（AC3）
+
+在英语渠道页点击 **Test model**，服务商返回 401 时，弹条提示核对 API Key、模型名和服务商余额；404 时提示按服务商文档核对 Base URL、协议和模型 ID。两条响应沿用同一个 API 错误码，英语词典按服务端固定消息区分。KimiSeek 402 沿用专用错误码，提示本次未扣微伴 credits，已关联的渠道可从卡片上的 **Top-up** 充值后重试。三个浏览器用例在旧构建 `c733663` 上分别只收到通用错误或余额不足，修后均通过。[401 提示](evidence/en-workspace/test-model-401.png) · [404 提示](evidence/en-workspace/test-model-404.png) · [KimiSeek 充值提示](evidence/en-workspace/test-model-kimiseek.png)
+
 ## 2026-12-05 第十次独立评审返工（AC3）
 
 已保存的渠道获取模型时，服务端将上游跳转和目录格式不兼容分别报告为 `models_redirect` 和 `models_format`。英语渠道卡现在按这两条固定消息给出对应指引：编辑渠道并填写服务商最终 API 地址，或点击 Add model 手动填写模型 ID。回归覆盖上游 301、HTTP 200 返回非标准目录、修改地址后重新获取以及打开手动添加表单。[跳转提示](evidence/en-workspace/catalog-redirect-en.png) · [目录格式提示](evidence/en-workspace/model-list-format.png)

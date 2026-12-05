@@ -13,6 +13,10 @@ const translations = {
     "The model list request was redirected. Edit the channel and use the provider’s final API URL.",
   "上游返回的模型列表格式不正确，请手动添加模型":
     "The provider returned a model list in an unsupported format. Select Add model to enter the model ID manually.",
+  "模型服务返回 401，请检查 Key、模型名称和余额":
+    "The model provider returned HTTP 401. Check your API key, model name, and provider balance.",
+  "模型服务返回 404，请检查渠道 Base URL、接口协议和模型 ID 是否匹配服务商文档":
+    "The model provider returned HTTP 404. Check the channel’s Base URL, API protocol, and model ID against the provider’s documentation.",
   "Plus 月付": "Plus monthly",
   "Plus 年付": "Plus yearly",
   通知: "Notices",
@@ -2364,7 +2368,8 @@ const translations = {
   "error.wechat_model_required":
     "Add a text model compatible with your channel protocol before starting regular chat.",
   "error.legacy_unknown": "Historical failure without a recorded reason.",
-  "error.kimiseek_insufficient_balance": "Insufficient KimiSeek balance.",
+  "error.kimiseek_insufficient_balance":
+    "Insufficient KimiSeek balance. No Wechatai credits were charged. Add funds to KimiSeek before retrying. On a linked KimiSeek channel, select Top-up on the channel card.",
   "error.upstream_payment_required": "Provider balance insufficient or payment required.",
   "error.model_http_error": "Model service request failed.",
   "error.image_upstream": "Image generation service failed.",

@@ -8,6 +8,7 @@ import {
   cloudAgentRetryMessage,
 } from "../../src/server/cloud-agent-failure";
 import { prepareCloudAgentResult } from "../../src/server/cloud-agent-result";
+import { upstreamPaymentError } from "../../src/server/upstream-error";
 import type { CloudAgentStore, CloudTask } from "../../src/server/cloud-agent-store";
 import { MAX_OUTPUT_TOKENS } from "../../src/shared/context";
 import type { Snapshot } from "../../src/shared/types";
@@ -1053,6 +1054,45 @@ for (const [reason, message, guidance] of [
     await expect(page.getByRole("dialog").getByLabel("Model ID", { exact: true })).toBeEditable();
   });
 }
+
+for (const [status, message, guidance] of [
+  [401, "模型服务返回 401，请检查 Key、模型名称和余额", /401.*API key.*model.*balance/i],
+  [404, "模型服务返回 404，请检查渠道 Base URL、接口协议和模型 ID 是否匹配服务商文档", /404.*Base URL.*protocol.*model ID/i],
+] as const) {
+  test(`Test model explains how to correct an upstream ${status}`, async ({ page }) => {
+    const { assistants } = await fixture(page, { models: true });
+    const model = assistants[0];
+    await page.route(`**/api/models/${model.id}/test`, (route) =>
+      route.fulfill({ status: 502, json: { error: "model_http_error", message } }),
+    );
+    await page.goto(origin + "/en/app/channels");
+    await page.getByRole("button", { name: `Test model ${model.name}`, exact: true }).click();
+    const notice = page.locator(".toast.error");
+    await expect(notice).toContainText(guidance);
+    await notice.screenshot({ path: `test-results/en-workspace/test-model-${status}.png` });
+  });
+}
+
+test("Test model explains KimiSeek charges and points to the channel top-up", async ({ page }) => {
+  const { channels, assistants } = await fixture(page, { models: true });
+  const model = assistants[0];
+  const channel = channels.find((item) => item.id === model.channelId)!;
+  Object.assign(channel, { name: "KimiSeek", integration: "kimiseek", baseUrl: "https://api.kimiseek.app/v1" });
+  const error = upstreamPaymentError({ APP_URL: origin } as Env, channel.baseUrl, 402)!;
+  await page.route("**/api/kimiseek/balance", (route) =>
+    route.fulfill({ json: { amount: 0, checkedAt: Date.now() } }),
+  );
+  await page.route(`**/api/models/${model.id}/test`, (route) =>
+    route.fulfill({ status: error.status, json: { error: error.code, message: error.message } }),
+  );
+  await page.goto(origin + "/en/app/channels");
+  const card = page.locator(".channel-card").filter({ has: page.getByRole("heading", { name: "KimiSeek" }) });
+  await card.getByRole("button", { name: `Test model ${model.name}`, exact: true }).click();
+  const notice = page.locator(".toast.error");
+  await expect(notice).toContainText(/KimiSeek balance.*no Wechatai credits were charged.*Top-up/i);
+  await expect(card.getByRole("button", { name: "Top-up", exact: true })).toBeEnabled();
+  await notice.screenshot({ path: "test-results/en-workspace/test-model-kimiseek.png" });
+});
 
 test("channel model protocol guidance uses English and preserves the model name", async ({ page }) => {
   const snapshot = await fixture(page, { models: true });
