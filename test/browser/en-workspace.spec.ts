@@ -8,6 +8,7 @@ import {
   cloudAgentRetryMessage,
 } from "../../src/server/cloud-agent-failure";
 import { prepareCloudAgentResult } from "../../src/server/cloud-agent-result";
+import { parseJob } from "../../src/server/cloud-agent-client";
 import { upstreamPaymentError } from "../../src/server/upstream-error";
 import type { CloudAgentStore, CloudTask } from "../../src/server/cloud-agent-store";
 import { MAX_OUTPUT_TOKENS } from "../../src/shared/context";
@@ -541,7 +542,7 @@ test("cloud task model authentication failure explains recovery and charges", as
 // Use the server's result preparation and metering with an in-memory task record.
 async function showTaskSettlement(
   page: Page,
-  outcome: Pick<NonNullable<CloudTask["outcome"]>, "finishReason" | "text" | "task" | "refusal">,
+  outcome: Pick<NonNullable<CloudTask["outcome"]>, "finishReason" | "text" | "task" | "refusal" | "invalidAttachments">,
   maxOutputTokens = MAX_OUTPUT_TOKENS,
   creditUnits: number | null = null,
 ) {
@@ -651,6 +652,26 @@ for (const [reason, outcome, result, guidance] of [
     await feedback.screenshot({ path: `test-results/en-workspace/task-${reason}.png` });
   });
 }
+
+test("an unbilled cloud task with too many output files explains how to retry", async ({ page }) => {
+  const files = Array.from({ length: 5 }, (_, i) => ({
+    path: "/outbound/results/" + String(i + 1).repeat(64),
+    name: `chapter-${i + 1}.txt`,
+    contentType: "text/plain",
+    size: 1024,
+  }));
+  const job = { id: "task-1", workspaceId: "workspace-1", status: "completed" };
+  expect(parseJob({ ...job, result: { attachments: files.slice(0, 4) } }).attachments).toHaveLength(4);
+  const outcome = parseJob({ ...job, result: { attachments: files } });
+  expect(outcome.invalidAttachments).toBe(true);
+  const result = await showTaskSettlement(page, outcome);
+  expect(result).toMatchObject({ state: "failed", result: "", meter: null });
+  const feedback = page.locator(".cloud-task-error");
+  await expect(feedback).toContainText(/fewer files.*adjust.*request/i);
+  await expect(feedback).toContainText(/no Wechatai credits were charged.*provider.s bill/i);
+  await expect(page.locator(".cloud-task-meta")).toContainText("No charges recorded");
+  await feedback.screenshot({ path: "test-results/en-workspace/task-output-files.png" });
+});
 
 test("administrator notices preserve the original title and body", async ({ page }) => {
   await fixture(page, { userContent: true });

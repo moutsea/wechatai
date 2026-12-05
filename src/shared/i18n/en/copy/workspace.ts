@@ -529,6 +529,8 @@ const translations = {
     "Xiaowei could not complete this request. No Wechatai credits were charged. Adjust your request and try again.",
   "云端未返回完整结果，本次未扣 credits。可缩小任务范围或调整请求后重试。":
     "The cloud task ended without a complete result. No Wechatai credits were charged. Narrow the task scope or adjust your request, then try again.",
+  "云端返回的文件信息无效或超过限制，本次未扣 credits。请减少文件数量或调整要求后重试；已发生的模型 API 费用以服务商账单为准。":
+    "The returned file details were invalid or exceeded the limits. Ask for fewer files or adjust your request, then try again. No Wechatai credits were charged. Check your provider’s bill for any model API charges already incurred.",
   "任务需要补充信息，本次未扣 credits。请补充后重新发送。":
     "This task needs more information. No Wechatai credits were charged. Add the missing details and resend your request.",
   "任务只完成了部分工作，本次未扣 credits。":
