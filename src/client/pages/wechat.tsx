@@ -188,13 +188,13 @@ export function Wechat() {
     (!data.assistants.some(isChatModel) || data.currentSession?.pluginInstanceId === cloud.id);
   const pluginMode = cloudMode || remoteMode || notificationMode;
   const session = data.currentSession;
-  const entryName =
-    locale === "en" &&
-    session?.pluginInstanceId &&
-    !session.channelId &&
-    session.channelName === dashboardCopy["zh-CN"].dashboard.remoteAgent
-      ? dashboardCopy.en.dashboard.remoteAgent
-      : session?.channelName;
+  let entryName = session?.channelName;
+  if (locale === "en" && session?.pluginInstanceId && !session.channelId) {
+    const source = dashboardCopy["zh-CN"].dashboard;
+    const copy = dashboardCopy.en.dashboard;
+    if (entryName === source.remoteAgent) entryName = copy.remoteAgent;
+    else if (entryName === source.executionModelUnavailable) entryName = copy.executionModelUnavailable;
+  }
   const cloudSetupIssue =
     setupIssue &&
     ["cloud_plus_required", "cloud_agent_unavailable", "plugin_disabled"].includes(setupIssue.code);

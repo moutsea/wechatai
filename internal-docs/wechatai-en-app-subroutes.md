@@ -18,6 +18,8 @@ PR 负责人为本卡「开发中」承接人 Codex，agent profile 为 `92d6703
 
 已关联 KimiSeek 的用户在英语渠道卡点击 **Top-up** 时，充值流程记录英语。上游 503 后，微伴回调和原渠道页都指引用户回到 **Channels and models** 再点 **Top-up**。HTTP 回归在已关联的本地账户验证回调正文、失败状态和重新发起充值；390px 浏览器回归核对两次按钮请求以及原页可见提示。[充值失败后的重试提示](evidence/en-workspace/kimiseek-top-up-failure.png)
 
+小薇会话使用微信默认文本模型时，删除唯一模型后，账户快照的当前会话会返回空的渠道 ID 和系统标签「执行模型不可用」。英语微信页的 **Current entry point** 此时显示 **Task model unavailable**。390px 回归同时验证了恢复同名真实渠道后显示用户保存的中文名称。本地账户回归从微信切换到小薇后删除模型，确认快照状态，并验证后续任务请求未创建任务或扣费。[缺少模型时的微信入口](evidence/en-workspace/wechat-task-model-unavailable.png)
+
 ## 2026-12-06 第十七次独立评审返工（AC3）
 
 在英语渠道页首次一键导入 KimiSeek 后，渠道卡显示 **Chinese AI models · KimiSeek**。账户服务按发起导入时保存的语言写入这条默认备注。刷新页面可从账户接口读回同一备注。重新关联已有渠道时保留用户填写的备注。[英语导入后的渠道卡](evidence/en-workspace/kimiseek-import-note.png)

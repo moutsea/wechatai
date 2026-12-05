@@ -14,6 +14,7 @@ import { upstreamPaymentError } from "../../src/server/upstream-error";
 import type { CloudAgentStore, CloudTask } from "../../src/server/cloud-agent-store";
 import { MAX_OUTPUT_TOKENS } from "../../src/shared/context";
 import type { Snapshot } from "../../src/shared/types";
+import type { UserPlugin } from "../../src/shared/image-generation";
 import type { AdminAnalytics } from "../../src/shared/analytics";
 import type { RemoteAgentKind } from "../../src/shared/remote-agent";
 import { createFakeApi } from "../support/fake-api";
@@ -1795,6 +1796,58 @@ test("WeChat localizes the built-in remote entry and preserves custom names", as
   };
   await page.reload();
   await expect(entry).toHaveText("远程 Agent");
+});
+
+test("WeChat localizes an unavailable task model and preserves a channel with the same name", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const snapshot = await fixture(page, { models: true });
+  const model = snapshot.assistants[0];
+  snapshot.assistants = [];
+  snapshot.defaultModelId = null;
+  const plugin: UserPlugin = {
+    id: "cloud",
+    pluginId: "wechatai/cloud-agent",
+    name: "My Xiaowei",
+    shortcut: "cloud",
+    modelId: "",
+    enabled: true,
+    hasKey: false,
+    waitingMessageEnabled: false,
+    waitingMessage: "",
+    version: "1.0.0",
+    createdAt: Date.now(),
+  };
+  snapshot.plugins = [plugin];
+  snapshot.currentSession = {
+    id: "cloud-session",
+    title: "My conversation",
+    pluginInstanceId: plugin.id,
+    pluginName: plugin.name,
+    assistantId: null,
+    assistantName: plugin.name,
+    channelId: "",
+    channelName: "执行模型不可用",
+    model: "",
+  };
+  await page.goto(origin + "/en/app/wechat");
+  const details = page.locator(".binding-details");
+  const entry = details.locator("strong").first();
+  await expect(entry).toHaveText("Task model unavailable");
+  await details.screenshot({ path: "test-results/en-workspace/wechat-task-model-unavailable.png" });
+
+  model.channelName = "执行模型不可用";
+  snapshot.assistants = [model];
+  snapshot.defaultModelId = model.id;
+  plugin.hasKey = true;
+  snapshot.channels.find((channel) => channel.id === model.channelId)!.name = "执行模型不可用";
+  Object.assign(snapshot.currentSession, {
+    assistantName: model.name,
+    channelId: model.channelId,
+    channelName: model.channelName,
+    model: model.model,
+  });
+  await page.reload();
+  await expect(entry).toHaveText("执行模型不可用");
 });
 
 test("connected WeChat opens the English command reference", async ({ page }) => {
