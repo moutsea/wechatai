@@ -20,6 +20,8 @@ PR 负责人为本卡「开发中」承接人 Codex，agent profile 为 `92d6703
 
 OpenAI 渠道从 Chat Completions 切换到 Responses 后，原有音频模型保留在列表中。模型行复用工作台已有译文，并让整段指引换行显示协议要求及调整入口。浏览器回归核对英语指引、原始模型名和仍可用的编辑入口。[模型协议提示](evidence/en-workspace/channel-protocol-en.png)
 
+在同一渠道用新显示名添加已有模型 ID 时，英语表单按服务端 `model_exists` 提示选择或编辑已有模型。浏览器回归在提示后打开原模型的编辑器，核对模型 ID 和原显示名。[重复模型 ID 提示](evidence/en-workspace/model-exists-en.png)
+
 ## 2026-12-05 第五次独立评审返工（AC2、AC3）
 
 英语渠道页的 KimiSeek 导入遇到邮箱验证要求时，共用验证入口现将本地化后的 `/en/app/channels?new=1` 编入 `returnTo`。修前点「进入工作台」会打开中文渠道页，修后回到英语渠道页并重新打开 Add channel 弹窗。浏览器使用本地 KimiSeek 响应和邮箱成功回调。[验证后的英语渠道弹窗](evidence/en-workspace/kimiseek-return-en.png)

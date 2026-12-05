@@ -790,6 +790,31 @@ test("channel model protocol guidance uses English and preserves the model name"
   await row.screenshot({ path: "test-results/en-workspace/channel-protocol-en.png" });
 });
 
+test("channel model ID conflict points to the existing model", async ({ page }) => {
+  const snapshot = await fixture(page, { models: true });
+  const model = snapshot.assistants.find((item) => item.model === "gpt-4.1-mini")!;
+  await page.route(`**/api/channels/${model.channelId}/models`, (route) => {
+    expect(route.request().postDataJSON().model).toBe(model.model);
+    return route.fulfill({
+      status: 400,
+      json: { error: "model_exists", message: "这个渠道已添加该模型 ID，请直接选择或编辑现有模型" },
+    });
+  });
+  await page.goto(`${origin}/en/app/channels`);
+  await page.getByRole("button", { name: "Add a model to OpenAI" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Display name", { exact: true }).fill("My alternate name");
+  await dialog.getByLabel("Model ID", { exact: true }).fill(model.model);
+  await dialog.getByRole("button", { name: "Save model" }).click();
+  await expect(dialog.getByRole("alert")).toContainText(/model ID.*already.*select or edit the existing model/i);
+  await dialog.getByRole("alert").screenshot({ path: "test-results/en-workspace/model-exists-en.png" });
+
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: `Edit model ${model.name}`, exact: true }).click();
+  await expect(dialog.getByLabel("Display name", { exact: true })).toHaveValue(model.name);
+  await expect(dialog.getByPlaceholder("Enter the model ID supplied by your provider")).toHaveValue(model.model);
+});
+
 test("connection and post-save model import failures use English", async ({ page }) => {
   await fixture(page, { connectionError: true, failure: "models/import" });
   await page.goto(`${origin}/en/app/wechat`);

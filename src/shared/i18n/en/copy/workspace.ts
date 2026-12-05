@@ -2286,6 +2286,7 @@ const translations = {
     "Could not complete the request. Check your settings and connection, then try again.",
   "error.not_found": "The requested item was not found. Refresh and try again.",
   "error.invalid_input": "Check the fields and save again.",
+  "error.model_exists": "This model ID already exists in this channel. Select or edit the existing model.",
   "error.shortcut_exists": "This shortcut is already used by a model or plugin. Choose a different shortcut.",
   "error.plus_required": "This feature requires Plus. Review or renew your membership.",
   "error.cloud_agent_unavailable": "The cloud service is temporarily unavailable. Try again later.",
