@@ -10,7 +10,7 @@ import { trackChannelModelImport, trackFunnel } from "../analytics-client";
 import type { ModelImportResult } from "../../shared/types";
 import { kimiseekEmailError } from "../../shared/kimiseek-errors";
 import { dashboardCopy, formatCopy } from "../../shared/i18n/dashboard";
-import { localizedHref, useLocale } from "../locale";
+import { useLocale } from "../locale";
 
 type ConnectError = { message: string; code?: string; timedOut?: boolean };
 type ConnectResult = { message?: string; modelImport?: ModelImportResult };
@@ -151,7 +151,7 @@ function connectErrorMessage(error: ConnectError, locale: keyof typeof dashboard
 export function KimiseekConnectError({ message, code }: { message: string; code?: string }) {
   const { locale } = useLocale();
   const copy = dashboardCopy[locale].onboarding;
-  const policy = kimiseekEmailError(code, locale === "en" ? (path) => localizedHref(locale, path) : undefined);
+  const policy = kimiseekEmailError(code, locale === "en" ? locale : undefined);
   return (
     <span className="form-error" role="alert">
       {message}

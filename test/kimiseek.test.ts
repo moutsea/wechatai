@@ -255,10 +255,20 @@ describe("browser flow boundary", () => {
   });
   const request = (path: string, init?: RequestInit) =>
     worker.fetch(new Request(`${env.APP_URL}${path}`, init), env, createExecutionContext());
-  it.each(["EMAIL_DOMAIN_BLOCKED", "EMAIL_VERIFICATION_REQUIRED"])(
-    "shows recovery for %s in the callback and polling flow, then permits a new attempt",
-    async (code) => {
-      const headers = { origin: env.APP_URL, "content-type": "application/json" };
+  let signupIp = 0;
+  it.each([
+    ["EMAIL_DOMAIN_BLOCKED", undefined],
+    ["EMAIL_VERIFICATION_REQUIRED", undefined],
+    ["EMAIL_DOMAIN_BLOCKED", "en"],
+    ["EMAIL_VERIFICATION_REQUIRED", "en"],
+  ] as const)(
+    "shows recovery for %s in the %s callback and polling flow, then permits a new attempt",
+    async (code, locale) => {
+      const headers = {
+        origin: env.APP_URL,
+        "content-type": "application/json",
+        "cf-connecting-ip": `192.0.2.${++signupIp}`,
+      };
       const registered = await request("/api/auth/sign-up/email", {
         method: "POST",
         headers,
@@ -275,7 +285,7 @@ describe("browser flow boundary", () => {
         request("/api/kimiseek/start", {
           method: "POST",
           headers: { ...headers, cookie },
-          body: '{"operation":"connect"}',
+          body: JSON.stringify({ operation: "connect", locale }),
         });
       const first = await start();
       expect(first.status).toBe(200);
@@ -296,9 +306,21 @@ describe("browser flow boundary", () => {
       expect(callback.headers.get("content-type")).toContain("text/html");
       const policy = kimiseekEmailError(code)!;
       const html = await callback.text();
-      expect(html).toContain(policy.message);
-      expect(html).toContain(`href="${policy.href}"`);
-      expect(html).toContain(policy.label);
+      expect(html).toContain(`<html lang="${locale ?? "zh-CN"}">`);
+      if (locale === "en") {
+        const verify = code === "EMAIL_VERIFICATION_REQUIRED";
+        const href = verify
+          ? "/verify-email?returnTo=%2Fen%2Fapp%2Fchannels%3Fnew%3D1"
+          : "/en/docs/model-providers#kimiseek";
+        expect(html).toContain(`href="${href}">${verify ? "Verify email" : "View manual setup"}</a>`);
+        expect(html).toContain(verify ? "Verify your Wechatai email" : "supported address");
+        expect(html).toContain('href="/en/app/channels?new=1"');
+        expect(html).not.toMatch(/\p{Script=Han}/u);
+      } else {
+        expect(html).toContain(policy.message);
+        expect(html).toContain(`href="${policy.href}"`);
+        expect(html).toContain(policy.label);
+      }
       expect(html).not.toContain("稍后重试");
       expect(html).not.toContain(result.apiKey);
       const status = await request(`/api/kimiseek/status/${flow.flowId}`, { headers: { cookie } });

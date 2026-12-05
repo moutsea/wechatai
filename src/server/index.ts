@@ -42,6 +42,7 @@ import {
 } from "./account-route";
 import { Hono } from "hono";
 import { html } from "hono/html";
+import { dashboardCopy as englishDashboard } from "../shared/i18n/en/copy/dashboard";
 import { kimiseekEmailError } from "../shared/kimiseek-errors";
 import {
   receiverAuthorized,
@@ -757,8 +758,10 @@ app.get("/api/kimiseek/callback", async (c) => {
   )
     return c.text("关联请求已失效，请回微伴重新点击一键导入。", 400);
   const account = await accountForUser(c.env, c.var.user.id);
+  let locale: KimiseekFlow["locale"];
   try {
     const flow = await callKimiseek<KimiseekFlow>(account, { action: "claim", id });
+    locale = flow.locale;
     const result = await kimiseekRequest(c.env, c.var.user, flow.operation, {
       id,
       state,
@@ -772,17 +775,17 @@ app.get("/api/kimiseek/callback", async (c) => {
     return c.redirect(target.toString(), 303);
   } catch (e) {
     const message = e instanceof AppError ? e.message : "关联未完成，请返回微伴重新尝试";
-    const policy = kimiseekEmailError(e instanceof AppError ? e.code : undefined);
+    const policy = kimiseekEmailError(e instanceof AppError ? e.code : undefined, locale);
     await callKimiseek(account, { action: "fail", id, message, errorCode: policy?.code });
     if (policy) {
       deleteCookie(c, "wx_kimiseek_flow", { path: "/api/kimiseek" });
       return c.html(
         html`<!doctype html>
-          <html lang="zh-CN">
+          <html lang="${locale ?? "zh-CN"}">
             <head>
               <meta charset="utf-8" />
               <meta name="viewport" content="width=device-width,initial-scale=1" />
-              <title>完成邮箱设置 · 微伴</title>
+              <title>${locale === "en" ? `${policy.label} · Wechatai` : "完成邮箱设置 · 微伴"}</title>
               <style>
                 body {
                   margin: 0;
@@ -819,10 +822,10 @@ app.get("/api/kimiseek/callback", async (c) => {
             </head>
             <body>
               <main>
-                <h1>KimiSeek 关联未完成</h1>
-                <p>${message}</p>
+                <h1>${locale === "en" ? `KimiSeek · ${policy.label}` : "KimiSeek 关联未完成"}</h1>
+                <p>${policy.message}</p>
                 <a href="${policy.href}">${policy.label}</a><br />
-                <a href="/app/channels?new=1">返回渠道与模型</a>
+                <a href="${policy.channelsHref}">${locale === "en" ? englishDashboard.shell.channels : "返回渠道与模型"}</a>
               </main>
             </body>
           </html>`,
