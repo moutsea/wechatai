@@ -2,6 +2,7 @@ import { ExecutionPending, executionNow, executionSignal } from "../execution-co
 import { z } from "zod";
 import { PLUGIN_PROTOCOL_VERSION, type PluginInvocation } from "../../shared/plugins";
 import { webResearchManifest, type WebResearchPlugin } from "../../shared/web-research";
+import { partialResearchNotice, researchSourcesHeading } from "../../shared/i18n/en/copy/workspace-defaults";
 import { modelInputBudget } from "../../shared/context";
 import type { Assistant } from "../../shared/types";
 import { AppError } from "../config";
@@ -84,6 +85,7 @@ export async function invokeWebResearch(
   searchKey: string,
   checkpoint: () => Promise<void>,
   toolReplyRetry: ToolReplyRetryState = { used: false },
+  previewLocale?: "en",
 ) {
   const request: PluginInvocation = {
     protocolVersion: PLUGIN_PROTOCOL_VERSION,
@@ -430,6 +432,10 @@ export async function invokeWebResearch(
           `[${n}. ${sources[n - 1].title.replace(/[\r\n[\]\\]/g, " ")}](${sources[n - 1].url.replace(/\(/g, "%28").replace(/\)/g, "%29")})`,
       )
       .join("\n\n");
+    const heading = previewLocale === "en" ? researchSourcesHeading : "来源：";
+    const partialNotice = previewLocale === "en"
+      ? partialResearchNotice
+      : "提示：部分网页或搜索请求未成功，回答仅依据已取得的资料。";
     return {
       protocolVersion: PLUGIN_PROTOCOL_VERSION,
       runId,
@@ -437,7 +443,7 @@ export async function invokeWebResearch(
       content: [
         {
           type: "text",
-          text: `${answer.trim()}${errors.length ? "\n\n提示：部分网页或搜索请求未成功，回答仅依据已取得的资料。" : ""}\n\n来源：\n${footer}`,
+          text: [answer.trim(), ...(errors.length ? [partialNotice] : []), `${heading}\n${footer}`].join("\n\n"),
         },
       ],
     };

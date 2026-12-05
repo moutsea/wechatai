@@ -4,7 +4,7 @@ import { searchWeb, readWebPage, extractPage } from "../src/server/plugins/web-t
 import { invokeWebResearch } from "../src/server/plugins/web-research";
 import { webResearchInputSchema, type WebResearchPlugin } from "../src/shared/web-research";
 import { assistantSchema } from "../src/server/llm";
-import { countTextTokens } from "../src/server/tokenizer";
+import { countTextTokens, limitTextTokens } from "../src/server/tokenizer";
 import { creditUnits } from "../src/server/wallet";
 import type { Assistant, Protocol } from "../src/shared/types";
 import type { WxMessage } from "../src/server/wechat";
@@ -120,7 +120,11 @@ function toolReply(
     usage: { prompt_tokens: 900000, completion_tokens: 900000 },
   };
 }
-function mockLoop(protocol: Protocol = "chat-completions", failure = false) {
+function mockLoop(
+  protocol: Protocol = "chat-completions",
+  failure = false,
+  answer = "根据资料，这是答案 [1]。伪造 [99] [网站](https://fabricated.example.com)",
+) {
   const calls: { url: string; init?: RequestInit }[] = [];
   let turn = 0;
   mockFetch((url, init) => {
@@ -173,9 +177,7 @@ function mockLoop(protocol: Protocol = "chat-completions", failure = false) {
     return Response.json(
       toolReply(
         protocol,
-        step === 2
-          ? "根据资料，这是答案 [1]。伪造 [99] [网站](https://fabricated.example.com)"
-          : "正在查找资料",
+        step === 2 ? answer : "正在查找资料",
         step === 0
           ? [{ id: "search_1", name: "web_search", args: { query: "最新资料" } }]
           : step === 1
@@ -1043,6 +1045,37 @@ describe("Plugin configuration, routing and settlement", () => {
     });
     expect(await send(stub, "你好")).toBe("你好，已恢复");
   });
+  it.each([1024, 64])(
+    "returns the sourced English preview with a %i token limit",
+    async (limit) => {
+      const { stub, input, modelId } = await setup();
+      expect(
+        (await api(stub, "assistant.save", { ...model, id: modelId, maxOutputTokens: limit })).ok,
+      ).toBe(true);
+      const p = await api(stub, "plugin.save", input);
+      const before = (await stub.snapshot()).wallet.balance;
+      const answer =
+        limit === 64
+          ? "The public reference lists the product features, describes how to configure the service, and explains how the available features work together. It includes a short installation guide, a configuration example, and troubleshooting instructions for new users. The reference also provides details about requests, responses, and limits [1]."
+          : "Verified answer [1].";
+      mockLoop("chat-completions", false, answer);
+      const r = await api(stub, "plugin.test", {
+        id: p.data.id,
+        query: "Find the official source.",
+        locale: "en",
+      });
+      expect(r.ok, JSON.stringify(r)).toBe(true);
+      expect(r.data.cost).toBeGreaterThan(0);
+      expect(before - (await stub.snapshot()).wallet.balance).toBeCloseTo(r.data.cost, 3);
+      const sourced = answer + "\n\nSources:\n[1. 官方资料](https://docs.example.com/article)";
+      const expected =
+        limit === 64
+          ? limitTextTokens(sourced, limit) +
+            "\n\nThe reply reached your output or credits limit and was shortened."
+          : sourced;
+      expect(r.data.text).toBe(expected);
+    },
+  );
   it("does not charge failures or permit disabled plugins", async () => {
     const { stub, input } = await setup();
     const p = await api(stub, "plugin.save", input);

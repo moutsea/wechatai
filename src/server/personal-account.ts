@@ -6,6 +6,7 @@ import {
   defaultWechatLinkName as englishWechatLinkName,
   modelTestPrompt as englishModelTestPrompt,
   personalPreviewNotice,
+  truncatedReplyNotice,
 } from "../shared/i18n/en/copy/workspace-defaults";
 import { failModelTest, reserveModelTest } from "./model-test-admission";
 import { accountForReferral } from "./account-route";
@@ -4917,6 +4918,7 @@ export class PersonalAccount extends DurableObject<Env> {
                   searchKey,
                   checkpoint,
                   toolReplyRetry,
+                  previewLocale,
                 )
               : await invokeLlmChat(
                   this.env,
@@ -5112,11 +5114,12 @@ export class PersonalAccount extends DurableObject<Env> {
           JSON.stringify(meter),
           Date.now(),
         );
+        const limitNotice = previewLocale === "en"
+          ? truncatedReplyNotice
+          : "提示：回复已达到你设置的输出或 credits 上限，已截取可用部分。";
         const note =
           (omitted ? "\n\n提示：部分较早的上下文本次未能带入，原始聊天记录仍然保留。" : "") +
-          (result.truncated
-            ? "\n\n提示：回复已达到你设置的输出或 credits 上限，已截取可用部分。"
-            : "");
+          (result.truncated ? `\n\n${limitNotice}` : "");
         const reply = { text: result.text + note, cost: units / 1000 };
         if (s) {
           this.sql.exec("UPDATE inbox SET sessionId = ? WHERE id = ?", s.id, id);

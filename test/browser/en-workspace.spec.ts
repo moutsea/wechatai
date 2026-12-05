@@ -1011,6 +1011,54 @@ test("personal assistant test requests an English preview notice and preserves t
   await result.screenshot({ path: "test-results/en-workspace/personal-preview-en.png" });
 });
 
+test("DS Chat requests English sources and displays the API charge", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const snapshot = await fixture(page, { models: true });
+  snapshot.plugins = [
+    {
+      id: "research",
+      pluginId: "wechatai/web-research",
+      version: "1.3.0",
+      name: "Research",
+      shortcut: "research",
+      modelId: snapshot.assistants[0].id,
+      searchProvider: "tavily",
+      searchEndpoint: "https://search.example.com",
+      searchModel: "",
+      maxSearches: 3,
+      maxReads: 3,
+      enabled: true,
+      hasKey: true,
+      createdAt: 1,
+    },
+  ];
+  const path = origin + "/api/plugins/research/test";
+  await page.route(path, (route) =>
+    route.fulfill({
+      json: {
+        text: "Verified answer [1].\n\nSources:\n[1. 官方资料](https://docs.example.com/article)",
+        cost: 0.035,
+      },
+    }),
+  );
+  await page.goto(origin + "/en/app/plugins");
+  await page.locator('.plugin-entry[aria-label="DS Chat"]').getByRole("button").click();
+  await page.getByRole("button", { name: "Test configuration", exact: true }).click();
+  const query = "Find the official source.";
+  await page.getByLabel("Test question").fill(query);
+  const posted = page.waitForRequest(path);
+  await page.getByRole("button", { name: "Start test", exact: true }).click();
+  expect((await posted).postDataJSON()).toEqual({ query, locale: "en" });
+  const result = page.locator(".research-test-result");
+  await expect(result).toContainText("Verified answer [1].");
+  await expect(result).toContainText("Sources:");
+  await expect(result.getByRole("link", { name: "1. 官方资料" })).toHaveAttribute(
+    "href",
+    "https://docs.example.com/article",
+  );
+  await expect(result).toContainText("0.035 credits");
+});
+
 test("Check service status requests English and shows the latest cloud usage", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const snapshot = await fixture(page, { models: true });
