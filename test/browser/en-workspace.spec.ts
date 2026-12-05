@@ -983,6 +983,24 @@ test("channel catalog access explains a rejected API key on save and refetch", a
   await expect(page.locator(".channel-card")).toHaveCount(1);
 });
 
+test("a channel without a model list points to Add model", async ({ page }) => {
+  const snapshot = await fixture(page, { models: true });
+  const channel = snapshot.channels[0];
+  await page.route(`**/api/channels/${channel.id}/models/import`, (route) =>
+    route.fulfill({
+      status: 502,
+      json: { error: "models_unsupported", message: "上游未提供模型列表接口，请手动添加模型" },
+    }),
+  );
+  await page.goto(origin + "/en/app/channels");
+  await page.getByRole("button", { name: `Fetch available models for ${channel.name}` }).click();
+  const result = page.locator(".channel-import-result.is-error");
+  await expect(result).toHaveText(/does not provide a model list.*Add model/i);
+  await result.screenshot({ path: "test-results/en-workspace/model-list-unsupported.png" });
+  await page.getByRole("button", { name: `Add a model to ${channel.name}` }).click();
+  await expect(page.getByRole("dialog").getByLabel("Model ID", { exact: true })).toBeEditable();
+});
+
 test("channel model protocol guidance uses English and preserves the model name", async ({ page }) => {
   const snapshot = await fixture(page, { models: true });
   const audio = snapshot.assistants.find((model) => model.model === "gpt-4.1-mini")!;

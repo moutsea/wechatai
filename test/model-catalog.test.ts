@@ -498,6 +498,11 @@ describe("model catalog import", () => {
       );
       const result = await api(stub, "channel.importModels", { id: c.id });
       expect(result).toMatchObject({ ok: false, status: 502 });
+      if (status === 404 || status === 405)
+        expect(result).toMatchObject({
+          error: "models_unsupported",
+          message: "上游未提供模型列表接口，请手动添加模型",
+        });
       expect(JSON.stringify(result)).not.toMatch(/catalog-private-key|private-upstream-details/);
       expect((await stub.snapshot()).assistants).toHaveLength(0);
       expect(fetch).toHaveBeenCalledTimes(3);

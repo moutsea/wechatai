@@ -7,6 +7,8 @@ const translations = {
   获取可用模型失败: "Could not fetch available models",
   "获取模型失败，请检查渠道 API Key 是否有效及是否有查看模型的权限":
     "Check that your API key is valid and has permission to list models",
+  "上游未提供模型列表接口，请手动添加模型":
+    "This channel does not provide a model list. Select Add model to enter the model ID manually.",
   "Plus 月付": "Plus monthly",
   "Plus 年付": "Plus yearly",
   通知: "Notices",

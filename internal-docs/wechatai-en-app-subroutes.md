@@ -18,6 +18,8 @@ PR 负责人为本卡「开发中」承接人 Codex，agent profile 为 `92d6703
 
 云任务需要补充信息时，英语详情提示补全后重新发送；仅部分完成时，详情保留原始结果并标明只完成了部分工作。两种终态都说明未扣 Wechatai credits。浏览器回归使用服务端 `prepareCloudAgentResult` 生成终态，分别核对原因、请求原文、已有结果和扣费状态。[补充信息](evidence/en-workspace/task-clarification_required.png) · [部分完成](evidence/en-workspace/task-partial.png)
 
+在已保存的渠道点击 `Fetch available models` 时，上游目录返回 404 或 405 会产生 `models_unsupported`。英语渠道卡片提示服务商不提供模型列表，并指向已有的 `Add model`。服务端回归核对 502、错误码和固定消息；浏览器使用相同的 API 响应，等待卡片显示最终提示后打开表单，确认模型 ID 可填写。[渠道提示](evidence/en-workspace/model-list-unsupported.png)
+
 ## 2026-12-05 第八次独立评审返工（AC3）
 
 用户在英语账单页点击 `Renew Plus` 时，如果上一笔支付仍在确认，checkout 返回 HTTP 409 和 `payment_processing`。工作台按错误码复用英语价格页的提示，告诉用户稍后刷新。浏览器回归通过真实按钮触发请求，使用本地 checkout 响应验证完整提示。[续费确认提示](evidence/en-workspace/payment-processing-en.png)
