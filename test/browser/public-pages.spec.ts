@@ -1356,12 +1356,15 @@ test("English docs keep navigation, search, table of contents and pagination in 
   // 文档页只有 zh/en 两个语种组，切换器不做 query/fragment 保留（与 main 一致）；
   // es/pt 组内的 hash 保留由 “preserves pricing state when switching to Spanish” 覆盖。
   const languageMenu = await openLanguageMenu(page, "en", "English");
+  const target = "/docs/getting-started";
+  const destinationMounted = appMounted(page, origin + target);
   await selectLanguage(languageMenu, {
     name: "中文",
-    href: "/docs/getting-started",
+    href: target,
     hreflang: "zh-CN",
   });
-  await expect(page).toHaveURL(`${origin}/docs/getting-started`);
+  await destinationMounted;
+  await expect(page).toHaveURL(origin + target);
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
   await expect(
     page.getByRole("heading", {
@@ -2218,8 +2221,11 @@ test("serves the Korean homepage and pricing page without Chinese page copy", as
   await page.goto(pricingUrl);
   await pricingMounted;
   const zhMenu = await openLanguageMenu(page, "zh-CN", "中文");
-  await selectLanguage(zhMenu, { name: "한국어", href: "/ko/pricing", hreflang: "ko-KR" });
-  await expect(page).toHaveURL(`${origin}/ko/pricing`);
+  const target = "/ko/pricing";
+  const destinationMounted = appMounted(page, origin + target);
+  await selectLanguage(zhMenu, { name: "한국어", href: target, hreflang: "ko-KR" });
+  await destinationMounted;
+  await expect(page).toHaveURL(origin + target);
   await expect(page.locator("html")).toHaveAttribute("lang", "ko-KR");
   await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute("content", "ko_KR");
   await expect(page.locator("h1")).toHaveText(
