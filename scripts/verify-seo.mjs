@@ -27,9 +27,10 @@ for (const section of [
   }
 }
 const htmlFile = (path) => (path === "/" ? "index.html" : `${path.slice(1)}.html`);
-const museIndexLinks = [
+const agentIndexLinks = [
   "(https://wechatai.app/wechat-muse)",
   "(https://wechatai.app/developers/muse)",
+  "(https://wechatai.app/wechat-grok-bot)",
 ];
 const workerDocuments = [
   ["/developers/plugins.md", "text/markdown", "给 AI agent 的起点"],
@@ -37,8 +38,8 @@ const workerDocuments = [
   ["/developers/muse.md", "text/markdown", "# Muse 接入指南"],
   ["/developers/hermes.md", "text/markdown", "# Hermes 接入指南"],
   ["/developers/notifications.md", "text/markdown", "# 消息提醒 HTTP 接入"],
-  ["/llms.txt", "text/plain", "# Wechatai", ...museIndexLinks],
-  ["/llms-full.txt", "text/plain", "# Wechatai", ...museIndexLinks],
+  ["/llms.txt", "text/plain", "# Wechatai", ...agentIndexLinks],
+  ["/llms-full.txt", "text/plain", "# Wechatai", ...agentIndexLinks],
 ];
 // These are dynamic responses. An asset-first navigation otherwise returns the
 // static 404 page even when a direct Worker unit test passes.
@@ -114,6 +115,7 @@ const landingPages = [
     "https://wechatai.app/wechat-muse",
     "微信接入 Muse 托管助理：连接、切换与不回复排查",
   ],
+  ["wechat-grok-bot.html", "https://wechatai.app/wechat-grok-bot", "把自己的 Grok Bot 接入微信"],
   [
     "wechat-ai-ban-risk.html",
     "https://wechatai.app/wechat-ai-ban-risk",

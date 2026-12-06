@@ -136,6 +136,7 @@ describe("search indexing boundaries", () => {
       "https://wechatai.app/wechat-ai",
       "https://wechatai.app/wechat-clawbot",
       "https://wechatai.app/wechat-muse",
+      "https://wechatai.app/wechat-grok-bot",
       "https://wechatai.app/wechat-ai-ban-risk",
       "https://wechatai.app/wechat-clawbot-models",
       "https://wechatai.app/bring-your-own-api-key",
