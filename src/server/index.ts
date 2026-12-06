@@ -754,14 +754,17 @@ app.get("/api/kimiseek/callback", async (c) => {
   const id = c.req.query("flow") || "";
   const state = c.req.query("state") || "";
   const challenge = c.req.query("challenge") || "";
-  if (
-    !validIntegrationNonce(id) ||
-    !validIntegrationNonce(state) ||
-    !validIntegrationNonce(challenge) ||
-    getCookie(c, "wx_kimiseek_flow") !== id
-  )
-    return c.text("关联请求已失效，请回微伴重新点击一键导入。", 400);
+  const invalidFlow = "关联请求已失效，请回微伴重新点击一键导入。";
+  if (!validIntegrationNonce(id)) return c.text(invalidFlow, 400);
   const account = await accountForUser(c.env, c.var.user.id);
+  // A rejected callback may read its own flow's language, but cannot claim or complete it.
+  const expiredMessage = async (fallback: string) => {
+    const saved = await callKimiseek<KimiseekFlow>(account, { action: "status", id }).catch(() => null);
+    if (saved?.locale !== "en") return fallback;
+    return saved.operation === "recharge" ? kimiseekTopUpFailed : englishDashboard.onboarding.kimiseekTimeout;
+  };
+  if (!validIntegrationNonce(state) || !validIntegrationNonce(challenge) || getCookie(c, "wx_kimiseek_flow") !== id)
+    return c.text(await expiredMessage(invalidFlow), 400);
   let flow: KimiseekFlow | undefined;
   try {
     flow = await callKimiseek<KimiseekFlow>(account, { action: "claim", id });
@@ -778,6 +781,8 @@ app.get("/api/kimiseek/callback", async (c) => {
     return c.redirect(target.toString(), 303);
   } catch (e) {
     const message = e instanceof AppError ? e.message : "关联未完成，请返回微伴重新尝试";
+    if (!flow && e instanceof AppError && e.code === "flow_expired")
+      return c.text(await expiredMessage(`${message}。你可以关闭此页面，回微伴重新操作。`), 400);
     const locale = flow?.locale;
     const policy = kimiseekEmailError(e instanceof AppError ? e.code : undefined, locale);
     await callKimiseek(account, { action: "fail", id, message, errorCode: policy?.code });

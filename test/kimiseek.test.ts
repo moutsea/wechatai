@@ -440,12 +440,17 @@ describe("browser flow boundary", () => {
     const flow = await start.json<{ flowId: string; url: string }>();
     expect(start.status).toBe(200);
     const url = `/api/kimiseek/callback?flow=${flow.flowId}&state=${integrationNonce()}&challenge=${integrationNonce()}`;
-    expect((await request(url, { headers: { cookie } })).status).toBe(400);
+    const missingCookie = await request(url, { headers: { cookie } });
+    expect(missingCookie.status).toBe(400);
+    expect(await missingCookie.text()).toBe("The KimiSeek link timed out. Start the import again.");
     expect(fetch).not.toHaveBeenCalled();
     const flowCookie = start.headers
       .getSetCookie()
       .map((c) => c.split(";")[0])
       .join("; ");
+    const account = env.ACCOUNTS.getByName(user.id);
+    const pending = await callKimiseek<KimiseekFlow>(account, { action: "status", id: flow.flowId });
+    expect(pending.status).toBe("pending");
     const callback = await request(url, { headers: { cookie: `${cookie}; ${flowCookie}` } });
     expect(callback.status).toBe(303);
     const dashboard = await request("/api/dashboard", { headers: { cookie } });
@@ -457,6 +462,10 @@ describe("browser flow boundary", () => {
     });
     expect(callback.headers.get("location")).toContain("/api/integrations/wechatai/finish?code=");
     expect(callback.headers.get("location")).not.toContain(result.apiKey);
+    const replay = await request(url, { headers: { cookie: `${cookie}; ${flowCookie}` } });
+    expect(replay.status).toBe(400);
+    expect(await replay.text()).toBe("The KimiSeek link timed out. Start the import again.");
+    expect(fetch).toHaveBeenCalledTimes(1);
     expect(
       (await request(`/api/kimiseek/status/${flow.flowId}`, { headers: { cookie } })).status,
     ).toBe(200);

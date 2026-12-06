@@ -20,6 +20,8 @@ PR 负责人为本卡「开发中」承接人 Codex，agent profile 为 `92d6703
 
 渠道页 Test model 将请求语言传到测试回复组装处。HTTP 回归同时覆盖短回复、超过 64 token 的回复以及无 locale 的原有调用。
 
+KimiSeek 回调的流程 Cookie 丢失或过期时，仅从当前账户读取对应流程的语言来生成重试提示。HTTP 回归核验 400、未访问上游、流程仍待认领，以及成功回调后重复打开时的提示。
+
 ## 2026-12-06 第二十次独立评审返工（AC3）
 
 英语个人助理的 **Test configuration** 从本次已校验的草稿生成预演回执。例如新建笔记显示 **Would create note: Friday groceries**，下方说明测试不会保存记录或发送提醒。模型无记录操作时保留原回复。账户回归核对完整回执、实际扣费、记录数与修订号。[390px 笔记预演回执](evidence/en-workspace/personal-preview-note.png)
