@@ -1,9 +1,60 @@
-import type { DocContent } from "../../../docs";
+import type { DOC_TUTORIALS, DocContent } from "../../../docs";
+import { GROK_SETUP_MINUTES } from "../../../grok-bot";
+import { IMAGE_CREDITS } from "../../../credits";
 
-export const EN_TUTORIAL_CONTENT: Record<
-  "wechat-ai-assistant" | "deepseek-in-wechat" | "multiple-openclaw-in-wechat" | "hermes-in-wechat",
-  DocContent
-> = {
+export const EN_TUTORIAL_CONTENT: Record<(typeof DOC_TUTORIALS)[number]["slug"], DocContent> = {
+  "grok-bot": {
+    intro:
+      "If you already have a Grok Bot, you can give it a task from a private WeChat chat and read its reply there. First give the bot a shortcut in Wechatai, then ask it to set up the connection. A short test message will show you what to expect from each end.",
+    sections: [
+      {
+        id: "add",
+        title: "Add Grok Bot in the plugin library",
+        body: `Sign in to Wechatai and open the [plugin library](/app/plugins). Find **Grok Bot** (plugin ID \`wechatai/grok\`) and choose **Configure plugin**. If you already have a configuration, open it or choose **Add configuration** for another bot. Enter a display name and a WeChat shortcut. The examples below use \`grok\`. If you haven't linked WeChat yet, follow the [QR code walkthrough](/en/docs/wechat-connection#connect).
+
+Availability depends on the deployment. If the card is missing, check whether Grok Bot has been enabled for your deployment. If the library says dispatch is unavailable (“Grok Bot 派发服务暂未开放。”), wait for it to open before setting up the bot or sending a task.`,
+      },
+      {
+        id: "register",
+        title: "Send the setup prompt to your own bot",
+        body: `1. In the configuration, choose **Generate setup prompt**, then **Copy setup prompt**. Paste the whole prompt into a private, one-to-one chat with your own Grok Bot. It contains a connection credential. Keep it out of shared chats and screenshots.
+2. Ask the bot to follow the prompt. It configures a Remote HTTPS connector named **微伴** and a Routine named **微伴微信任务**, triggered only by webhook. If either name already exists, update that item. Complete any approval the bot requests in Grok Bot.
+3. Within **${GROK_SETUP_MINUTES} minutes** of generating the prompt, have the bot register the Routine's webhook POST URL and key. Wait for Wechatai to confirm setup. If the bot cannot read either value, open the Routine's Webhook settings in the Grok Bot desktop app. Copy the POST to URL and the key into Wechatai's manual setup fields, omitting the Bearer prefix from the key, and save.
+
+**Redacted configuration example**
+
+| Display name | WeChat shortcut | Connector | Routine | Webhook key |
+| --- | --- | --- | --- | --- |
+| My Grok Bot | grok | 微伴 | 微伴微信任务 | [hidden] |`,
+      },
+      {
+        id: "first-task",
+        title: "Send a test task in your WeChat chat",
+        body: `In the linked one-to-one WeChat chat, send \`@grok Reply with hello\`, replacing grok with your shortcut. A queue notice confirms Wechatai has accepted the task. The bot still has to claim it, do the work and submit the result before you can see its final text or images in this chat. You can edit or turn off the waiting message in the configuration. If you don't see a notice, check the bot's run history before sending the task again.`,
+        illustration: "tutorial-grok-chat",
+      },
+      {
+        id: "troubleshoot",
+        title: "Decide whether to resend",
+        body: `| Message or situation | What to do |
+| --- | --- |
+| Setup is incomplete | Return to the configuration and finish registration. If the window expired after the bot added the 微伴 connector, choose **Reopen registration** and send the reminder to the same bot. Resend after setup succeeds. The original message never reached the bot and costs no platform credits. |
+| The bot hasn't connected with the current credential | Even after you save a webhook manually, ask the bot to call a 微伴 tool once using the connector in the latest prompt. Resend after it connects. The unsent message costs no credits. |
+| Reconnecting | If WeChat says the task was never handed to the bot, resend after reconnection. If it says the claimed task was closed, the bot may still be working and its result can no longer return to this chat. Check its run history before deciding whether to repeat the work. Neither closure costs platform credits. |
+| Credential revoked | To resume, generate a new prompt in the configuration and complete setup with your bot. You can resend an unclaimed task after reconnecting. For a closed task that was already claimed, check the bot's run history first. Both closures are free of platform charges. |
+| The receiving Routine changed | If WeChat says the old Routine was woken but never claimed the task, that task was closed without a charge. Confirm the new Routine registered successfully, then resend. |
+
+If WeChat reports that dispatch is temporarily unavailable, the unsent task costs no platform credits. Wait for dispatch to resume before sending a new task.`,
+      },
+      {
+        id: "credits",
+        title: "What counts toward your credits",
+        body: `Wechatai charges once for a successful task. Text usage includes your current message, the history actually passed to the bot and the retained final reply. The first claim fixes the output limit at the lower of the limits configured when the task was queued and when it was claimed. Failed, cancelled and timed-out tasks cost no platform credits.
+
+For an image reply, uploading an image alone incurs no charge. When the bot successfully submits the final result, each image accepted in that result costs ${IMAGE_CREDITS} credits. Your model provider bills its own usage separately. See [Wechatai membership and credits](/en/docs/credits) for the platform rules.`,
+      },
+    ],
+  },
   "wechat-ai-assistant": {
     intro:
       "Want an AI assistant to get things done without learning install commands, renting a server or keeping a computer on? Xiaowei is an AI Agent assistant running in the Wechatai cloud. You assign a task in WeChat; it uses your configured model and cloud tools, then sends back text or a file.",

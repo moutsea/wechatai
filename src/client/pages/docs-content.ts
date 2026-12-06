@@ -1,8 +1,62 @@
 import type { DocContent, DocSlug } from "../../shared/docs";
+import { GROK_DISPATCH_UNAVAILABLE, GROK_SETUP_MINUTES } from "../../shared/grok-bot";
+import { IMAGE_CREDITS } from "../../shared/credits";
 import { GUIDE_CONTENT } from "./guide-content";
 
 export const DOC_CONTENT: Record<DocSlug, DocContent> = {
   ...GUIDE_CONTENT,
+  "grok-bot": {
+    intro:
+      "这篇教程适合已经有 Grok Bot、想在微信里给它发任务的人。你会在微伴为它起一个快捷名，让自己的 Bot 完成连接，再用一句简单的话验证文字结果能否回到原来的微信单聊。",
+    sections: [
+      {
+        id: "add",
+        title: "在插件库添加 Grok Bot",
+        body: `登录微伴，打开[插件库](/app/plugins)，找到 **Grok Bot**（插件 ID 为 \`wechatai/grok\`）。第一次使用时点「配置插件」。已有配置时可查看该配置，也可按需点「添加配置」。填好「配置名称」和「微信快捷名称」，下面以快捷名 \`grok\` 为例。如果还没绑定微信，先按[连接微信教程](/docs/wechat-connection#connect)扫码。
+
+插件库按部署状态展示该插件。找不到卡片时，先确认当前部署是否开放了 Grok Bot。看到「Grok Bot 派发服务暂未开放。」时，等服务开放后再配置或发送任务。`,
+      },
+      {
+        id: "register",
+        title: "把配置指令发给自己的 Bot",
+        body: `1. 在配置中点「生成配置指令」，再点「复制配置指令」。把完整指令粘贴到**你自己的 Grok Bot 的一对一聊天**。指令含本次连接凭据，请勿转发或公开截图。
+2. 让 Bot 按指令配置名为「微伴」的 Remote HTTPS 连接器，以及名为「微伴微信任务」的 Routine，只用 Webhook 触发。已有同名项时更新并沿用。Bot 要求审批时，回到 Grok Bot 确认。
+3. 从生成指令起，在 **${GROK_SETUP_MINUTES} 分钟内**让 Bot 登记该 Routine 的 Webhook POST 地址和 key。网页确认配置完成后再去微信测试。如果 Bot 读不到这两项，在 Grok Bot 桌面端打开 Routine 的 Webhook 区域，把 POST to 地址和不带 Bearer 前缀的 key 填入微伴的手动配置栏并保存。
+
+**配置示意（已脱敏）**
+
+| 配置名称 | 微信快捷名称 | 连接器 | Routine | Webhook key |
+| --- | --- | --- | --- | --- |
+| 我的 Grok Bot | grok | 微伴 | 微伴微信任务 | ［已隐藏］ |`,
+      },
+      {
+        id: "first-task",
+        title: "在微信单聊测试第一条任务",
+        body: `打开已绑定的微信单聊，发送 \`@grok 回复一句你好\`。如果改过快捷名，把 grok 换成配置里的名称。收到入队提示，只表示微伴已把任务放进队列；等 Bot 领取、处理并提交结果后，再在这个对话里看最终文字或图片。你可以在配置里修改或关闭等待提示，所以没看到这条提示时，先查 Bot 的运行记录，避免重复发送。`,
+        illustration: "tutorial-grok-chat",
+      },
+      {
+        id: "troubleshoot",
+        title: "根据微信提示决定是否重发",
+        body: `| 看到的情况 | 下一步 |
+| --- | --- |
+| 还没完成配置 | 返回网页完成登记。如果登记窗口已过期且 Bot 已添加「微伴」连接器，点「重新开放登记」，复制提醒发给同一个 Bot。配置完成后再发原消息。这次未交给 Bot，不扣平台 credits。 |
+| 还没用当前凭据连上 | 即使已手动保存 Webhook，也要让 Bot 用最新指令里的连接器调用一次「微伴」工具。连接完成后再发；之前那条未发送，不扣费。 |
+| 正在重新连接 | 若提示「这条任务没有交给 Grok Bot」，待重连完成后可重发。若提示「这条任务已关闭」，Bot 已领取，可能仍在执行，结果不会再回到这里。先去 Grok Bot 查运行记录，再决定是否还需要执行。两种情况都未扣平台 credits。 |
+| 连接凭据已撤销 | 若要继续使用，在原配置生成新指令发给自己的 Bot，完成重连。未领取的任务可在恢复后重发；已领取后关闭的任务先查运行记录，以免同一件事做两次。两种关闭均不扣平台 credits。 |
+| 换了接收任务的 Routine | 旧 Routine 已被唤醒，但提示「这条任务没有被领取」时，该任务已关闭且未扣费。确认新 Routine 登记成功后，重新发送这条任务。 |
+
+如果微信提示「${GROK_DISPATCH_UNAVAILABLE}」，本次未发送的任务不扣平台 credits。等插件库恢复可用，再发送新任务。`,
+      },
+      {
+        id: "credits",
+        title: "这条任务怎样计费",
+        body: `任务成功时，微伴只结算一次，按本条用户消息、领取时实际携带的历史文字和保留的最终回复计算。首次领取取入队和领取两个时点配置的输出上限中较小的值，之后调整上限只影响后续任务。失败、取消或超时均不扣平台 credits。
+
+Bot 上传图片后，只有成功提交最终结果且其中采用了图片，微伴才按采用张数每张计 ${IMAGE_CREDITS} credits。模型服务商的账单另行计算，可分别查看服务商的用量和微伴的[计费说明](/docs/credits)。`,
+      },
+    ],
+  },
   "wechat-ai-assistant": {
     intro:
       "想用 AI 助手处理事情，又不想研究安装命令、租服务器、让电脑一直开机？小薇是运行在微伴云端的 AI Agent 助手。你在微信交代任务，它使用你配置的模型和云端工具处理，再把文字或文件发回来。",

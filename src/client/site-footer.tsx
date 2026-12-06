@@ -34,6 +34,7 @@ const tutorialLabelsEn: Record<string, string> = {
   "deepseek-in-wechat": "Use DeepSeek in WeChat",
   "multiple-openclaw-in-wechat": "Connect multiple OpenClaws",
   "hermes-in-wechat": "Use Hermes in WeChat",
+  "grok-bot": "Connect your Grok Bot",
 };
 
 const tutorialLabelsEs: Record<string, string> = {
@@ -41,6 +42,7 @@ const tutorialLabelsEs: Record<string, string> = {
   "deepseek-in-wechat": "Usar DeepSeek en WeChat",
   "multiple-openclaw-in-wechat": "Conectar varios OpenClaw",
   "hermes-in-wechat": "Usar Hermes en WeChat",
+  "grok-bot": "Conectar tu Grok Bot",
 };
 
 type LabelKey = "zh" | "en" | "ja" | "ko" | "es" | "pt";

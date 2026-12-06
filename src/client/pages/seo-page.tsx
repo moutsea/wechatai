@@ -4,6 +4,8 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { ArrowRight, Check, ChevronDown, Copy, Sprout } from "lucide-react";
 import type { SeoPage } from "../../shared/seo-pages";
+import { articlesFor } from "../../shared/i18n/en/docs";
+import { docPath } from "../../shared/docs";
 import { SiteHeader } from "../site-header";
 import { localizedHref, useLocale } from "../locale";
 import { PricingPage } from "./pricing-page";
@@ -188,6 +190,13 @@ export function SeoPageView({ page, children }: { page: SeoPage; children?: Reac
     ...link,
     href: localizeHref(link.href),
   }));
+  const tutorial =
+    (locale === "zh-CN" || locale === "en") &&
+    articlesFor(locale).find((article) => article.landingPath === page.path);
+  if (tutorial) {
+    const href = localizeHref(docPath(tutorial.slug));
+    if (!related.some((link) => link.href === href)) related.push({ href, label: tutorial.title });
+  }
   return (
     <div className="seopage">
       <a className="seopage-skip" href="#seopage-content">
