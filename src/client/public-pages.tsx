@@ -312,7 +312,17 @@ export function Landing() {
               {(locale === "en" || locale === "ko" || locale === "pt" || locale === "es") && " "}
               <span>{copy.hero.titleAccent}</span>
             </h1>
-            <p>{copy.hero.body}</p>
+            <p>
+              {copy.hero.body}
+              {(locale === "zh-CN" || locale === "en") && (
+                <>
+                  {" "}
+                  <Link to={localizedHref(locale, "/wechat-grok-bot")}>
+                    {locale === "en" ? "Connect your own Grok Bot" : "接入自己的 Grok Bot"}
+                  </Link>
+                </>
+              )}
+            </p>
             <div className="hero-actions">
               <StartLink
                 className="button"

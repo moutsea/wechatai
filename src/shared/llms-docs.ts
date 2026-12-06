@@ -1,3 +1,4 @@
+import { GROK_SETUP_MINUTES } from "./grok-bot-defaults";
 import { DOC_ARTICLES, docPath } from "./docs";
 import { SITE_URL } from "./seo";
 import { SITE_MAINTAINER } from "./site-info";
@@ -42,10 +43,13 @@ export const llmsText = `# Wechatai · 微伴
 - 接入条件：先在手机微信检查 ClawBot 入口；没有入口时本站无法开通。主动提醒受最近互动后的 24 小时回复窗口影响，过期任务不保证补发。
 - 功能与费用：${SITE_URL}/docs/getting-started 提供配置步骤与界面截图；${SITE_URL}/pricing#estimate 可按自填模型单价估算两笔费用。
 - 会话与插件：切换普通模型会进入目标模型最近的活动会话，没有则新建，并退出当前插件模式。旧记录保留，上下文不会自动交给新模型。\`/wx plugins\` 查看插件别名，\`/use 别名\` 进入插件，\`/exit\` 返回普通模型会话。
-- 内置插件：DS Chat（联网问答）、AI 生图、Muse、OpenClaw、Hermes、角色扮演、个人助理、消息提醒，以及运营方开放的 Plus 云端助手小薇。
+- 内置插件：DS Chat（联网问答）、AI 生图、Grok Bot、Muse、OpenClaw、Hermes、角色扮演、个人助理、消息提醒，以及运营方开放的 Plus 云端助手小薇。
 - DS Chat：使用用户配置的回答模型与搜索 API，由模型判断是否需要搜索或阅读网页，也可直接回答；进入插件不代表每条回复都经过联网核验。
 - 小薇：需要 Plus 且运营方已开放，使用用户在微伴配置的文本模型。支持文字、附件处理与账号记忆，可生成文件并回传微信和提供下载，后台任务可查询、请求停止；输入与最终回复文字计 credits，返回图片每张另计 ${IMAGE_CREDITS} credits，非图片文件不另收费，内部消耗不另计。使用说明：${SITE_URL}/docs/cloud-agent。
-- 已有 Agent：绑定微信后，到「插件」添加 Muse、OpenClaw 或 Hermes 并生成连接指令，无需在微伴另配模型。Muse 的指令发给自己的 Muse 主聊天，由 Muse 在托管环境按 SETUP.md 启用 hook；OpenClaw 和 Hermes 的指令在运行 Agent 的设备终端执行，设备与进程需保持在线。请求原文与最终回复经过微信和微伴，使用云端模型或外部工具时相关内容还会发送给你配置的服务商。
+- 已有 Agent：绑定微信后，到「插件」添加 Grok Bot、Muse、OpenClaw 或 Hermes 并生成连接指令，无需在微伴另配模型。Grok Bot 的指令发给自己的 Bot，由它配置 Remote HTTPS MCP 和 Webhook Routine。Muse 的指令发给自己的 Muse 主聊天，由 Muse 在托管环境按 SETUP.md 启用 hook；OpenClaw 和 Hermes 的指令在运行 Agent 的设备终端执行，设备与进程需保持在线。请求原文与最终回复经过微信和微伴，使用云端模型或外部工具时相关内容还会发送给你配置的服务商。
+- Grok Bot 接入：沿用自己的 Bot、模型与记忆，无需在微伴配置 Grok API Key 或自建转发服务器。由 Bot 在 ${GROK_SETUP_MINUTES} 分钟内通过「微伴」登记「微伴微信任务」Routine 的 POST 地址和 key。微信任务入队时的提示可改或关闭，完成后文字和图片回原会话。
+- Grok Bot 状态：未完成配置或未连当前凭据时，完成登记并让 Bot 使用当前连接器后再发。派发未就绪时等服务恢复。重连或撤销时，未领取的任务没有交给 Bot，已领取后关闭的可能仍在执行，先查运行记录。这些关闭任务均不扣平台 credits。更换 Routine 后，旧 Routine 已唤醒但未领取的任务关闭且不扣费。
+- Grok Bot 计量：成功只结算一次，输入含本条用户消息和实际携带的历史，输出取保留的最终回复。首次领取按入队与领取两次配置中较小的输出上限。失败、取消或超时不扣平台 credits。图片上传本身不计费，wechatai_finish 成功提交后按实际采用张数每张另计 ${IMAGE_CREDITS} credits。Bot 内部模型调用的费用由模型商另计。
 - 计费：自备模型费用归用户的 API 服务商，小薇同样使用自备模型并另付 API 费用；微伴文字部分 ${textCredits}，${imageCost}。免费版${freeAllowance}；Plus ${plusPrices}，${plusAllowance}。
 - 会员购买：新购买的会员为单次付费，不自动续费，到期手动续费；退款申请需联系支持，按实际订单、使用情况及适用法律处理。
 - 只收通知：绑定微信后，在「插件」添加「消息提醒」，选择接收微信并生成专属 Token，即可用 Webhook 推送。无需模型 API Key，推送不扣 credits。
@@ -64,6 +68,7 @@ export const llmsText = `# Wechatai · 微伴
 - [在微信里使用 Claude](${SITE_URL}/wechat-claude): 不需要 Claude Code，直连 API。
 - [在微信里使用 GPT](${SITE_URL}/wechat-gpt): 不部署开源项目的接入方式。
 - [微信接入 Agent](${SITE_URL}/wechat-agent): OpenClaw、Hermes、定时任务与主动推送。
+- [Grok Bot 接入微信](${SITE_URL}/wechat-grok-bot)：用已有 Bot 接收微信任务，排查未领取或已关闭的任务。
 - [微信接入 Muse](${SITE_URL}/wechat-muse): 连接 Muse 托管助理、切换插件与排查不回复。
 - [微信 AI 方案对比](${SITE_URL}/wechat-ai-options): 官方内置、商业平台、开源自建、自带 Key 中转。
 - [价格与免费额度](${SITE_URL}/pricing): 套餐、credits 算法与免费版边界。

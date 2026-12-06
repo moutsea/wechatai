@@ -164,6 +164,7 @@ Credentials and the send queue live under \`~/hooks/state/wechatai-muse/<config 
     },
   ],
   related: [
+    { label: "Connect your own Grok Bot to WeChat", href: "/wechat-grok-bot" },
     { label: "Muse guide", href: "/developers/muse" },
     { label: "Plugin library (sign in to add Muse)", href: "/app/plugins" },
     { label: "Connect an agent to WeChat", href: "/wechat-agent" },
@@ -175,7 +176,7 @@ Credentials and the send queue live under \`~/hooks/state/wechatai-muse/<config 
     { label: "Connect WeChat (docs)", href: "/docs/wechat-connection" },
     { label: "Pricing and credits", href: "/pricing" },
   ],
-  updatedAt: "2026-11-19",
+  updatedAt: "2026-12-06",
 };
 
 export default [
@@ -183,7 +184,7 @@ export default [
     path: "/wechat-muse",
     title: "Connect Muse to WeChat: Setup and Troubleshooting | Wechatai",
     description: content.description,
-    updatedAt: "2026-11-20",
+    updatedAt: content.updatedAt,
     content,
   },
 ] satisfies readonly TranslationPage[];
