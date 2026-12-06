@@ -4,7 +4,7 @@ import { workspaceCopy as esCopy } from "../shared/i18n/es/copy/workspace";
 import { workspaceCopy as enCopy } from "../shared/i18n/en/copy/workspace";
 import { IMAGE_CREDITS } from "../shared/credits";
 import { CLOUD_AGENT_COST_NOTE, IMAGE_CREDIT_COST_NOTE } from "../shared/pricing-copy";
-import { formatCopy } from "../shared/i18n/dashboard";
+import { dashboardCopy, formatCopy } from "../shared/i18n/dashboard";
 import type { Locale } from "../shared/i18n";
 import { ledgerCopy, workspaceErrors, workspaceLabels } from "../shared/i18n/ko/copy/workspace";
 import { formatCredits } from "../shared/types";
@@ -63,6 +63,8 @@ export function workspaceError(error: unknown, locale: Locale): string {
       ? (error as { message?: string; code?: string; status?: number })
       : { message: typeof error === "string" ? error : undefined };
   const message = detail.message ?? "";
+  if (detail.code === "insufficient_credits")
+    return dashboardCopy[locale].dashboard.insufficientCredits;
   if ((locale === "es" || locale === "en") && typeof error === "object" && error !== null &&
     ("issues" in error || ("path" in error && "code" in error)))
     return locale === "en" ? enCopy["请检查填写内容"] : esCopy["请检查填写内容"];
@@ -103,6 +105,13 @@ const ledgerNotes = new Set([
 ]);
 
 export function ledgerNote(locale: Locale, note: string): string {
+  const freeGrant = /^免费版一次性赠额(?:；抵扣欠额 (\d+(?:\.\d+)?) credits)?$/.exec(note);
+  if (freeGrant) {
+    const copy = dashboardCopy[locale].dashboard;
+    if (!freeGrant[1]) return copy.freeGrantLabel;
+    const amount = formatCredits(Number(freeGrant[1]), locale, 3);
+    return copy.freeGrantLabel + formatCopy(copy.debtRepaid, { amount });
+  }
   if (locale === "pt" || locale === "es" || locale === "en") {
     const copy = locale === "en" ? enCopy : locale === "es" ? esCopy : ptCopy;
     const amount = (raw: string) =>

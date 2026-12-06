@@ -10,7 +10,7 @@ import { copy as koCopy } from "../../shared/i18n/ko/copy/billing-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
-import { formatCopy } from "../../shared/i18n/dashboard";
+import { dashboardCopy, formatCopy } from "../../shared/i18n/dashboard";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -82,6 +82,7 @@ function BillingContent() {
   const location = useLocation();
   const navigate = useNavigate();
   const { locale } = useLocale();
+  const grants = dashboardCopy[locale].dashboard;
   const pageCopy =
     locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
 
@@ -179,6 +180,9 @@ function BillingContent() {
     };
   }, [checkoutCancelled, sessionId, retry, request, refresh, pageCopy, locale]);
   if (!data) return null;
+  const freeGrant = formatCopy(grants.freeGrant, {
+    credits: workspaceCredits(locale, data.wallet.freeTotal),
+  });
   const pluginReturnPath = pluginUpgradeReturnPath(user.email, base);
   const plus = offers.find((o) => o.kind === "plus" && o.interval === interval);
   const hasRecurringSubscription =
@@ -342,13 +346,22 @@ function BillingContent() {
         <div className="panel balance-breakdown">
           <h3>{pageCopy["额度构成"]}</h3>
           {[
-            [
-              pageCopy["每日赠送"],
-              data.wallet.daily,
-              formatCopy(pageCopy["每天 {value0} credits，北京时间 00:00 刷新"], {
-                value0: workspaceCredits(locale, data.wallet.dailyGrant),
-              }),
-            ],
+            ...(data.plan === "free" || data.wallet.freeRemaining > 0
+              ? [[grants.freeBalance, data.wallet.freeRemaining, freeGrant]]
+              : []),
+            ...(data.plan === "plus" || data.wallet.daily > 0
+              ? [
+                  [
+                    pageCopy["每日赠送"],
+                    data.wallet.daily,
+                    data.plan === "free"
+                      ? grants.legacyDaily
+                      : formatCopy(pageCopy["每天 {value0} credits，北京时间 00:00 刷新"], {
+                          value0: workspaceCredits(locale, data.wallet.dailyGrant),
+                        }),
+                  ],
+                ]
+              : []),
             ...(data.wallet.subscription > 0
               ? [
                   [
@@ -414,8 +427,7 @@ function BillingContent() {
             </li>
             <li>
               <Check size={16} />
-              {pageCopy["每日赠送 "]}
-              {workspaceCredits(locale, data.wallet.dailyGrants.free)} credits
+              {freeGrant}
             </li>
           </ul>
           <div className="plan-card-bottom">

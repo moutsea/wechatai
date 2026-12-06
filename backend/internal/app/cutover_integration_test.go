@@ -20,6 +20,7 @@ import (
 	"github.com/moutsea/wechatai/backend/internal/app"
 	"github.com/moutsea/wechatai/backend/internal/platform/config"
 	"github.com/moutsea/wechatai/backend/internal/platform/sqlite"
+	"github.com/moutsea/wechatai/backend/internal/rpc"
 )
 
 // Rehearse a diagnostic read switch against a prepared account. The real
@@ -127,7 +128,7 @@ func TestLocalCutoverRehearsal(t *testing.T) {
 	if err := app.PrepareLegacy(ctx, generation, target, id, owner, 2); err != nil {
 		t.Fatal(err)
 	}
-	cfg := config.Config{AppURL: "https://comparison.example", DataDir: target, MaxOpenAccounts: 2, RPCSecret: strings.Repeat("s", 32), EncryptionKey: strings.Repeat("e", 32)}
+	cfg := config.Config{FreeTotalUnits: 500000, PlusDailyUnits: 1000000, AppURL: "https://comparison.example", DataDir: target, MaxOpenAccounts: 2, RPCSecret: strings.Repeat("s", 32), EncryptionKey: strings.Repeat("e", 32)}
 	a, err := app.New(ctx, cfg)
 	if err != nil {
 		t.Fatal(err)
@@ -211,6 +212,23 @@ func TestLocalCutoverRehearsal(t *testing.T) {
 		t.Fatal("replayed or lost a receipt", keys, err)
 	}
 
+	// Re-run Free eligibility after membership expires on the disposable Go replica.
+	if err := sqlite.Within(ctx, account.DB, func(tx *sql.Tx) error {
+		return accounts.SetSetting(ctx, tx, "planUntil", comparison.Now().Add(-time.Minute).UnixMilli())
+	}); err != nil {
+		t.Fatal(err)
+	}
+	params, err := json.Marshal([]string{owner})
+	if err != nil {
+		t.Fatal(err)
+	}
+	command := rpc.Command{Version: rpc.Version, AccountID: id, OwnerID: owner, RouteEpoch: 2, Principal: rpc.Principal{Scope: rpc.User, UserID: owner}, Method: "identify", Params: params}
+	for range 2 {
+		if r := signedCall(t, comparison, command, "", true); r.Code != 200 {
+			t.Fatal(r.Code, r.Body.String())
+		}
+	}
+
 	// Compare the original DO and Go financial records, including duplicate retries.
 	type grant struct {
 		ID, Note                   string
@@ -224,7 +242,7 @@ func TestLocalCutoverRehearsal(t *testing.T) {
 	if err := json.Unmarshal(raw, &expected); err != nil {
 		t.Fatal(err)
 	}
-	rows, err := account.DB.QueryContext(ctx, "SELECT b.id,b.remaining,b.expires,l.amount,l.note FROM credit_buckets b JOIN credit_ledger l ON l.id='grant:'||b.id WHERE b.kind='referral' ORDER BY b.id")
+	rows, err := account.DB.QueryContext(ctx, "SELECT b.id,b.remaining,b.expires,l.amount,l.note FROM credit_buckets b JOIN credit_ledger l ON l.id='grant:'||b.id WHERE b.kind IN ('free','referral') ORDER BY b.id")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -236,10 +254,10 @@ func TestLocalCutoverRehearsal(t *testing.T) {
 		}
 		actual = append(actual, g)
 	}
-	if err := rows.Err(); err != nil || len(expected) != 2 || !slices.Equal(expected, actual) {
+	if err := rows.Err(); err != nil || len(expected) != 3 || !slices.Equal(expected, actual) {
 		t.Fatal(expected, actual, err)
 	}
-	t.Log("D1-qualified referral grants matched original DO ledger and wallets after retries; incomplete export rejected and unbound recovery verified")
+	t.Log("One-time Free and D1-qualified referral grants matched original DO ledger and wallets after retries; incomplete export rejected and unbound recovery verified")
 	t.Log("signed Go admin statistics, decrypted referral identity, notification credentials and OpenClaw upgrade notices matched the original workerd account")
 	t.Log("42 credits and payment ID preserved; activation refused; diagnostic read switched DO -> Go -> DO")
 }

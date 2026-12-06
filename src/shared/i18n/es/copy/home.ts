@@ -5,7 +5,7 @@
  * WeChat-link and plugin-limit modules. This file only supplies wording; it is
  * not a second source for amounts or commercial terms.
  */
-import { DAILY_CREDIT_DEFAULTS } from "../../../credits";
+import { PLAN_CREDIT_DEFAULTS } from "../../../credits";
 import { PLUGIN_LIMITS } from "../../../plugin-access";
 import { PLUS_MONTHLY_YUAN, PLUS_YEARLY_YUAN, approxYuan } from "../../../pricing-copy";
 import { WECHAT_LINK_LIMITS } from "../../../wechat-links";
@@ -50,6 +50,7 @@ export const homeCopy = {
       action: "Elegir Plus anual",
     },
     features: {
+      freeCreditsPrefix: "Una sola vez",
       creditsPrefix: "Cada día",
       creditsSuffix: "créditos",
       wechatConnections: (count: number) =>
@@ -75,7 +76,7 @@ export const homeCopy = {
     ctaWorkspace: "Abrir el espacio de trabajo",
     ctaStart: "Empezar",
     how: "Ver cómo conectar",
-    note: `Gratis: ${DAILY_CREDIT_DEFAULTS.free} créditos cada día; trae tu propia clave de API del modelo y el proveedor factura las tarifas del modelo.`,
+    note: `Gratis: ${PLAN_CREDIT_DEFAULTS.free} créditos en total; trae tu propia clave de API del modelo y el proveedor factura las tarifas del modelo.`,
     imageAlt:
       "DeepSeek, Claude, GPT, Muse, Hermes y OpenClaw arriba, conectados con líneas a WeChat abajo.",
   },
@@ -130,12 +131,12 @@ export const homeCopy = {
     },
     {
       question: "¿El plan gratuito incluye créditos? ¿Caducan?",
-      answer: `Sí. El plan gratuito es gratis para siempre e incluye ${DAILY_CREDIT_DEFAULTS.free} créditos al día, ${WECHAT_LINK_LIMITS.free} conexión de WeChat y ${PLUGIN_LIMITS.free} configuración de plugin. Los créditos diarios valen para ese día y no se acumulan; las tarifas de la API del modelo las factura el proveedor por separado.`,
+      answer: `Sí. El plan gratuito es gratis para siempre e incluye ${PLAN_CREDIT_DEFAULTS.free} créditos en total, ${WECHAT_LINK_LIMITS.free} conexión de WeChat y ${PLUGIN_LIMITS.free} configuración de plugin. Los créditos gratuitos no caducan; las tarifas de la API del modelo las factura el proveedor por separado.`,
       guide: { href: "/pricing#estimate", label: "Calcula tu uso diario" },
     },
     {
       question: "¿Cuánto cuesta Plus y qué añade?",
-      answer: `Plus cuesta ¥${PLUS_MONTHLY_YUAN}/mes o ¥${PLUS_YEARLY_YUAN}/año, con ${DAILY_CREDIT_DEFAULTS.plus} créditos al día, ${WECHAT_LINK_LIMITS.plus} conexiones de WeChat, configuraciones de plugins ilimitadas, entrada de imágenes y archivos y el asistente en la nube Xiaowei IA. Xiaowei necesita un modelo configurado, y las tarifas de la API del modelo se facturan por separado. Los planes mensual y anual incluyen los mismos beneficios; ambos son pagos únicos sin renovación automática.`,
+      answer: `Plus cuesta ¥${PLUS_MONTHLY_YUAN}/mes o ¥${PLUS_YEARLY_YUAN}/año, con ${PLAN_CREDIT_DEFAULTS.plus} créditos al día, ${WECHAT_LINK_LIMITS.plus} conexiones de WeChat, configuraciones de plugins ilimitadas, entrada de imágenes y archivos y el asistente en la nube Xiaowei IA. Xiaowei necesita un modelo configurado, y las tarifas de la API del modelo se facturan por separado. Los planes mensual y anual incluyen los mismos beneficios; ambos son pagos únicos sin renovación automática.`,
       guide: { href: "/docs/cloud-agent", label: "Descubre qué puede hacer Xiaowei" },
     },
     {

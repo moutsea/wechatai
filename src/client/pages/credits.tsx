@@ -5,7 +5,7 @@ import { copy as koCopy } from "../../shared/i18n/ko/copy/credits-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
-import { formatCopy } from "../../shared/i18n/dashboard";
+import { dashboardCopy, formatCopy } from "../../shared/i18n/dashboard";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, CreditCard } from "lucide-react";
 import { useApp } from "../context";
@@ -28,7 +28,7 @@ export function Credits() {
       <PageHead
         eyebrow="CREDIT HISTORY"
         title={pageCopy["额度明细"]}
-        description={pageCopy["查看每日赠送、模型消耗与充值等额度变动。"]}
+        description={pageCopy["查看套餐赠额、模型消耗与充值等额度变动。"]}
         action={
           <Link className="button secondary" to={`${base}/billing`}>
             {pageCopy["会员与 credits"]}
@@ -67,6 +67,7 @@ export function Credits() {
               <span className="tag">
                 {(
                   {
+                    free: dashboardCopy[locale].dashboard.freeGrantLabel,
                     daily: pageCopy["每日赠送"],
                     purchase: pageCopy["充值"],
                     referral: pageCopy["邀请奖励"],
@@ -143,7 +144,7 @@ export function Credits() {
             <p>
               {
                 pageCopy[
-                  "结算后余额可以为负数，欠额在次日赠送额度刷新、充值或邀请奖励到账时优先抵扣；未抵完的部分继续保留。邀请奖励永久有效。"
+                  "结算后余额可以为负数，欠额在套餐赠额、充值或邀请奖励到账时优先抵扣；未抵完的部分继续保留。邀请奖励永久有效。"
                 ]
               }
             </p>

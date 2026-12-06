@@ -1,4 +1,4 @@
-import { DAILY_CREDIT_DEFAULTS, IMAGE_CREDITS } from "../../credits";
+import { PLAN_CREDIT_DEFAULTS, IMAGE_CREDITS } from "../../credits";
 import type { SeoPage } from "../../seo-pages";
 import type { TranslationPage } from "../index";
 import { CLOUD_AGENT_COST_NOTE, OWN_API_COST_NOTE } from "./data/pricing-notes";
@@ -96,7 +96,7 @@ DS Chat도 바로 답할 수 있으며, 플러그인에 들어갔다고 해서 �
       title: "요금은 어떻게 계산되나요",
       body: `자체 API를 사용하면 비용은 두 부분으로 나뉩니다:
 
-- **Wechatai 크레딧**: 텍스트는 가중 토큰 5,000개당 1 크레딧이며 출력은 8배 가중치로 계산됩니다. AI 이미지는 장당 ${IMAGE_CREDITS} 크레딧에 설명 텍스트가 별도로 계산됩니다. 무료 플랜은 매일 ${DAILY_CREDIT_DEFAULTS.free} 크레딧, Plus는 매일 ${DAILY_CREDIT_DEFAULTS.plus} 크레딧을 제공합니다.
+- **Wechatai 크레딧**: 텍스트는 가중 토큰 5,000개당 1 크레딧이며 출력은 8배 가중치로 계산됩니다. AI 이미지는 장당 ${IMAGE_CREDITS} 크레딧에 설명 텍스트가 별도로 계산됩니다. 무료 플랜은 한 번만 ${PLAN_CREDIT_DEFAULTS.free} 크레딧, Plus는 매일 ${PLAN_CREDIT_DEFAULTS.plus} 크레딧을 제공합니다.
 - **모델 API 요금**: API 서비스 제공자가 자체 요금표에 따라 청구하며 Wechatai는 이를 중개하거나 할증하지 않습니다.
 
 ${CLOUD_AGENT_COST_NOTE}
@@ -135,7 +135,7 @@ Wechatai는 MIT 라이선스 오픈 소스 프로젝트로 코드가 공개되�
     },
     {
       question: "무료 한도만으로 일상 사용에 충분한가요?",
-      answer: `무료 플랜은 매일 ${DAILY_CREDIT_DEFAULTS.free} 크레딧을 제공하며 대략 하루 수만 토큰의 질의응답에 해당해 개인 일상 질문에는 보통 충분합니다. 출력은 8배 가중치로 계산되어 장문 생성은 더 빠르게 소모됩니다. 부족하면 크레딧 패키지를 구매하거나 Plus로 업그레이드하세요.`,
+      answer: `무료 플랜은 한 번만 ${PLAN_CREDIT_DEFAULTS.free} 크레딧을 제공합니다. 출력은 8배 가중치로 계산되어 장문 생성은 더 빠르게 소모됩니다. 부족하면 크레딧 패키지를 구매하거나 Plus로 업그레이드하세요.`,
     },
     {
       question: "휴대폰이 없어도 AI를 사용할 수 있나요?",

@@ -638,6 +638,31 @@ test("saved Grok editor uses Spanish connection status on mobile", async ({ page
   });
 });
 
+test("Free billing shows its one-time total, remaining grant and spendable wallet", async ({ page }) => {
+  await fixture(page);
+  const snapshot = await createFakeApi()<Snapshot>("/dashboard");
+  snapshot.onboardingDismissedAt = Date.now();
+  snapshot.plan = "free";
+  snapshot.planUntil = 0;
+  Object.assign(snapshot.wallet, {
+    freeTotal: 500, freeRemaining: 492, referral: 500, balance: 992,
+    daily: 0, dailyGrant: 0, purchased: 0, subscription: 0, debt: 0, resetsAt: null,
+  });
+  snapshot.ledger = [{
+    id: "grant:free:total", kind: "free", amount: 500,
+    note: "免费版一次性赠额；抵扣欠额 8.000 credits", createdAt: Date.now(),
+  }];
+  await page.route("**/api/dashboard", route => route.fulfill({ json: snapshot }));
+  await page.goto(`${origin}/es/app/billing`);
+  await expect(page.locator(".wallet-hero > strong")).toHaveText("992");
+  const bucket = page.locator(".balance-breakdown > div").filter({ hasText: "Saldo gratuito" });
+  await expect(bucket).toContainText("500 créditos en total");
+  await expect(bucket.locator("b")).toContainText("492");
+  await page.goto(`${origin}/es/app/credits`);
+  await expect(page.locator(".ledger-row")).toContainText("Asignación gratuita única · 8,000 créditos aplicados a la deuda");
+  await expect(page.locator(".ledger-row b")).toHaveText("+500");
+});
+
 test("ledger and billing localize the same quantities and currency", async ({ page }) => {
   await fixture(page, { ledger: true });
   await page.goto(`${origin}/es/app/credits`);

@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { DAILY_CREDIT_DEFAULTS } from "../shared/credits";
+import { PLAN_CREDIT_DEFAULTS } from "../shared/credits";
 import { landingFaq } from "../shared/landing-faq";
 import { homeCopyFor } from "../shared/i18n/copy";
 import { homeCopy as homeCopyJa } from "../shared/i18n/ja/copy/home";
@@ -73,6 +73,7 @@ interface LandingPlan {
 const homeCopyZh = {
   plans: {
     features: {
+      freeCreditsPrefix: "一次性赠送",
       creditsPrefix: "每天",
       creditsSuffix: "credits",
       wechatConnections: () => "个微信连接",
@@ -96,7 +97,7 @@ const homeCopyZh = {
     ctaWorkspace: "进入工作台",
     ctaStart: "开始配置",
     how: "看看怎么连接",
-    note: `每天赠送 ${DAILY_CREDIT_DEFAULTS.free} credits；模型需自备 API Key，费用另付。`,
+    note: `一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits；模型需自备 API Key，费用另付。`,
     imageAlt: "DeepSeek、Claude、GPT、Muse、Hermes、OpenClaw 在上方，通过连接线汇入下方的微信。",
   },
   ctaSteps: "免费开始",
@@ -151,8 +152,8 @@ function LandingPlanFeatures({ plus }: { plus: boolean }) {
       <li>
         <Check size={16} aria-hidden="true" />
         <span>
-          {copy.creditsPrefix} <strong>{DAILY_CREDIT_DEFAULTS[plus ? "plus" : "free"]}</strong>{" "}
-          {copy.creditsSuffix}
+          {plus ? copy.creditsPrefix : copy.freeCreditsPrefix}{" "}
+          <strong>{PLAN_CREDIT_DEFAULTS[plus ? "plus" : "free"]}</strong> {copy.creditsSuffix}
         </span>
       </li>
       <li>

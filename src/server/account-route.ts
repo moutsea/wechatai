@@ -216,6 +216,13 @@ export async function accountForNotification(env: Env, accountId: string) {
   };
 }
 
+// Registration and the operator backfill both resolve the authoritative wallet.
+export async function initializeAccountCredits(env: Env, ownerId: string) {
+  const route = await lookupRoute(env, "owner_id", ownerId);
+  if (!route) return env.ACCOUNTS.getByName(ownerId).identify(ownerId);
+  await routedCommand(env, route, { scope: "user", userId: ownerId })("identify", [ownerId]);
+}
+
 export async function accountForUser(
   env: Env,
   ownerId: string,

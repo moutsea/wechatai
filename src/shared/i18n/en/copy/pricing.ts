@@ -4,7 +4,7 @@
  * from the existing billing, credit, link and plugin modules.
  */
 import { BILLING_OFFERS } from "../../../billing-offers";
-import { DAILY_CREDIT_DEFAULTS, TOPUP_PATH } from "../../../credits";
+import { PLAN_CREDIT_DEFAULTS, TOPUP_PATH } from "../../../credits";
 import { approxYuan } from "../../../pricing-copy";
 import { PLUGIN_LIMITS } from "../../../plugin-access";
 import { WECHAT_LINK_LIMITS } from "../../../wechat-links";
@@ -24,7 +24,7 @@ const packs = BILLING_OFFERS.filter((offer) => offer.kind === "credits")
 export const pricingCopy = {
   seo: {
     title: `Free and Plus pricing · Xiaowei and file input with Plus at ${monthlyPrice}`,
-    description: `Compare Free and Plus access to Xiaowei, file input, plugins, WeChat connections, and web chat history. Estimate daily credit usage. Plus costs ${monthlyPrice} or ${yearlyPrice} with no auto-renewal. Model API fees are billed separately.`,
+    description: `Compare Free and Plus access to Xiaowei, file input, plugins, WeChat connections, and web chat history. Free includes ${PLAN_CREDIT_DEFAULTS.free} credits total. Estimate daily usage. Plus costs ${monthlyPrice} or ${yearlyPrice} with no auto-renewal. Model API fees are billed separately.`,
     eyebrow: "Pricing & plans",
     h1: "Start free, upgrade to Plus when you need more",
     lede: intro,
@@ -45,12 +45,12 @@ export const pricingCopy = {
       },
       {
         question: "How do credits work? Do daily credits roll over?",
-        answer: `credits are the platform usage allowance. Text is metered by input, output, and conversation history: for example, 1,000 input tokens and 1,000 output tokens in one request cost about 1.8 credits. Image generation costs 5 credits per image, plus text for the description. Free includes ${DAILY_CREDIT_DEFAULTS.free} credits per day and Plus includes ${DAILY_CREDIT_DEFAULTS.plus}; credits are valid for the day and do not roll over. Webhook service notifications do not consume credits.`,
+        answer: `credits are the platform usage allowance. Text is metered by input, output, and conversation history: for example, 1,000 input tokens and 1,000 output tokens in one request cost about 1.8 credits. Image generation costs 5 credits per image, plus text for the description. Free includes ${PLAN_CREDIT_DEFAULTS.free} credits once, with unused balance carried across days. Plus includes ${PLAN_CREDIT_DEFAULTS.plus} credits daily; Plus credits are valid for that day and do not roll over. Webhook service notifications do not consume credits.`,
         guide: { label: "See full billing rules", href: "/docs/credits" },
       },
       {
         question: "What happens when credits run out?",
-        answer: `Wait for the daily allowance to reset the next day, or buy a top-up pack: ${packs}. Top-ups do not require Plus, and purchased credits stay valid. Buying a top-up does not unlock Plus-only features.`,
+        answer: `Referral rewards remain spendable. When the balance runs out, get Plus or buy a top-up pack: ${packs}. Top-ups do not require Plus, and purchased credits stay valid. Buying a top-up does not unlock Plus-only features.`,
         guide: { label: "View credit packs", href: "/app" + TOPUP_PATH },
       },
       {
@@ -138,9 +138,9 @@ export const pricingCopy = {
       { label: "Image and file input", free: false, plus: true },
       { label: "View chat history on the web", free: false, plus: true },
       {
-        label: "Daily allowance",
-        free: `${DAILY_CREDIT_DEFAULTS.free} credits`,
-        plus: `${DAILY_CREDIT_DEFAULTS.plus} credits`,
+        label: "Credits",
+        free: `${PLAN_CREDIT_DEFAULTS.free} total`,
+        plus: `${PLAN_CREDIT_DEFAULTS.plus} / day`,
       },
     ],
     highlights: ["Xiaowei", "WeChat connections", "Plugin configurations"],
@@ -151,14 +151,14 @@ export const pricingCopy = {
     common:
       "All plans include model chat, AI image generation, role-play, and free service notifications.",
     fineprint:
-      "Plus is a one-time purchase with no auto-renewal; monthly and yearly include the same benefits. Daily credits are valid for the day and do not roll over.",
+      `Plus is a one-time purchase with no auto-renewal; monthly and yearly include the same benefits. Plus credits are granted daily and do not roll over. Free receives ${PLAN_CREDIT_DEFAULTS.free} credits once, and unused balance carries across days.`,
     checked: "Prices checked on",
   },
   estimator: {
     eyebrow: "Two costs when you bring your own API",
     title: "Estimate your text usage first",
     intro:
-      "The example estimates a day spent reviewing batches of long, pasted text. Adjust the size of each request and the number of requests to see whether the Free daily allowance covers your usage. The estimate runs in your browser without signing in.",
+      "The example estimates a day spent reviewing batches of long, pasted text. Adjust the size of each request and the number of requests to see whether the initial Free grant covers your usage. The estimate runs in your browser without signing in.",
     fields: [
       "Input tokens per turn (including history)",
       "Output tokens per turn",
@@ -170,15 +170,15 @@ export const pricingCopy = {
     creditsUnit: "credits",
     platformLabel: "Wechatai usage / day",
     platformHint: (free: number, plus: number, remaining: number) => {
-      const allowance = `Free includes ${free} credits per day.`;
+      const allowance = `Free includes ${free} credits total.`;
       const plusHint = `Plus includes ${plus.toLocaleString("en-US")} per day.`;
       const difference = Math.abs(remaining);
       const amount = `${difference.toLocaleString("en-US")} ${difference === 1 ? "credit" : "credits"}`;
       if (remaining < 0)
-        return `${allowance} This usage exceeds the daily allowance by ${amount}. ${plusHint}`;
+        return `${allowance} This usage exceeds the initial Free grant by ${amount}. ${plusHint}`;
       if (remaining === 0)
-        return `${allowance} This usage exactly matches the daily allowance. ${plusHint}`;
-      return `${allowance} The daily allowance covers this usage with ${amount} to spare. ${plusHint}`;
+        return `${allowance} This usage exactly matches the initial Free grant. ${plusHint}`;
+      return `${allowance} The initial Free grant covers this usage with ${amount} to spare. ${plusHint}`;
     },
     providerLabel: "Provider model cost / day",
     providerValue: (amount: string) => `About ¥${amount}`,

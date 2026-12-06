@@ -36,7 +36,7 @@ const content: SeoPage = {
 | --- | --- |
 | Can I use DeepSeek inside WeChat? | Yes, through Wechatai's direct chat between your own DeepSeek API and WeChat ClawBot; first confirm your account has the entry. |
 | Do I need to install software or keep a computer on? | Ordinary model chat is relayed by Wechatai's servers, so your computer does not need to stay on; only a local agent needs an online device. |
-| Is it free? | Wechatai Free includes 100 relay credits per day; the DeepSeek API is billed separately by the provider and is not a free model quota. |
+| Is it free? | Wechatai Free includes 500 relay credits total; the DeepSeek API is billed separately by the provider and is not a free model quota. |
 | Where do I start? | If you already have a key and the WeChat entry, go straight to the [screenshot setup tutorial](/docs/deepseek-in-wechat). If the entry is missing, read the [ClawBot check](/wechat-clawbot) first. |
 
 Wechatai is a multi-model connection tool, and DeepSeek is one option. You can still configure Claude, GPT, or other compatible models and switch as needed; context does not move between models automatically.`,
@@ -131,7 +131,7 @@ If you need to read a long document or code, first use \`/wx models\` to see num
     {
       question: "Does connecting DeepSeek cost money?",
       answer:
-        "Model calls are billed at DeepSeek's official prices and deducted from your account balance. With Wechatai, there is also a credits cost based on message text volume; the free plan includes 100 credits per day, and the actual number of turns depends on input, output, and history context.",
+        "Model calls are billed at DeepSeek's official prices and deducted from your account balance. With Wechatai, there is also a credits cost based on message text volume; the free plan includes 500 credits total, and the actual number of turns depends on input, output, and history context.",
     },
     {
       question: "Can I use DeepSeek reasoning models?",

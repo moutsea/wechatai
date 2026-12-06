@@ -1,6 +1,6 @@
 import type { SeoPage } from "../../seo-pages";
 import type { TranslationPage } from "../index";
-import { DAILY_CREDIT_DEFAULTS, IMAGE_CREDITS } from "../../credits";
+import { PLAN_CREDIT_DEFAULTS, IMAGE_CREDITS } from "../../credits";
 import { PLUS_MONTHLY_YUAN, PLUS_YEARLY_YUAN } from "../../pricing-copy";
 
 const content: SeoPage = {
@@ -33,7 +33,7 @@ const content: SeoPage = {
       {
         label: "Price",
         values: [
-          `Free ${DAILY_CREDIT_DEFAULTS.free} credits per day; Plus ¥${PLUS_MONTHLY_YUAN}/month or ¥${PLUS_YEARLY_YUAN}/year; model API fees are paid separately to the provider`,
+          `Free ${PLAN_CREDIT_DEFAULTS.free} credits total; Plus ¥${PLUS_MONTHLY_YUAN}/month or ¥${PLUS_YEARLY_YUAN}/year; model API fees are paid separately to the provider`,
           "Platform credits or a plan, priced by the chosen platform",
         ],
       },
@@ -87,7 +87,7 @@ Group chat, device online requirements, and deployment differ widely among comme
       title: "How to compare prices without misleading",
       body: `Compare with the same model, the same volume, and the same time period. A commercial platform may put a conversion layer between credits and yuan, and a plan may carry validity, concurrency, or feature limits; "how many credits are included" alone does not reveal the effective unit price.
 
-Wechatai Free grants ${DAILY_CREDIT_DEFAULTS.free} credits per day, and Plus is ¥${PLUS_MONTHLY_YUAN}/month or ¥${PLUS_YEARLY_YUAN}/year. Cloud model APIs are paid separately to the provider; connecting an existing OpenClaw with local inference has no such API fee. Credits do not include model fees and are not a fixed number of questions.
+Wechatai Free grants ${PLAN_CREDIT_DEFAULTS.free} credits total, and Plus is ¥${PLUS_MONTHLY_YUAN}/month or ¥${PLUS_YEARLY_YUAN}/year. Cloud model APIs are paid separately to the provider; connecting an existing OpenClaw with local inference has no such API fee. Credits do not include model fees and are not a fixed number of questions.
 
 Use the [cost estimator](/pricing#estimate) to calculate your Wechatai cost first, then compare it with the commercial platform's quote at the same usage. When the other side does not publish a unit price, mark it "quote unknown" rather than guessing.`,
     },

@@ -66,7 +66,7 @@ Wechatai does not supply an image API and has no built-in image quota. The upstr
 
 So "5 credits per image" is not the total cost; it is only Wechatai's relay fee. One generation costs 5 credits plus the prompt text fee (usually small).
 
-On allowance: Free includes 100 credits per day, enough for about 20 images before subtracting chat usage that day; Plus includes 1,000 credits per day and unlimited plugins. Note that the per-request credit limit and the model's input limit also apply.
+On allowance: Free includes 500 credits total, enough for up to 100 images before text charges; Plus includes 1,000 credits per day and unlimited plugins. Note that the per-request credit limit and the model's input limit also apply.
 
 Credit and balance rules are in [credits](/docs/credits), and plan differences are in [pricing](/pricing).`,
     },
@@ -84,7 +84,7 @@ Credit and balance rules are in [credits](/docs/credits), and plan differences a
     {
       question: "Is AI image generation in WeChat free?",
       answer:
-        "Wechatai charges 5 credits per image; Free includes 100 credits per day, about 20 images. The image model's own fees are paid to your provider outside this site and do not pass through Wechatai.",
+        "Wechatai charges 5 credits per image; Free includes 500 credits total, up to 100 images before text charges. The image model's own fees are paid to your provider outside this site and do not pass through Wechatai.",
     },
     {
       question: "What model is needed to generate images?",

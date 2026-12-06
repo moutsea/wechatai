@@ -5,7 +5,7 @@ import { paymentNoticeStatements } from "./billing-notifications";
 import { recordServerFunnelEvent } from "./analytics";
 import { ANALYTICS_RETENTION_DAYS, ANALYTICS_SESSION_HEADER } from "../shared/analytics";
 import { analyticsSessionIdSchema } from "../shared/analytics-schema";
-import { DAILY_CREDIT_DEFAULTS } from "../shared/credits";
+import { PLAN_CREDIT_DEFAULTS } from "../shared/credits";
 import { formatCredits } from "../shared/types";
 import {
   BILLING_OFFERS,
@@ -147,7 +147,7 @@ async function ownedCustomer(env: Env, user: { id: string; email: string }) {
 function checkoutMessage(offer: Offer, locale: CheckoutLocale) {
   if (locale === "es") {
     const amount = formatCredits(
-      offer.kind === "credits" ? offer.credits : DAILY_CREDIT_DEFAULTS.plus,
+      offer.kind === "credits" ? offer.credits : PLAN_CREDIT_DEFAULTS.plus,
       locale,
     );
     return offer.kind === "credits"

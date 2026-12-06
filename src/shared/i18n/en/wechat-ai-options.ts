@@ -118,7 +118,7 @@ A common combination is **BYOK relay for everyday conversation and a local agent
     {
       question: "Is there a free WeChat AI bot?",
       answer:
-        "Some options offer free features or quota, but the coverage differs. The built-in capability's scope, free quota, and pricing follow the corresponding WeChat feature documentation; commercial platforms require checking sign-up credits and the rules after they run out. Wechatai Free grants 100 credits per day toward relay fees, not model fees; model fees and free quota follow the chosen provider's rules.",
+        "Some options offer free features or quota, but the coverage differs. The built-in capability's scope, free quota, and pricing follow the corresponding WeChat feature documentation; commercial platforms require checking sign-up credits and the rules after they run out. Wechatai Free grants 500 credits total toward relay fees, not model fees; model fees and free quota follow the chosen provider's rules.",
     },
     {
       question: "How do WeChat AI bots usually charge?",

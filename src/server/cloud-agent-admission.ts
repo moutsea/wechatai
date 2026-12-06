@@ -98,7 +98,7 @@ export function admitCloudAgentTask(
     if (new Wallet(storage).balance() <= 0)
       throw new AppError(
         "insufficient_credits",
-        "credits 余额需大于 0 才能开始云端任务。请等待每日额度刷新或补充 credits 后重试。",
+        "credits 余额需大于 0 才能开始云端任务。请在“会员与 credits”购买加油包。",
         402,
       );
     // A stop request cannot replenish today's accepted execution count. Report

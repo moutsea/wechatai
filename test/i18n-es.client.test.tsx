@@ -83,7 +83,7 @@ describe("published Spanish pages", () => {
   it("renders the Spanish pricing page, plans, estimator and related links", () => {
     const document = parse("/es/pricing");
     expect(document.documentElement.lang).toBe("es");
-    expect(document.title).toBe("Precios: 100 créditos gratis al día, Plus ¥9.9/mes | Wechatai");
+    expect(document.title).toBe("Precios: 500 créditos gratis en total, Plus ¥9.9/mes | Wechatai");
     expect(document.querySelector("h1")?.textContent).toBe(
       "Empieza gratis y pasa a Plus cuando necesites más",
     );
@@ -95,10 +95,10 @@ describe("published Spanish pages", () => {
     expect(document.querySelector(".pricing-estimate summary")?.textContent).toContain(
       "Calcular mi uso diario",
     );
-    expect(document.querySelector(".plan-highlights")?.textContent).toContain("Créditos al día");
+    expect(document.querySelector(".plan-highlights")?.textContent).toContain("500 en total");
     expect(document.querySelector("#estimate")?.textContent).toContain("Uso de Wechatai / día");
     expect(document.querySelector("#estimate")?.textContent).toContain(
-      "Gratis incluye 100 al día; Plus incluye 1000.",
+      "Gratis incluye 500 en total; Plus incluye 1000 al día.",
     );
     expect(document.querySelector(".seopage-related h2")?.textContent).toBe("Sigue explorando");
     expect(document.querySelector('.seopage-related a[href="/es/wechat-muse"]')).toBeNull();

@@ -6,7 +6,7 @@
  * not a second source for amounts or commercial terms. Amounts stay in CNY,
  * and every price is labelled as 人民元 so `¥` is not read as Japanese yen.
  */
-import { DAILY_CREDIT_DEFAULTS } from "../../../credits";
+import { PLAN_CREDIT_DEFAULTS } from "../../../credits";
 import { PLUGIN_LIMITS } from "../../../plugin-access";
 import { PLUS_MONTHLY_YUAN, PLUS_YEARLY_YUAN, approxYuan } from "../../../pricing-copy";
 import { WECHAT_LINK_LIMITS } from "../../../wechat-links";
@@ -60,6 +60,7 @@ export const homeCopy = {
       action: "年間 Plus を選ぶ",
     },
     features: {
+      freeCreditsPrefix: "初回のみ",
       creditsPrefix: "毎日",
       creditsSuffix: "クレジット",
       wechatConnections: (_count: number) => "WeChat 接続",
@@ -84,7 +85,7 @@ export const homeCopy = {
     ctaWorkspace: "ワークスペースを開く",
     ctaStart: "無料で始める",
     how: "接続方法を見る",
-    note: `毎日 ${DAILY_CREDIT_DEFAULTS.free} クレジットを無料で進呈。モデルの API キーはご自身で用意し、モデル利用料は各プロバイダーに別途お支払いいただきます。`,
+    note: `初回のみ ${PLAN_CREDIT_DEFAULTS.free} クレジットを無料で進呈。モデルの API キーはご自身で用意し、モデル利用料は各プロバイダーに別途お支払いいただきます。`,
     imageAlt:
       "上部に DeepSeek・Claude・GPT・Muse・Hermes・OpenClaw、接続線が下部の WeChat へ集まっている図。",
   },
@@ -137,12 +138,12 @@ export const homeCopy = {
     },
     {
       question: "無料プランにもクレジットはありますか？失効しますか？",
-      answer: `はい。無料プランはずっと無料で、毎日 ${DAILY_CREDIT_DEFAULTS.free} クレジット、WeChat 接続 ${WECHAT_LINK_LIMITS.free} 件、プラグイン設定 ${PLUGIN_LIMITS.free} 件が含まれます。毎日のクレジットは当日分のみ有効で繰り越されません。モデルの API 利用料は各プロバイダーに別途お支払いいただきます。`,
+      answer: `はい。無料プランはずっと無料で、初回のみ ${PLAN_CREDIT_DEFAULTS.free} クレジット、WeChat 接続 ${WECHAT_LINK_LIMITS.free} 件、プラグイン設定 ${PLUGIN_LIMITS.free} 件が含まれます。無料分に有効期限はありません。モデルの API 利用料は各プロバイダーに別途お支払いいただきます。`,
       guide: { href: "/pricing#estimate", label: "1 日の利用量を試算する" },
     },
     {
       question: "Plus の料金と、増える特典を教えてください。",
-      answer: `Plus は月額 ¥${PLUS_MONTHLY_YUAN}（人民元）または年額 ¥${PLUS_YEARLY_YUAN}（人民元）で、毎日 ${DAILY_CREDIT_DEFAULTS.plus} クレジット、WeChat 接続 ${WECHAT_LINK_LIMITS.plus} 件、プラグイン設定の無制限、画像・ファイル入力、クラウドアシスタント小薇（Xiaowei）が含まれます。小薇（Xiaowei）の利用にはモデル設定が必要で、モデルの API 利用料は別途です。月額と年間プランの特典は同じで、どちらも 1 回払いの購入となり自動更新はありません。`,
+      answer: `Plus は月額 ¥${PLUS_MONTHLY_YUAN}（人民元）または年額 ¥${PLUS_YEARLY_YUAN}（人民元）で、毎日 ${PLAN_CREDIT_DEFAULTS.plus} クレジット、WeChat 接続 ${WECHAT_LINK_LIMITS.plus} 件、プラグイン設定の無制限、画像・ファイル入力、クラウドアシスタント小薇（Xiaowei）が含まれます。小薇（Xiaowei）の利用にはモデル設定が必要で、モデルの API 利用料は別途です。月額と年間プランの特典は同じで、どちらも 1 回払いの購入となり自動更新はありません。`,
       guide: { href: "/docs/cloud-agent", label: "小薇（Xiaowei）にできることを知る" },
     },
     {

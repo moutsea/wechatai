@@ -94,7 +94,7 @@ DS Chat 也可以直接回答，进入插件不代表每条回复都经过联网
       title: "费用怎么算",
       body: `使用自备 API 时，费用分成两块：
 
-- **微伴 credits**：文字部分每 5000 个加权 token = 1 credit，输出按 8 倍权重计入；AI 生图每张 5 credits，描述文字另计。免费版每天赠送 100 credits，Plus 每天 1000 credits。
+- **微伴 credits**：文字部分每 5000 个加权 token = 1 credit，输出按 8 倍权重计入；AI 生图每张 5 credits，描述文字另计。免费版一次性赠送 500 credits，Plus 每天 1000 credits。
 - **模型 API 费用**：由你的 API 服务商按自己的价目表收取，微伴不经手，也不加价。
 
 ${CLOUD_AGENT_COST_NOTE}
@@ -134,7 +134,7 @@ ${CLOUD_AGENT_COST_NOTE}
     {
       question: "只有免费额度，够日常用吗？",
       answer:
-        "免费版每天赠送 100 credits，大致相当于每天几万 tokens 的问答量，个人日常提问通常够用。输出按 8 倍权重计入，长文生成会消耗更快，觉得不够可以按需买 credits 包或升级 Plus。",
+        "免费版一次性赠送 500 credits，可用轮数取决于实际输入和输出。输出按 8 倍权重计入，长文生成会消耗更快，觉得不够可以按需买 credits 包或升级 Plus。",
     },
     {
       question: "手机不在身边，AI 还能用吗？",

@@ -9,7 +9,7 @@ import { formatCopy } from "../shared/i18n/dashboard";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { BILLING_OFFERS } from "../shared/billing-offers";
-import { DAILY_CREDIT_DEFAULTS } from "../shared/credits";
+import { PLAN_CREDIT_DEFAULTS } from "../shared/credits";
 import { PLUGIN_LIMITS } from "../shared/plugin-access";
 import { WECHAT_LINK_LIMITS } from "../shared/wechat-links";
 import { workspaceCredits, workspaceCurrency } from "./workspace-copy";
@@ -54,8 +54,8 @@ export function LimitHint({ code }: { code?: string }) {
         Plus {(locale === "es" || locale === "en") ? workspaceCurrency(locale, plusYuan, "cny") : `¥${plusYuan}`}
         {pageCopy[" / 月起：每天"]}{" "}
         {locale === "es"
-          ? workspaceCredits(locale, DAILY_CREDIT_DEFAULTS.plus)
-          : DAILY_CREDIT_DEFAULTS.plus}{" "}
+          ? workspaceCredits(locale, PLAN_CREDIT_DEFAULTS.plus)
+          : PLAN_CREDIT_DEFAULTS.plus}{" "}
         credits、{pluginText}
         {pageCopy["、可绑定 "]}
         {WECHAT_LINK_LIMITS.plus} {pageCopy["个微信链接。"]}

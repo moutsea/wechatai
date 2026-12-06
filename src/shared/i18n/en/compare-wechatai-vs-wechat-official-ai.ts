@@ -1,6 +1,6 @@
 import type { SeoPage } from "../../seo-pages";
 import type { TranslationPage } from "../index";
-import { DAILY_CREDIT_DEFAULTS } from "../../credits";
+import { PLAN_CREDIT_DEFAULTS } from "../../credits";
 import { PLUS_MONTHLY_YUAN, PLUS_YEARLY_YUAN } from "../../pricing-copy";
 
 const content: SeoPage = {
@@ -33,7 +33,7 @@ const content: SeoPage = {
       {
         label: "Price",
         values: [
-          `Free ${DAILY_CREDIT_DEFAULTS.free} credits per day; Plus ¥${PLUS_MONTHLY_YUAN}/month or ¥${PLUS_YEARLY_YUAN}/year; model API fees are paid separately to the provider`,
+          `Free ${PLAN_CREDIT_DEFAULTS.free} credits total; Plus ¥${PLUS_MONTHLY_YUAN}/month or ¥${PLUS_YEARLY_YUAN}/year; model API fees are paid separately to the provider`,
           "Follows the corresponding WeChat feature documentation",
         ],
       },
@@ -85,7 +85,7 @@ For group chat, device online requirements, and deployment, no unified, citable 
     {
       id: "price",
       title: "How fees work: split the two bills first",
-      body: `Wechatai charges credits by message text volume, and cloud model API calls are paid separately to the provider. Free grants ${DAILY_CREDIT_DEFAULTS.free} credits per day, and Plus is ¥${PLUS_MONTHLY_YUAN}/month or ¥${PLUS_YEARLY_YUAN}/year; the grant does not include model fees. Rules and examples are in [pricing and free quota](/pricing).
+      body: `Wechatai charges credits by message text volume, and cloud model API calls are paid separately to the provider. Free grants ${PLAN_CREDIT_DEFAULTS.free} credits total, and Plus is ¥${PLUS_MONTHLY_YUAN}/month or ¥${PLUS_YEARLY_YUAN}/year; the grant does not include model fees. Rules and examples are in [pricing and free quota](/pricing).
 
 The built-in option's charges and free quota follow the corresponding WeChat feature documentation; this page does not state unverifiable figures. Do not compare Wechatai Free credits directly with "official free": credits offset relay fees only, not the provider's API fees.
 
@@ -143,7 +143,7 @@ With Wechatai ordinary chat and Xiaowei, you manage the model key and provider b
     },
     {
       question: "Is the Wechatai free plan enough?",
-      answer: `Free grants ${DAILY_CREDIT_DEFAULTS.free} credits per day toward Wechatai relay fees; cloud model API calls are paid separately to the provider. Whether it is enough depends on message length, model output, and history context; use the estimator on the pricing page with your own usage.`,
+      answer: `Free grants ${PLAN_CREDIT_DEFAULTS.free} credits total toward Wechatai relay fees; cloud model API calls are paid separately to the provider. Whether it is enough depends on message length, model output, and history context; use the estimator on the pricing page with your own usage.`,
     },
     {
       question: "Can the built-in option connect my own agent or plugins?",

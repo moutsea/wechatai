@@ -1,5 +1,5 @@
 import type { SeoPage } from "../seo-pages";
-import { DAILY_CREDIT_DEFAULTS } from "../credits";
+import { PLAN_CREDIT_DEFAULTS } from "../credits";
 import { PLUS_MONTHLY_YUAN, PLUS_YEARLY_YUAN } from "../pricing-copy";
 
 export const wechataiVsWechatAiPage: SeoPage = {
@@ -27,7 +27,7 @@ export const wechataiVsWechatAiPage: SeoPage = {
       {
         label: "价格",
         values: [
-          `Free 每天 ${DAILY_CREDIT_DEFAULTS.free} credits；Plus ¥${PLUS_MONTHLY_YUAN}/月或 ¥${PLUS_YEARLY_YUAN}/年；模型 API 费用另付服务商`,
+          `Free 一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits；Plus ¥${PLUS_MONTHLY_YUAN}/月或 ¥${PLUS_YEARLY_YUAN}/年；模型 API 费用另付服务商`,
           "以微信对应功能说明为准",
         ],
       },
@@ -79,7 +79,7 @@ export const wechataiVsWechatAiPage: SeoPage = {
     {
       id: "price",
       title: "费用怎么算：先把两笔账分开",
-      body: `微伴平台按消息文字量收 credits，调用云模型 API 时，费用另付服务商。Free 每天赠送 ${DAILY_CREDIT_DEFAULTS.free} credits，Plus 为 ¥${PLUS_MONTHLY_YUAN}/月或 ¥${PLUS_YEARLY_YUAN}/年；赠送额度不包含模型费用。具体规则与算例见[价格与免费额度](/pricing)。
+      body: `微伴平台按消息文字量收 credits，调用云模型 API 时，费用另付服务商。Free 一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits，Plus 为 ¥${PLUS_MONTHLY_YUAN}/月或 ¥${PLUS_YEARLY_YUAN}/年；赠送额度不包含模型费用。具体规则与算例见[价格与免费额度](/pricing)。
 
 官方内置的收费与免费额度以微信对应功能说明为准，这里不写无法核实的具体数字。比较时不要拿「微伴 Free 的 credits」直接对比「官方免费」：credits 只抵扣中转费，不抵扣服务商的 API 费用。
 
@@ -137,7 +137,7 @@ export const wechataiVsWechatAiPage: SeoPage = {
     },
     {
       question: "微伴免费版够用吗？",
-      answer: `免费版每天赠送 ${DAILY_CREDIT_DEFAULTS.free} credits，用于抵扣微伴中转费用；调用云模型 API 时费用另付服务商。是否够用取决于消息长度、模型输出与历史上下文，可以用价格页的估算器按自己的用量计算。`,
+      answer: `免费版一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits，用于抵扣微伴中转费用；调用云模型 API 时费用另付服务商。是否够用取决于消息长度、模型输出与历史上下文，可以用价格页的估算器按自己的用量计算。`,
     },
     {
       question: "官方内置能接自己的 Agent 或插件吗？",

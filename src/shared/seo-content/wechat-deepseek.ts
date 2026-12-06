@@ -31,7 +31,7 @@ export const wechatDeepseekPage: SeoPage = {
 | --- | --- |
 | 微信里面能用 DeepSeek 吗？ | 可以通过微伴把自己的 DeepSeek API 接入微信 ClawBot 单聊；先确认账号有该入口。 |
 | 要下载软件或一直开电脑吗？ | 普通模型聊天在微伴服务端中转，不需要自己的电脑常开；选择本机 Agent 才需要在线设备。 |
-| 免费吗？ | 微伴 Free 每天有 100 credits 中转额度；DeepSeek API 由服务商另行计费，不是免费模型额度。 |
+| 免费吗？ | 微伴 Free 一次性赠送 500 credits 中转额度；DeepSeek API 由服务商另行计费，不是免费模型额度。 |
 | 从哪里开始？ | 已有 Key 且微信有入口，直接看[带截图的配置教程](/docs/deepseek-in-wechat)；找不到入口，先看[ClawBot 检查说明](/wechat-clawbot)。 |
 
 微伴是多模型接入工具，DeepSeek 是其中一种选择。使用后仍可配置 Claude、GPT 或其他兼容模型，按需要切换；不同模型的会话上下文不会自动互通。`,
@@ -128,7 +128,7 @@ export const wechatDeepseekPage: SeoPage = {
     {
       question: "接入 DeepSeek 要花钱吗？",
       answer:
-        "模型调用按 DeepSeek 官方价目表计费，由你的账户余额扣除。若使用微伴，另有按消息文字量计算的 credits 成本；免费版每天赠送 100 credits；实际可用轮数取决于输入、输出及历史上下文。",
+        "模型调用按 DeepSeek 官方价目表计费，由你的账户余额扣除。若使用微伴，另有按消息文字量计算的 credits 成本；免费版一次性赠送 500 credits；实际可用轮数取决于输入、输出及历史上下文。",
     },
     {
       question: "可以用 DeepSeek 的推理模型吗？",

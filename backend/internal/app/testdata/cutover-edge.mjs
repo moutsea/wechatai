@@ -6,9 +6,11 @@ import {
   createCloudCallbackToken,
   cloudCallbackSecret,
 } from "../../../../src/server/cloud-agent-callback";
+import { Wallet } from "../../../../src/server/wallet";
 import { PersonalAccount as SourceAccount } from "../../../../src/server/personal-account";
 import {
   applyAccountPayment,
+  initializeAccountCredits,
   accountForAdmin,
   accountForReferral,
   accountForNotification,
@@ -30,14 +32,15 @@ const notifyId = "20000000-0000-4000-8000-000000000000";
 const cloudId = (n) => "10000000-0000-4000-8000-" + String(n).padStart(12, "0");
 const assetIds = Array.from({ length: 6 }, (_, i) => "00000000-0000-0000-0000-00000000000" + i);
 export class PersonalAccount extends SourceAccount {
-  referralEntries() {
+  grantEntries() {
     return this.ctx.storage.sql
       .exec(
-        "SELECT b.id,b.remaining,b.expires,l.amount,l.note FROM credit_buckets b JOIN credit_ledger l ON l.id='grant:'||b.id WHERE b.kind='referral' ORDER BY b.id",
+        "SELECT b.id,b.remaining,b.expires,l.amount,l.note FROM credit_buckets b JOIN credit_ledger l ON l.id='grant:'||b.id WHERE b.kind IN ('free','referral') ORDER BY b.id",
       )
       .toArray();
   }
   async seedComparison() {
+    new Wallet(this.ctx.storage).charge("before-cutover", 18000, 18000);
     const encryptedCredentials = await encrypt(
       this.env,
       JSON.stringify({ userId: "fixture-微信-id" }),
@@ -456,6 +459,7 @@ export default {
       await env.DB.prepare("INSERT INTO account_backend_routes VALUES(?,?,'go',?)")
         .bind(owner, id.toString(), 2)
         .run();
+      await initializeAccountCredits(env, owner);
       const routed = await accountForUser(env, owner);
       const routedAdmin = await accountForAdmin(env, owner, grant);
       const routedReferral = await accountForReferral(env, owner);
@@ -734,7 +738,7 @@ export default {
           if (error.code !== "invalid_referral" || error.status !== 403) throw error;
         }
       }
-      return Response.json({ reference, replica, grants: await source.referralEntries() });
+      return Response.json({ reference, replica, grants: await source.grantEntries() });
     }
     if (path === "/activate") {
       try {
