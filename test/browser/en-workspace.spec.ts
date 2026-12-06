@@ -1879,6 +1879,14 @@ test("WeChat localizes the built-in remote entry and preserves custom names", as
   await expect(details.locator("strong").nth(1)).toHaveText(plugin.name);
   await details.screenshot({ path: "test-results/en-workspace/wechat-remote-entry-en.png" });
 
+  plugin.name = "已删除插件";
+  snapshot.currentSession.assistantName = plugin.name;
+  await page.reload();
+  await expect(details.locator("strong").nth(1)).toHaveText(plugin.name);
+  snapshot.plugins = [];
+  await page.reload();
+  await expect(details.locator("strong").nth(1)).toHaveText("Deleted plugin");
+
   const model = snapshot.assistants[0];
   snapshot.currentSession = {
     id: "model-session",

@@ -189,9 +189,12 @@ export function Wechat() {
   const pluginMode = cloudMode || remoteMode || notificationMode;
   const session = data.currentSession;
   let entryName = session?.channelName;
+  let serviceName = session?.assistantName;
   if (locale === "en" && session?.pluginInstanceId && !session.channelId) {
     const source = dashboardCopy["zh-CN"].dashboard;
     const copy = dashboardCopy.en.dashboard;
+    if (serviceName === source.deletedPlugin && !data.plugins?.some((p) => p.id === session.pluginInstanceId))
+      serviceName = copy.deletedPlugin;
     if (entryName === source.remoteAgent) entryName = copy.remoteAgent;
     else if (entryName === source.executionModelUnavailable) entryName = copy.executionModelUnavailable;
   }
@@ -500,7 +503,7 @@ export function Wechat() {
                   : pageCopy["当前模型"]}
               </span>
               <strong>
-                {data.currentSession?.assistantName ||
+                {serviceName ||
                   (cloudMode
                     ? cloud?.name
                     : remoteMode

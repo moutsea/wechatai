@@ -94,6 +94,11 @@ describe("OpenClaw native relay", () => {
       channelId: "",
       channelName: "远程 Agent",
     });
+    expect((await api(ctx.stub, "plugin.delete", { id: ctx.pluginId })).ok).toBe(true);
+    expect(await ctx.stub.snapshot()).toMatchObject({
+      plugins: [],
+      currentSession: { pluginInstanceId: ctx.pluginId, assistantName: "已删除插件", channelId: "" },
+    });
   });
 
   it("preserves custom and explicitly renamed session titles after clearing messages", async () => {
