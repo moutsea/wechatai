@@ -166,8 +166,8 @@ describe("KimiSeek import", () => {
         apiKey: "key",
       });
     await expect(
-      callKimiseek<KimiseekFlow>(a, { action: "start", operation: "connect" }),
-    ).rejects.toThrow();
+      callKimiseek<KimiseekFlow>(a, { action: "start", operation: "connect", locale: "en" }),
+    ).rejects.toMatchObject({ code: "channel_limit", status: 403 });
   });
   it("signs only server identity and never follows a service redirect", async () => {
     const identity = {

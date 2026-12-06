@@ -826,6 +826,29 @@ test("notice failures are localized and can be retried", async ({ page }) => {
   await expect(page.locator(".notices-page [role=alert]")).toBeVisible();
 });
 
+test("KimiSeek import explains how to recover when a Free account reaches its channel limit", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const snapshot = await fixture(page, { models: true });
+  snapshot.plan = "free";
+  snapshot.limits.channels = 3;
+  expect(snapshot.channels).toHaveLength(3);
+  await page.route("**/api/kimiseek/start", (route) => {
+    expect(route.request().postDataJSON()).toEqual({ operation: "connect", locale: "en" });
+    return route.fulfill({
+      status: 403,
+      json: { error: "channel_limit", message: "已达到当前会员的渠道数量上限" },
+    });
+  });
+  await page.goto(origin + "/en/app/channels");
+  await page.getByRole("button", { name: "Add channel", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Import from KimiSeek", exact: true }).click();
+  const guidance = "You have reached your plan's channel limit. Delete an unused channel or review your plan.";
+  await expect(dialog.getByRole("alert")).toHaveText(guidance);
+  await expect(page.locator(".toast.error")).toContainText(guidance);
+  await dialog.screenshot({ path: "test-results/en-workspace/kimiseek-channel-limit.png" });
+});
+
 test("KimiSeek email verification returns to the English add channel dialog", async ({ page }) => {
   await fixture(page, { models: true });
   await page.route("**/api/kimiseek/start", (route) =>
