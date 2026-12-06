@@ -5,6 +5,7 @@ import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/admin-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/admin-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { AdminNotices } from "./admin-notices";
 import { AdminServer } from "./admin-server";
@@ -57,7 +58,7 @@ import "./admin.css";
 const number = (n: number) =>
   new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 0 }).format(n);
 const compact = (n: number, locale = "zh-CN") =>
-  new Intl.NumberFormat(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : "zh-CN", {
+  new Intl.NumberFormat(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "en" ? "en-US" : "zh-CN", {
     notation: "compact",
     maximumFractionDigits: 1,
   }).format(n);
@@ -77,7 +78,7 @@ const date = (n: number | null, time = true) =>
 function Trends({ daily }: { daily: AdminDay[] }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
 
   const metrics = [
     { key: "requests", name: pageCopy["成功调用"], format: number },
@@ -181,7 +182,7 @@ function Trends({ daily }: { daily: AdminDay[] }) {
 function Overview({ data }: { data: AdminOverview }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
 
   const s = data.summary;
   const today = data.daily.at(-1)!;
@@ -405,7 +406,7 @@ function GiftMembership({
 }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
 
   const { data } = useAuth();
   const storageKey = `wechatai:plus-gift:${data?.user.id}:${user.id}`;
@@ -600,7 +601,7 @@ function GiftMembership({
 export function Admin() {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
 
   const [params, setParams] = useSearchParams();
   const tab =
@@ -623,6 +624,9 @@ export function Admin() {
   const [error, setError] = useState("");
   const [syncError, setSyncError] = useState("");
   const [forbidden, setForbidden] = useState(false);
+  const onTabLoadError = useCallback((error: unknown) => {
+    if (locale === "en" && error instanceof ApiError && error.status === 403) setForbidden(true);
+  }, [locale]);
   const [loading, setLoading] = useState(true);
   const [refresh, setRefresh] = useState(0);
   const [syncing, setSyncing] = useState(false);
@@ -872,11 +876,11 @@ export function Admin() {
         </div>
       )}
       {tab === "analytics" ? (
-        <AdminAnalytics />
+        <AdminAnalytics onLoadError={onTabLoadError} />
       ) : tab === "server" ? (
-        <AdminServer />
+        <AdminServer onLoadError={onTabLoadError} />
       ) : tab === "notices" ? (
-        <AdminNotices />
+        <AdminNotices onLoadError={onTabLoadError} />
       ) : loading ? (
         <div className="admin-loading" role="status">
           <span className="spinner" />

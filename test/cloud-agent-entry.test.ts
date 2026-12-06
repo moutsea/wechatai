@@ -1259,10 +1259,17 @@ describe("cloud Agent user entry", () => {
 
   it("explains missing default model setup without admitting or charging a task", async () => {
     const stub = await setup();
-    expect((await save(stub, { modelId: "" })).ok).toBe(true);
+    const saved = await save(stub, { modelId: "" });
+    expect(saved.ok).toBe(true);
+    await send(stub, "/use 云");
     const model = (await stub.snapshot()).assistants[0];
     expect((await api(stub, "assistant.delete", { id: model.id })).ok).toBe(true);
     const before = await stub.snapshot();
+    expect(before.currentSession).toMatchObject({
+      pluginInstanceId: saved.data.id,
+      channelId: "",
+      channelName: "执行模型不可用",
+    });
     await expect(send(stub, "@云 整理计划")).rejects.toMatchObject({
       code: "cloud_model_required",
       message: expect.stringContaining("默认文本模型"),
@@ -1599,6 +1606,11 @@ describe("cloud Agent user entry", () => {
     const checked = await api(stub, "plugin.test", { id: p.id });
     expect(checked).toMatchObject({ ok: true, data: { cost: 0 } });
     expect(checked.data.text).toContain("请在微信发送任务验证实际运行");
+    const english = await api(stub, "plugin.test", { id: p.id, locale: "en" });
+    expect(english).toMatchObject({ ok: true, data: { cost: 0 } });
+    expect(english.data.text).toContain(`${p.status!.usedToday} of ${p.status!.dailyLimit} tasks used today`);
+    expect(english.data.text).toContain(`${p.status!.active} of ${p.status!.maxActive} running`);
+    expect(english.data.text).toContain("Send a task in WeChat");
     expect(fetch).not.toHaveBeenCalled();
     expect(await tasks(stub)).toEqual([]);
     expect((await stub.snapshot()).ledger.filter((row) => row.kind === "usage")).toEqual([]);
