@@ -217,11 +217,7 @@ export function PricingPlans() {
           ) : (
             <Link
               className="button secondary plan-cta"
-              to={
-                locale === "zh-CN"
-                  ? "/register"
-                  : `/register?returnTo=${encodeURIComponent(localizedHref(locale, "/app"))}`
-              }
+              to={localizedHref(locale, "/register")}
             >
               {copy.free.start}
               <ArrowRight size={17} aria-hidden="true" />

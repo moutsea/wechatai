@@ -303,7 +303,7 @@ for (const [path, heading] of Object.entries(portuguesePages)) {
     if (await toggle.isVisible()) await toggle.click();
     for (const [name, href] of [
       ["Entrar", "/login"],
-      ["Comece grátis", "/register"],
+      ["Comece grátis", "/register?returnTo=%2Fpt%2Fapp"],
     ]) {
       const link = header.getByRole("link", { name, exact: true });
       await expect(link).toBeInViewport({ ratio: 1 });
@@ -323,7 +323,7 @@ for (const [path, heading] of Object.entries(portuguesePages)) {
     await expect(english).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(834);
     await header.getByRole("link", { name: "Comece grátis" }).click();
-    await expect(page).toHaveURL(`${origin}/register`);
+    await expect(page).toHaveURL(`${origin}/register?returnTo=%2Fpt%2Fapp`);
   });
 
   test(`serves ${path} in Portuguese after application takeover`, async ({ page }) => {
@@ -417,7 +417,11 @@ test.describe("short touch viewport", () => {
       // Tap at its current location; locator.tap() could scroll it into view itself.
       const box = (await register.boundingBox())!;
       await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-      await expect(page).toHaveURL(`${origin}/register`);
+      const locale = english ? "en" : "pt";
+      await expect(page.locator(`.auth-form p[lang="${locale}"]`)).toContainText(
+        english ? "Free 500 credits total" : "Uma única vez, 500 credits grátis",
+      );
+      await expect(page).toHaveURL(`${origin}/register?returnTo=%2F${locale}%2Fapp`);
     });
   }
 });
@@ -575,7 +579,7 @@ test("opens Portuguese FAQ answers and the pricing estimator from a DeepSeek CTA
   await expect(faq).toHaveAttribute("open", "");
   await expect(faq.locator("p")).toContainText("ClawBot");
 
-  await expect(page.locator(".seopage-cta a")).toHaveAttribute("href", "/register");
+  await expect(page.locator(".seopage-cta a")).toHaveAttribute("href", "/register?returnTo=%2Fpt%2Fapp");
   await page.locator(".seopage-actions a[href='/pt/pricing#estimate']").click();
   await expect(page).toHaveURL(`${origin}/pt/pricing#estimate`);
   await expect(page.locator("#pricing-estimate")).toHaveAttribute("open", "");
@@ -2026,6 +2030,15 @@ test("keeps signed-in account controls English on both marketing pages", async (
     await expect(menu.getByRole("button", { name: "Log out" })).toBeVisible();
     await expect(menu).not.toContainText(/\p{Script=Han}/u);
   }
+});
+
+test("opens registration in English from the desktop pricing header", async ({ page }) => {
+  const mounted = page.waitForRequest("**/api/auth/get-session");
+  await page.goto(`${origin}/en/pricing`);
+  await mounted;
+  await page.locator(".site-header-account").getByRole("link", { name: "Get started" }).click();
+  await expect(page.locator('.auth-form p[lang="en"]')).toContainText("Free 500 credits total");
+  await expect(page).toHaveURL(`${origin}/register?returnTo=%2Fen%2Fapp`);
 });
 
 test("serves the English homepage and pricing page without Chinese page copy", async ({
