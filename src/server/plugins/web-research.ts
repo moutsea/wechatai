@@ -21,7 +21,7 @@ import {
 } from "../llm-tools";
 import { inputTokens } from "../context";
 import { limitTextTokens } from "../tokenizer";
-import { invokePlugin, pluginOutputBudget } from "./gateway";
+import { invokePlugin, pluginOutputBudget, textPluginReply } from "./gateway";
 import { publicPageUrl, readWebPage, searchWeb, type WebSource } from "./web-tools";
 
 const actionSchema = z.discriminatedUnion("action", [
@@ -111,6 +111,7 @@ export async function invokeWebResearch(
       creditUnits: creditCap,
     },
   };
+  let preview: string | undefined;
   const outcome = await invokePlugin(request, async (invocation) => {
     const maxOutput = pluginOutputBudget(invocation);
     if (maxOutput < 1)
@@ -432,29 +433,18 @@ export async function invokeWebResearch(
           `[${n}. ${sources[n - 1].title.replace(/[\r\n[\]\\]/g, " ")}](${sources[n - 1].url.replace(/\(/g, "%28").replace(/\)/g, "%29")})`,
       )
       .join("\n\n");
-    const heading = previewLocale === "en" ? researchSourcesHeading : "来源：";
-    const partialNotice = previewLocale === "en"
-      ? partialResearchNotice
-      : "提示：部分网页或搜索请求未成功，回答仅依据已取得的资料。";
+    const sourcedAnswer = (heading: string, partial: string) =>
+      [answer.trim(), ...(errors.length ? [partial] : []), `${heading}\n${footer}`].join("\n\n");
+    if (previewLocale) preview = sourcedAnswer(researchSourcesHeading, partialResearchNotice);
     return {
       protocolVersion: PLUGIN_PROTOCOL_VERSION,
       runId,
       status: "completed",
-      content: [
-        {
-          type: "text",
-          text: [answer.trim(), ...(errors.length ? [partialNotice] : []), `${heading}\n${footer}`].join("\n\n"),
-        },
-      ],
+      content: [{
+        type: "text",
+        text: sourcedAnswer("来源：", "提示：部分网页或搜索请求未成功，回答仅依据已取得的资料。"),
+      }],
     };
   });
-  return {
-    text: outcome.result.content
-      .filter((b) => b.type === "text")
-      .map((b) => b.text)
-      .join(""),
-    ...outcome.meter,
-    truncated: outcome.truncated,
-    estimated: false,
-  };
+  return textPluginReply(request, outcome, preview);
 }

@@ -122,7 +122,7 @@ function toolReply(
 }
 function mockLoop(
   protocol: Protocol = "chat-completions",
-  failure = false,
+  failure: boolean | "read" = false,
   answer = "根据资料，这是答案 [1]。伪造 [99] [网站](https://fabricated.example.com)",
 ) {
   const calls: { url: string; init?: RequestInit }[] = [];
@@ -130,7 +130,7 @@ function mockLoop(
   mockFetch((url, init) => {
     calls.push({ url, init });
     if (url.startsWith("https://search.example.com"))
-      return failure
+      return failure === true
         ? new Response("secret-debug-must-not-leak", { status: 401 })
         : Response.json({
             results: [
@@ -139,6 +139,7 @@ function mockLoop(
             usage: { input_tokens: 9999999 },
           });
     if (url.startsWith("https://docs.example.com")) {
+      if (failure === "read") return new Response(null, { status: 503 });
       expect(new Headers(init?.headers).get("authorization")).toBeNull();
       expect(new Headers(init?.headers).get("x-api-key")).toBeNull();
       return new Response("<main><h1>文章</h1><p>公开资料</p><script>malicious()</script></main>", {
@@ -1044,6 +1045,23 @@ describe("Plugin configuration, routing and settlement", () => {
       return Response.json(toolReply("chat-completions", "你好，已恢复"));
     });
     expect(await send(stub, "你好")).toBe("你好，已恢复");
+  });
+  it("charges the same amount for both languages of a partial research preview", async () => {
+    const { stub, input } = await setup();
+    const p = await api(stub, "plugin.save", input);
+    const charges: number[] = [];
+    for (const locale of [undefined, "en"]) {
+      mockLoop("chat-completions", "read", "Verified answer [1].");
+      const before = (await stub.snapshot()).wallet.balance;
+      const r = await api(stub, "plugin.test", {
+        id: p.data.id, query: "Find the official source.", locale,
+      });
+      expect(r.ok, JSON.stringify(r)).toBe(true);
+      expect(r.data.text).toContain(locale ? "Some pages or searches" : "部分网页或搜索请求未成功");
+      expect(before - (await stub.snapshot()).wallet.balance).toBeCloseTo(r.data.cost, 3);
+      charges.push(r.data.cost);
+    }
+    expect(charges[1]).toBe(charges[0]);
   });
   it.each([1024, 64])(
     "returns the sourced English preview with a %i token limit",
