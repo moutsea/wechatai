@@ -292,7 +292,7 @@ export function SeoPageView({ page, children }: { page: SeoPage; children?: Reac
             <Sprout size={28} aria-hidden="true" />
             <h2 id="seopage-cta-title">{labels.ctaTitle}</h2>
             <p>{labels.ctaBody}</p>
-            <Link className="button" to="/register">
+            <Link className="button" to={localizeHref("/register")}>
               {labels.ctaAction}
               <ArrowRight size={18} aria-hidden="true" />
             </Link>

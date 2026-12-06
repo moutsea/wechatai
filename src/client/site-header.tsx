@@ -5,7 +5,7 @@ import { Brand } from "./ui";
 import { useAuth } from "./auth";
 import { LoadErrorBoundary, reloadPage } from "./load-error-boundary";
 import { LanguageSwitcher } from "./language-switcher";
-import { useLocale } from "./locale";
+import { localizedHref, useLocale } from "./locale";
 import { DEFAULT_LOCALE, hasRegisteredTranslation, localizedPath, type Locale } from "../shared/i18n";
 import { headerCopy as headerCopyKo, navLabels as navLabelsKo } from "../shared/i18n/ko/copy/site-header";
 import { headerCopy as headerCopyJa } from "../shared/i18n/ja/copy/site-header";
@@ -126,6 +126,7 @@ export function SiteHeader({ active, extra }: SiteHeaderProps) {
   const { data: session } = useAuth();
   const { pathname, hash } = useLocation();
   const { locale, path } = useLocale();
+  const registerHref = localizedHref(locale, "/register");
   const copy = headerCopies[locale] ?? headerCopyZh;
   const latin = locale !== DEFAULT_LOCALE;
   const navLabelKey = locale === "en" ? "en" : locale === "ko" ? "ko" : locale === "ja" ? "ja" : locale === "pt" ? "pt" : locale === "es" ? "es" : "label";
@@ -204,7 +205,7 @@ export function SiteHeader({ active, extra }: SiteHeaderProps) {
   ) : (
     <>
       <Link to="/login">{copy.login}</Link>
-      <Link className="button small" to="/register">
+      <Link className="button small" to={registerHref}>
         {copy.start}
         <ArrowUpRight size={15} aria-hidden="true" />
       </Link>
@@ -263,7 +264,7 @@ export function SiteHeader({ active, extra }: SiteHeaderProps) {
         {!session && (
           <>
             <Link to="/login">{copy.login}</Link>
-            <Link className="button site-mobile-cta" to="/register">
+            <Link className="button site-mobile-cta" to={registerHref}>
               {copy.start}
               <ArrowUpRight size={16} aria-hidden="true" />
             </Link>
