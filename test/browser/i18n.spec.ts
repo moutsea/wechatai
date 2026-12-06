@@ -2,6 +2,12 @@ import { expect, test } from "@playwright/test";
 import { build } from "esbuild";
 import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  languageSwitcher,
+  languageTriggerName,
+  openLanguageMenu,
+  selectLanguage,
+} from "./language-menu";
 
 const origin = "http://i18n-switch.test";
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -74,48 +80,42 @@ test("the application takes over a registered route and switches back to Chinese
     name: "Start free, upgrade to Plus when you need more",
   });
   await page.goto(`${origin}/pricing`);
-  const chineseTrigger = page.getByRole("button", { name: "语言：中文", exact: true });
-  await expect(chineseTrigger).toContainText("中文");
-  await expect(chineseTrigger).toHaveAttribute("aria-haspopup", "menu");
-  await expect(chineseTrigger).toHaveAttribute("aria-expanded", "false");
-  await chineseTrigger.click();
-  const english = page.getByRole("menuitem", { name: "English" });
-  await expect(english).toHaveAttribute("href", "/en/pricing");
-  await expect(english).toHaveAttribute("hreflang", "en");
-  await expect(page.getByRole("menuitem", { name: "中文" })).toHaveAttribute(
-    "aria-current",
-    "true",
-  );
+  const chineseMenu = await openLanguageMenu(page, "zh-CN", "中文");
+  await expect(
+    chineseMenu.getByRole("menuitem", { name: "中文", exact: true }),
+  ).toHaveAttribute("aria-current", "true");
+  await selectLanguage(chineseMenu, { name: "English", href: "/en/pricing", hreflang: "en" });
 
-  await english.click();
   await expect(page).toHaveURL(`${origin}/en/pricing`);
   await expect(englishHeading).toBeVisible();
   await expect(page).toHaveTitle("Pricing | Wechatai");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute("content", "en_US");
 
-  const englishTrigger = page.getByRole("button", { name: "Language: English", exact: true });
-  await expect(englishTrigger).toContainText("English");
-  await englishTrigger.click();
-  const chinese = page.getByRole("menuitem", { name: "中文" });
-  await expect(chinese).toHaveAttribute("href", "/pricing");
-  await expect(chinese).toHaveAttribute("hreflang", "zh-CN");
-  await expect(page.getByRole("menuitem", { name: "English" })).toHaveAttribute(
-    "aria-current",
-    "true",
-  );
+  const englishMenu = await openLanguageMenu(page, "en", "English");
+  await expect(
+    englishMenu.getByRole("menuitem", { name: "English", exact: true }),
+  ).toHaveAttribute("aria-current", "true");
+  await selectLanguage(englishMenu, { name: "中文", href: "/pricing", hreflang: "zh-CN" });
 
-  await chinese.click();
   await expect(page).toHaveURL(`${origin}/pricing`);
   await expect(chineseHeading).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
   await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute("content", "zh_CN");
-  await expect(page.getByRole("button", { name: "语言：中文", exact: true })).toContainText("中文");
+  const chineseTrigger = languageSwitcher(page).getByRole("button", {
+    name: languageTriggerName("zh-CN", "中文"),
+    exact: true,
+  });
+  await expect(chineseTrigger).toBeVisible();
+  await expect(chineseTrigger).toContainText("中文");
 });
 
 test("the language menu is fully operable from the keyboard", async ({ page }) => {
   await page.goto(`${origin}/pricing`);
-  const trigger = page.getByRole("button", { name: "语言：中文", exact: true });
+  const trigger = languageSwitcher(page).getByRole("button", {
+    name: languageTriggerName("zh-CN", "中文"),
+    exact: true,
+  });
   await trigger.focus();
   await expect(trigger).toBeFocused();
 
@@ -143,5 +143,8 @@ test("an unregistered pricing locale shows 404 without the published language li
   // Only English pricing is registered; the page under the Japanese prefix is not published.
   await page.goto(`${origin}/ja/pricing`);
   await expect(page.getByRole("heading", { name: "这个页面没有找到。" })).toBeVisible();
+  // A closed menu has no links, so assert the trigger itself is absent.
+  await expect(languageSwitcher(page)).toHaveCount(0);
+  await expect(page.locator(".site-language button")).toHaveCount(0);
   await expect(page.locator(".site-header a[hreflang]")).toHaveCount(0);
 });
