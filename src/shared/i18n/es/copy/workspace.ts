@@ -20,8 +20,8 @@ const translations = {
   上一页: "Anterior",
   下一页: "Siguiente",
   额度明细: "Historial de créditos",
-  "查看每日赠送、模型消耗与充值等额度变动。":
-    "Consulta los créditos diarios, el consumo de modelos, las recargas y otros movimientos.",
+  "查看套餐赠额、模型消耗与充值等额度变动。":
+    "Consulta los créditos del plan, el consumo de modelos, las recargas y otros movimientos.",
   "会员与 credits": "Suscripción y créditos",
   最近额度明细: "Movimientos recientes",
   "最近 30 条 · 单位 credits": "Últimos 30 registros · unidad credits",
@@ -56,8 +56,8 @@ const translations = {
   "自动摘要、内部重试和 Agent 内部调用不额外扣本站 credits。整理后的摘要如果包含在实际输入中，则计入该次输入。":
     "Los resúmenes automáticos, los reintentos internos y las llamadas internas de agentes no generan cargos adicionales en credits. Un resumen incluido en la entrada enviada al modelo cuenta como parte de esa entrada.",
   查看计费教程: "Ver la guía de facturación",
-  "结算后余额可以为负数，欠额在次日赠送额度刷新、充值或邀请奖励到账时优先抵扣；未抵完的部分继续保留。邀请奖励永久有效。":
-    "El saldo puede quedar negativo tras la liquidación. Los siguientes créditos diarios, recargas o recompensas por invitación compensan primero la deuda. El importe pendiente se mantiene. Las recompensas por invitación tienen validez permanente.",
+  "结算后余额可以为负数，欠额在套餐赠额、充值或邀请奖励到账时优先抵扣；未抵完的部分继续保留。邀请奖励永久有效。":
+    "El saldo puede quedar negativo tras la liquidación. Los siguientes créditos del plan, recargas o recompensas por invitación compensan primero la deuda. El importe pendiente se mantiene. Las recompensas por invitación tienen validez permanente.",
   "Credits 是平台服务额度。": "Los credits son unidades de servicio de la plataforma. ",
   "云端任务按输入与最终输出计费，失败或确认取消不扣 credits；请求停止后仍可能完成，费用以最终结果为准。 具体额度与套餐以「会员与 credits」页面为准。":
     "Las tareas en la nube se cobran por la entrada y la salida final. Los fallos y las cancelaciones confirmadas son gratuitos. Una tarea puede terminar después de solicitar su detención y el cobro depende del resultado final. Consulta los importes y planes en Suscripción y créditos.",
@@ -114,7 +114,7 @@ const translations = {
   "永久有效，不随每日刷新清零": "Validez permanente, se conservan tras la renovación diaria",
   待抵扣欠额: "Deuda pendiente",
   "后续赠送、充值或会员额度优先抵扣":
-    "Los siguientes créditos diarios, recargas o créditos de suscripción compensarán primero la deuda",
+    "Los siguientes créditos del plan, recargas o créditos de suscripción compensarán primero la deuda",
   找到适合你的方式: "Encuentra tu plan",
   "从第一段对话开始。": "Empieza con tu primera conversación.",
   免费: "Gratis",
@@ -2012,7 +2012,7 @@ const translations = {
   "error.plugin_limit": "Has alcanzado el límite de plugins de tu plan.",
   "error.connection_limit": "Has alcanzado el límite de conexiones de WeChat.",
   "error.insufficient_credits":
-    "No tienes suficientes credits. Recarga o espera a los créditos diarios.",
+    "No tienes suficientes credits. Activa Plus o recarga en Facturación.",
   "error.cloud_plus_required": "Xiaowei requiere una suscripción Plus activa.",
   "error.cloud_model_required": "Configura un modelo de texto para usar Xiaowei.",
   "error.membership_expired": "La suscripción ha caducado. Renueva para continuar.",

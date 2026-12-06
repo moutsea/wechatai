@@ -127,7 +127,7 @@ describe("published English pages", () => {
       "Start free, upgrade to Plus when you need more",
     );
     expect(document.title).toBe(
-      "Pricing: 100 free credits per day, Plus ¥9.9/month | Wechatai",
+      "Pricing: 500 free credits total, Plus ¥9.9/month | Wechatai",
     );
     expect(document.documentElement.lang).toBe("en");
 

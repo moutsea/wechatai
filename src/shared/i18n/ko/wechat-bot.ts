@@ -1,4 +1,4 @@
-import { DAILY_CREDIT_DEFAULTS } from "../../credits";
+import { PLAN_CREDIT_DEFAULTS } from "../../credits";
 import { PLUGIN_LIMITS } from "../../plugin-access";
 import { PLUS_MONTHLY_YUAN, PLUS_YEARLY_YUAN } from "../../pricing-copy";
 import type { SeoPage } from "../../seo-pages";
@@ -77,7 +77,7 @@ Wechatai가 사용하는 경로가 바로 이것입니다. 먼저 자신의 모�
 | 기기 내 OpenClaw, Hermes 에이전트 연결 | 주소록 읽기, 친구 목록 수집 |
 | Plus로 최대 ${WECHAT_LINK_LIMITS.plus}개 위챗 링크 바인딩 | 자동 친구 추가, 대량 발송, 모멘트 관련 조작 |
 
-Wechatai는 모델과 에이전트를 위챗에 연결하는 중계 및 플러그인 플랫폼입니다. 자체 API를 사용할 때 모델 요금은 자신의 API 서비스 제공자에게 별도로 지불합니다. 텍스트는 가중 토큰 기준으로 크레딧을 차감하며, 무료 플랜은 매일 ${DAILY_CREDIT_DEFAULTS.free} 크레딧, 위챗 링크 ${WECHAT_LINK_LIMITS.free}개, 플러그인 ${PLUGIN_LIMITS.free}개를 제공합니다. Plus는 월 ¥${PLUS_MONTHLY_YUAN} 또는 연 ¥${PLUS_YEARLY_YUAN}입니다.
+Wechatai는 모델과 에이전트를 위챗에 연결하는 중계 및 플러그인 플랫폼입니다. 자체 API를 사용할 때 모델 요금은 자신의 API 서비스 제공자에게 별도로 지불합니다. 텍스트는 가중 토큰 기준으로 크레딧을 차감하며, 무료 플랜은 한 번만 ${PLAN_CREDIT_DEFAULTS.free} 크레딧, 위챗 링크 ${WECHAT_LINK_LIMITS.free}개, 플러그인 ${PLUGIN_LIMITS.free}개를 제공합니다. Plus는 월 ¥${PLUS_MONTHLY_YUAN} 또는 연 ¥${PLUS_YEARLY_YUAN}입니다.
 
 ${CLOUD_AGENT_COST_NOTE}설정 방법은 [Xiaowei 가이드](/docs/cloud-agent)를 참고하세요.`,
     },
@@ -94,7 +94,7 @@ ${CLOUD_AGENT_COST_NOTE}설정 방법은 [Xiaowei 가이드](/docs/cloud-agent)�
   faq: [
     {
       question: "무료 위챗 봇이 있나요?",
-      answer: `있습니다. Wechatai 무료 플랜은 요금이 없고 매일 ${DAILY_CREDIT_DEFAULTS.free} 크레딧, 위챗 링크 ${WECHAT_LINK_LIMITS.free}개, 플러그인 ${PLUGIN_LIMITS.free}개를 제공하며 위챗 쪽은 ClawBot 플러그인 통로를 사용합니다. 자체 모델을 쓰면 API 호출 요금은 모델 서비스 제공자에게 별도로 지불하며 크레딧과는 별도 정산입니다. Xiaowei는 Plus가 필요하고 서비스가 활성화되어야 합니다.`,
+      answer: `있습니다. Wechatai 무료 플랜은 요금이 없고 한 번만 ${PLAN_CREDIT_DEFAULTS.free} 크레딧, 위챗 링크 ${WECHAT_LINK_LIMITS.free}개, 플러그인 ${PLUGIN_LIMITS.free}개를 제공하며 위챗 쪽은 ClawBot 플러그인 통로를 사용합니다. 자체 모델을 쓰면 API 호출 요금은 모델 서비스 제공자에게 별도로 지불하며 크레딧과는 별도 정산입니다. Xiaowei는 Plus가 필요하고 서비스가 활성화되어야 합니다.`,
     },
     {
       question: "개인 계정 위챗 봇은 계정이 정지되나요?",

@@ -4,7 +4,7 @@
  * from the existing billing, credit, link and plugin modules.
  */
 import { BILLING_OFFERS } from "../../../billing-offers";
-import { DAILY_CREDIT_DEFAULTS } from "../../../credits";
+import { PLAN_CREDIT_DEFAULTS } from "../../../credits";
 import { approxYuan } from "../../../pricing-copy";
 import { PLUGIN_LIMITS } from "../../../plugin-access";
 import { WECHAT_LINK_LIMITS } from "../../../wechat-links";
@@ -20,8 +20,8 @@ const packs = BILLING_OFFERS.filter((offer) => offer.kind === "credits")
 
 export const pricingCopy = {
   seo: {
-    title: `가격: 매일 무료 ${DAILY_CREDIT_DEFAULTS.free} 크레딧, Plus ${monthlyPrice}`,
-    description: `Wechatai 무료 플랜과 Plus를 비교하세요: 일일 크레딧, 위챗 연결, 플러그인, 첨부 파일, Xiaowei AI. 무료 플랜은 매일 ${DAILY_CREDIT_DEFAULTS.free} 크레딧을 제공하며 Plus는 ${monthlyPrice} 또는 ${yearlyPrice}로 1회 구매하고 자동 갱신되지 않습니다. 모델 API 요금은 별도입니다.`,
+    title: `가격: 한 번만 ${PLAN_CREDIT_DEFAULTS.free} 크레딧, Plus ${monthlyPrice}`,
+    description: `Wechatai 무료 플랜과 Plus를 비교하세요: 일일 크레딧, 위챗 연결, 플러그인, 첨부 파일, Xiaowei AI. 무료 플랜은 한 번만 ${PLAN_CREDIT_DEFAULTS.free} 크레딧을 제공하며 Plus는 ${monthlyPrice} 또는 ${yearlyPrice}로 1회 구매하고 자동 갱신되지 않습니다. 모델 API 요금은 별도입니다.`,
     eyebrow: "가격 및 플랜",
     h1: "무료로 시작하고 필요할 때 Plus로 업그레이드하세요",
     lede: "무료 플랜으로 일상적인 질문을 해결하세요. Plus는 더 많은 크레딧과 Xiaowei AI를 제공합니다. 모델 API 키는 직접 준비하며 모델 요금은 서비스 제공자가 별도로 청구합니다.",
@@ -43,12 +43,12 @@ export const pricingCopy = {
       },
       {
         question: "크레딧은 어떻게 사용하며 일일 크레딧이 이월되나요?",
-        answer: `크레딧은 플랫폼 사용량입니다. 텍스트는 입력, 출력, 대화 기록에 따라 차감됩니다. 예를 들어 한 요청에서 입력 1,000 토큰과 출력 1,000 토큰을 사용하면 약 1.8 크레딧이 차감됩니다. 이미지 생성은 장당 5 크레딧이 추가되고 설명 텍스트는 별도로 계산됩니다. 무료 플랜은 매일 ${DAILY_CREDIT_DEFAULTS.free}, Plus는 매일 ${DAILY_CREDIT_DEFAULTS.plus} 크레딧을 제공하며 당일만 유효하고 이월되지 않습니다. Webhook 서비스 알림은 크레딧을 차감하지 않습니다.`,
+        answer: `크레딧은 플랫폼 사용량입니다. 텍스트는 입력, 출력, 대화 기록에 따라 차감됩니다. 예를 들어 한 요청에서 입력 1,000 토큰과 출력 1,000 토큰을 사용하면 약 1.8 크레딧이 차감됩니다. 이미지 생성은 장당 5 크레딧이 추가되고 설명 텍스트는 별도로 계산됩니다. 무료 플랜은 한 번만 ${PLAN_CREDIT_DEFAULTS.free}, Plus는 매일 ${PLAN_CREDIT_DEFAULTS.plus} 크레딧을 제공하며 당일만 유효하고 이월되지 않습니다. Webhook 서비스 알림은 크레딧을 차감하지 않습니다.`,
         guide: { label: "전체 과금 규칙 보기", href: "/docs/credits" },
       },
       {
         question: "크레딧이 부족하면 어떻게 하나요?",
-        answer: `다음 날 일일 크레딧이 초기화되기를 기다리거나 충전 패키지를 구매하세요: ${packs}. 충전에는 Plus가 필요하지 않으며 구매한 크레딧은 계속 유효합니다. 충전 패키지를 구매해도 Plus 전용 기능이 열리지는 않습니다.`,
+        answer: `초대 보상도 사용할 수 있습니다. 잔액이 소진되면 Plus 또는 충전 패키지를 구매하세요: ${packs}. 충전에는 Plus가 필요하지 않으며 구매한 크레딧은 계속 유효합니다. 충전 패키지를 구매해도 Plus 전용 기능이 열리지는 않습니다.`,
         guide: { label: "멤버십과 크레딧으로 이동", href: "/app/billing" },
       },
       {
@@ -124,9 +124,9 @@ export const pricingCopy = {
       interval === "year" ? "Plus 연간" : "Plus 월간",
     features: [
       {
-        label: "일일 크레딧",
-        free: DAILY_CREDIT_DEFAULTS.free,
-        plus: DAILY_CREDIT_DEFAULTS.plus,
+        label: "지급 크레딧",
+        free: `총 ${PLAN_CREDIT_DEFAULTS.free} (1회)`,
+        plus: `매일 ${PLAN_CREDIT_DEFAULTS.plus}`,
       },
       {
         label: "위챗 연결",
@@ -143,7 +143,7 @@ export const pricingCopy = {
         href: "/docs/cloud-agent",
       },
     ],
-    highlights: ["일일 크레딧", "위챗 연결", "플러그인 설정"],
+    highlights: ["지급 크레딧", "위챗 연결", "플러그인 설정"],
     supported: "지원",
     unsupported: "미지원",
     comparisonCaption: "혜택 비교 · Plus 월간과 연간의 혜택은 같습니다",
@@ -170,7 +170,7 @@ export const pricingCopy = {
     creditsUnit: "크레딧",
     platformLabel: "Wechatai 사용량 / 일",
     platformHint: (free: number, plus: number) =>
-      `무료는 매일 ${free}, Plus는 매일 ${plus}입니다. 일일 크레딧은 이월되지 않습니다.`,
+      `무료는 한 번만 ${free}, Plus는 매일 ${plus}입니다. 일일 크레딧은 이월되지 않습니다.`,
     providerLabel: "제공자 모델 비용 / 일",
     providerValue: (amount: string) => `약 ¥${amount}`,
     providerEmpty: "단가를 입력하면 표시됩니다",

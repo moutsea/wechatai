@@ -65,7 +65,7 @@ export const wechatAiImagePage: SeoPage = {
 
 所以「每张 5 credits」不是总成本，只是微伴侧的中转费。一次生成的花费 = 5 credits + 提示词的文字费（这部分通常很小）。
 
-额度方面：免费版每天 100 credits，够画 20 张左右，还要扣掉同一天聊天用掉的；Plus 每天 1000 credits，插件不限。留意单次请求的 credits 上限和模型输入上限同样生效。
+额度方面：免费版一次性赠送 500 credits，仅按每张图 5 credits 计算最多 100 张，文字用量另扣；Plus 每天 1000 credits，插件不限。留意单次请求的 credits 上限和模型输入上限同样生效。
 
 credits 与余额规则写在[credits 说明](/docs/credits)，套餐差异见[价格](/pricing)。`,
     },
@@ -83,7 +83,7 @@ credits 与余额规则写在[credits 说明](/docs/credits)，套餐差异见[�
     {
       question: "微信 AI 生图免费吗？",
       answer:
-        "微伴按每张图 5 credits 计费，免费版每天 100 credits，大约能画 20 张；图片模型本身的费用要你自己在本站之外的服务商处支付，那笔钱不经过微伴。",
+        "微伴按每张图 5 credits 计费，免费版一次性赠送 500 credits，只计图片最多 100 张；图片模型本身的费用要你自己在本站之外的服务商处支付，那笔钱不经过微伴。",
     },
     {
       question: "需要什么模型才能画图？",

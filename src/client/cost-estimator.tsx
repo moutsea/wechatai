@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { estimateTextCost } from "../shared/cost-estimate";
-import { DAILY_CREDIT_DEFAULTS } from "../shared/credits";
+import { PLAN_CREDIT_DEFAULTS } from "../shared/credits";
 import { pricingCopyFor } from "../shared/i18n/copy";
 import { useDocumentInputs } from "./document-handoff";
 import { localizedHref, useLocale } from "./locale";
@@ -31,7 +31,7 @@ const estimatorCopyZh = {
   creditsUnit: "credits",
   platformLabel: "微伴中转用量 / 天",
   platformHint: (free: number, plus: number) =>
-    `Free 每天 ${free}，Plus 每天 ${plus}；赠额不累计。`,
+    `Free 一次性赠送 ${free}，Plus 每天 ${plus}；Plus 日赠不累计。`,
   providerLabel: "服务商模型费用 / 天",
   providerValue: (amount: string) => `约 ¥${amount}`,
   providerEmpty: "填写单价后显示",
@@ -115,7 +115,7 @@ export function CostEstimator() {
                 {estimate.credits.toLocaleString(numberLocale, { maximumFractionDigits: 3 })}{" "}
                 {copy.creditsUnit}
               </strong>
-              <p>{copy.platformHint(DAILY_CREDIT_DEFAULTS.free, DAILY_CREDIT_DEFAULTS.plus)}</p>
+              <p>{copy.platformHint(PLAN_CREDIT_DEFAULTS.free, PLAN_CREDIT_DEFAULTS.plus)}</p>
             </div>
             <div>
               <span>{copy.providerLabel}</span>

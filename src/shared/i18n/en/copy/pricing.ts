@@ -4,7 +4,7 @@
  * from the existing billing, credit, link and plugin modules.
  */
 import { BILLING_OFFERS } from "../../../billing-offers";
-import { DAILY_CREDIT_DEFAULTS } from "../../../credits";
+import { PLAN_CREDIT_DEFAULTS } from "../../../credits";
 import { approxYuan } from "../../../pricing-copy";
 import { PLUGIN_LIMITS } from "../../../plugin-access";
 import { WECHAT_LINK_LIMITS } from "../../../wechat-links";
@@ -20,8 +20,8 @@ const packs = BILLING_OFFERS.filter((offer) => offer.kind === "credits")
 
 export const pricingCopy = {
   seo: {
-    title: `Pricing: ${DAILY_CREDIT_DEFAULTS.free} free credits per day, Plus ${monthlyPrice}`,
-    description: `Compare Wechatai Free and Plus: daily credits, WeChat connections, plugins, attachments, and Xiaowei AI. Free includes ${DAILY_CREDIT_DEFAULTS.free} credits per day; Plus is ${monthlyPrice} or ${yearlyPrice}, a one-time purchase with no auto-renewal. Model API fees are billed separately.`,
+    title: `Pricing: ${PLAN_CREDIT_DEFAULTS.free} free credits total, Plus ${monthlyPrice}`,
+    description: `Compare Wechatai Free and Plus: daily credits, WeChat connections, plugins, attachments, and Xiaowei AI. Free includes ${PLAN_CREDIT_DEFAULTS.free} credits total; Plus is ${monthlyPrice} or ${yearlyPrice}, a one-time purchase with no auto-renewal. Model API fees are billed separately.`,
     eyebrow: "Pricing & plans",
     h1: "Start free, upgrade to Plus when you need more",
     lede: "The free plan covers everyday questions. Plus adds more credits and Xiaowei AI. Bring your own model API key; model fees are billed separately by the provider.",
@@ -43,12 +43,12 @@ export const pricingCopy = {
       },
       {
         question: "How do credits work? Do daily credits roll over?",
-        answer: `credits are the platform usage allowance. Text is metered by input, output, and conversation history: for example, 1,000 input tokens and 1,000 output tokens in one request cost about 1.8 credits. Image generation costs 5 credits per image, plus text for the description. Free includes ${DAILY_CREDIT_DEFAULTS.free} credits per day and Plus includes ${DAILY_CREDIT_DEFAULTS.plus}; credits are valid for the day and do not roll over. Webhook service notifications do not consume credits.`,
+        answer: `credits are the platform usage allowance. Text is metered by input, output, and conversation history: for example, 1,000 input tokens and 1,000 output tokens in one request cost about 1.8 credits. Image generation costs 5 credits per image, plus text for the description. Free includes ${PLAN_CREDIT_DEFAULTS.free} credits total and Plus includes ${PLAN_CREDIT_DEFAULTS.plus} daily; Plus credits are valid for the day and do not roll over. Webhook service notifications do not consume credits.`,
         guide: { label: "See full billing rules", href: "/docs/credits" },
       },
       {
         question: "What happens when credits run out?",
-        answer: `Wait for the daily allowance to reset the next day, or buy a top-up pack: ${packs}. Top-ups do not require Plus, and purchased credits stay valid. Buying a top-up does not unlock Plus-only features.`,
+        answer: `Referral rewards remain spendable. When the balance runs out, get Plus or buy a top-up pack: ${packs}. Top-ups do not require Plus, and purchased credits stay valid. Buying a top-up does not unlock Plus-only features.`,
         guide: { label: "Go to membership and credits", href: "/app/billing" },
       },
       {
@@ -123,9 +123,9 @@ export const pricingCopy = {
     offerName: (interval: "month" | "year") => (interval === "year" ? "Plus Yearly" : "Plus Monthly"),
     features: [
       {
-        label: "Credits per day",
-        free: DAILY_CREDIT_DEFAULTS.free,
-        plus: DAILY_CREDIT_DEFAULTS.plus,
+        label: "Credits",
+        free: `${PLAN_CREDIT_DEFAULTS.free} total`,
+        plus: `${PLAN_CREDIT_DEFAULTS.plus} / day`,
       },
       {
         label: "WeChat connections",
@@ -137,7 +137,7 @@ export const pricingCopy = {
       { label: "View chat history on the web", free: false, plus: true },
       { label: "Xiaowei AI cloud assistant", free: false, plus: true, href: "/docs/cloud-agent" },
     ],
-    highlights: ["Credits per day", "WeChat connections", "Plugin configurations"],
+    highlights: ["Credits", "WeChat connections", "Plugin configurations"],
     supported: "Supported",
     unsupported: "Not supported",
     comparisonCaption: "Benefits comparison · Monthly and yearly Plus include the same benefits",
@@ -164,7 +164,7 @@ export const pricingCopy = {
     creditsUnit: "credits",
     platformLabel: "Wechatai usage / day",
     platformHint: (free: number, plus: number) =>
-      `Free includes ${free} per day; Plus includes ${plus}. Daily credits do not roll over.`,
+      `Free includes ${free} total; Plus includes ${plus} per day. Daily credits do not roll over.`,
     providerLabel: "Provider model cost / day",
     providerValue: (amount: string) => `About ¥${amount}`,
     providerEmpty: "Enter a price to see the estimate",

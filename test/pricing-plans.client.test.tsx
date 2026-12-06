@@ -3,7 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { getPageSeo } from "../src/shared/seo";
-import { DAILY_CREDIT_DEFAULTS } from "../src/shared/credits";
+import { PLAN_CREDIT_DEFAULTS } from "../src/shared/credits";
 import { BILLING_PRICE_CHECKED_AT } from "../src/shared/billing-offers";
 import { PLUGIN_LIMITS } from "../src/shared/plugin-access";
 import { WECHAT_LINK_LIMITS } from "../src/shared/wechat-links";
@@ -153,7 +153,7 @@ it("compares the enforced plan limits and Plus access in matching rows", async (
       (e) => e.textContent,
     );
   expect(values("free")).toEqual([
-    String(DAILY_CREDIT_DEFAULTS.free),
+    `一次共 ${PLAN_CREDIT_DEFAULTS.free}`,
     `${WECHAT_LINK_LIMITS.free} 个`,
     `${PLUGIN_LIMITS.free} 个`,
     "不支持",
@@ -161,7 +161,7 @@ it("compares the enforced plan limits and Plus access in matching rows", async (
     "不支持",
   ]);
   const plusValues = [
-    String(DAILY_CREDIT_DEFAULTS.plus),
+    `每天 ${PLAN_CREDIT_DEFAULTS.plus}`,
     `${WECHAT_LINK_LIMITS.plus} 个`,
     "不限",
     "支持",

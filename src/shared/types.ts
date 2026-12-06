@@ -143,9 +143,11 @@ export type Snapshot = {
     purchased: number;
     referral: number;
     subscription: number;
+    freeRemaining: number;
+    freeTotal: number;
     dailyGrant: number;
     dailyGrants: { free: number; plus: number };
-    resetsAt: number;
+    resetsAt: number | null;
     spentToday: number;
   };
   stats: { sessions: number; messages: number; tokens: number };

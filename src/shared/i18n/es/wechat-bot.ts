@@ -1,6 +1,6 @@
 import type { SeoPage } from "../../seo-pages";
 import type { TranslationPage } from "../index";
-import { DAILY_CREDIT_DEFAULTS } from "../../credits";
+import { PLAN_CREDIT_DEFAULTS } from "../../credits";
 import { PLUS_MONTHLY_YUAN, PLUS_YEARLY_YUAN } from "../../pricing-copy";
 import { PLUGIN_LIMITS } from "../../plugin-access";
 import { WECHAT_LINK_LIMITS } from "../../wechat-links";
@@ -89,7 +89,7 @@ Wechatai usa esta ruta: configura tu propia clave de API y tu modelo de texto, y
 | Conectar agentes OpenClaw o Hermes en tu equipo | Leer contactos u obtener listas de amigos |
 | Vincular hasta ${WECHAT_LINK_LIMITS.plus} enlaces de WeChat con Plus | Añadir amigos automáticamente, enviar mensajes masivos ni actuar en Momentos |
 
-Wechatai es una plataforma de retransmisión y plugins que conecta modelos y agentes a WeChat. Con tu propia API, las tarifas del modelo se pagan por separado a tu proveedor de API; el texto se cobra según tokens ponderados. Gratis incluye ${DAILY_CREDIT_DEFAULTS.free} créditos al día, ${WECHAT_LINK_LIMITS.free} enlace de WeChat y ${PLUGIN_LIMITS.free} plugin; Plus cuesta ¥${PLUS_MONTHLY_YUAN}/mes o ¥${PLUS_YEARLY_YUAN}/año.
+Wechatai es una plataforma de retransmisión y plugins que conecta modelos y agentes a WeChat. Con tu propia API, las tarifas del modelo se pagan por separado a tu proveedor de API; el texto se cobra según tokens ponderados. Gratis incluye ${PLAN_CREDIT_DEFAULTS.free} créditos en total, ${WECHAT_LINK_LIMITS.free} enlace de WeChat y ${PLUGIN_LIMITS.free} plugin; Plus cuesta ¥${PLUS_MONTHLY_YUAN}/mes o ¥${PLUS_YEARLY_YUAN}/año.
 
 ${CLOUD_AGENT_COST_NOTE_ES} La configuración se explica en la [guía de Xiaowei](/docs/cloud-agent).`,
     },
@@ -106,7 +106,7 @@ El criterio puede resumirse en una frase: **¿la entrada es oficial y la cuenta 
   faq: [
     {
       question: "¿Hay bots de WeChat gratuitos?",
-      answer: `Sí. Wechatai Gratis no cobra nada, concede ${DAILY_CREDIT_DEFAULTS.free} créditos al día y permite vincular ${WECHAT_LINK_LIMITS.free} enlace de WeChat y ${PLUGIN_LIMITS.free} plugin a través del canal del plugin ClawBot. Con tu propio modelo, las llamadas a la API se pagan por separado al proveedor del modelo, una factura distinta de los créditos. Xiaowei requiere Plus y un servicio habilitado.`,
+      answer: `Sí. Wechatai Gratis no cobra nada, concede ${PLAN_CREDIT_DEFAULTS.free} créditos en total y permite vincular ${WECHAT_LINK_LIMITS.free} enlace de WeChat y ${PLUGIN_LIMITS.free} plugin a través del canal del plugin ClawBot. Con tu propio modelo, las llamadas a la API se pagan por separado al proveedor del modelo, una factura distinta de los créditos. Xiaowei requiere Plus y un servicio habilitado.`,
     },
     {
       question: "¿Puede bloquearse la cuenta por usar un bot en una cuenta personal de WeChat?",

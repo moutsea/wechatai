@@ -77,7 +77,7 @@ Wechatai uses this route: configure your own model API key and text model, then 
 | Connect OpenClaw or Hermes agents on your machine | Read contacts or scrape friend lists |
 | Bind up to 10 WeChat links on Plus | Add friends automatically, send bulk messages, or act on Moments |
 
-Wechatai is a relay and plugin platform that connects models and agents to WeChat. With your own API, model fees are paid separately to your API provider; text is charged by weighted tokens. Free includes 100 credits per day, 1 WeChat link, and 1 plugin; Plus is ¥9.9/month or ¥88/year.
+Wechatai is a relay and plugin platform that connects models and agents to WeChat. With your own API, model fees are paid separately to your API provider; text is charged by weighted tokens. Free includes 500 credits total, 1 WeChat link, and 1 plugin; Plus is ¥9.9/month or ¥88/year.
 
 ${CLOUD_AGENT_COST_NOTE_EN} Configuration is covered in the [Xiaowei guide](/docs/cloud-agent).`,
     },
@@ -95,7 +95,7 @@ The test can be reduced to one sentence: **is the entry official, and does the a
     {
       question: "Is there a free WeChat bot?",
       answer:
-        "Yes. Wechatai Free charges nothing, grants 100 credits per day, and binds 1 WeChat link and 1 plugin through the ClawBot plugin channel. With your own model, API calls are paid separately to the model provider, a second bill independent of credits. Xiaowei requires Plus and an enabled service.",
+        "Yes. Wechatai Free charges nothing, grants 500 credits total, and binds 1 WeChat link and 1 plugin through the ClawBot plugin channel. With your own model, API calls are paid separately to the model provider, a second bill independent of credits. Xiaowei requires Plus and an enabled service.",
     },
     {
       question: "Can a personal-account WeChat bot get banned?",

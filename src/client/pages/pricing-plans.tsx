@@ -11,7 +11,7 @@ import {
   FREE_PLAN_AMOUNT_CENTS,
 } from "../../shared/billing-offers";
 import { approxYuan } from "../../shared/pricing-copy";
-import { DAILY_CREDIT_DEFAULTS } from "../../shared/credits";
+import { PLAN_CREDIT_DEFAULTS } from "../../shared/credits";
 import { pricingCopyFor } from "../../shared/i18n/copy";
 import { PLUGIN_LIMITS } from "../../shared/plugin-access";
 import { WECHAT_LINK_LIMITS } from "../../shared/wechat-links";
@@ -29,7 +29,11 @@ const yuan = (amount: number) => `¥${Number((amount / 100).toFixed(2))}`;
 const approx = approxYuan;
 
 const features = [
-  { label: "每天赠送 credits", free: DAILY_CREDIT_DEFAULTS.free, plus: DAILY_CREDIT_DEFAULTS.plus },
+  {
+    label: "赠送 credits",
+    free: `一次共 ${PLAN_CREDIT_DEFAULTS.free}`,
+    plus: `每天 ${PLAN_CREDIT_DEFAULTS.plus}`,
+  },
   {
     label: "微信连接",
     free: `${WECHAT_LINK_LIMITS.free} 个`,
@@ -66,7 +70,7 @@ const plansCopyZh = {
   ctaChoose: (name: string) => `选择${name}`,
   loginAgain: "重新登录",
   features,
-  highlights: ["每天 credits", "微信连接", "插件配置"],
+  highlights: ["赠送 credits", "微信连接", "插件配置"],
   supported: "支持",
   unsupported: "不支持",
   comparisonCaption: "权益对比 · Plus 月付与年付权益相同",
@@ -203,7 +207,14 @@ export function PricingPlans() {
               <ArrowRight size={17} aria-hidden="true" />
             </Link>
           ) : (
-            <Link className="button secondary plan-cta" to="/register">
+            <Link
+              className="button secondary plan-cta"
+              to={
+                locale === "zh-CN"
+                  ? "/register"
+                  : `/register?returnTo=${encodeURIComponent(localizedHref(locale, "/app"))}`
+              }
+            >
               {copy.free.start}
               <ArrowRight size={17} aria-hidden="true" />
             </Link>

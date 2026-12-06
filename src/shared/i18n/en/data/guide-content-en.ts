@@ -527,7 +527,7 @@ Compare [all plans](/pricing), or buy and renew under [Membership & credits](/ap
         details: [
           {
             title: "When do daily grants refresh, and how is upgrade day counted?",
-            body: `The daily allowance refreshes at **midnight Beijing time**; unused grants do not carry over. On upgrade day, the balance is topped up to the Plus daily limit rather than adding a full extra grant.
+            body: `Free grants 500 credits once and the unused balance carries over. The Plus daily allowance refreshes at **midnight Beijing time**; unused grants do not carry over. Upgrading adds the Plus daily allowance and preserves your remaining Free credits. Any daily credits already issued that day count toward the daily limit.
 
 When you hold several allowances, the earliest expiry is used first, so daily grants are usually consumed before permanent top-ups and referral rewards.`,
           },
@@ -572,11 +572,11 @@ Wechatai's automatic summaries and internal retries do not consume extra platfor
         title: "3. Check your balance and top up",
         body: `Send \`/wx balance\` in WeChat, or open [Credits](/app/credits) to see consumption records.
 
-If credits run low, wait for the next daily grant, [buy credits](/app/billing), or invite friends. **Top-up credits remain valid long-term but do not upgrade you to Plus.**
+If credits run low, activate Plus, [buy credits](/app/billing), or invite friends. **Top-up credits remain valid long-term but do not upgrade you to Plus.**
 
 **Why can the balance go negative?** Requests are not pre-charged. A request can start whenever the balance is above zero and is settled by actual use afterwards, so the balance may go negative. New paid requests pause when the balance is zero or below.
 
-Daily grants, top-ups and referral rewards first offset any debt but **do not zero it directly**; if the balance is still zero or below after that, requests remain paused.`,
+Plan grants, top-ups and referral rewards first offset any debt but **do not zero it directly**; if the balance is still zero or below after that, requests remain paused.`,
         details: [
           {
             title: "What credit packs are available?",
@@ -741,7 +741,7 @@ Save or forward the image in WeChat after receiving it. If you miss it, Plus mem
 
 - **Authentication failed or permission denied**: check that the API key is valid and allowed to use the image model; regenerate the key in the provider console if needed.
 - **Endpoint or model not found**: confirm the provider supports \`/v1/images/generations\` and the model ID matches the provider console. A chat model cannot replace an image model.
-- **Not enough Wechatai credits**: wait for the daily allowance to refresh, or top up under [Billing](/app/billing).
+- **Not enough Wechatai credits**: activate Plus or top up under [Billing](/app/billing).
 - **Per-turn credits limit too low**: each turn needs at least ${IMAGE_CREDITS} credits plus the description's input charges. Raise the image model's per-turn limit in [model settings](/en/docs/channels-models#limits).
 - **Upstream image service out of balance or quota**: check the provider account balance and billing status; this is separate from Wechatai credits.
 - **Too many requests**: wait a while and retry instead of submitting repeatedly.

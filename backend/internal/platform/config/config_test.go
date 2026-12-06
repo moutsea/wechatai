@@ -11,7 +11,7 @@ import (
 
 func environment(t *testing.T) {
 	t.Helper()
-	for _, name := range []string{"WECHATAI_LISTEN", "WECHATAI_DATA_DIR", "WECHATAI_MAX_OPEN_ACCOUNTS", "WECHATAI_RPC_SECRET", "WECHATAI_RPC_SECRET_FILE", "ENCRYPTION_KEY", "ENCRYPTION_KEY_FILE", "FREE_DAILY_CREDITS", "PLUS_DAILY_CREDITS"} {
+	for _, name := range []string{"WECHATAI_LISTEN", "WECHATAI_DATA_DIR", "WECHATAI_MAX_OPEN_ACCOUNTS", "WECHATAI_RPC_SECRET", "WECHATAI_RPC_SECRET_FILE", "ENCRYPTION_KEY", "ENCRYPTION_KEY_FILE", "FREE_TOTAL_CREDITS", "PLUS_DAILY_CREDITS"} {
 		t.Setenv(name, "")
 	}
 	t.Setenv("WECHATAI_RPC_SECRET", "test-only-rpc-secret-at-least-32-bytes")
@@ -76,7 +76,7 @@ func TestInvalidSettingsDoNotEchoCredentials(t *testing.T) {
 	}
 	t.Setenv("ENCRYPTION_KEY_FILE", "")
 	for _, value := range []string{"NaN", "Inf", "-1", "9007199254741"} {
-		t.Setenv("FREE_DAILY_CREDITS", value)
+		t.Setenv("FREE_TOTAL_CREDITS", value)
 		if _, err := Load(); err == nil {
 			t.Fatalf("accepted invalid credits %s", value)
 		}
@@ -111,5 +111,20 @@ func TestDeploymentUsesConfiguredServiceCoordinates(t *testing.T) {
 	c.Listen = "127.0.0.1:0"
 	if _, err := c.DeploymentSettings(); err == nil {
 		t.Fatal("ephemeral port cannot support release probes")
+	}
+}
+
+func TestFreeAllowanceConfiguration(t *testing.T) {
+	environment(t)
+	t.Setenv("FREE_DAILY_CREDITS", "300")
+	for _, tc := range []struct {
+		value string
+		want  int64
+	}{{"", 500000}, {"321.125", 321125}} {
+		t.Setenv("FREE_TOTAL_CREDITS", tc.value)
+		c, err := Load()
+		if err != nil || c.FreeTotalUnits != tc.want || c.PlusDailyUnits != 1000000 {
+			t.Fatalf("allowances = %d, %d: %v", c.FreeTotalUnits, c.PlusDailyUnits, err)
+		}
 	}
 }

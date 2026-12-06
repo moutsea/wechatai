@@ -42,7 +42,7 @@ When a long conversation approaches 80% of the usable input space, Wechatai summ
     title: "The connection test fails. What should I check?",
     body: `Under [Channels & models](/app/channels), click Test connection. Wechatai sends the fixed sentence “Please reply only: connection successful” (“请只回复：连接成功”) to verify the protocol, address, key and model ID. A successful test charges a small amount of Wechatai credits. Insufficient Wechatai balance means no upstream call; an upstream failure charges no Wechatai credits, and provider API fees are separate.
 
-Common messages map to locations: authentication failure means check the API key and permissions; a bad address means check the final HTTPS address, path and protocol; model not found means compare the provider's actual model ID; upstream rate limits can be retried later; insufficient upstream balance means check the provider account. Insufficient Wechatai credits means wait for the daily refresh or top up.`,
+Common messages map to locations: authentication failure means check the API key and permissions; a bad address means check the final HTTPS address, path and protocol; model not found means compare the provider's actual model ID; upstream rate limits can be retried later; insufficient upstream balance means check the provider account. If your Wechatai balance reaches zero, you can get Plus or buy a credit pack. Referral rewards also count toward your balance.`,
   },
   {
     id: "attachments",

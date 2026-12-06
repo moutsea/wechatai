@@ -28,7 +28,7 @@ import (
 
 func setup(t *testing.T) (*app.App, accounts.ID) {
 	t.Helper()
-	a, err := app.New(context.Background(), config.Config{DataDir: filepath.Join(t.TempDir(), "accounts"), MaxOpenAccounts: 8, RPCSecret: "test-only-rpc-signature-key-at-least-32", EncryptionKey: "test-only-encryption-key-at-least-32", FreeDailyUnits: 100000, PlusDailyUnits: 1000000})
+	a, err := app.New(context.Background(), config.Config{DataDir: filepath.Join(t.TempDir(), "accounts"), MaxOpenAccounts: 8, RPCSecret: "test-only-rpc-signature-key-at-least-32", EncryptionKey: "test-only-encryption-key-at-least-32", FreeTotalUnits: 500000, PlusDailyUnits: 1000000})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +69,7 @@ func TestWebCryptoPaymentCrossesHTTPAndCommitsAllAccountModules(t *testing.T) {
 	if err := json.Unmarshal([]byte(fixture.Body), &command); err != nil {
 		t.Fatal(err)
 	}
-	a, err := app.New(context.Background(), config.Config{DataDir: filepath.Join(t.TempDir(), "accounts"), MaxOpenAccounts: 8, RPCSecret: fixture.Secret, EncryptionKey: "test-only-encryption-key-at-least-32", FreeDailyUnits: 100000, PlusDailyUnits: 1000000})
+	a, err := app.New(context.Background(), config.Config{DataDir: filepath.Join(t.TempDir(), "accounts"), MaxOpenAccounts: 8, RPCSecret: fixture.Secret, EncryptionKey: "test-only-encryption-key-at-least-32", FreeTotalUnits: 500000, PlusDailyUnits: 1000000})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +109,7 @@ func TestWebCryptoPaymentCrossesHTTPAndCommitsAllAccountModules(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if payments != 1 || balance != 1000000 || len(state.Items) != 2 {
+	if payments != 1 || balance != 1500000 || len(state.Items) != 2 {
 		t.Fatalf("payment chain incomplete: payments=%d balance=%d reminders=%d", payments, balance, len(state.Items))
 	}
 }
@@ -187,7 +187,7 @@ func TestAuthenticatedPaymentToDurableWalletAndSchedule(t *testing.T) {
 		t.Fatalf("duplicate extended term or calendar drift: %d, want %d", until, want)
 	}
 	balance, err := (credits.Wallet{Now: a.Now}).Balance(context.Background(), h.DB)
-	if err != nil || balance != 1000000 {
+	if err != nil || balance != 1500000 {
 		t.Fatalf("daily grant differs: %d %v", balance, err)
 	}
 	state, err := automation.Membership(context.Background(), h.DB)
@@ -460,5 +460,39 @@ func TestFrozenAccountRejectsPublicReadsAndAllowsInspection(t *testing.T) {
 	}
 	if res := call(t, a, id, rpc.Migration, "", "migration.status", []any{}, 1, true); res.Code != 200 {
 		t.Fatal(res.Body.String())
+	}
+}
+
+func TestIdentifyBackfillsFreeDebtOnceAcrossDays(t *testing.T) {
+	a, id := setup(t)
+	ctx := t.Context()
+	h, err := a.Accounts.Acquire(ctx, id, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer h.Close()
+	w := credits.Wallet{Now: a.Now}
+	if err := sqlite.Within(ctx, h.DB, func(tx *sql.Tx) error {
+		if err := w.Daily(ctx, tx, 100000); err != nil {
+			return err
+		}
+		_, err := w.Charge(ctx, tx, "historic", 108000, 108000, "usage")
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		result := call(t, a, id, rpc.User, "target-user", "identify", []string{"target-user"}, 1, true)
+		if result.Code != 200 {
+			t.Fatal(result.Code, result.Body.String())
+		}
+		var remaining, debt, grants, granted int64
+		err := h.DB.QueryRowContext(ctx, `SELECT b.remaining,d.amount,COUNT(l.id),SUM(l.amount) FROM credit_buckets b,credit_debt d,credit_ledger l WHERE b.id='free:total' AND l.kind='free'`).Scan(&remaining, &debt, &grants, &granted)
+		if err != nil || remaining != 492000 || debt != 0 || grants != 1 || granted != 500000 {
+			t.Fatal(remaining, debt, grants, granted, err)
+		}
+		next := a.Now().Add(24 * time.Hour)
+		a.Now = func() time.Time { return next }
+		a.Signer.Now = a.Now
 	}
 }

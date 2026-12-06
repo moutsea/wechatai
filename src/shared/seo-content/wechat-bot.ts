@@ -72,7 +72,7 @@ export const wechatBotPage: SeoPage = {
 | 接入本机的 OpenClaw、Hermes Agent | 读取通讯录、抓取好友列表 |
 | Plus 绑定最多 10 个微信链接 | 自动加好友、群发、朋友圈相关操作 |
 
-微伴是把模型和 Agent 接进微信的中转与插件平台。使用自备 API 时，模型费用另付你自己的 API 服务商；文字部分按加权 token 计 credits，免费版每天 100 credits、1 个微信链接、1 个插件，Plus 为 ¥9.9/月或 ¥88/年。
+微伴是把模型和 Agent 接进微信的中转与插件平台。使用自备 API 时，模型费用另付你自己的 API 服务商；文字部分按加权 token 计 credits，免费版一次性赠送 500 credits、1 个微信链接、1 个插件，Plus 为 ¥9.9/月或 ¥88/年。
 
 ${CLOUD_AGENT_COST_NOTE}配置方式见[小薇指南](/docs/cloud-agent)。`,
     },
@@ -90,7 +90,7 @@ ${CLOUD_AGENT_COST_NOTE}配置方式见[小薇指南](/docs/cloud-agent)。`,
     {
       question: "微信机器人有免费的吗？",
       answer:
-        "有。微伴免费版不收费，每天赠送 100 credits，可绑定 1 个微信链接与 1 个插件，微信侧走 ClawBot 插件通道。使用自备模型时，API 调用费用要另付模型服务商，与 credits 是两笔账。小薇需要 Plus 且服务已开放。",
+        "有。微伴免费版不收费，一次性赠送 500 credits，可绑定 1 个微信链接与 1 个插件，微信侧走 ClawBot 插件通道。使用自备模型时，API 调用费用要另付模型服务商，与 credits 是两笔账。小薇需要 Plus 且服务已开放。",
     },
     {
       question: "个人号微信机器人会被封号吗？",

@@ -135,7 +135,7 @@ async function relationship(id: string) {
 }
 
 describe("invitation attribution", () => {
-  it("atomically attributes a new email user, keeps the first valid invitation, and grants nothing at signup", async () => {
+  it("atomically attributes a new email user, keeps the first valid invitation, and grants no referral reward at signup", async () => {
     const a = await pair();
     const b = await pair();
     const landing = await request(`/invite/${a.code}`);
@@ -553,23 +553,31 @@ describe("permanent bilateral invitation rewards", () => {
       await expect(instance.applyReferralReward(b.invitee, "inviter")).rejects.toThrow();
     });
   });
-  it("keeps rewards permanently, prioritizes daily credits and repays existing debt", async () => {
+  it("keeps rewards permanently, uses referral credits after Free is spent and repays existing debt", async () => {
     const { inviter, invitee } = await pair();
     await qualifyReferral(env, invitee, await wechatIdentityHash(crypto.randomUUID()));
     const stub = env.ACCOUNTS.getByName(invitee);
     await stub.snapshot();
     await runInDurableObject(stub, (_, state) =>
-      new Wallet(state.storage).charge("debt", 108000, 108000),
+      new Wallet(state.storage).charge("debt", 508000, 508000),
     );
     await stub.applyReferralReward(invitee, "invitee");
     expect((await stub.snapshot()).wallet).toMatchObject({ debt: 0, balance: 492, referral: 492 });
     const now = Date.now();
     vi.spyOn(Date, "now").mockReturnValue(now + 365 * 86400000);
-    expect((await stub.snapshot()).wallet).toMatchObject({ daily: 100, referral: 492 });
+    expect((await stub.snapshot()).wallet).toMatchObject({
+      freeRemaining: 0,
+      daily: 0,
+      referral: 492,
+    });
     await runInDurableObject(stub, (_, state) =>
       new Wallet(state.storage).charge("daily-first", 1000, 1000),
     );
-    expect((await stub.snapshot()).wallet).toMatchObject({ daily: 99, referral: 492 });
+    expect((await stub.snapshot()).wallet).toMatchObject({
+      freeRemaining: 0,
+      daily: 0,
+      referral: 491,
+    });
     await runInDurableObject(env.ACCOUNTS.getByName(inviter), (instance) => {
       expect(() => instance.identify(invitee)).toThrow();
     });

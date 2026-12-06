@@ -1,6 +1,6 @@
 import type { SeoPage } from "../../seo-pages";
 import type { TranslationPage } from "../index";
-import { DAILY_CREDIT_DEFAULTS, IMAGE_CREDITS } from "../../credits";
+import { PLAN_CREDIT_DEFAULTS, IMAGE_CREDITS } from "../../credits";
 import { WECHAT_LINK_LIMITS } from "../../wechat-links";
 import { CLOUD_AGENT_COST_NOTE_ES, OWN_API_COST_NOTE_ES } from "./copy/notes";
 
@@ -106,7 +106,7 @@ Un enlace de WeChat puede tener varios modelos. Usa \`/wx models\` para ver los 
       title: "Cómo se calculan los costes",
       body: `Con tu propia API, los costes se dividen en dos partes:
 
-- **Créditos de Wechatai**: el texto cuesta 1 crédito por cada 5.000 tokens ponderados, con la salida contada con un peso de 8×; las imágenes generadas con IA cuestan ${IMAGE_CREDITS} créditos cada una, con el texto de la descripción facturado aparte. El plan gratuito incluye ${DAILY_CREDIT_DEFAULTS.free} créditos al día y Plus incluye ${DAILY_CREDIT_DEFAULTS.plus} créditos al día.
+- **Créditos de Wechatai**: el texto cuesta 1 crédito por cada 5.000 tokens ponderados, con la salida contada con un peso de 8×; las imágenes generadas con IA cuestan ${IMAGE_CREDITS} créditos cada una, con el texto de la descripción facturado aparte. El plan gratuito incluye ${PLAN_CREDIT_DEFAULTS.free} créditos en total y Plus incluye ${PLAN_CREDIT_DEFAULTS.plus} créditos al día.
 - **Tarifas de la API del modelo**: las cobra tu proveedor de API según su propia lista de precios. Wechatai no las gestiona ni les añade margen.
 
 ${CLOUD_AGENT_COST_NOTE_ES}
@@ -144,7 +144,7 @@ Wechatai es un proyecto de código abierto con licencia MIT; el código es públ
     },
     {
       question: "Con solo la cuota gratuita, ¿alcanza para el uso diario?",
-      answer: `El plan gratuito incluye ${DAILY_CREDIT_DEFAULTS.free} créditos al día, aproximadamente el equivalente a decenas de miles de tokens de preguntas y respuestas diarias, normalmente suficiente para el uso personal. La salida se cuenta con un peso de 8×, así que generar textos largos consume más rápido; si no te alcanza, puedes comprar un paquete de créditos o pasar a Plus.`,
+      answer: `El plan gratuito incluye ${PLAN_CREDIT_DEFAULTS.free} créditos en total. La salida se cuenta con un peso de 8×, así que generar textos largos consume más rápido; si no te alcanza, puedes comprar un paquete de créditos o pasar a Plus.`,
     },
     {
       question: "¿Puedo usar la IA si no tengo el teléfono cerca?",

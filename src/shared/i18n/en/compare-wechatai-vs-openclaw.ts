@@ -1,6 +1,6 @@
 import type { SeoPage } from "../../seo-pages";
 import type { TranslationPage } from "../index";
-import { DAILY_CREDIT_DEFAULTS } from "../../credits";
+import { PLAN_CREDIT_DEFAULTS } from "../../credits";
 import { PLUS_MONTHLY_YUAN, PLUS_YEARLY_YUAN } from "../../pricing-copy";
 
 const content: SeoPage = {
@@ -33,7 +33,7 @@ const content: SeoPage = {
       {
         label: "Price",
         values: [
-          `Free ${DAILY_CREDIT_DEFAULTS.free} credits per day; Plus ¥${PLUS_MONTHLY_YUAN}/month or ¥${PLUS_YEARLY_YUAN}/year; model API fees are paid separately to the provider`,
+          `Free ${PLAN_CREDIT_DEFAULTS.free} credits total; Plus ¥${PLUS_MONTHLY_YUAN}/month or ¥${PLUS_YEARLY_YUAN}/year; model API fees are paid separately to the provider`,
           "Local inference incurs no model API fee; cloud APIs bill under the provider's rules. Both routes include device or hosting and maintenance cost; open-source software is used under its project license",
         ],
       },
@@ -87,7 +87,7 @@ Everyday Q&A can use Wechatai hosted chat. Once the operator enables the service
       title: "Cost is more than model fees: list the device and upkeep",
       body: `Self-hosting always involves a device or cloud host plus maintenance time. A local model incurs no model API fee, but hardware, electricity, bandwidth, and operations time are still costs; with a cloud API, model calls are billed by the provider. Comparing only the model token unit price misses runtime and maintenance.
 
-Wechatai costs credits plus model fees: Free grants ${DAILY_CREDIT_DEFAULTS.free} credits per day, Plus is ¥${PLUS_MONTHLY_YUAN}/month or ¥${PLUS_YEARLY_YUAN}/year, and model calls are paid separately to the provider. Credits offset relay fees only and do not make models free.
+Wechatai costs credits plus model fees: Free grants ${PLAN_CREDIT_DEFAULTS.free} credits total, Plus is ¥${PLUS_MONTHLY_YUAN}/month or ¥${PLUS_YEARLY_YUAN}/year, and model calls are paid separately to the provider. Credits offset relay fees only and do not make models free.
 
 In the [cost estimator](/pricing#estimate), enter input and output tokens per turn and turns per day, and the tool estimates Wechatai credit usage; enter the provider's input and output unit prices to estimate model API fees. When comparing, add device and maintenance costs on the self-hosted side; provider fees apply only when using a cloud API.`,
     },

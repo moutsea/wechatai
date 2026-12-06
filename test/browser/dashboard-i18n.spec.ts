@@ -26,7 +26,8 @@ test.beforeEach(async ({ page }) => {
     onboardingDismissedAt: 0,
   });
   snapshot.connection = { status: "disconnected" };
-  snapshot.wallet.dailyGrant = 100;
+  snapshot.wallet.dailyGrant = 0;
+  snapshot.wallet.resetsAt = null;
   snapshot.cloudAgent.ready = true;
   await page.route("**/*", async (route) => {
     const { pathname } = new URL(route.request().url());

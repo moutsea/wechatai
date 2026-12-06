@@ -83,7 +83,7 @@ O Wechatai segue essa rota: primeiro configure sua própria API key e o modelo d
 | Conectar agentes OpenClaw e Hermes no seu dispositivo | Ler a agenda de contatos ou obter a lista de amigos |
 | O Plus permite vincular até 10 links do WeChat | Adicionar amigos automaticamente, enviar mensagens em massa ou operar o Moments |
 
-O Wechatai é uma plataforma de intermediação e plugins que conecta modelos e agentes ao WeChat. Ao usar sua própria API, as taxas do modelo são pagas separadamente ao seu provedor; a parte de texto é cobrada em credits por tokens ponderados. O plano Free inclui 100 credits por dia, 1 link do WeChat e 1 plugin; o Plus custa ¥9.9/mês ou ¥88/ano.
+O Wechatai é uma plataforma de intermediação e plugins que conecta modelos e agentes ao WeChat. Ao usar sua própria API, as taxas do modelo são pagas separadamente ao seu provedor; a parte de texto é cobrada em credits por tokens ponderados. O plano Free inclui 500 credits no total, 1 link do WeChat e 1 plugin; o Plus custa ¥9.9/mês ou ¥88/ano.
 
 ${CLOUD_AGENT_COST_NOTE}A configuração está no [guia da Xiaowei](/docs/cloud-agent).`,
     },
@@ -101,7 +101,7 @@ O critério pode ser resumido em uma frase: **a entrada é oficial e o comportam
     {
       question: "Existe bot para WeChat grátis?",
       answer:
-        "Sim. O plano Free do Wechatai não cobra nada e inclui 100 credits por dia, 1 link do WeChat e 1 plugin, usando o canal do plugin WeChat ClawBot. Ao usar seu próprio modelo, as chamadas de API são pagas separadamente ao provedor do modelo, em uma conta diferente dos credits. A Xiaowei exige Plus e que o serviço esteja liberado.",
+        "Sim. O plano Free do Wechatai não cobra nada e inclui 500 credits no total, 1 link do WeChat e 1 plugin, usando o canal do plugin WeChat ClawBot. Ao usar seu próprio modelo, as chamadas de API são pagas separadamente ao provedor do modelo, em uma conta diferente dos credits. A Xiaowei exige Plus e que o serviço esteja liberado.",
     },
     {
       question: "Um bot em conta pessoal do WeChat pode ser bloqueado?",

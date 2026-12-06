@@ -107,7 +107,7 @@ Muse receives the latest 10 messages, up to 3,000 characters each, as a recent e
 | A long task fails midway | Whether the worker is still renewing its lease | A long task renews about every 60 seconds; after ten minutes without renewal it is marked failed and tools are not rerun automatically, so send the task again |
 | WeChat context stops working | Whether the return channel is still warm | Pending tasks are kept for 24 hours; when the return channel fails, send a message in the original WeChat conversation to revive it, then resend the task |
 | Replies are truncated | Output limit | A reply-truncated notice appears before the text; raising the limit affects new requests only. Ask Muse for a full summary first, then expand in parts |
-| It reports insufficient quota | Credit balance | Send \`/wx balance\`; wait for the daily allowance to reset or top up before sending again |
+| It reports insufficient quota | Credit balance | Send \`/wx balance\`; activate Plus or top up before sending again |
 
 Muse's hook triggers every 5 seconds by default and long-polls for up to 15 seconds, returning immediately when a message exists, so Muse connected usually appears quickly. If it stays offline, the problem is usually on the Muse side: check the hook's enabled state and logs instead of scanning again.`,
     },

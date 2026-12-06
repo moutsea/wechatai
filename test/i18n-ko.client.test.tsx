@@ -71,7 +71,7 @@ describe("published Korean pages", () => {
     const document = parse("/ko/pricing");
     expect(document.documentElement.lang).toBe("ko-KR");
     expect(document.title).toBe(
-      "가격: 매일 무료 100 크레딧, Plus 월 ¥9.9 | Wechatai",
+      "가격: 한 번만 500 크레딧, Plus 월 ¥9.9 | Wechatai",
     );
     expect(document.querySelector("h1")?.textContent).toBe(
       "무료로 시작하고 필요할 때 Plus로 업그레이드하세요",

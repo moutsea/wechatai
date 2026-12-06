@@ -6,7 +6,7 @@ import { protocolLinks } from "./plugin-docs";
 import { SEO_PAGES } from "./seo-pages";
 import { BILLING_OFFERS } from "./billing-offers";
 import {
-  DAILY_CREDIT_DEFAULTS,
+  PLAN_CREDIT_DEFAULTS,
   IMAGE_CREDITS,
   OUTPUT_TOKEN_WEIGHT,
   TOKENS_PER_CREDIT,
@@ -18,8 +18,8 @@ const plusPrices = BILLING_OFFERS.filter((offer) => offer.kind === "plus")
   .map((offer) => `¥${offer.amount / 100}/${offer.interval === "month" ? "月" : "年"}`)
   .join("或 ");
 const plusPluginLimit = PLUGIN_LIMITS.plus === null ? "插件不限" : `${PLUGIN_LIMITS.plus} 个插件`;
-const freeAllowance = `每天 ${DAILY_CREDIT_DEFAULTS.free} credits、${PLUGIN_LIMITS.free} 个插件、${WECHAT_LINK_LIMITS.free} 个微信链接`;
-const plusAllowance = `每天 ${DAILY_CREDIT_DEFAULTS.plus} credits、${plusPluginLimit}、${WECHAT_LINK_LIMITS.plus} 个微信链接、支持附件`;
+const freeAllowance = `一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits、${PLUGIN_LIMITS.free} 个插件、${WECHAT_LINK_LIMITS.free} 个微信链接`;
+const plusAllowance = `每天 ${PLAN_CREDIT_DEFAULTS.plus} credits、${plusPluginLimit}、${WECHAT_LINK_LIMITS.plus} 个微信链接、支持附件`;
 const textCredits = `credits =（输入 token + 输出 token × ${OUTPUT_TOKEN_WEIGHT}）÷ ${TOKENS_PER_CREDIT}`;
 const imageCost = `AI 生图每张 ${IMAGE_CREDITS} credits，描述文字另计`;
 

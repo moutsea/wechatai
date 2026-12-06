@@ -48,7 +48,7 @@ To understand the connection methods first, see [WeChat AI assistant](/wechat-ai
 
 These scenarios need different configuration: ordinary chat depends only on a channel and model; the personal assistant needs a model that supports tool calls; roleplay can use a built-in character or your own persona or character card; DS Chat also needs a search service.
 
-Plugin slots are limited: Free includes 100 credits per day, 1 WeChat link, and 1 plugin, so it is better to get one common scenario working first; Plus is ¥9.9/month or ¥88/year with unlimited plugins, which allows several at once.`,
+Plugin slots are limited: Free includes 500 credits total, 1 WeChat link, and 1 plugin, so it is better to get one common scenario working first; Plus is ¥9.9/month or ¥88/year with unlimited plugins, which allows several at once.`,
     },
     {
       id: "plugins",
@@ -79,7 +79,7 @@ Full field descriptions are in the [usage guide](/docs/getting-started), and con
 - **It does not take over friend messages.** It will not reply to your friends' WeChat for you or read their chat history.
 - **No community and no matching.** The companion is a model you configured, not a real person on a platform.
 - **Your own API is billed separately.** With your own model, this site charges relay credits, and your API provider charges model calls; the two bills are separate.
-- **Free has usage limits.** 100 credits per day, 1 WeChat link, 1 plugin. If the allowance runs out, wait for the next day's grant or buy credits; more connections and plugin slots need Plus, and buying credits does not increase them.
+- **Free has usage limits.** 500 credits total, 1 WeChat link, 1 plugin. If the allowance runs out, use referral rewards or buy credits; more connections and plugin slots need Plus, and buying credits does not increase them.
 
 The boundary between access methods and account risk is covered in [can using AI in WeChat get my account banned](/wechat-ai-ban-risk).`,
     },
@@ -88,7 +88,7 @@ The boundary between access methods and account risk is covered in [can using AI
     {
       question: "Is a WeChat AI companion free?",
       answer:
-        "You can use Free: 100 credits per day, 1 WeChat link, and 1 plugin. How many uses that covers depends on input, replies, and history length; model API fees are charged by your own provider and calculated separately from Wechatai credits.",
+        "You can use Free: 500 credits total, 1 WeChat link, and 1 plugin. How many uses that covers depends on input, replies, and history length; model API fees are charged by your own provider and calculated separately from Wechatai credits.",
     },
     {
       question: "Will it message me proactively?",

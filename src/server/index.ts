@@ -1,3 +1,4 @@
+import { WorkerEntrypoint } from "cloudflare:workers";
 import { routePath } from "hono/route";
 import {
   emailLinkPage,
@@ -32,6 +33,7 @@ import {
 } from "./cloud-agent-callback";
 import { parseNotificationToken, notificationTokenHash } from "./notification-token";
 import {
+  initializeAccountCredits,
   accountForGrok,
   accountForNotification,
   accountForUser,
@@ -1160,6 +1162,21 @@ app.onError((error, c) => {
   );
   return c.json({ error: "internal_error", message: "服务暂时不可用，请稍后重试" }, 500);
 });
+// Operator-only named service binding. Backfill the D1 registration roster, including dormant users.
+export class FreeCreditBackfill extends WorkerEntrypoint<Env> {
+  async fetch(request: Request) {
+    if (request.method !== "POST") return new Response(null, { status: 405 });
+    const after = await request.text();
+    const { results } = await this.env.DB.prepare(
+      'SELECT id FROM "user" WHERE id > ? ORDER BY id LIMIT 20',
+    )
+      .bind(after)
+      .all<{ id: string }>();
+    for (const { id } of results) await initializeAccountCredits(this.env, id);
+    return Response.json({ count: results.length, cursor: results.at(-1)?.id ?? null });
+  }
+}
+
 export default {
   fetch: app.fetch,
   async scheduled(_controller, env, ctx) {

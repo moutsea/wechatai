@@ -158,7 +158,7 @@ export function Dashboard() {
               ) : data.planUntil > 0 ? (
                 copy.expired
               ) : (
-                formatCopy(copy.dailyGrant, { credits: credits(data.wallet.dailyGrant) })
+                formatCopy(copy.freeGrant, { credits: credits(data.wallet.freeTotal) })
               )}
             </span>
             <Link to={`${base}/billing`}>
