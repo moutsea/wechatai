@@ -5,6 +5,7 @@ import {
   defaultModelPrompt as englishModelPrompt,
   defaultWechatLinkName as englishWechatLinkName,
   modelTestPrompt as englishModelTestPrompt,
+  generatedImageAlt,
   personalPreviewNotice,
   truncatedReplyNotice,
 } from "../shared/i18n/en/copy/workspace-defaults";
@@ -4699,6 +4700,7 @@ export class PersonalAccount extends DurableObject<Env> {
         s,
         plugin,
         deadline,
+        previewLocale,
         attachmentBatch,
         onImagePending,
       );
@@ -5213,6 +5215,7 @@ export class PersonalAccount extends DurableObject<Env> {
     session: StoredSession | null,
     plugin: Extract<StoredPlugin, { pluginId: "wechatai/image-generation" }>,
     deadline: number,
+    previewLocale?: "en",
     attachmentBatch?: { connectionId: string; token: string },
     onPending?: (text: string) => Promise<void>,
   ): Promise<{ text: string; cost: number; images: string[] }> {
@@ -5305,7 +5308,8 @@ export class PersonalAccount extends DurableObject<Env> {
           JSON.stringify({ ...meter, units }),
           Date.now(),
         );
-        const text = `![AI 生成图片](/api/assets/${assetId})`;
+        const alt = previewLocale === "en" ? generatedImageAlt : "AI 生成图片";
+        const text = `![${alt}](/api/assets/${assetId})`;
         const reply = { text, cost: units / 1000, images: [assetId] };
         if (session) {
           this.sql.exec("UPDATE inbox SET sessionId = ? WHERE id = ?", session.id, id);

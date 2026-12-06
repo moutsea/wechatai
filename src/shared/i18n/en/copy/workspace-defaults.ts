@@ -7,3 +7,4 @@ export const researchSourcesHeading = "Sources:";
 export const partialResearchNotice =
   "Some pages or searches could not be retrieved. This answer uses the available sources.";
 export const truncatedReplyNotice = "The reply reached your output or credits limit and was shortened.";
+export const generatedImageAlt = "AI-generated image";

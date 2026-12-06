@@ -1011,6 +1011,29 @@ test("personal assistant test requests an English preview notice and preserves t
   await result.screenshot({ path: "test-results/en-workspace/personal-preview-en.png" });
 });
 
+test("image preview requests English and exposes the generated image name", async ({ page }) => {
+  const snapshot = await fixture(page, { models: true });
+  snapshot.plugins = [{
+    id: "art", pluginId: "wechatai/image-generation", version: "1.2.0", name: "Art",
+    shortcut: "art", modelId: snapshot.assistants[0].id, hasKey: true, enabled: true,
+    createdAt: 1, waitingMessageEnabled: false, waitingMessage: "",
+  }];
+  const asset = "/api/assets/52adc0b1-b9cf-43a8-a7ec-b36186b59e22";
+  const path = origin + "/api/plugins/art/test";
+  await page.route(path, (route) => route.fulfill({
+    json: { text: `![AI-generated image](${asset})`, cost: 5.005 },
+  }));
+  await page.route(origin + asset, (route) => route.fulfill({ path: "public/favicon.svg" }));
+  await page.goto(origin + "/en/app/plugins");
+  await page.locator('.plugin-entry[aria-label="AI image generation"]').getByRole("button").click();
+  await page.getByRole("button", { name: "Test configuration", exact: true }).click();
+  await page.getByLabel("Image description").fill("cat");
+  const posted = page.waitForRequest(path);
+  await page.getByRole("button", { name: "Start test", exact: true }).click();
+  expect((await posted).postDataJSON()).toEqual({ query: "cat", locale: "en" });
+  await expect(page.getByRole("img", { name: "AI-generated image" })).toHaveAttribute("src", asset);
+});
+
 test("DS Chat requests English sources and displays the API charge", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const snapshot = await fixture(page, { models: true });

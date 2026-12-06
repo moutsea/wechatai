@@ -285,10 +285,7 @@ export function Plugins() {
     setError("");
     setReply(null);
     try {
-      const localizedPreview =
-        testing.pluginId === "wechatai/personal-assistant" || testing.pluginId === "wechatai/web-research";
-      const previewLocale = localizedPreview && locale === "en" ? locale : undefined;
-      setReply(await request(`/plugins/${testing.id}/test`, json({ query, locale: previewLocale })));
+      setReply(await request(`/plugins/${testing.id}/test`, json({ query, locale: locale === "en" ? locale : undefined })));
       await refresh();
     } catch (e) {
       setError(workspaceError(e as Error, locale));
