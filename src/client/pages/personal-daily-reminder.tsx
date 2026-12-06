@@ -99,17 +99,17 @@ export function DailyTasksReminder({
         `/plugins/${plugin.id}/records`,
         json({
           connectionId,
-          record: enabled
-            ? {
-                kind: "reminder",
-                reminderType: "daily_tasks",
-                title: pageCopy["今日待办"],
-                date: beijingDate(),
-                repeat: "daily",
-                reminderEnabled: true,
-                remindAt: nextDailyReminderAt(time),
-              }
-            : { reminderEnabled: false },
+          record: {
+            ...(!record && {
+              kind: "reminder",
+              reminderType: "daily_tasks",
+              title: pageCopy["今日待办"],
+              date: beijingDate(),
+              repeat: "daily",
+            }),
+            reminderEnabled: enabled,
+            remindAt: enabled ? nextDailyReminderAt(time) : undefined,
+          },
           recordId: record?.id,
           revision: record?.revision,
         }),

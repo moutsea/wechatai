@@ -1876,6 +1876,57 @@ for (const width of [1280, 390])
     await englishUi(page);
   });
 
+test("rescheduling a daily to-do reminder preserves its custom title after reload", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const snapshot = await fixture(page, { models: true, personal: true });
+  const connectionId = snapshot.selectedConnectionId;
+  snapshot.connection = { status: "connected", hasReplyContext: true };
+  snapshot.connections = [{
+    ...snapshot.connection, id: connectionId, name: "My WeChat", createdAt: Date.now(),
+    paused: false, currentSessionId: "",
+  }];
+  const assistant = snapshot.plugins!.find((p) => p.pluginId === "wechatai/personal-assistant")!;
+  assistant.reminderConnectionId = connectionId;
+
+  const dialog = page.getByRole("dialog").last();
+  const openRecords = async () => {
+    await page.locator('.plugin-entry[aria-label="Personal assistant"]').getByRole("button").click();
+    await page.getByRole("button", { name: "View notes, transactions & reminders" }).click();
+  };
+  const tab = (name: string) => dialog.locator(".personal-tabs").getByRole("button", { name, exact: true });
+  const todos = dialog.getByRole("button", { name: "To-do list", exact: true });
+  const daily = dialog.locator(".personal-daily-reminder");
+  const time = daily.locator('input[type="time"]');
+  const save = daily.getByRole("button", { name: "Save settings" });
+
+  await page.goto(origin + "/en/app/plugins");
+  await openRecords();
+  await todos.click();
+  await daily.getByRole("checkbox").check();
+  await time.fill("09:30");
+  await save.click();
+  await tab("Reminders").click();
+  await dialog.getByRole("button", { name: "Edit Today's to-dos" }).click();
+  await dialog.getByLabel("Title", { exact: true }).fill("交接班清单");
+  await dialog.getByRole("button", { name: "Save record" }).click();
+  await expect(dialog.getByRole("heading", { name: "交接班清单" })).toBeVisible();
+
+  await tab("Notes").click();
+  await todos.click();
+  await expect(time).toHaveValue("09:30");
+  await time.fill("10:30");
+  const saved = page.waitForResponse((r) => r.url().endsWith("/records") && r.request().method() === "POST");
+  await save.click();
+  expect((await saved).ok()).toBe(true);
+  await page.reload();
+  await openRecords();
+  await tab("Reminders").click();
+  const record = dialog.locator(".personal-record-list article");
+  await expect(record.getByRole("heading")).toHaveText("交接班清单");
+  await expect(record.locator(".personal-reminder")).toContainText("10:30");
+  await record.screenshot({ path: "test-results/en-workspace/daily-reminder-title.png" });
+});
+
 test("workspace help links use registered English tutorials", async ({ page }) => {
   await fixture(page);
   for (const [section, href] of [
