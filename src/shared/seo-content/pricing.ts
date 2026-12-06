@@ -69,7 +69,10 @@ export const pricingPage: SeoPage = {
       guide: { label: "查看入门教程", href: "/docs/getting-started" },
     },
   ],
-  related: [{ label: "微信接入 Muse 托管助理", href: "/wechat-muse" }],
+  related: [
+    { label: "微信接入 Muse 托管助理", href: "/wechat-muse" },
+    { label: "对比微信 AI 接入方案", href: "/compare" },
+  ],
   updatedAt: "2026-11-19",
 };
 

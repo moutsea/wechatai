@@ -400,6 +400,12 @@ export function Landing() {
               {copy.pricingSection.details}
               <ArrowRight size={15} aria-hidden="true" />
             </Link>
+            {locale === "zh-CN" && (
+              <Link to="/compare">
+                对比微信 AI 接入方案
+                <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            )}
           </p>
         </section>
         <section className="landing-privacy" aria-labelledby="landing-privacy-title">

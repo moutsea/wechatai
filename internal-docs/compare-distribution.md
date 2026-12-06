@@ -34,3 +34,19 @@
 - **分支与负责人。** 使用本卡已有分支 `feature/compare-s76`，PR base 为 `main`。评估时本地 `origin/main` 为 `01f2a90`，比工作树多一笔浏览器用例提交。开发先对齐届时的主线。本卡「开发中」指派执行者（profile `92d67037-1df0-4f19-bf5e-8cb0c4965f2b`）对实现、验收和返工负责，在「开 PR」阶段维护同一 PR。
 - **文件交集。** 定价估算器与 Plus 卖点卡 `94431e56` 共改 `src/shared/seo-content/pricing.ts`；免费总额卡 `08dab203` 还涉及 `src/client/public-pages.tsx`。计划这两张已有定价改动先合入，本卡以含其改动的 `main` 为同文件基线，只增链接。可并行开发，无需设置功能前驱。若信任信号卡 `d134f85a`、加油包入口卡 `22baf500` 或微信机器人入链卡 `464a56eb` 后续也改同一文件，计划以本卡先合入为基线；若实际顺序变化，后入者保留主线已有段落及 SEO 断言。
 - **风险与回滚。** 主要风险是共用首页出现错语链接，或页面仅在客户端渲染出入口；分别以语言路由和预渲染 HTML 检查。两处新增入口及其回归断言随一个 PR 回退。评估阶段已完成上述本地基线核验，浏览器点击与最终 SEO 结果由开发随改动补记。
+
+## 开发交付记录 · 2026-12-06
+
+开发前已核对远端 `main` 为 `01f2a90e2bd77427a070ecd2bc974ddf767a889f`，看板无前驱。在同一任务分支对齐主线后，评估提交由 `6d6d512` 变为 `fc64a59`，`git range-diff` 确认补丁相同。
+
+首页价格段和定价页“继续了解”各增加一个“对比微信 AI 接入方案”链接。首页用当前语言控制显示，定价页沿用中文 `related` 数据。新增的 SEO 断言在原构建产物上因首页缺链失败，修复后在三个指定区域都找到了索引入口。
+
+| 本地检查（Node 22.23.5，pnpm 10.15.0） | 实际结果 |
+| --- | --- |
+| `pnpm check` | lint、类型检查通过。Worker 测试 116 个文件、2602 项通过；客户端测试 45 个文件、517 项通过。构建预渲染 123 个公开页面。 |
+| `pnpm test:seo` | `SEO checks passed: rendered pages, metadata, indexing boundaries and social image.` sitemap 实际含索引与三篇详情的规范 URL；其余五种语言的首页与定价页均无新增中文文案。 |
+| `pnpm test:browser --grep 'comparison navigation from'` | Chromium 3/3 通过。本地构建文件配合匿名 API 测试替身，逐个点击三个入口、索引至三篇、详情间六个方向与三处返回索引链接，同时核对 URL 和 H1。 |
+| 本地 Wrangler 与 390px Chromium | 两个新增链接都在视口内，点击后显示索引标题。匿名请求 `/api/docs` 返回 401，直接请求本文路径返回 404。使用本地测试鉴权绑定。 |
+| 构建隔离及连接器回归 | 客户端 327 个文件和 Worker 16 个文件均无本文文件名和完整卡号。`pnpm test:openclaw` 27/27 通过。 |
+
+手机端实测截图见[首页价格段](evidence/compare-distribution/home.png)和[定价页“继续了解”](evidence/compare-distribution/pricing.png)。生产入口和发布后的 PV 尚待正式发布后观察。
