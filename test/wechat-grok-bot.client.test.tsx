@@ -18,6 +18,34 @@ it.each([
   }
 });
 
+it.each([
+  ["", "@快捷名", "保留当前选择", "未选择模型或插件", "有可用的普通文本模型", "否则不会选中模型"],
+  [
+    "/en",
+    "@shortcut",
+    "keeps your current selection",
+    "no model or plugin is selected",
+    "If a text model is available",
+    "Otherwise, no model is selected",
+  ],
+])(
+  "describes chat selection in the FAQ and agent commands for %s",
+  (prefix, mention, keeps, unselected, available, noModel) => {
+    const faq = Array.from(
+      page(prefix + "/wechat-grok-bot").querySelectorAll("#faq details p"),
+    ).find((answer) => answer.textContent.includes(mention));
+    const commands = Array.from(page(prefix + "/wechat-agent").querySelectorAll("#multi li"));
+    const oneOff = commands.find((item) => item.textContent.includes(mention));
+    const exit = commands.find((item) => item.textContent.includes("/exit"));
+    for (const text of [keeps, unselected]) {
+      expect.soft(faq?.textContent).toContain(text);
+      expect.soft(oneOff?.textContent).toContain(text);
+    }
+    expect.soft(exit?.textContent).toContain(available);
+    expect.soft(exit?.textContent).toContain(noModel);
+  },
+);
+
 it.each(["", "/en"])("connects the %s discovery pages to the Grok Bot instructions", (prefix) => {
   const path = prefix + "/wechat-grok-bot";
   const landing = page(path);

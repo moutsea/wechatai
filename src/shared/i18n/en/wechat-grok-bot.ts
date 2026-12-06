@@ -79,7 +79,7 @@ Uploading an image alone incurs no image charge. When \`wechatai_finish\` succes
     {
       question: "How do I call Grok Bot for just one message?",
       answer:
-        "Send @shortcut followed by the task in the bound WeChat chat. Your next ordinary message still goes to the previously selected model or plugin.",
+        "Send @shortcut followed by the task in the bound WeChat chat. A one-off call keeps your current selection. If no model or plugin is selected, your next ordinary message will still prompt you to choose one. To keep chatting with the bot, send /use shortcut.",
     },
     {
       question: "Will replies arrive if I disable the queue notice?",

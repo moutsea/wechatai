@@ -82,6 +82,8 @@ describe("public plugin developer resources", () => {
       const facts = (await response.text()).split("## 产品事实")[1].split("\n## ")[0];
       expect(facts).toMatch(/^- 绑定微信：.*二维码.*\/wx help/m);
       expect(facts).toMatch(/^- 普通模型聊天：.*API Key.*测试连接.*计费/m);
+      expect.soft(facts).toMatch(/^- 会话与插件：.*@别名 任务.*保留当前选择.*未选择模型或插件/m);
+      expect.soft(facts).toMatch(/^- 会话与插件：.*\/exit.*有可用的普通文本模型.*否则不会选中模型/m);
       expect(facts).toMatch(/^- 已有 Agent：.*Grok Bot.*Muse.*OpenClaw.*Hermes.*无需在微伴另配模型/m);
       expect(facts).toContain(`${GROK_SETUP_MINUTES} 分钟内通过「微伴」登记`);
       expect(facts).toMatch(/未完成配置.*未连当前凭据.*派发未就绪.*重连或撤销.*已领取.*先查运行记录.*更换 Routine/);
