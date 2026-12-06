@@ -6,6 +6,18 @@ function page(path: string) {
   return new DOMParser().parseFromString(renderPublicPage(path), "text/html");
 }
 
+it.each([
+  ["/wechat-grok-bot", "有可用的普通文本模型时", "没有选中的模型", "@grok 任务"],
+  ["/en/wechat-grok-bot", "If a text model is available", "no model is selected", "@grok task"],
+])("explains both outcomes of /exit on %s", (path, modelAvailable, noModel, oneOff) => {
+  const instructions = Array.from(page(path).querySelectorAll("#use li")).find((item) =>
+    item.textContent.includes("/exit"),
+  );
+  for (const text of [modelAvailable, noModel, "/use grok", oneOff]) {
+    expect(instructions?.textContent).toContain(text);
+  }
+});
+
 it.each(["", "/en"])("connects the %s discovery pages to the Grok Bot instructions", (prefix) => {
   const path = prefix + "/wechat-grok-bot";
   const landing = page(path);

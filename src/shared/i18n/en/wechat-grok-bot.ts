@@ -40,7 +40,8 @@ const content: SeoPage = {
 
 - \`@shortcut task\` calls the bot once and keeps your current chat selection.
 - \`/use shortcut\` switches the conversation to Grok Bot for subsequent text tasks.
-- \`/wx status\` shows the current plugin or model. \`/exit\` returns to ordinary model chat.
+- \`/wx status\` shows the current plugin or model.
+- \`/exit\` leaves the plugin. If a text model is available in Wechatai, the chat switches to that model. If you only connected Grok Bot, no model is selected. Send \`/use grok\` to switch back to the bot or \`@grok task\` to send it a single task.
 
 The default queue notice reads “${GROK_WAITING_MESSAGE}” (“Task queued for Grok Bot. The reply will appear here when it finishes.”). You can edit or disable this notice in plugin settings. After the bot claims and completes the task, its final text and any submitted images return to the original WeChat conversation. Handle any approvals in Grok Bot.`,
     },
