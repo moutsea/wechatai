@@ -12,6 +12,7 @@ export const tutorialLabels: Record<string, string> = {
   "deepseek-in-wechat": "위챗에서 DeepSeek 사용",
   "multiple-openclaw-in-wechat": "여러 OpenClaw 연결",
   "hermes-in-wechat": "위챗에서 Hermes 사용",
+  "grok-bot": "Grok Bot 연결하기",
 };
 
 export const groupLabels = {
