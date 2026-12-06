@@ -38,7 +38,7 @@ const content: SeoPage = {
       title: "Send a task and read the reply",
       body: `Replace “shortcut” with the name you chose. For example, if you chose grok, send \`@grok say hello\` in the bound WeChat conversation.
 
-- \`@shortcut task\` calls the bot once and keeps your current chat selection.
+- \`@shortcut task\` sends one task to Grok Bot without making it the default plugin.
 - \`/use shortcut\` switches the conversation to Grok Bot for subsequent text tasks.
 - \`/wx status\` shows the current plugin or model.
 - \`/exit\` leaves the plugin. If a text model is available in Wechatai, the chat switches to that model. If you only connected Grok Bot, no model is selected. Send \`/use grok\` to switch back to the bot or \`@grok task\` to send it a single task.
@@ -79,7 +79,7 @@ Uploading an image alone incurs no image charge. When \`wechatai_finish\` succes
     {
       question: "How do I call Grok Bot for just one message?",
       answer:
-        "Send @shortcut followed by the task in the bound WeChat chat. A one-off call keeps your current selection. If no model or plugin is selected, your next ordinary message will still prompt you to choose one. To keep chatting with the bot, send /use shortcut.",
+        "Send @shortcut followed by the task in the bound WeChat chat. This calls Grok Bot once without making it the default plugin. If there is no active chat, Wechatai opens one with an available text model. That model handles your next ordinary message. If no text model is available and no plugin is selected, your next ordinary message prompts you to choose a model or plugin. To keep chatting with the bot, send /use shortcut.",
     },
     {
       question: "Will replies arrive if I disable the queue notice?",

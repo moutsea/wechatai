@@ -19,27 +19,41 @@ it.each([
 });
 
 it.each([
-  ["", "@快捷名", "保留当前选择", "未选择模型或插件", "有可用的普通文本模型", "否则不会选中模型"],
+  [
+    "",
+    "@快捷名",
+    "不会将它设为默认插件",
+    /没有会话.*可用的文本模型.*普通消息由该模型处理/,
+    /没有可用的文本模型且未选插件.*提示你先选择/,
+    "有可用的普通文本模型",
+    "否则不会选中模型",
+  ],
   [
     "/en",
     "@shortcut",
-    "keeps your current selection",
-    "no model or plugin is selected",
+    "without making it the default",
+    /no active chat.*available text model.*handles your next ordinary message/,
+    /no text model is available and no plugin is selected.*prompts you to choose/,
     "If a text model is available",
     "Otherwise, no model is selected",
   ],
-])(
+] as const)(
   "describes chat selection in the FAQ and agent commands for %s",
-  (prefix, mention, keeps, unselected, available, noModel) => {
-    const faq = Array.from(
-      page(prefix + "/wechat-grok-bot").querySelectorAll("#faq details p"),
-    ).find((answer) => answer.textContent.includes(mention));
+  (prefix, mention, singleTask, opensChat, prompts, available, noModel) => {
+    const landing = page(prefix + "/wechat-grok-bot");
+    const usage = Array.from(landing.querySelectorAll("#use li")).find((item) =>
+      item.textContent.includes(mention),
+    );
+    const faq = Array.from(landing.querySelectorAll("#faq details p")).find((answer) =>
+      answer.textContent.includes(mention),
+    );
     const commands = Array.from(page(prefix + "/wechat-agent").querySelectorAll("#multi li"));
     const oneOff = commands.find((item) => item.textContent.includes(mention));
     const exit = commands.find((item) => item.textContent.includes("/exit"));
-    for (const text of [keeps, unselected]) {
-      expect.soft(faq?.textContent).toContain(text);
-      expect.soft(oneOff?.textContent).toContain(text);
+    expect.soft(usage?.textContent).toContain(singleTask);
+    for (const text of [singleTask, opensChat, prompts]) {
+      expect.soft(faq?.textContent).toMatch(text);
+      expect.soft(oneOff?.textContent).toMatch(text);
     }
     expect.soft(exit?.textContent).toContain(available);
     expect.soft(exit?.textContent).toContain(noModel);

@@ -94,7 +94,7 @@ OpenClaw and Hermes need "receive scheduled tasks and background result pushes" 
       body: `Connecting several agents is common: one for work, one for personal life, one for crawlers. Wechatai gives each agent a different shortcut name and separates calls with patch-style syntax:
 
 - \`/use shortcut\` switches the current agent; later messages go to it.
-- \`@shortcut task\` calls the agent once and keeps your current selection. If no model or plugin is selected, your next ordinary message will still prompt you to choose one.
+- \`@shortcut task\` calls the agent once without making it the default plugin. If there is no active chat, Wechatai opens one with an available text model. That model handles your next ordinary message. If no text model is available and no plugin is selected, your next ordinary message prompts you to choose a model or plugin.
 - \`/exit\` leaves the plugin. If a text model is available, you return to ordinary model chat. Otherwise, no model is selected.
 - \`/wx status\` shows which plugin is current.
 
