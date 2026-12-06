@@ -1,5 +1,19 @@
 import { expect, it } from "vitest";
 import { renderPublicPage } from "../src/client/prerender";
+import { grokRoutineInstructions } from "../src/shared/grok-bot";
+
+it.each([
+  ["/", "/developers/grok", "Grok Bot 开发者接入指南"],
+  ["/en", "/en/developers/grok", "Grok Bot developer guide"],
+])("links from %s to %s with the exact Routine instructions", (home, path, title) => {
+  const parse = (url: string) =>
+    new DOMParser().parseFromString(renderPublicPage(url), "text/html");
+  const nav = parse(home).querySelector(".landing-footer-desktop");
+  expect(nav?.querySelector(`a[href="${path}"]`)).toBeTruthy();
+  const main = parse(path).querySelector("main");
+  expect(main?.querySelector("h1")?.textContent).toBe(title);
+  expect(main?.querySelector("blockquote p")?.textContent).toBe(grokRoutineInstructions);
+});
 
 it.each(["openclaw", "hermes"])("documents native-command relay requests for %s", (agent) => {
   const document = new DOMParser().parseFromString(

@@ -62,6 +62,8 @@ export function renderPublicPage(path: string) {
             <OpenClawGuide kind="hermes" />
           ) : pagePath === "/developers/openclaw" ? (
             <OpenClawGuide />
+          ) : pagePath === "/developers/grok" ? (
+            <OpenClawGuide kind="grok" />
           ) : pagePath === "/developers/plugins" ? (
             <PluginProtocol />
           ) : (

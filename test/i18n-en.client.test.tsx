@@ -237,6 +237,7 @@ describe("published English pages", () => {
       "/en/compare/wechatai-vs-commercial-wechat-ai",
       "/en/compare/wechatai-vs-openclaw",
       "/en/compare/wechatai-vs-wechat-official-ai",
+      "/en/developers/grok",
       "/en/developers/hermes",
       "/en/developers/muse",
       "/en/developers/openclaw",

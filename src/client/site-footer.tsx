@@ -44,7 +44,7 @@ const tutorialLabelsEs: Record<string, string> = {
 };
 
 type LabelKey = "zh" | "en" | "ja" | "ko" | "es" | "pt";
-type FooterLink = { href: string } & Record<LabelKey, string>;
+type FooterLink = { href: string; zh: string; en: string } & Partial<Record<LabelKey, string>>;
 type FooterGroup = Record<LabelKey, string> & { links: FooterLink[] };
 
 const footerGroups: FooterGroup[] = [
@@ -166,6 +166,7 @@ const footerGroups: FooterGroup[] = [
       { href: "/developers/openclaw", zh: "OpenClaw 接入", en: "OpenClaw setup", ja: footerCopyJa.links.openclaw, ko: linkLabelsKo.openClaw, pt: linkLabelsPt.openClaw, es: "Configuración de OpenClaw" },
       { href: "/developers/hermes", zh: "Hermes 接入", en: "Hermes setup", ja: footerCopyJa.links.hermes, ko: linkLabelsKo.hermes, pt: linkLabelsPt.hermes, es: "Configuración de Hermes" },
       { href: "/developers/muse", zh: "Muse 接入", en: "Muse setup", ja: footerCopyJa.links.muse, ko: linkLabelsKo.muse, pt: linkLabelsPt.muse, es: "Configuración de Muse" },
+      { href: "/developers/grok", zh: "Grok Bot 接入", en: "Grok Bot setup" },
       {
         href: "/wechat-agent",
         zh: "微信接入 Agent",
@@ -283,6 +284,7 @@ function localizedHref(locale: Locale, href: string) {
 function FooterLinks({ links, label }: { links: FooterLink[]; label: LabelKey }) {
   const { locale } = useLocale();
   return links.map((link) => {
+    if (!link[label]) return null;
     const { href } = link;
     return href.startsWith("https://") || href.endsWith(".md") ? (
       <a key={href} href={href}>
