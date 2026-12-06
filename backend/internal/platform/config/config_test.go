@@ -120,7 +120,7 @@ func TestFreeAllowanceConfiguration(t *testing.T) {
 	for _, tc := range []struct {
 		value string
 		want  int64
-	}{{"", 500000}, {"321.125", 321125}} {
+	}{{"", 500000}, {"321.125", 321125}, {"0", 0}} {
 		t.Setenv("FREE_TOTAL_CREDITS", tc.value)
 		c, err := Load()
 		if err != nil || c.FreeTotalUnits != tc.want || c.PlusDailyUnits != 1000000 {

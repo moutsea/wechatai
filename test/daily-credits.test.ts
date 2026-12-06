@@ -23,6 +23,32 @@ afterEach(async () => {
 });
 
 describe("Free lifetime and Plus daily allowances", () => {
+  it.each([
+    ["", 500000],
+    ["321.125", 321125],
+    ["0", 0],
+  ] as const)("issues the configured Free grant once for binding %j", async (value, units) => {
+    const owner = crypto.randomUUID();
+    account = env.ACCOUNTS.getByName(owner);
+    await runInDurableObject(account, (instance) => {
+      const bindings: Env = Reflect.get(instance, "env");
+      const previous = bindings.FREE_TOTAL_CREDITS;
+      try {
+        bindings.FREE_TOTAL_CREDITS = value;
+        instance.identify(owner);
+      } finally {
+        bindings.FREE_TOTAL_CREDITS = previous;
+      }
+    });
+    await account.identify(owner);
+    await runInDurableObject(account, (instance, state) => {
+      expect(instance.snapshot().wallet.balance).toBe(units / 1000);
+      expect(
+        state.storage.sql.exec("SELECT id, amount FROM credit_ledger WHERE kind='free'").toArray(),
+      ).toEqual([{ id: "grant:free:total", amount: units }]);
+    });
+  });
+
   it.each([0, 8000])("backfills a spent legacy wallet with %i units of debt once", async (debt) => {
     const owner = crypto.randomUUID();
     account = env.ACCOUNTS.getByName(owner);

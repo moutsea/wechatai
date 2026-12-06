@@ -3494,8 +3494,9 @@ export class PersonalAccount extends DurableObject<Env> {
     return this.snapshot();
   }
   private planGrants() {
+    const free = this.env.FREE_TOTAL_CREDITS;
     return {
-      free: numberSetting(this.env.FREE_TOTAL_CREDITS, PLAN_CREDIT_DEFAULTS.free),
+      free: free ? numberSetting(free, PLAN_CREDIT_DEFAULTS.free) : PLAN_CREDIT_DEFAULTS.free,
       plus: numberSetting(this.env.PLUS_DAILY_CREDITS, PLAN_CREDIT_DEFAULTS.plus),
     };
   }
