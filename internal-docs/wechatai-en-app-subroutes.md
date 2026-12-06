@@ -26,6 +26,8 @@ KimiSeek 回调的流程 Cookie 丢失或过期时，仅从当前账户读取对
 
 英语生图预演把页面语言传至账户服务，由生成图片 Markdown 的位置输出 AI-generated image。账户用例核对中英文替代文本、资源 ID 与资源可读性；浏览器从配置弹窗发起请求，按可访问名称定位结果图片。
 
+英语公开页的条款、价格、账户菜单和使用指南沿用原有 /app/* 深链，Open workspace 仍到 /en/app。工作台继续使用现有 localizedHref 和本地化 base。公开页相关断言核对预渲染 HTML 与登录菜单的实际 href。
+
 ## 2026-12-06 第二十次独立评审返工（AC3）
 
 英语个人助理的 **Test configuration** 从本次已校验的草稿生成预演回执。例如新建笔记显示 **Would create note: Friday groceries**，下方说明测试不会保存记录或发送提醒。模型无记录操作时保留原回复。账户回归核对完整回执、实际扣费、记录数与修订号。[390px 笔记预演回执](evidence/en-workspace/personal-preview-note.png)

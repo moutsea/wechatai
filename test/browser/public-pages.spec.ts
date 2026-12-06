@@ -1874,7 +1874,7 @@ test("keeps signed-in account controls English on both marketing pages", async (
     const menu = page.getByRole("dialog", { name: "Account menu", exact: true });
     await expect(menu.getByRole("link", { name: "Open workspace" })).toHaveAttribute("href", "/en/app");
     await expect(menu.getByRole("link", { name: "Upgrade membership" }))
-      .toHaveAttribute("href", "/en/app/billing");
+      .toHaveAttribute("href", "/app/billing");
     await expect(menu.getByRole("button", { name: "Log out" })).toBeVisible();
     await expect(menu).not.toContainText(/\p{Script=Han}/u);
   }

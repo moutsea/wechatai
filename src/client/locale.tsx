@@ -63,3 +63,9 @@ export function localizedHref(locale: Locale, href: string) {
   if (!localizedWorkspace && !hasRegisteredTranslation(locale, base)) return href;
   return `${localizedPath(locale, base)}${suffix}`;
 }
+
+// English public pages link directly to the original workspace children.
+export function localizedPublicHref(locale: Locale, href: string) {
+  if (locale === "en" && normalizePath(href).startsWith("/app/")) return href;
+  return localizedHref(locale, href);
+}
