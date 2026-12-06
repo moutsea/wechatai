@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { build } from "esbuild";
 import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
+import { openLanguageMenu, selectLanguage } from "./language-menu";
 
 const origin = "http://i18n-t4.test";
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -120,12 +121,9 @@ test.beforeEach(async ({ page }) => {
 test("the compare route renders registered English copy and switches through the language menu", async ({
   page,
 }) => {
-  const chineseTrigger = page.getByRole("button", { name: "语言：中文", exact: true });
-  const english = page.getByRole("menuitem", { name: "English" });
   await page.goto(`${origin}${path}`);
-  await chineseTrigger.click();
-  await expect(english).toHaveAttribute("href", `/en${path}`);
-  await english.click();
+  const chineseMenu = await openLanguageMenu(page, "zh-CN", "中文");
+  await selectLanguage(chineseMenu, { name: "English", href: `/en${path}`, hreflang: "en" });
 
   await expect(page).toHaveURL(origin + `/en${path}`);
   await expect(page).toHaveTitle("Wechatai vs Self-Hosted OpenClaw | Wechatai");
@@ -153,17 +151,27 @@ test("the compare route renders registered English copy and switches through the
     page.getByRole("heading", { name: "Check the requirements, then set up your WeChat AI" }),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "Language: English", exact: true }).click();
-  await page.getByRole("menuitem", { name: "中文" }).click();
+  const englishMenu = await openLanguageMenu(page, "en", "English");
+  await selectLanguage(englishMenu, { name: "中文", href: path, hreflang: "zh-CN" });
   await expect(page).toHaveURL(origin + path);
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
-  await chineseTrigger.click();
-  await expect(english).toBeVisible();
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "微伴 vs 自建 OpenClaw：把运行和维护也算进成本",
+      exact: true,
+    }),
+  ).toBeVisible();
+  const chineseMenuAgain = await openLanguageMenu(page, "zh-CN", "中文");
+  await expect(
+    chineseMenuAgain.getByRole("menuitem", { name: "English", exact: true }),
+  ).toBeVisible();
 
-  const japanese = page.getByRole("menuitem", { name: "日本語" });
-  await expect(japanese).toHaveAttribute("href", `/ja${path}`);
-  await expect(japanese).toHaveAttribute("hreflang", "ja-JP");
-  await japanese.click();
+  await selectLanguage(chineseMenuAgain, {
+    name: "日本語",
+    href: `/ja${path}`,
+    hreflang: "ja-JP",
+  });
   await expect(page).toHaveURL(origin + `/ja${path}`);
   await expect(page.locator("html")).toHaveAttribute("lang", "ja-JP");
   await expect(
