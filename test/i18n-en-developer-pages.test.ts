@@ -23,7 +23,13 @@ import {
 import { getPageSeo, pageLastModified, renderSitemap } from "../src/shared/seo";
 import { localizedHref } from "../src/client/locale";
 
-const paths = ["/developers/plugins", "/developers/openclaw", "/developers/hermes", "/developers/muse"];
+const paths = [
+  "/developers/plugins",
+  "/developers/openclaw",
+  "/developers/hermes",
+  "/developers/muse",
+  "/developers/grok",
+];
 
 beforeAll(() => {
   registerTranslations("en", developerPages, "T6B fixture");
@@ -32,7 +38,7 @@ beforeAll(() => {
 afterAll(() => clearRegisteredTranslations());
 
 describe("English developer pages", () => {
-  it("registers exactly the four developer pages with English-only metadata", () => {
+  it("registers the developer pages with English-only metadata", () => {
     expect(developerPages.map((page) => page.path).sort()).toEqual([...paths].sort());
     for (const path of paths) {
       const page = registeredTranslation("en", path);
@@ -41,7 +47,7 @@ describe("English developer pages", () => {
       expect(page?.description.length, path).toBeGreaterThan(80);
       expect(JSON.stringify(page), path).not.toMatch(/\p{Script=Han}/u);
       expect(page?.content, path).toBeUndefined();
-      expect(page?.updatedAt, path).toBe("2026-11-22");
+      expect(page?.updatedAt, path).toBe(path === "/developers/grok" ? "2026-12-06" : "2026-11-22");
     }
   });
 
@@ -89,7 +95,7 @@ describe("English developer pages", () => {
           },
         ],
       });
-      expect(pageLastModified(englishPath), englishPath).toBe("2026-11-22");
+      expect(pageLastModified(englishPath), englishPath).toBe(expected.updatedAt);
     }
   });
 
@@ -139,7 +145,7 @@ describe("English developer pages", () => {
     expect(museGuideEn).toContain("connector version 1.1.0; older versions return text only");
   });
 
-  it("adds exactly four English URLs to the sitemap", () => {
+  it("adds exactly the English developer URLs to the sitemap", () => {
     const sitemap = renderSitemap();
     const englishUrls = [...sitemap.matchAll(/<loc>(https:\/\/wechatai\.app\/en\/[^<]+)<\/loc>/g)].map(
       ([, url]) => url,
