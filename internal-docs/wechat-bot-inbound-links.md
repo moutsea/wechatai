@@ -29,3 +29,17 @@
 4. 在 PR 记录本地点击与 SEO 结果。生产验收由获授权的发布者在后续发布后复点三处并查 sitemap。本卡止于开放 PR。
 
 **评估阶段验证**：已核对生产 HTML、目标 H1 和 sitemap。已运行 `pnpm run test:client test/compare-page.client.test.tsx test/wechat-ai-ban-risk.client.test.tsx`，两份测试共 27 项通过，覆盖现有选型页相关阅读等行为。当前 Node v22.18.0 低于仓库要求，运行时有 engine 警告。本次未改产品代码，新版预渲染、SEO 全站检查和点击验收留在开发阶段。
+
+## 开发验收（2026-12-06）
+
+开发基线为 `main@01f2a90`，原评估提交 `9f20f02` 重放后为 `22d2ff1`。选型表后的说明和选型建议各增加一条 Markdown 链接，中文首页新增一条带指南链接的问答。首页及选型页的内容更新日期同步到 12 月 6 日。风险页继续使用 #11 的入口。
+
+| 本地检查（Node 22.23.5、pnpm 10.15.0） | 实际结果 |
+| --- | --- |
+| `pnpm lint`、`pnpm typecheck` | 均退出 0。 |
+| `pnpm exec vitest run test/seo.test.ts` 和上述两份客户端测试 | SEO 单测 35/35，客户端回归 27/27。 |
+| `pnpm build`、`pnpm test:seo` | 预渲染 123 个公开页面。SEO 检查输出 `SEO checks passed: rendered pages, metadata, indexing boundaries and social image.` |
+| 直接解析 `dist/client` 的 HTML、JSON-LD 和 sitemap | 四个指定位置各有一个指南链接。首页 8 个可见问答逐条匹配 JSON-LD，目标 H1 正确，目标规范 URL 在 sitemap 出现一次。客户端及 Worker 构建产物中均未找到本内部文档标记。 |
+| `pnpm test:browser public-pages.spec.ts --grep 'opens the WeChat bot guide'` | Chromium 4/4。浏览器载入真实构建产物，从两个选型段落、展开的首页问答及风险页相关阅读实际点击，均落到 `/wechat-bot` 并显示预期 H1。测试夹具模拟匿名会话等 API。 |
+
+本次验收针对本地修改后的版本。生产站的新链接仍待获授权发布后复验。
