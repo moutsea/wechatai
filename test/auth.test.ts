@@ -229,6 +229,19 @@ describe("application origin validation", () => {
     expect(tested.status).toBe(200);
     expect(messages.at(-1)).toEqual({ role: "user", content: prompt });
     expect(await tested.json()).toMatchObject({ text: "Provider reply · 原文", cost: expect.any(Number) });
+    vi.mocked(fetch).mockImplementation(async (url) =>
+      String(url).includes("cloudflare-dns.com")
+        ? Response.json({ Answer: [{ type: 1, data: "1.1.1.1" }] })
+        : Response.json({ choices: [{ message: { content: "Sample model response. ".repeat(80) } }] }),
+    );
+    const clipped = await request(`/api/models/${id}/test`, {
+      method: "POST", headers: auth, body: locale && JSON.stringify({ locale }),
+    });
+    expect(clipped.status).toBe(200);
+    const { text } = await clipped.json<{ text: string }>();
+    expect(text.split("\n\n").at(-1)).toBe(locale
+      ? "The reply reached your output or credits limit and was shortened."
+      : "提示：回复已达到你设置的输出或 credits 上限，已截取可用部分。");
   });
 
   it("serves authenticated channel/model CRUD and switching without exposing keys", async () => {

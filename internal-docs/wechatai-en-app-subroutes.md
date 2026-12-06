@@ -18,6 +18,8 @@ PR 负责人为本卡「开发中」承接人 Codex，agent profile 为 `92d6703
 
 个人助理和 DS Chat 使用原始回执结算，英语预演沿用同一输出上限。模型、输入及工具结果相同时，两种语言的测试账户余额扣减相等。对应回归覆盖笔记草稿和搜索成功但读取来源失败的部分回答。
 
+渠道页 Test model 将请求语言传到测试回复组装处。HTTP 回归同时覆盖短回复、超过 64 token 的回复以及无 locale 的原有调用。
+
 ## 2026-12-06 第二十次独立评审返工（AC3）
 
 英语个人助理的 **Test configuration** 从本次已校验的草稿生成预演回执。例如新建笔记显示 **Would create note: Friday groceries**，下方说明测试不会保存记录或发送提醒。模型无记录操作时保留原回复。账户回归核对完整回执、实际扣费、记录数与修订号。[390px 笔记预演回执](evidence/en-workspace/personal-preview-note.png)

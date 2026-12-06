@@ -3995,8 +3995,9 @@ export class PersonalAccount extends DurableObject<Env> {
         data = this.snapshot();
       } else if (action === "assistant.test") {
         const a = this.assistant(String(p.id));
-        const prompt = p.locale === "en" ? englishModelTestPrompt : "请只回复：连接成功";
-        data = await this.testModel(a, prompt, 64);
+        const locale = p.locale === "en" ? "en" : undefined;
+        const prompt = locale ? englishModelTestPrompt : "请只回复：连接成功";
+        data = await this.testModel(a, prompt, 64, undefined, locale);
         if (!this.getSetting("firstModelTestAt", 0))
           this.setSetting("firstModelTestAt", Date.now());
       } else if (action === "assistant.activate") {
