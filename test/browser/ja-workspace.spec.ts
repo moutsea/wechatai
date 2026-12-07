@@ -659,6 +659,39 @@ for (const [kind, title, status] of [
     ).toHaveText(kind === "grok" ? "已配置" : "已连接");
   });
 
+test("Japanese Xiaowei service check reports current usage from the server", async ({ page }) => {
+  const snapshot = await fixture(page, { models: true });
+  snapshot.plugins = [
+    {
+      id: "cloud",
+      pluginId: "wechatai/cloud-agent",
+      version: "1.0.0",
+      name: "Xiaowei",
+      shortcut: "cloud",
+      modelId: snapshot.assistants[0].id,
+      enabled: true,
+      hasKey: true,
+      waitingMessageEnabled: false,
+      waitingMessage: "",
+      createdAt: 1,
+    },
+  ];
+  await page.route("**/api/plugins/cloud/test", (route) =>
+    route.fulfill({
+      json: {
+        text: "云端服务已配置，首次提交时会自动开通。今日已用 7 / 30 次，执行中 1 / 2 个。请在微信发送任务验证实际运行。",
+        usage: { usedToday: 7, dailyLimit: 30, active: 1, maxActive: 2 },
+        cost: 0,
+      },
+    }),
+  );
+  await page.goto(`${origin}/ja/app/plugins?plugin=wechatai%2Fcloud-agent&config=cloud`);
+  await page.getByRole("button", { name: "サービス状態を確認", exact: true }).click();
+  await expect(page.locator(".toast")).toContainText(
+    "クラウドサービスは設定済みです。初回のタスク送信時に自動で有効になります。本日の利用回数は7 / 30回、実行中のタスクは1 / 2件です。WeChatからタスクを送信して動作を確認してください。",
+  );
+});
+
 test("saved Grok editor uses Japanese connection status on mobile", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   await fixture(page, { remotePlugin: "grok" });

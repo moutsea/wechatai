@@ -1597,7 +1597,11 @@ describe("cloud Agent user entry", () => {
     expect(p).not.toHaveProperty("encryptedKey");
     expect(p).not.toHaveProperty("apiKey");
     const checked = await api(stub, "plugin.test", { id: p.id });
-    expect(checked).toMatchObject({ ok: true, data: { cost: 0 } });
+    const { usedToday, dailyLimit, active, maxActive } = p.status!;
+    expect(checked).toMatchObject({
+      ok: true,
+      data: { cost: 0, usage: { usedToday, dailyLimit, active, maxActive } },
+    });
     expect(checked.data.text).toContain("请在微信发送任务验证实际运行");
     expect(fetch).not.toHaveBeenCalled();
     expect(await tasks(stub)).toEqual([]);

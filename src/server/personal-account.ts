@@ -10,12 +10,14 @@ import {
   resolveCloudAgentModel,
   CLOUD_AGENT_UNAVAILABLE_MESSAGE,
   CLOUD_AGENT_ADMIN_ONLY_MESSAGE,
+  CLOUD_AGENT_STATUS_MESSAGE,
   cloudAgentAvailabilityIssue,
   cloudAgentInputSchema,
   isCloudAgent,
   type CloudAgentPlugin,
   type CloudAgentStatus,
 } from "../shared/cloud-agent";
+import { formatCopy } from "../shared/i18n/dashboard";
 import { admitCloudAgentTask } from "./cloud-agent-admission";
 import { DAILY_CREDIT_DEFAULTS } from "../shared/credits";
 import {
@@ -3909,14 +3911,13 @@ export class PersonalAccount extends DurableObject<Env> {
             },
           });
         if (isCloudAgent(plugin)) {
-          const status = this.cloudStatus();
+          const { usedToday, dailyLimit, active, maxActive } = this.cloudStatus();
+          const usage = { usedToday, dailyLimit, active, maxActive };
           return JSON.stringify({
             ok: true,
             data: {
-              text:
-                cloudAgentAvailabilityIssue(this.plan(), status)?.message ??
-                this.cloudAccess(plugin)?.message ??
-                `云端服务已配置，首次提交时会自动开通。今日已用 ${status.usedToday} / ${status.dailyLimit} 次，执行中 ${status.active} / ${status.maxActive} 个。请在微信发送任务验证实际运行。`,
+              text: formatCopy(CLOUD_AGENT_STATUS_MESSAGE, usage),
+              usage,
               cost: 0,
             },
           });

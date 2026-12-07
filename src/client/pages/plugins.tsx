@@ -6,7 +6,12 @@ import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
-import { isCloudAgent, type CloudAgentPlugin } from "../../shared/cloud-agent";
+import {
+  CLOUD_AGENT_STATUS_MESSAGE,
+  isCloudAgent,
+  type CloudAgentPlugin,
+  type CloudAgentStatus,
+} from "../../shared/cloud-agent";
 import { CloudAgentEditor } from "./cloud-agent-editor";
 import {
   pluginShortcutPatternForEdit,
@@ -409,8 +414,17 @@ export function Plugins() {
               }
               if (isCloudAgent(p)) {
                 setBusy(p.id);
-                void request<{ text: string; cost: number }>(`/plugins/${p.id}/test`, json({}))
-                  .then((result) => notify(result.text))
+                void request<{
+                  text: string;
+                  usage?: Pick<CloudAgentStatus, "usedToday" | "dailyLimit" | "active" | "maxActive">;
+                }>(`/plugins/${p.id}/test`, json({}))
+                  .then(({ usage, text }) =>
+                    notify(
+                      locale === "ja" && usage
+                        ? formatCopy(jaCopy[CLOUD_AGENT_STATUS_MESSAGE], usage)
+                        : text,
+                    ),
+                  )
                   .catch((e: Error) => notify(workspaceError(e, locale), true))
                   .finally(() => setBusy(""));
                 return;

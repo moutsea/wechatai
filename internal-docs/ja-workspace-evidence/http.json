@@ -1,5 +1,5 @@
 {
-  "origin": "http://127.0.0.1:4196",
+  "origin": "http://127.0.0.1:36855",
   "runtime": "built Worker and static assets, local-only fixture secrets",
   "responses": [
     {
@@ -13,77 +13,77 @@
       "path": "/ja/app/channels",
       "status": 200,
       "lang": "ja-JP",
-      "robots": "noindex, noindex",
+      "robots": "noindex",
       "private_meta": true
     },
     {
       "path": "/ja/app/assistants",
       "status": 200,
       "lang": "ja-JP",
-      "robots": "noindex, noindex",
+      "robots": "noindex",
       "private_meta": true
     },
     {
       "path": "/ja/app/plugins",
       "status": 200,
       "lang": "ja-JP",
-      "robots": "noindex, noindex",
+      "robots": "noindex",
       "private_meta": true
     },
     {
       "path": "/ja/app/tasks",
       "status": 200,
       "lang": "ja-JP",
-      "robots": "noindex, noindex",
+      "robots": "noindex",
       "private_meta": true
     },
     {
       "path": "/ja/app/wechat",
       "status": 200,
       "lang": "ja-JP",
-      "robots": "noindex, noindex",
+      "robots": "noindex",
       "private_meta": true
     },
     {
       "path": "/ja/app/sessions",
       "status": 200,
       "lang": "ja-JP",
-      "robots": "noindex, noindex",
+      "robots": "noindex",
       "private_meta": true
     },
     {
       "path": "/ja/app/billing",
       "status": 200,
       "lang": "ja-JP",
-      "robots": "noindex, noindex",
+      "robots": "noindex",
       "private_meta": true
     },
     {
       "path": "/ja/app/credits",
       "status": 200,
       "lang": "ja-JP",
-      "robots": "noindex, noindex",
+      "robots": "noindex",
       "private_meta": true
     },
     {
       "path": "/ja/app/invite",
       "status": 200,
       "lang": "ja-JP",
-      "robots": "noindex, noindex",
+      "robots": "noindex",
       "private_meta": true
     },
     {
       "path": "/ja/app/notices",
       "status": 200,
       "lang": "ja-JP",
-      "robots": "noindex, noindex",
+      "robots": "noindex",
       "private_meta": true
     },
     {
       "path": "/ja/app/admin",
       "status": 200,
       "lang": "ja-JP",
-      "robots": "noindex, noindex",
+      "robots": "noindex",
       "private_meta": true
     },
     {
@@ -138,11 +138,11 @@
   ],
   "assets": [
     {
-      "path": "/assets/arrow-up-right-DhnBUbbr.js",
+      "path": "/assets/arrow-up-right-Ff4kasfF.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 5751,
-      "sha256": "c4aa5f3a012f54dcfd964ec428f6c47764833ed31c127f52578c7b13364e427d"
+      "sha256": "d0bcf61acf58429f5392e4793567c9b71f004cfc2b6e83cb7576a58f1f1d9dd3"
     },
     {
       "path": "/assets/auth-CaBoElAR.js",
@@ -152,25 +152,25 @@
       "sha256": "dc15d8e4d1026d596cd6f866a49b93a531e7c7c4895114d24d1395115038c4ca"
     },
     {
-      "path": "/assets/chevron-down-DGLN2eLP.js",
+      "path": "/assets/chevron-down-_fxccJLv.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 166,
-      "sha256": "04f5f6a817ccac8e71a0381320361b5e47fee86af9f4b0f6f599a0bd76759be8"
+      "sha256": "f5dcf293c8801776d6a82c862d566de449061739ae7bbeb58e0fa86858658bf0"
     },
     {
-      "path": "/assets/i18n-0BX7x1kQ.js",
+      "path": "/assets/i18n-fn5XQ1YB.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
-      "bytes": 2215886,
-      "sha256": "a028bfad93501bb27a7b131fb7de919ca32ab6dc2c18939e3239790681b82316"
+      "bytes": 2216578,
+      "sha256": "f009259787f8ec709f314cf90dc74d49f536db8871d4733f019da024fa0dbcdd"
     },
     {
-      "path": "/assets/index-BPL6OzH4.js",
+      "path": "/assets/index-CNjWB381.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
-      "bytes": 73064,
-      "sha256": "13c6cd0603a48b5335977bb053c88ea4cf10162dc432606f4c6aca0f8901f658"
+      "bytes": 73066,
+      "sha256": "524ec76955030f263b40116f339afe21457f2a2af87bfc968261359b4110cd19"
     },
     {
       "path": "/assets/index-CvLrmKHs.css",
@@ -180,11 +180,11 @@
       "sha256": "b58ae5198c9fdb1d644429019249849dfea5ccd6d55d0879bb26e3c0aa700b68"
     },
     {
-      "path": "/assets/menu-Di02VgG4.js",
+      "path": "/assets/menu-CoSyixoH.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 227,
-      "sha256": "aae88344ccd6ceaeba0c0c4389448961e8fbdedbfa9a3ed51f51b1e7b5bd53f1"
+      "sha256": "d1278a85c93f3c334f62dd93136ba8ff8ee71cb6c151d61db7b288bb35bed4a8"
     },
     {
       "path": "/assets/react-BD0cjBZO.js",
@@ -194,11 +194,11 @@
       "sha256": "06f82e24623e229b93a4d49663e241971334d0b0b3ded588c45574276dbcac8c"
     },
     {
-      "path": "/assets/refresh-cw-CFCjezqD.js",
+      "path": "/assets/refresh-cw-CuW26YCd.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 359,
-      "sha256": "05ead3d278455d9dbd3d63f01ff3ee4223ae70b21a3b6059beaf9bbfc201e20e"
+      "sha256": "cd50820629ca59ebd6ca2aea711e031beb29e156d5b0337064717d776593fd45"
     },
     {
       "path": "/assets/rolldown-runtime-hePW80VL.js",
@@ -208,11 +208,11 @@
       "sha256": "580ad8c58061a4dde99bde0a56905e382f0568516ee2f5b84dbfb52085709021"
     },
     {
-      "path": "/assets/ui-DpQCO35i.js",
+      "path": "/assets/ui-UeQOCH2i.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 5693,
-      "sha256": "0f3ee5c2d965649946fba1a40c9995d78393d1fab8dd8586a7a60f237dd0ae9a"
+      "sha256": "b4a335dcc668b0629256a509bafd969fcd9fc0ffd516e624d44ec26e47e3e753"
     }
   ]
 }
