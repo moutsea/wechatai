@@ -681,6 +681,12 @@ assert(
   "wildcard: protocol API allowed",
 );
 const translations = localePageGroups.flatMap(([, ...translated]) => translated);
+for (const locale of ["en", "ja", "ko", "es", "pt"]) {
+  for (const model of ["claude", "kimi", "qwen", "glm"]) {
+    const path = `/${locale}/wechat-${model}`;
+    assert(localeByPath.has(path), `missing model tutorial: ${path}`);
+  }
+}
 assert.deepEqual(
   [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url).sort(),
   [
