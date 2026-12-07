@@ -7,6 +7,7 @@ import { extname } from "node:path";
 import type { Snapshot } from "../../src/shared/types";
 import type { CloudAgentTask } from "../../src/shared/cloud-agent";
 import type { AdminAnalytics } from "../../src/shared/analytics";
+import { roleVariables } from "../../src/shared/roleplay";
 import type { RemoteAgentKind } from "../../src/shared/remote-agent";
 import { createFakeApi } from "../support/fake-api";
 import { emptyFunnelSummary } from "../../src/shared/funnel-report";
@@ -1019,6 +1020,44 @@ test("unknown workspace paths fall back to the Japanese dashboard", async ({ pag
   await expect(page).toHaveURL(`${origin}/ja/app`);
   await japaneseUi(page);
 });
+
+for (const userName of [undefined, "你"]) {
+  test(`Japanese V2 import saves the ${userName ? "explicit" : "default"} user name in greetings`, async ({ page }) => {
+    await fixture(page, { models: true });
+    await page.goto(origin + "/ja/app/plugins");
+    await page.locator('.plugin-entry[aria-label="ロールプレイ"]').getByRole("button").click();
+    const dialog = page.getByRole("dialog");
+    const card = {
+      spec: "chara_card_v2",
+      spec_version: "2.0",
+      data: {
+        name: "星",
+        description: "日本語で話す案内人",
+        first_mes: "こんにちは、{{user}}さん。",
+        ...(userName && { extensions: { wechatai: { userName } } }),
+      },
+    };
+    const chooser = page.waitForEvent("filechooser");
+    await dialog.getByRole("button", { name: /インポート/ }).click();
+    await (await chooser).setFiles({
+      name: "guide.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(card)),
+    });
+    await dialog.getByRole("tab", { name: "物語と会話", exact: true }).click();
+    const expected = userName ?? "あなた";
+    await expect.soft(dialog.getByLabel("物語の中でのあなたの名前")).toHaveValue(expected);
+    if (!userName)
+      await page.screenshot({ path: "internal-docs/ja-workspace-evidence/role-import.png" });
+    const save = page.waitForRequest(
+      (req) => new URL(req.url()).pathname === "/api/plugins" && req.method() === "POST",
+    );
+    await dialog.getByRole("button", { name: "キャラクターを保存", exact: true }).click();
+    const role = (await save).postDataJSON();
+    expect.soft(role.userName).toBe(expected);
+    expect(roleVariables(role.firstMessage, role)).toBe(`こんにちは、${expected}さん。`);
+  });
+}
 
 test("model names that match product labels retain their original text", async ({ page }) => {
   await fixture(page, { models: true, userContent: true });

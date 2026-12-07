@@ -182,6 +182,7 @@ export function RoleplayEditor({
     try {
       if (selected.size > 5 * 1024 * 1024) throw new Error(pageCopy["角色卡文件不能超过 5 MB"]);
       const result = readCharacterCard(new Uint8Array(await selected.arrayBuffer()), {
+        userName: locale === "ja" ? jaCopy["你"] : undefined,
         modelId: form.modelId || "unselected",
         shortcut: keepingLegacyShortcut ? pageCopy["角色"] : form.shortcut || pageCopy["角色"],
       });
