@@ -684,6 +684,41 @@ test("channel configuration and built-in provider labels use Japanese", async ({
   await japaneseUi(page);
 });
 
+test("Japanese KimiSeek email verification returns to the Japanese channel editor", async ({ page }) => {
+  await fixture(page);
+  await page.route("**/api/kimiseek/start", (route) =>
+    route.fulfill({ json: { flowId: "verify-email", url: "about:blank" } }),
+  );
+  await page.route("**/api/kimiseek/status/verify-email", (route) =>
+    route.fulfill({ json: { status: "failed", errorCode: "EMAIL_VERIFICATION_REQUIRED" } }),
+  );
+  await page.route("**/api/auth/send-verification-email", (route) =>
+    route.fulfill({ json: { status: true } }),
+  );
+  await page.goto(origin + "/ja/app/channels?new=1");
+  const start = page.waitForRequest("**/api/kimiseek/start");
+  await page.getByRole("button", { name: "KimiSeekから簡単インポート" }).click();
+  const verify = page.getByRole("link", { name: "メールアドレスを確認" });
+  await expect(verify).toBeVisible();
+  await page.goto(new URL((await verify.getAttribute("href"))!, origin).href);
+  await page.getByLabel("邮箱地址").fill("alex@example.test");
+  const email = page.waitForRequest("**/api/auth/send-verification-email");
+  await page.getByRole("button", { name: "发送验证邮件", exact: true }).click();
+  const callback = new URL((await email).postDataJSON().callbackURL, origin);
+  await page.goto(callback.href);
+  const enter = page.getByRole("link", { name: "进入工作台" });
+  await expect(enter).toHaveAttribute("href", "/ja/app/channels?new=1");
+  await enter.click();
+  await expect(page).toHaveURL(origin + "/ja/app/channels");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ja-JP");
+  await expect(page.getByRole("dialog", { name: "チャンネルを追加" })).toBeVisible();
+  expect((await start).postDataJSON()).toMatchObject({ operation: "connect", locale: "ja" });
+  await page.screenshot({
+    path: "internal-docs/ja-workspace-evidence/kimiseek-verified-return.png",
+    animations: "disabled",
+  });
+});
+
 test("Japanese KimiSeek payment error identifies the uncharged balance and recharge action", async ({ page }) => {
   const snapshot = await fixture(page, { models: true });
   const channel = snapshot.channels[0];

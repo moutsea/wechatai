@@ -116,7 +116,7 @@ export function useKimiseekConnect(onComplete: () => void) {
     try {
       const result = await request<{ flowId: string; url: string }>(
         "/kimiseek/start",
-        json({ operation }),
+        json({ operation, locale: locale === "ja" ? locale : undefined }),
       );
       setPending({ id: result.flowId, url: result.url, expires: Date.now() + 300000, operation });
       if (popup) popup.location.replace(result.url);
@@ -152,7 +152,7 @@ function connectErrorMessage(error: ConnectError, locale: keyof typeof dashboard
 export function KimiseekConnectError({ message, code }: { message: string; code?: string }) {
   const { locale } = useLocale();
   const copy = dashboardCopy[locale].onboarding;
-  const policy = kimiseekEmailError(code);
+  const policy = kimiseekEmailError(code, locale);
   return (
     <span className="form-error" role="alert">
       {message}

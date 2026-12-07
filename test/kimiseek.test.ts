@@ -255,10 +255,20 @@ describe("browser flow boundary", () => {
   });
   const request = (path: string, init?: RequestInit) =>
     worker.fetch(new Request(`${env.APP_URL}${path}`, init), env, createExecutionContext());
-  it.each(["EMAIL_DOMAIN_BLOCKED", "EMAIL_VERIFICATION_REQUIRED"])(
-    "shows recovery for %s in the callback and polling flow, then permits a new attempt",
-    async (code) => {
-      const headers = { origin: env.APP_URL, "content-type": "application/json" };
+  let fixtureIp = 1;
+  it.each([
+    ["EMAIL_DOMAIN_BLOCKED", undefined],
+    ["EMAIL_VERIFICATION_REQUIRED", undefined],
+    ["EMAIL_DOMAIN_BLOCKED", "ja"],
+    ["EMAIL_VERIFICATION_REQUIRED", "ja"],
+  ] as const)(
+    "shows recovery for %s (locale %s) in the callback and polling flow, then permits a new attempt",
+    async (code, locale) => {
+      const headers = {
+        origin: env.APP_URL,
+        "content-type": "application/json",
+        "cf-connecting-ip": `192.0.2.${fixtureIp++}`,
+      };
       const registered = await request("/api/auth/sign-up/email", {
         method: "POST",
         headers,
@@ -275,7 +285,7 @@ describe("browser flow boundary", () => {
         request("/api/kimiseek/start", {
           method: "POST",
           headers: { ...headers, cookie },
-          body: '{"operation":"connect"}',
+          body: JSON.stringify({ operation: "connect", locale }),
         });
       const first = await start();
       expect(first.status).toBe(200);
@@ -297,7 +307,12 @@ describe("browser flow boundary", () => {
       const policy = kimiseekEmailError(code)!;
       const html = await callback.text();
       expect(html).toContain(policy.message);
-      expect(html).toContain(`href="${policy.href}"`);
+      const channels = locale === "ja" ? "/ja/app/channels?new=1" : "/app/channels?new=1";
+      const recovery = code === "EMAIL_VERIFICATION_REQUIRED"
+        ? `/verify-email?returnTo=${encodeURIComponent(channels)}`
+        : "/docs/model-providers#kimiseek";
+      expect(html).toContain(`href="${recovery}"`);
+      expect(html).toContain(`href="${channels}"`);
       expect(html).toContain(policy.label);
       expect(html).not.toContain("稍后重试");
       expect(html).not.toContain(result.apiKey);

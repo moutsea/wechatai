@@ -708,13 +708,14 @@ app.post("/api/admin/sync", async (c) => {
   return c.json(await syncAdminStats(c.env, body.cursor, c.var.adminGrant));
 });
 app.post("/api/kimiseek/start", async (c) => {
-  const body = await c.req.json<{ operation?: string }>();
+  const body = await c.req.json<{ operation?: string; locale?: string }>();
   if (body.operation !== "connect" && body.operation !== "recharge")
     throw new AppError("invalid_operation", "不支持的关联操作");
   const account = await accountForUser(c.env, c.var.user.id, true);
   const flow = await callKimiseek<KimiseekFlow>(account, {
     action: "start",
     operation: body.operation,
+    locale: body.locale === "ja" ? "ja" : undefined,
   });
   setCookie(c, "wx_kimiseek_flow", flow.id, {
     httpOnly: true,
@@ -756,8 +757,9 @@ app.get("/api/kimiseek/callback", async (c) => {
   )
     return c.text("关联请求已失效，请回微伴重新点击一键导入。", 400);
   const account = await accountForUser(c.env, c.var.user.id);
+  let flow: KimiseekFlow | undefined;
   try {
-    const flow = await callKimiseek<KimiseekFlow>(account, { action: "claim", id });
+    flow = await callKimiseek<KimiseekFlow>(account, { action: "claim", id });
     const result = await kimiseekRequest(c.env, c.var.user, flow.operation, {
       id,
       state,
@@ -771,7 +773,7 @@ app.get("/api/kimiseek/callback", async (c) => {
     return c.redirect(target.toString(), 303);
   } catch (e) {
     const message = e instanceof AppError ? e.message : "关联未完成，请返回微伴重新尝试";
-    const policy = kimiseekEmailError(e instanceof AppError ? e.code : undefined);
+    const policy = kimiseekEmailError(e instanceof AppError ? e.code : undefined, flow?.locale);
     await callKimiseek(account, { action: "fail", id, message, errorCode: policy?.code });
     if (policy) {
       deleteCookie(c, "wx_kimiseek_flow", { path: "/api/kimiseek" });
@@ -821,7 +823,7 @@ app.get("/api/kimiseek/callback", async (c) => {
                 <h1>KimiSeek 关联未完成</h1>
                 <p>${message}</p>
                 <a href="${policy.href}">${policy.label}</a><br />
-                <a href="/app/channels?new=1">返回渠道与模型</a>
+                <a href="${policy.channelsHref}">返回渠道与模型</a>
               </main>
             </body>
           </html>`,

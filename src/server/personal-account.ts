@@ -2101,7 +2101,7 @@ export class PersonalAccount extends DurableObject<Env> {
     try {
       const data =
         command.action === "start"
-          ? this.beginKimiseek(command.operation)
+          ? this.beginKimiseek(command.operation, command.locale)
           : command.action === "status"
             ? this.kimiseekFlow(command.id)
             : command.action === "claim"
@@ -2121,7 +2121,7 @@ export class PersonalAccount extends DurableObject<Env> {
       });
     }
   }
-  private beginKimiseek(operation: "connect" | "recharge") {
+  private beginKimiseek(operation: "connect" | "recharge", locale?: KimiseekFlow["locale"]) {
     if (operation === "connect") this.busy();
     kimiseekConfig(this.env);
     const channel = this.channels().find((c) => c.integration === "kimiseek");
@@ -2135,6 +2135,7 @@ export class PersonalAccount extends DurableObject<Env> {
     const flow: KimiseekFlow = {
       id: integrationNonce(),
       operation,
+      locale,
       expires: Date.now() + 300000,
       status: "pending",
     };
