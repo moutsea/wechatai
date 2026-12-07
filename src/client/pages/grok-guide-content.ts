@@ -1,4 +1,5 @@
 import { GROK_SETUP_MINUTES, grokRoutineInstructions } from "../../shared/grok-bot";
+import { grokRoutineInstructionsEn } from "../../shared/i18n/en/copy/grok-prompts";
 
 const registration = `\`\`\`json
 {
@@ -52,7 +53,7 @@ After registration succeeds, send \`@<shortcut> test\` in the linked WeChat chat
 
 Copy the following instructions in full. The field and tool names match the connector.
 
-> ${grokRoutineInstructions}
+> ${grokRoutineInstructionsEn}
 
 ## What each run does
 

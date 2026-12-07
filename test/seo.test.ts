@@ -142,6 +142,7 @@ describe("search indexing boundaries", () => {
       "https://wechatai.app/wechat-deepseek",
       "https://wechatai.app/wechat-claude",
       "https://wechatai.app/wechat-gpt",
+      "https://wechatai.app/wechat-grok",
       "https://wechatai.app/wechat-kimi",
       "https://wechatai.app/wechat-qwen",
       "https://wechatai.app/wechat-glm",

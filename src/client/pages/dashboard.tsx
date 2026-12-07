@@ -23,7 +23,7 @@ import { DashboardOnboarding } from "./dashboard-onboarding";
 import { dashboardSetupProgress } from "../../shared/onboarding";
 import { trackFunnel } from "../analytics-client";
 import { useLocale } from "../locale";
-import { dashboardCopy, formatCopy } from "../../shared/i18n/dashboard";
+import { dashboardCopy, formatCopy, localizedSessionTitle } from "../../shared/i18n/dashboard";
 export function Dashboard() {
   const { data, user, base, request } = useApp();
   const { locale } = useLocale();
@@ -345,9 +345,7 @@ export function Dashboard() {
                         <MessageCircle size={18} aria-hidden="true" />
                       </span>
                       <span>
-                        <strong>
-                          {s.title === source.newConversation ? copy.newConversation : s.title}
-                        </strong>
+                        <strong>{localizedSessionTitle(locale, s)}</strong>
                         <small>
                           {a && `${a.name} · `}
                           {formatCopy(s.messageCount === 1 ? copy.messagesOne : copy.messages, {

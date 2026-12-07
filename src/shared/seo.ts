@@ -44,7 +44,7 @@ export const SITE_URL = "https://wechatai.app";
 export const SITE_NAME = "微伴 Wechatai";
 
 // Update only when the actual homepage content changes, never on every build.
-const HOME_UPDATED_AT = "2026-11-14";
+const HOME_UPDATED_AT = "2026-12-06";
 export const SOCIAL_IMAGE = `${SITE_URL}/og-image.png`;
 export const PUBLIC_PATHS = [
   "/",
@@ -818,10 +818,10 @@ export function getPageSeo(pathname: string, locale: Locale = DEFAULT_LOCALE): P
   if (
     activeLocale !== DEFAULT_LOCALE &&
     (workspacePath === DASHBOARD_PATH ||
-      ((activeLocale === "ko" || activeLocale === "pt" || activeLocale === "es") && workspacePath.startsWith(`${DASHBOARD_PATH}/`)))
+      ((activeLocale === "ko" || activeLocale === "pt" || activeLocale === "es" || activeLocale === "en") && workspacePath.startsWith(`${DASHBOARD_PATH}/`)))
   ) {
     const translation = registeredTranslation(activeLocale, workspacePath)
-      ?? ((activeLocale === "pt" || activeLocale === "es") ? registeredTranslation(activeLocale, DASHBOARD_PATH) : undefined);
+      ?? ((activeLocale === "pt" || activeLocale === "es" || activeLocale === "en") ? registeredTranslation(activeLocale, DASHBOARD_PATH) : undefined);
     if (!translation) return notFoundPageSeo();
     const { htmlLang } = LOCALE_DEFINITIONS[activeLocale];
     return {

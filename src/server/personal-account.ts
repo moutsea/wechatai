@@ -1,3 +1,14 @@
+import { cloudServiceStatusText } from "../shared/i18n/en/copy/cloud-agent";
+import { dashboardCopy as englishDashboard } from "../shared/i18n/en/copy/dashboard";
+import { dashboardCopy as chineseDashboard } from "../shared/i18n/zh-CN/copy/dashboard";
+import {
+  defaultModelPrompt as englishModelPrompt,
+  defaultWechatLinkName as englishWechatLinkName,
+  modelTestPrompt as englishModelTestPrompt,
+  generatedImageAlt,
+  personalPreviewNotice,
+  truncatedReplyNotice,
+} from "../shared/i18n/en/copy/workspace-defaults";
 import { failModelTest, reserveModelTest } from "./model-test-admission";
 import { accountForReferral } from "./account-route";
 import {
@@ -286,7 +297,7 @@ import {
 
 type LinkRecord = { id: string; name: string; createdAt: number };
 type StoredAssistant = ResolvedModel;
-type StoredSession = ChatSession & { contextStart: number; autoTitle?: boolean };
+type StoredSession = ChatSession & { contextStart: number };
 type StoredPlugin = (
   | Omit<CloudAgentPlugin, "hasKey" | "access" | "status">
   | Omit<NotificationPlugin, "hasKey">
@@ -2099,7 +2110,7 @@ export class PersonalAccount extends DurableObject<Env> {
     try {
       const data =
         command.action === "start"
-          ? this.beginKimiseek(command.operation)
+          ? this.beginKimiseek(command.operation, command.locale)
           : command.action === "status"
             ? this.kimiseekFlow(command.id)
             : command.action === "claim"
@@ -2119,7 +2130,7 @@ export class PersonalAccount extends DurableObject<Env> {
       });
     }
   }
-  private beginKimiseek(operation: "connect" | "recharge") {
+  private beginKimiseek(operation: "connect" | "recharge", locale?: "en") {
     if (operation === "connect") this.busy();
     kimiseekConfig(this.env);
     const channel = this.channels().find((c) => c.integration === "kimiseek");
@@ -2133,6 +2144,7 @@ export class PersonalAccount extends DurableObject<Env> {
     const flow: KimiseekFlow = {
       id: integrationNonce(),
       operation,
+      locale,
       expires: Date.now() + 300000,
       status: "pending",
     };
@@ -2167,9 +2179,10 @@ export class PersonalAccount extends DurableObject<Env> {
     const previous = channel;
     if (flow.operation === "connect") {
       if (!result.apiKey) throw new AppError("key_missing", "KimiSeek 未返回可用密钥", 502);
+      const copy = flow.locale === "en" ? englishDashboard : chineseDashboard;
       channel = await this.prepareChannel(channel?.id, {
         name: channel?.name ?? "KimiSeek",
-        description: channel?.description ?? "国产大模型 · KimiSeek",
+        description: channel?.description ?? copy.dashboard.kimiseekChannelDescription,
         protocol: "chat-completions",
         baseUrl: kimiseekConfig(this.env).apiUrl,
         color: channel?.color ?? "sage",
@@ -2196,7 +2209,7 @@ export class PersonalAccount extends DurableObject<Env> {
       ];
       const imported =
         flow.operation === "connect"
-          ? this.importCatalog(channel!, models, (result.models?.length ?? 0) - models.length)
+          ? this.importCatalog(channel!, models, (result.models?.length ?? 0) - models.length, flow.locale)
           : null;
       const message = imported
         ? `已关联 KimiSeek，导入 ${imported.imported} 个模型${imported.existing ? `，${imported.existing} 个已存在` : ""}${imported.limited ? `，${imported.limited} 个因数量上限未导入` : ""}`
@@ -3574,6 +3587,7 @@ export class PersonalAccount extends DurableObject<Env> {
               ? (currentPlugin?.name ?? current.pluginName)
               : undefined,
             title: current.title,
+            autoTitle: current.autoTitle,
             assistantId: current.assistantId,
             assistantName:
               cloudModel?.name ??
@@ -3916,7 +3930,9 @@ export class PersonalAccount extends DurableObject<Env> {
               text:
                 cloudAgentAvailabilityIssue(this.plan(), status)?.message ??
                 this.cloudAccess(plugin)?.message ??
-                `云端服务已配置，首次提交时会自动开通。今日已用 ${status.usedToday} / ${status.dailyLimit} 次，执行中 ${status.active} / ${status.maxActive} 个。请在微信发送任务验证实际运行。`,
+                (p.locale === "en"
+                  ? cloudServiceStatusText(status)
+                  : `云端服务已配置，首次提交时会自动开通。今日已用 ${status.usedToday} / ${status.dailyLimit} 次，执行中 ${status.active} / ${status.maxActive} 个。请在微信发送任务验证实际运行。`),
               cost: 0,
             },
           });
@@ -3925,7 +3941,17 @@ export class PersonalAccount extends DurableObject<Env> {
         const query = typeof p.query === "string" ? p.query.trim() : "";
         if (!query || query.length > 2000)
           throw new AppError("invalid_query", "请输入 1–2000 字的测试问题");
-        data = await this.testModel(a, query, Math.min(1024, a.maxOutputTokens), plugin);
+        const previewLocale = p.locale === "en" ? "en" : undefined;
+        const result = await this.testModel(
+          a, query, Math.min(1024, a.maxOutputTokens), plugin, previewLocale,
+        );
+        if (plugin.pluginId === "wechatai/personal-assistant") {
+          const notice = previewLocale === "en"
+            ? personalPreviewNotice
+            : "测试模式：笔记、账目与提醒未保存，也不会发送提醒。";
+          result.text += `\n\n${notice}`;
+        }
+        data = result;
       } else if (action === "channel.save") {
         const channel = await this.prepareChannel(
           typeof p.id === "string" ? p.id : undefined,
@@ -3953,7 +3979,7 @@ export class PersonalAccount extends DurableObject<Env> {
           typeof p.connectionId === "string" ? p.connectionId : this.selectedLink(),
         );
       } else if (action === "channel.importModels") {
-        data = await this.importModels(String(p.id));
+        data = await this.importModels(String(p.id), p.locale === "en" ? "en" : undefined);
       } else if (action === "model.save") {
         data = this.ctx.storage.transactionSync(() =>
           this.saveModel(typeof p.id === "string" ? p.id : undefined, modelSchema.parse(p)),
@@ -3970,7 +3996,9 @@ export class PersonalAccount extends DurableObject<Env> {
         data = this.snapshot();
       } else if (action === "assistant.test") {
         const a = this.assistant(String(p.id));
-        data = await this.testModel(a, "请只回复：连接成功", 64);
+        const locale = p.locale === "en" ? "en" : undefined;
+        const prompt = locale ? englishModelTestPrompt : "请只回复：连接成功";
+        data = await this.testModel(a, prompt, 64, undefined, locale);
         if (!this.getSetting("firstModelTestAt", 0))
           this.setSetting("firstModelTestAt", Date.now());
       } else if (action === "assistant.activate") {
@@ -4102,6 +4130,7 @@ export class PersonalAccount extends DurableObject<Env> {
         data = await this.bind(
           typeof p.id === "string" ? p.id : this.selectedLink(),
           p.regenerate === true,
+          p.locale === "en" ? englishWechatLinkName : undefined,
         );
       else if (action === "wechat.verify")
         data = await this.submitVerifyCode(
@@ -4226,7 +4255,7 @@ export class PersonalAccount extends DurableObject<Env> {
       return this.saveModel(id, modelSchema.parse({ ...input, channelId: channel.id }));
     });
   }
-  private async importModels(id: string): Promise<ModelImportResult> {
+  private async importModels(id: string, locale?: "en"): Promise<ModelImportResult> {
     this.busy();
     const channel = this.channel(id);
     const key = await decrypt(
@@ -4240,13 +4269,14 @@ export class PersonalAccount extends DurableObject<Env> {
     if (JSON.stringify(this.channel(id)) !== JSON.stringify(channel))
       throw new AppError("channel_changed", "渠道已被更新，请重新获取模型", 409);
     return this.ctx.storage.transactionSync(() =>
-      this.importCatalog(channel, catalog.models, catalog.invalid),
+      this.importCatalog(channel, catalog.models, catalog.invalid, locale),
     );
   }
   private importCatalog(
     channel: StoredChannel,
     catalog: AvailableModel[],
     invalid: number,
+    locale?: "en",
   ): ModelImportResult {
     const id = channel.id;
     const compatible = catalog.filter(
@@ -4283,6 +4313,7 @@ export class PersonalAccount extends DurableObject<Env> {
         modelSchema.parse({
           channelId: id,
           model: model.id,
+          systemPrompt: locale === "en" ? englishModelPrompt : undefined,
           name: model.name,
           kind: model.kind,
           color: channel.color,
@@ -4586,6 +4617,7 @@ export class PersonalAccount extends DurableObject<Env> {
     query: string,
     output: number,
     plugin?: StoredPlugin,
+    previewLocale?: "en",
   ) {
     this.busy();
     const id = "test:" + crypto.randomUUID();
@@ -4604,6 +4636,7 @@ export class PersonalAccount extends DurableObject<Env> {
         output,
         now + duration,
         plugin?.id,
+        { previewLocale },
       );
     } catch (error) {
       if (
@@ -4624,9 +4657,12 @@ export class PersonalAccount extends DurableObject<Env> {
     outputLimit = a.maxOutputTokens,
     deadline = Date.now() + MODEL_TURN_TIMEOUT_MS,
     pluginInstanceId: string | null | undefined = s?.pluginInstanceId,
-    attachmentBatch?: { connectionId: string; token: string },
-    onImagePending?: (text: string) => Promise<void>,
-    recovery?: PersonalRun,
+    { previewLocale, attachmentBatch, onImagePending, recovery }: {
+      previewLocale?: "en";
+      attachmentBatch?: { connectionId: string; token: string };
+      onImagePending?: (text: string) => Promise<void>;
+      recovery?: PersonalRun;
+    } = {},
   ) {
     const existing = this.sql
       .exec<{ status: string; response: string }>(
@@ -4664,6 +4700,7 @@ export class PersonalAccount extends DurableObject<Env> {
         s,
         plugin,
         deadline,
+        previewLocale,
         attachmentBatch,
         onImagePending,
       );
@@ -4867,6 +4904,7 @@ export class PersonalAccount extends DurableObject<Env> {
                     }
                   : undefined,
                 toolReplyRetry,
+                previewLocale,
               )
             : plugin?.pluginId === "wechatai/web-research" && !internal
               ? await invokeWebResearch(
@@ -4883,6 +4921,7 @@ export class PersonalAccount extends DurableObject<Env> {
                   searchKey,
                   checkpoint,
                   toolReplyRetry,
+                  previewLocale,
                 )
               : await invokeLlmChat(
                   this.env,
@@ -5078,14 +5117,13 @@ export class PersonalAccount extends DurableObject<Env> {
           JSON.stringify(meter),
           Date.now(),
         );
+        const limitNotice = previewLocale === "en"
+          ? truncatedReplyNotice
+          : "提示：回复已达到你设置的输出或 credits 上限，已截取可用部分。";
         const note =
           (omitted ? "\n\n提示：部分较早的上下文本次未能带入，原始聊天记录仍然保留。" : "") +
-          (result.truncated
-            ? "\n\n提示：回复已达到你设置的输出或 credits 上限，已截取可用部分。"
-            : "");
-        const preview =
-          personalDraft && !s ? "\n\n测试模式：笔记、账目与提醒未保存，也不会发送提醒。" : "";
-        const reply = { text: result.text + note + preview, cost: units / 1000 };
+          (result.truncated ? `\n\n${limitNotice}` : "");
+        const reply = { text: result.text + note, cost: units / 1000 };
         if (s) {
           this.sql.exec("UPDATE inbox SET sessionId = ? WHERE id = ?", s.id, id);
           this.sql.exec(
@@ -5177,6 +5215,7 @@ export class PersonalAccount extends DurableObject<Env> {
     session: StoredSession | null,
     plugin: Extract<StoredPlugin, { pluginId: "wechatai/image-generation" }>,
     deadline: number,
+    previewLocale?: "en",
     attachmentBatch?: { connectionId: string; token: string },
     onPending?: (text: string) => Promise<void>,
   ): Promise<{ text: string; cost: number; images: string[] }> {
@@ -5269,7 +5308,8 @@ export class PersonalAccount extends DurableObject<Env> {
           JSON.stringify({ ...meter, units }),
           Date.now(),
         );
-        const text = `![AI 生成图片](/api/assets/${assetId})`;
+        const alt = previewLocale === "en" ? generatedImageAlt : "AI 生成图片";
+        const text = `![${alt}](/api/assets/${assetId})`;
         const reply = { text, cost: units / 1000, images: [assetId] };
         if (session) {
           this.sql.exec("UPDATE inbox SET sessionId = ? WHERE id = ?", session.id, id);
@@ -5393,9 +5433,9 @@ export class PersonalAccount extends DurableObject<Env> {
     return sendUploadedWechatImage(credentials, token, clientId, uploaded);
   }
 
-  private async bind(connectionId = this.selectedLink(), regenerate = false) {
+  private async bind(connectionId = this.selectedLink(), regenerate = false, defaultName = "我的微信") {
     const needsLink = !this.links().length && connectionId === DEFAULT_WECHAT_LINK;
-    if (needsLink) connectionId = this.createLink("我的微信");
+    if (needsLink) connectionId = this.createLink(defaultName);
     else this.requireLink(connectionId, true);
     const link = this.connection(connectionId);
     const active = this.qrRequests.get(connectionId);
@@ -5587,9 +5627,7 @@ export class PersonalAccount extends DurableObject<Env> {
           saved.outputLimit,
           Math.min(deadline, saved.deadline),
           saved.pluginId,
-          saved.attachmentBatch,
-          undefined,
-          saved,
+          { attachmentBatch: saved.attachmentBatch, recovery: saved },
         )
       ).text;
     } catch (error) {
@@ -6057,8 +6095,7 @@ export class PersonalAccount extends DurableObject<Env> {
           model.maxOutputTokens,
           deadline,
           once.pluginId,
-          undefined,
-          onImagePending,
+          { onImagePending },
         )
       ).text;
     }
@@ -6196,8 +6233,10 @@ export class PersonalAccount extends DurableObject<Env> {
         a.maxOutputTokens,
         deadline,
         once ? once.pluginId : s.pluginInstanceId,
-        pending ? { connectionId, token: pending.token } : undefined,
-        onImagePending,
+        {
+          attachmentBatch: pending ? { connectionId, token: pending.token } : undefined,
+          onImagePending,
+        },
       )
     ).text;
   }
