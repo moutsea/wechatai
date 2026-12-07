@@ -306,14 +306,20 @@ describe("browser flow boundary", () => {
       expect(callback.headers.get("content-type")).toContain("text/html");
       const policy = kimiseekEmailError(code)!;
       const html = await callback.text();
-      expect(html).toContain(policy.message);
+      const japanese = locale === "ja";
+      const verify = code === "EMAIL_VERIFICATION_REQUIRED";
+      expect(html).toContain(`<html lang="${japanese ? "ja-JP" : "zh-CN"}">`);
+      expect(html).toContain(japanese ? "<title>メールアドレスの設定 · Wechatai</title>" : "<title>完成邮箱设置 · 微伴</title>");
+      expect(html).toContain(japanese ? "<h1>KimiSeekとの連携が完了していません</h1>" : "<h1>KimiSeek 关联未完成</h1>");
+      const explanation = verify ? "メールアドレスを確認してから" : "このメールアドレスを使用できません";
+      expect(html).toContain(japanese ? explanation : policy.message);
       const channels = locale === "ja" ? "/ja/app/channels?new=1" : "/app/channels?new=1";
-      const recovery = code === "EMAIL_VERIFICATION_REQUIRED"
+      const recovery = verify
         ? `/verify-email?returnTo=${encodeURIComponent(channels)}`
         : "/docs/model-providers#kimiseek";
-      expect(html).toContain(`href="${recovery}"`);
-      expect(html).toContain(`href="${channels}"`);
-      expect(html).toContain(policy.label);
+      const action = verify ? "メールアドレスを確認" : "手動設定の手順を見る";
+      expect(html).toContain(`href="${recovery}">${japanese ? action : policy.label}</a>`);
+      expect(html).toContain(`href="${channels}">${japanese ? "チャンネルとモデルに戻る" : "返回渠道与模型"}</a>`);
       expect(html).not.toContain("稍后重试");
       expect(html).not.toContain(result.apiKey);
       const status = await request(`/api/kimiseek/status/${flow.flowId}`, { headers: { cookie } });

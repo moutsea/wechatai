@@ -777,13 +777,26 @@ app.get("/api/kimiseek/callback", async (c) => {
     await callKimiseek(account, { action: "fail", id, message, errorCode: policy?.code });
     if (policy) {
       deleteCookie(c, "wx_kimiseek_flow", { path: "/api/kimiseek" });
+      const popup = flow?.locale === "ja"
+        ? {
+            lang: "ja-JP",
+            title: "メールアドレスの設定 · Wechatai",
+            heading: "KimiSeekとの連携が完了していません",
+            back: "チャンネルとモデルに戻る",
+          }
+        : {
+            lang: "zh-CN",
+            title: "完成邮箱设置 · 微伴",
+            heading: "KimiSeek 关联未完成",
+            back: "返回渠道与模型",
+          };
       return c.html(
         html`<!doctype html>
-          <html lang="zh-CN">
+          <html lang="${popup.lang}">
             <head>
               <meta charset="utf-8" />
               <meta name="viewport" content="width=device-width,initial-scale=1" />
-              <title>完成邮箱设置 · 微伴</title>
+              <title>${popup.title}</title>
               <style>
                 body {
                   margin: 0;
@@ -820,10 +833,10 @@ app.get("/api/kimiseek/callback", async (c) => {
             </head>
             <body>
               <main>
-                <h1>KimiSeek 关联未完成</h1>
-                <p>${message}</p>
+                <h1>${popup.heading}</h1>
+                <p>${policy.message}</p>
                 <a href="${policy.href}">${policy.label}</a><br />
-                <a href="${policy.channelsHref}">返回渠道与模型</a>
+                <a href="${policy.channelsHref}">${popup.back}</a>
               </main>
             </body>
           </html>`,

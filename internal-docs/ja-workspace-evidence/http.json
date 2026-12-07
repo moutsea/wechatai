@@ -1,5 +1,5 @@
 {
-  "origin": "http://127.0.0.1:34917",
+  "origin": "http://127.0.0.1:51327",
   "runtime": "built Worker and static assets, local-only fixture secrets",
   "responses": [
     {
@@ -189,15 +189,25 @@
       "path": "/internal-docs/ja-workspace-evidence/kimiseek-verified-return.png",
       "status": 404,
       "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/task-image-credit-limit.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/kimiseek-email-popup.png",
+      "status": 404,
+      "internal_document_absent": true
     }
   ],
   "assets": [
     {
-      "path": "/assets/arrow-up-right-hQwSw3Sp.js",
+      "path": "/assets/arrow-up-right-BTrIGf4N.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 5751,
-      "sha256": "6c30d996c1b7394d422ba1ffb359745c8572645f878562fc95c964ddb8d75e46"
+      "sha256": "c29ff76fdf4eb88bef97834481df7aa22d99f83916b33a48dc011a2fcefdef85"
     },
     {
       "path": "/assets/auth-CaBoElAR.js",
@@ -207,25 +217,25 @@
       "sha256": "dc15d8e4d1026d596cd6f866a49b93a531e7c7c4895114d24d1395115038c4ca"
     },
     {
-      "path": "/assets/chevron-down-BYRF8X2t.js",
+      "path": "/assets/chevron-down-DNlIRXAB.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 166,
-      "sha256": "94558a2892d67f7bb9b4489609001763b8c9129b076a815b8f532b0463129c45"
+      "sha256": "a469695460f931fefaa5cde2cb6c20f0f2bf2db7b4b39a64dbeeaf3fc6c4c888"
     },
     {
-      "path": "/assets/i18n-DI1-v4Yk.js",
+      "path": "/assets/i18n-Bjs1d0Vw.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
-      "bytes": 2225341,
-      "sha256": "b384284b5779b9c147fa683b8c775f021dcbd1b1d010e3275c845fbf3ee13051"
+      "bytes": 2226086,
+      "sha256": "758a07cb6fd609e047a5cb913f279a0c4e1f5f1aab284345eec4009871a0b3c8"
     },
     {
-      "path": "/assets/index-CEAHOr6Z.js",
+      "path": "/assets/index-CukINzB3.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
-      "bytes": 73064,
-      "sha256": "a1b694d87b464a329b79d5393c8f88c6f2046ecaf088a6feec2539d1ff3244e2"
+      "bytes": 73066,
+      "sha256": "0b3d54c749cf5047341ee1fbc44bbc9d7eb12f29f307c77d240838079772357c"
     },
     {
       "path": "/assets/index-CvLrmKHs.css",
@@ -235,11 +245,11 @@
       "sha256": "b58ae5198c9fdb1d644429019249849dfea5ccd6d55d0879bb26e3c0aa700b68"
     },
     {
-      "path": "/assets/menu-BPmU6cYf.js",
+      "path": "/assets/menu-CgoFbxkJ.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 227,
-      "sha256": "e3c8a30957b4d3b507c408cfdcc2eba3f346f66a73bca356c39444bd2308a94c"
+      "sha256": "7c6bde6c338bfa0cfb79c6c1a52ef1644bde8814e592851e6226a2c1bf216bf3"
     },
     {
       "path": "/assets/react-BD0cjBZO.js",
@@ -249,11 +259,11 @@
       "sha256": "06f82e24623e229b93a4d49663e241971334d0b0b3ded588c45574276dbcac8c"
     },
     {
-      "path": "/assets/refresh-cw-IlMQfQl9.js",
+      "path": "/assets/refresh-cw-CQYyZZw1.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 359,
-      "sha256": "0cc7846b3b3f1e0a66e2aa150707279dc93e3150f56a6816fb5b27feaab71e95"
+      "sha256": "1efb2820c3120e18b5bf69d354b03288abcb02868b5b8d5da777e9930ab65288"
     },
     {
       "path": "/assets/rolldown-runtime-hePW80VL.js",
@@ -263,11 +273,11 @@
       "sha256": "580ad8c58061a4dde99bde0a56905e382f0568516ee2f5b84dbfb52085709021"
     },
     {
-      "path": "/assets/ui-DIjGwqgc.js",
+      "path": "/assets/ui-CcnDkb_A.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 5693,
-      "sha256": "877ff8cdbaff45c188cf0758c9423e28ea642903c87c895fff5f77492e4dee26"
+      "sha256": "01cdbfe29d2d92493752305cc353e4a142f1c7d9026cbfc4b19edcd465c81f36"
     }
   ]
 }
