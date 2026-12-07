@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { runnerImport } from "vite";
 import type * as LocaleExpectations from "../../scripts/locale-expectations";
 import { createFakeApi } from "../support/fake-api";
+import { languageSwitcher, languageTriggerName, openLanguageMenu, selectLanguage } from "./language-menu";
 
 // Run `pnpm build` first: these regressions depend on real code splitting and prerendering.
 const assets = new URL("../../dist/client/", import.meta.url);
@@ -15,6 +16,10 @@ const {
   fileURLToPath(new URL("../../scripts/locale-expectations.ts", import.meta.url)),
 );
 
+const koreanLanguageNames: Partial<Record<string, string>> = {
+  "zh-CN": "중국어",
+  "ja-JP": "일본어",
+};
 const portugueseLanguageNames: Record<string, string> = {
   "zh-CN": "Chinês",
   en: "Inglês",
@@ -70,18 +75,31 @@ const appMounted = (page: Page, url: string) =>
       new URL(request.url()).pathname === "/api/auth/get-session" && request.frame().url() === url,
   );
 
+for (const [path, section] of [
+  ["/wechat-ai-options", "#four"],
+  ["/wechat-ai-options", "#choose"],
+  ["/", ".landing-faq"],
+  ["/wechat-ai-ban-risk", ".seopage-related"],
+]) {
+  test(`opens the WeChat bot guide from ${path} ${section}`, async ({ page }) => {
+    const mounted = appMounted(page, `${origin}${path}`);
+    await page.goto(`${origin}${path}`);
+    await mounted;
+    const region = page.locator(section);
+    if (path === "/") {
+      await region.getByText("微信机器人怎么选接入路线？", { exact: true }).click();
+    }
+    await region.locator('a[href="/wechat-bot"]').click();
+    await expect(page).toHaveURL(`${origin}/wechat-bot`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("微信机器人怎么弄：先选对路线");
+  });
+}
+
 /** Switcher endonyms (中文, 日本語) are page chrome, not page copy. */
 function withoutSwitcherLabels(text: string) {
   return text.replaceAll("中文", "").replaceAll("日本語", "");
 }
 
-function languageTriggerName(htmlLang: string, label: string) {
-  if (htmlLang === "ko-KR") return `언어：${label}`;
-  if (htmlLang === "ja-JP") return `言語：${label}`;
-  if (htmlLang === "en") return `Language: ${label}`;
-  if (htmlLang === "pt-BR" || htmlLang === "es") return `Idioma：${label}`;
-  return `语言：${label}`;
-}
 const portugueseTrigger = languageTriggerName("pt-BR", "Português");
 
 /** Chinese source strings that must never reach a Japanese page. */
@@ -114,48 +132,36 @@ for (const group of localePageGroups) {
           href,
         );
       }
-      const switchers = page.locator(".site-language");
-      const switcher = switchers.filter({ visible: true });
       const targets = group.filter((target) => target !== expected);
-      await expect(targets.length ? switcher : switchers).toHaveCount(targets.length ? 1 : 0);
-      if (targets.length) {
-        const trigger = switcher.getByRole("button", {
-          name: languageTriggerName(expected.htmlLang, expected.label),
-          exact: true,
-        });
-        await expect(trigger).toContainText(expected.label);
-        await expect(trigger).toHaveAttribute("aria-haspopup", "menu");
-        await expect(trigger).toHaveAttribute("aria-expanded", "false");
-        // Closed menu items do not exist, so they cannot receive Tab focus.
-        await expect(switcher.locator("a")).toHaveCount(0);
-        await trigger.click();
-        await expect(trigger).toHaveAttribute("aria-expanded", "true");
-        await expect(switcher.locator('[role="menuitem"]')).toHaveCount(group.length);
-        const current = switcher.locator('[role="menuitem"][aria-current="true"]');
-        await expect(current).toHaveCount(1);
-        await expect(current).toHaveAttribute("href", expected.path);
+      if (!targets.length) {
+        await expect(page.locator(".site-language")).toHaveCount(0);
+        return;
       }
+
+      const menu = await openLanguageMenu(page, expected.htmlLang, expected.label);
+      await expect(menu.getByRole("menuitem")).toHaveCount(group.length);
+      const current = menu.locator('[role="menuitem"][aria-current="true"]');
+      await expect(current).toHaveCount(1);
+      await expect(current).toHaveAttribute("href", expected.path);
+
       const korean = expected.htmlLang === "ko-KR";
-      if (targets.length) await expect(page.getByRole("menu")).toBeVisible();
       for (const { htmlLang, label, path } of targets) {
-        const name = expected.htmlLang === "pt-BR" ? portugueseLanguageNames[htmlLang] : label;
-        const link = korean
-          ? switcher.locator(`[role="menuitem"][hreflang="${htmlLang}"]`)
-          : switcher.getByRole("menuitem", { name, exact: true });
+        let name = label;
+        if (korean) name = koreanLanguageNames[htmlLang] ?? label;
+        if (expected.htmlLang === "pt-BR") name = portugueseLanguageNames[htmlLang];
+        const link = menu.getByRole("menuitem", { name, exact: true });
         await expect(link).toHaveAttribute("href", path);
         await expect(link).toHaveAttribute("hreflang", htmlLang);
         if (korean && htmlLang === "zh-CN") await expect(link).toHaveText("중국어");
       }
       if (korean) {
-        await expect(switcher).not.toContainText(/\p{Script=Han}/u);
+        await expect(languageSwitcher(page)).not.toContainText(/\p{Script=Han}/u);
         await page.keyboard.press("Escape");
         await page.setViewportSize({ width: 390, height: 844 });
         await page.getByRole("button", { name: "메뉴 열기", exact: true }).click();
-        const mobile = page.locator(".site-mobile-menu");
-        const mobileTrigger = mobile.getByRole("button", { name: "언어：한국어", exact: true });
-        await expect(mobileTrigger).toBeVisible();
-        await mobileTrigger.click();
-        const chinese = mobile.getByRole("menuitem", { name: "중국어", exact: true });
+        const mobile = page.locator(".site-mobile-menu.is-open:visible");
+        const mobileMenu = await openLanguageMenu(mobile, "ko-KR", "한국어");
+        const chinese = mobileMenu.getByRole("menuitem", { name: "중국어", exact: true });
         await expect(chinese).toBeVisible();
         await expect(chinese).toHaveAttribute("href", group[0].path);
         await expect(chinese).toHaveAttribute("hreflang", "zh-CN");
@@ -165,15 +171,16 @@ for (const group of localePageGroups) {
         await page.keyboard.press("Escape");
         await page.setViewportSize({ width: 390, height: 844 });
         await page.getByRole("button", { name: "Abrir menu", exact: true }).click();
-        const mobile = page.locator(".site-mobile-menu");
-        await mobile.getByRole("button", { name: portugueseTrigger, exact: true }).click();
-        await expect(mobile.locator('[role="menuitem"][hreflang]')).toHaveCount(group.length);
+        const mobile = page.locator(".site-mobile-menu.is-open:visible");
+        const mobileMenu = await openLanguageMenu(mobile, "pt-BR", "Português");
+        await expect(mobileMenu.locator('[role="menuitem"][hreflang]')).toHaveCount(group.length);
         for (const { htmlLang, path } of targets) {
-          const link = mobile.getByRole("menuitem", {
+          const link = mobileMenu.getByRole("menuitem", {
             name: portugueseLanguageNames[htmlLang],
             exact: true,
           });
           await expect(link).toHaveAttribute("href", path);
+          await expect(link).toHaveAttribute("hreflang", htmlLang);
           await expect(link.and(page.locator(":lang(pt-BR)"))).toBeVisible();
         }
       }
@@ -192,13 +199,20 @@ for (const [suffix, selector, attribute, value] of [
     await page.goto(`${origin}/pricing${suffix}`);
     await mounted;
 
-    const switcher = page.locator(".site-language");
-    // 语言切换器是下拉菜单：先展开，再点菜单项。
-    await switcher
-      .getByRole("button", { name: languageTriggerName("zh-CN", "中文"), exact: true })
-      .click();
-    await switcher.getByRole("menuitem", { name: "Español", exact: true }).click();
-    await expect(page).toHaveURL(`${origin}/es/pricing${suffix}`);
+    const target = `/es/pricing${suffix}`;
+    const menu = await openLanguageMenu(page, "zh-CN", "中文");
+    const destinationMounted = appMounted(page, origin + target);
+    await selectLanguage(menu, { name: "Español", href: target, hreflang: "es" });
+    await destinationMounted;
+    await expect(page).toHaveURL(`${origin}${target}`);
+    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Empieza gratis y pasa a Plus cuando necesites más",
+        exact: true,
+      }),
+    ).toBeVisible();
     await expect(page.locator(selector)).toHaveAttribute(attribute, value);
   });
 }
@@ -374,11 +388,11 @@ test.describe("short touch viewport", () => {
   }
 });
 
-for (const [path, fragment] of [
-  ["", "how"],
-  ["/wechat-ai", "models"],
-  ["/wechat-bot", "routes"],
-  ["/wechat-deepseek", "config"],
+for (const [path, fragment, heading] of [
+  ["", "how", "Bring your AI into WeChat"],
+  ["/wechat-ai", "models", "WeChat AI: bring your own model into WeChat chat"],
+  ["/wechat-bot", "routes", "How to build a WeChat bot: choose the right route first"],
+  ["/wechat-deepseek", "config", "Want to use DeepSeek in WeChat? Start here"],
 ]) {
   test(`keeps #${fragment} when switching ${path || "home"} from Portuguese to English`, async ({
     page,
@@ -386,13 +400,19 @@ for (const [path, fragment] of [
     const mounted = page.waitForRequest("**/api/auth/get-session");
     await page.goto(`${origin}/pt${path}#${fragment}`);
     await mounted;
-    const switcher = page.getByRole("navigation", { name: "Idioma" });
-    await switcher.getByRole("button", { name: portugueseTrigger, exact: true }).click();
-    await switcher.getByRole("menuitem", { name: "Inglês", exact: true }).click();
-    await expect(page).toHaveURL(`${origin}/en${path}#${fragment}`);
+    const target = `/en${path}#${fragment}`;
+    const menu = await openLanguageMenu(page, "pt-BR", "Português");
+    const destinationMounted = appMounted(page, origin + target);
+    await selectLanguage(menu, { name: "Inglês", href: target, hreflang: "en" });
+    await destinationMounted;
+    await expect(page).toHaveURL(`${origin}${target}`);
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.getByRole("heading", { level: 1, name: heading, exact: true })).toBeVisible();
     await expect(page.locator(`#${fragment}`)).toBeInViewport();
   });
 }
+
+const englishPricingHeading = "Start free, upgrade to Plus when you need more";
 
 test("keeps the selected annual plan when switching Portuguese pricing to English", async ({
   page,
@@ -403,10 +423,16 @@ test("keeps the selected annual plan when switching Portuguese pricing to Englis
   await mounted;
   await expect(page.locator("#plan-year")).toHaveAttribute("aria-current", "true");
 
-  const switcher = page.getByRole("navigation", { name: "Idioma" });
-  await switcher.getByRole("button", { name: portugueseTrigger, exact: true }).click();
-  await switcher.getByRole("menuitem", { name: "Inglês", exact: true }).click();
-  await expect(page).toHaveURL(`${origin}/en/pricing${suffix}`);
+  const target = `/en/pricing${suffix}`;
+  const menu = await openLanguageMenu(page, "pt-BR", "Português");
+  const destinationMounted = appMounted(page, origin + target);
+  await selectLanguage(menu, { name: "Inglês", href: target, hreflang: "en" });
+  await destinationMounted;
+  await expect(page).toHaveURL(`${origin}${target}`);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(
+    page.getByRole("heading", { level: 1, name: englishPricingHeading, exact: true }),
+  ).toBeVisible();
   await expect(page.locator("#plan-year")).toHaveAttribute("aria-current", "true");
   await expect(page.locator("#plan-year h3")).toBeInViewport();
 });
@@ -421,10 +447,17 @@ test("keeps the pricing estimator open when switching Portuguese to English on m
   await expect(page.locator("#pricing-estimate")).toHaveAttribute("open", "");
 
   await page.getByRole("button", { name: "Abrir menu", exact: true }).click();
-  const mobile = page.locator(".site-mobile-menu");
-  await mobile.getByRole("button", { name: portugueseTrigger, exact: true }).click();
-  await mobile.getByRole("menuitem", { name: "Inglês", exact: true }).click();
-  await expect(page).toHaveURL(`${origin}/en/pricing#estimate`);
+  const mobile = page.locator(".site-mobile-menu.is-open:visible");
+  const menu = await openLanguageMenu(mobile, "pt-BR", "Português");
+  const target = "/en/pricing#estimate";
+  const destinationMounted = appMounted(page, origin + target);
+  await selectLanguage(menu, { name: "Inglês", href: target, hreflang: "en" });
+  await destinationMounted;
+  await expect(page).toHaveURL(`${origin}${target}`);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(
+    page.getByRole("heading", { level: 1, name: englishPricingHeading, exact: true }),
+  ).toBeVisible();
   await expect(page.locator("#pricing-estimate")).toHaveAttribute("open", "");
   await expect(page.locator("#estimate h2")).toBeInViewport();
 });
@@ -542,6 +575,9 @@ for (const path of locale404Probes) {
     await mounted;
     await expect(page.getByRole("heading", { name: "这个页面没有找到。" })).toBeVisible();
     await expect(page.getByText("免费开始，按需升级 Plus")).toHaveCount(0);
+    // A closed menu has no links, so assert the trigger itself is absent.
+    await expect(languageSwitcher(page)).toHaveCount(0);
+    await expect(page.locator(".site-language button")).toHaveCount(0);
     await expect(page.locator(".site-header a[hreflang]")).toHaveCount(0);
   });
 }
@@ -552,6 +588,7 @@ test("returns a real 404 for an unregistered English document", async ({ page })
   expect(response?.status()).toBe(404);
   await mounted;
   await expect(page.getByRole("heading", { name: "这个页面没有找到。" })).toBeVisible();
+  await expect(languageSwitcher(page)).toHaveCount(0);
   await expect(page.locator(".site-header a[hreflang]")).toHaveCount(0);
   await expect(page.getByText("Put your AI to work in WeChat.")).toHaveCount(0);
 });
@@ -1344,13 +1381,26 @@ test("English docs keep navigation, search, table of contents and pagination in 
   const next = page.locator(".docs-pagination a").last();
   await expect(next).toHaveAttribute("href", "/en/docs/channels-models");
   await expect(next).toContainText("Next");
-  await page.locator(".site-language").getByRole("button", { name: "Language: English", exact: true }).click();
   // 文档页只有 zh/en 两个语种组，切换器不做 query/fragment 保留（与 main 一致）；
   // es/pt 组内的 hash 保留由 “preserves pricing state when switching to Spanish” 覆盖。
-  await expect(page.locator('.site-language [role="menuitem"]', { hasText: "中文" })).toHaveAttribute(
-    "href",
-    "/docs/getting-started",
-  );
+  const languageMenu = await openLanguageMenu(page, "en", "English");
+  const target = "/docs/getting-started";
+  const destinationMounted = appMounted(page, origin + target);
+  await selectLanguage(languageMenu, {
+    name: "中文",
+    href: target,
+    hreflang: "zh-CN",
+  });
+  await destinationMounted;
+  await expect(page).toHaveURL(origin + target);
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "微信 AI 使用指南：配置 AI 渠道并扫码连接",
+      exact: true,
+    }),
+  ).toBeVisible();
 });
 
 test("keeps the original Xiaowei prompt in the English tutorial", async ({ page }) => {
@@ -1975,16 +2025,13 @@ test("serves the Japanese homepage and pricing page without Chinese page copy", 
     CHINESE_RESIDUE,
   );
 
-  const switcher = page.locator(".site-language");
-  await switcher.getByRole("button", { name: "言語：日本語", exact: true }).click();
-  await expect(switcher.getByRole("menuitem", { name: "English", exact: true })).toHaveAttribute(
-    "href",
-    "/en",
-  );
-  await expect(switcher.getByRole("menuitem", { name: "中文", exact: true })).toHaveAttribute(
-    "href",
-    "/",
-  );
+  const languageMenu = await openLanguageMenu(page, "ja-JP", "日本語");
+  await expect(
+    languageMenu.getByRole("menuitem", { name: "English", exact: true }),
+  ).toHaveAttribute("href", "/en");
+  await expect(
+    languageMenu.getByRole("menuitem", { name: "中文", exact: true }),
+  ).toHaveAttribute("href", "/");
 
   await page.goto(`${origin}/ja/pricing`);
   await expect(page.locator("h1")).toHaveText("無料で始めて、必要に応じて Plus へ");
@@ -2087,7 +2134,7 @@ test("serves the Japanese landing pages with localized chrome and Chinese guide 
   await expect(page.locator(".seopage-skip")).toHaveText("本文へスキップ");
   await expect(page.locator('.seopage-breadcrumb a[href="/ja"]')).toHaveText("ホーム");
   await expect(page.locator(".seopage-faq h2")).toHaveText("よくある質問");
-  await expect(page.locator(".seopage-related a[href='/wechat-claude']")).toContainText(
+  await expect(page.locator(".seopage-related a[href='/ja/wechat-claude']")).toContainText(
     "WeChat で Claude を使う",
   );
   expect(withoutSwitcherLabels(await page.locator("body").innerText())).not.toMatch(
@@ -2105,30 +2152,32 @@ test("serves the Japanese landing pages with localized chrome and Chinese guide 
   await page.goto(`${origin}/ja/wechat-bot`);
   await japaneseMounted;
   await expect(page.locator("h1")).toHaveText("WeChat ボットの作り方：まず経路を選ぶ");
-  const switcher = page.locator(".site-language");
-  await switcher.getByRole("button", { name: "言語：日本語", exact: true }).click();
-  await expect(switcher.getByRole("menuitem", { name: "English", exact: true })).toHaveAttribute(
-    "href",
-    "/en/wechat-bot",
-  );
-  await expect(switcher.getByRole("menuitem", { name: "Español", exact: true })).toHaveAttribute(
+  const jaMenu = await openLanguageMenu(page, "ja-JP", "日本語");
+  await expect(jaMenu.getByRole("menuitem", { name: "Español", exact: true })).toHaveAttribute(
     "href",
     "/es/wechat-bot",
   );
-  await expect(switcher.getByRole("menuitem", { name: "中文", exact: true })).toHaveAttribute(
+  await expect(jaMenu.getByRole("menuitem", { name: "中文", exact: true })).toHaveAttribute(
     "href",
     "/wechat-bot",
   );
   const englishPath = "/en/wechat-bot";
   const destination = page.waitForResponse(`${origin}${englishPath}`);
   const englishMounted = appMounted(page, `${origin}${englishPath}`);
-  await switcher.getByRole("menuitem", { name: "English", exact: true }).click();
+  await selectLanguage(jaMenu, { name: "English", href: englishPath, hreflang: "en" });
   expect((await destination).status()).toBe(200);
   await englishMounted;
   await expect(page).toHaveURL(`${origin}${englishPath}`);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await switcher.getByRole("button", { name: "Language: English", exact: true }).click();
-  await expect(switcher.getByRole("menuitem", { name: "日本語", exact: true })).toHaveAttribute(
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "How to build a WeChat bot: choose the right route first",
+      exact: true,
+    }),
+  ).toBeVisible();
+  const enMenu = await openLanguageMenu(page, "en", "English");
+  await expect(enMenu.getByRole("menuitem", { name: "日本語", exact: true })).toHaveAttribute(
     "href",
     "/ja/wechat-bot",
   );
@@ -2195,10 +2244,16 @@ test("serves the Korean homepage and pricing page without Chinese page copy", as
   await expect(faq).toContainText("모델 API 키를 직접 준비해야 하나요?");
   expect(await page.locator("body").innerText()).not.toMatch(/\p{Script=Han}/u);
 
-  await page.goto(`${origin}/pricing`);
-  await page.getByRole("button", { name: "语言：中文", exact: true }).click();
-  await page.getByRole("menuitem", { name: "한국어", exact: true }).click();
-  await expect(page).toHaveURL(`${origin}/ko/pricing`);
+  const pricingUrl = `${origin}/pricing`;
+  const pricingMounted = appMounted(page, pricingUrl);
+  await page.goto(pricingUrl);
+  await pricingMounted;
+  const zhMenu = await openLanguageMenu(page, "zh-CN", "中文");
+  const target = "/ko/pricing";
+  const destinationMounted = appMounted(page, origin + target);
+  await selectLanguage(zhMenu, { name: "한국어", href: target, hreflang: "ko-KR" });
+  await destinationMounted;
+  await expect(page).toHaveURL(origin + target);
   await expect(page.locator("html")).toHaveAttribute("lang", "ko-KR");
   await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute("content", "ko_KR");
   await expect(page.locator("h1")).toHaveText(

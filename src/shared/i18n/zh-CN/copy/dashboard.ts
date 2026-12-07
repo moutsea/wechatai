@@ -82,6 +82,7 @@ export const dashboardCopy = {
     lastMessage: "最近消息",
     waitingForMessage: "等待第一条消息",
     manageConnections: "管理连接",
+    topupReminder: "今日赠额剩余不超过 20%，查看加油包",
     weeklyUsage: "这周的好奇心",
     chartLabel: "最近七天 Credits 使用量",
     chartPoint: "{date}：{credits} credits",

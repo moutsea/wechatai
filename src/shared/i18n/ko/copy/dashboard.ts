@@ -86,6 +86,7 @@ export const dashboardCopy: DashboardCopy = {
     lastMessage: "마지막 메시지",
     waitingForMessage: "첫 메시지를 기다리는 중",
     manageConnections: "연결 관리",
+    topupReminder: "오늘 지급된 크레딧이 20% 이하로 남았습니다. 크레딧 팩 보기",
     weeklyUsage: "이번 주 크레딧 사용량",
     chartLabel: "최근 7일간 크레딧 사용량",
     chartPoint: "{date}: {credits} 크레딧",

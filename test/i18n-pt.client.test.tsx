@@ -207,7 +207,7 @@ describe("published Brazilian Portuguese pages", () => {
       path: "/pt/wechat-deepseek",
       heading: "Quer usar DeepSeek no WeChat? Comece aqui",
       faq: 8,
-      related: "/wechat-claude",
+      related: "/pt/wechat-claude",
       copyLabel: null,
     },
     {

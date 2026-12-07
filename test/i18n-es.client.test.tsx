@@ -28,6 +28,16 @@ const landingPages = [
 ] as const;
 
 describe("published Spanish pages", () => {
+  it.each(["claude", "kimi", "qwen", "glm"])(
+    "lists models after switching channels on %s",
+    (model) => {
+      const text = parse(`/es/wechat-${model}`).querySelector("main")?.textContent;
+      expect(text).toMatch(
+        /\/wx channels[\s\S]*\/wx channel <n>[\s\S]*\/wx models[\s\S]*\/wx model <n>/,
+      );
+    },
+  );
+
   it("renders the Spanish homepage with localized chrome, plans and FAQ", () => {
     const document = parse("/es");
     expect(document.documentElement.lang).toBe("es");

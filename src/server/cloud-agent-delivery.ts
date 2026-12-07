@@ -23,6 +23,7 @@ export class CloudAgentDelivery {
   constructor(
     private storage: DurableObjectStorage,
     private isStale: (task: CloudTask) => boolean,
+    private formatCompletedReply: (text: string) => string = (text) => text,
   ) {
     this.store = new CloudAgentStore(storage);
   }
@@ -119,7 +120,9 @@ export class CloudAgentDelivery {
         this.storage.sql.exec(
           "INSERT INTO inbox (id,payload,state,reply,createdAt,sessionId,connectionId) VALUES (?,'{}','reply',?,?,?,?)",
           replyId(id),
-          body,
+          task.state === "completed" && task.result.trim()
+            ? this.formatCompletedReply(body)
+            : body,
           now,
           task.sessionId,
           task.connectionId,

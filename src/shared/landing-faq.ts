@@ -45,6 +45,12 @@ export const LANDING_FAQ: readonly LandingFaqItem[] = [
     guide: { href: "/docs/channels-models", label: "查看支持的渠道与模型配置" },
   },
   {
+    question: "微信机器人怎么选接入路线？",
+    answer:
+      "想在自己的微信里和 AI 单聊，可以用微信 ClawBot 插件。想给团队发内部通知，可以选企业微信自建应用。用非官方协议让个人号自动回复好友有封号风险。",
+    guide: { href: "/wechat-bot", label: "比较三条微信机器人接入路线与风险" },
+  },
+  {
     question: "从注册到在微信里聊上，要几步？",
     answer:
       "普通聊天分三步：配置模型、扫码连接微信、发送消息。开始前先确认微信有 ClawBot 入口并准备好 API Key；手机浏览时，用电脑或另一台设备展示二维码。已有 Agent 可按对应指南连接，无需另配本站模型。",
