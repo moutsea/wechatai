@@ -33,6 +33,8 @@ export const CLOUD_AGENT_UNAVAILABLE_MESSAGE = "运营方尚未开启云端服�
 export const CLOUD_AGENT_ADMIN_ONLY_MESSAGE = "小薇目前仅对管理员开放内测。";
 export const CLOUD_AGENT_FAILURE_BILLING_NOTE =
   "本次未扣 credits；已发生的模型 API 费用以服务商账单为准。";
+export const CLOUD_FILE_FAILURE_NOTE =
+  "本次未扣 credits。请重新提交文件处理任务；已发生的模型 API 费用以服务商账单为准。";
 export const CLOUD_AGENT_STATUS_MESSAGE =
   "云端服务已配置，首次提交时会自动开通。今日已用 {usedToday} / {dailyLimit} 次，执行中 {active} / {maxActive} 个。请在微信发送任务验证实际运行。";
 export const cloudAgentInputSchema = z

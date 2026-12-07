@@ -22,6 +22,7 @@ import { gif } from "./helpers/generated-gif";
 import { pixelPng, pngWithoutPixels } from "./helpers/generated-png";
 import { generatedPdf, pdfWithMissingPage } from "./helpers/generated-pdf";
 import { imageLimitDetails } from "./helpers/cloud-image-limit-details";
+import { fileTransferDetails } from "./helpers/cloud-file-transfer-details";
 import { countTextTokens } from "../src/server/tokenizer";
 import { creditUnits } from "../src/server/wallet";
 import {
@@ -582,6 +583,11 @@ describe("cloud Agent user entry", () => {
       await wake(stub);
       const result = (await tasks(stub))[0];
       expect(result).toMatchObject({ state: "failed", settled: 0 });
+      if (status === 404)
+        expect(await api(stub, "cloud.task", { id: result.id })).toMatchObject({
+          ok: true,
+          data: fileTransferDetails.missing,
+        });
       expect(result.error).toContain("未扣 credits");
       expect(result.error).not.toContain("private upstream");
       expect((await stub.snapshot()).ledger.filter((row) => row.kind === "usage")).toHaveLength(0);
@@ -606,6 +612,10 @@ describe("cloud Agent user entry", () => {
       settled: 0,
       fileStartedAt: expect.any(Number),
     });
+    expect(await api(stub, "cloud.task", { id: task.id })).toMatchObject({
+      ok: true,
+      data: fileTransferDetails.retrying,
+    });
     expect(task.nextAt).toBeLessThanOrEqual(task.fileStartedAt! + CLOUD_FILE_RETRY_MS);
     await runInDurableObject(stub, (_, state) =>
       new CloudAgentStore(state.storage).patch(task, {
@@ -620,6 +630,10 @@ describe("cloud Agent user entry", () => {
     });
     await wake(stub);
     expect(downloads).toBe(1);
+    expect(await api(stub, "cloud.task", { id: task.id })).toMatchObject({
+      ok: true,
+      data: fileTransferDetails.expired,
+    });
     expect(await tasks(stub)).toMatchObject([
       { state: "failed", settled: 0, error: expect.stringContaining("重试已超过 10 分钟") },
     ]);

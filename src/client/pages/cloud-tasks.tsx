@@ -34,6 +34,7 @@ import "./cloud-tasks.css";
 import {
   CLOUD_AGENT_STORAGE_BYTES,
   CLOUD_AGENT_FAILURE_BILLING_NOTE,
+  CLOUD_FILE_FAILURE_NOTE,
   CLOUD_AGENT_FILE_LIMITS_NOTE,
   type CloudAgentStorageUsage,
   type CloudAgentTask,
@@ -46,10 +47,11 @@ function japaneseTaskError(error: string) {
   return error
     .split(/\n+/)
     .map((paragraph) => {
-      if (!paragraph.endsWith(CLOUD_AGENT_FAILURE_BILLING_NOTE))
-        return workspaceError(paragraph, "ja");
-      const diagnosis = paragraph.slice(0, -CLOUD_AGENT_FAILURE_BILLING_NOTE.length);
-      return workspaceError(diagnosis, "ja") + jaCopy[CLOUD_AGENT_FAILURE_BILLING_NOTE];
+      const note = [CLOUD_AGENT_FAILURE_BILLING_NOTE, CLOUD_FILE_FAILURE_NOTE].find((suffix) =>
+        paragraph.endsWith(suffix),
+      );
+      if (!note) return workspaceError(paragraph, "ja");
+      return workspaceError(paragraph.slice(0, -note.length), "ja") + jaCopy[note];
     })
     .join("\n\n");
 }

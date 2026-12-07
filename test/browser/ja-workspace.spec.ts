@@ -11,6 +11,7 @@ import { roleVariables } from "../../src/shared/roleplay";
 import type { RemoteAgentKind } from "../../src/shared/remote-agent";
 import { createFakeApi } from "../support/fake-api";
 import { imageLimitDetails } from "../helpers/cloud-image-limit-details";
+import { fileTransferDetails } from "../helpers/cloud-file-transfer-details";
 import { emptyFunnelSummary } from "../../src/shared/funnel-report";
 
 const origin = "https://ja-workspace.test";
@@ -522,6 +523,19 @@ test("failed Japanese task retains the model payment remedy and fee notice", asy
   await page.screenshot({ path: "internal-docs/ja-workspace-evidence/task-payment-failure.png" });
 });
 
+test("Japanese file transfer in progress explains automatic retry and cancellation after refresh", async ({ page }) => {
+  await fixture(page, { task: { ...fileTransferDetails.retrying, credits: undefined, result: "" } });
+  await page.goto(origin + "/ja/app/tasks/task-1");
+  await page.reload();
+  await expect(page.locator(".cloud-task-status")).toHaveText("結果を処理中");
+  const notice = page.locator(".cloud-task-error");
+  await expect(notice).toContainText("最大10分間、自動で再試行");
+  await expect(notice).toContainText("/wx stop");
+  await expect(notice).toContainText("キャンセルした場合、クレジットは消費されません");
+  await expect(page.getByRole("button", { name: "ファイル受信をキャンセル" })).toBeVisible();
+  await page.screenshot({ path: "internal-docs/ja-workspace-evidence/task-file-retrying.png" });
+});
+
 // Saved Worker outcomes are also the API contract for task history after a reload.
 const clarificationQuestion = "请提供需要汇总的日期范围。";
 for (const outcome of [
@@ -536,6 +550,16 @@ for (const outcome of [
     status: "cancelled",
     error: "已取消生成文件的接收，本次未扣 credits；已发生的模型 API 费用以服务商账单为准。",
     guidance: ["生成ファイルの受信をキャンセルしました", "プロバイダーの請求"],
+  },
+  {
+    name: "missing generated file",
+    ...fileTransferDetails.missing,
+    guidance: ["生成ファイルが見つかりません", "ファイル処理タスクを再送", "プロバイダーの請求"],
+  },
+  {
+    name: "expired file transfer",
+    ...fileTransferDetails.expired,
+    guidance: ["10分間", "受信を終了", "ファイル処理タスクを再送", "プロバイダーの請求"],
   },
   {
     name: "model refusal",
