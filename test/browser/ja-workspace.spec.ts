@@ -1806,6 +1806,29 @@ test("Japanese personal assistant sends the preview language and displays the te
   await dialog.screenshot({ path: "internal-docs/ja-workspace-evidence/personal-test-preview.png" });
 });
 
+test("Japanese roleplay sends the preview language and displays the truncation notice", async ({ page }) => {
+  const snapshot = await fixture(page, { models: true });
+  const plugin = await createFakeApi()<NonNullable<Snapshot["plugins"]>[number]>("/plugins", {
+    method: "POST",
+    body: JSON.stringify({ pluginId: "wechatai/roleplay", name: "旅人", shortcut: "tabi", description: "あなたは旅人です。", modelId: snapshot.assistants[0].id }),
+  });
+  snapshot.plugins = [plugin];
+  const query = "森を案内して";
+  const notice = "出力またはクレジットの上限に達したため、結果の一部を省略しました。";
+  let payload: unknown;
+  await page.route(`**/api/plugins/${plugin.id}/test`, (route) => {
+    payload = route.request().postDataJSON();
+    return route.fulfill({ json: { text: "森の分かれ道で\n\n" + notice, cost: 0.132 } });
+  });
+  await page.goto(`${origin}/ja/app/plugins?plugin=wechatai%2Froleplay&config=${plugin.id}`);
+  await page.getByRole("button", { name: "設定をテスト", exact: true }).click();
+  const dialog = page.getByRole("dialog").last();
+  await dialog.locator("textarea").fill(query);
+  await dialog.getByRole("button", { name: "テストを開始" }).click();
+  await expect(dialog.locator(".research-test-result")).toContainText(notice);
+  expect(payload).toEqual({ query, locale: "ja" });
+});
+
 for (const scenario of ["success", "partial", "limit"] as const) {
   test(`Japanese DS Chat displays the Worker preview for ${scenario}`, async ({ page }) => {
     const snapshot = await fixture(page, { models: true });

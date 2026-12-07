@@ -1,5 +1,5 @@
 {
-  "origin": "http://127.0.0.1:57021",
+  "origin": "http://127.0.0.1:60469",
   "runtime": "built Worker and static assets, local-only fixture secrets",
   "responses": [
     {
@@ -289,6 +289,11 @@
       "path": "/internal-docs/ja-workspace-evidence/ds-chat-preview.png",
       "status": 404,
       "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/roleplay-preview.png",
+      "status": 404,
+      "internal_document_absent": true
     }
   ],
   "assets": [
@@ -321,18 +326,18 @@
       "sha256": "046f265c8779d033a06e2b22fa64e85cf35e1d5dc3f1b014b017624172a326e6"
     },
     {
+      "path": "/assets/index-3MUwDBBP.js",
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "bytes": 73064,
+      "sha256": "38be373a31e540fa39ccf8167ef82afd34a8b06555cfe47984d4c251227cda3c"
+    },
+    {
       "path": "/assets/index-CvLrmKHs.css",
       "status": 200,
       "content_type": "text/css; charset=utf-8",
       "bytes": 163840,
       "sha256": "b58ae5198c9fdb1d644429019249849dfea5ccd6d55d0879bb26e3c0aa700b68"
-    },
-    {
-      "path": "/assets/index-S0ryf4iH.js",
-      "status": 200,
-      "content_type": "text/javascript; charset=utf-8",
-      "bytes": 73064,
-      "sha256": "f563ca2cfb091b98b2d4e1b79b325f6d841efe77d3fcbb3fd7c4dbfc3894edfa"
     },
     {
       "path": "/assets/menu-BpPqqRpT.js",

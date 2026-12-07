@@ -245,6 +245,27 @@ function mockModel(
 }
 
 describe("roleplay account and gateway", () => {
+  it("localizes the truncation notice in a Japanese roleplay preview after metering", async () => {
+    const { stub, model } = await setup("chat-completions", true, { model: "gpt-4o", maxOutputTokens: 64 });
+    const role = await saveRole(stub, model.id, { name: "旅人", shortcut: "tabi", description: "あなたは旅人です。" });
+    const answer = "森の分かれ道で立ち止まると、木々の向こうから小さな鐘の音が聞こえた。旅人は地図を広げ、川沿いの道を指さした。「あそこだよ。」";
+    mockModel("chat-completions", () => Response.json({
+      choices: [{ finish_reason: "stop", message: { role: "assistant", content: answer } }],
+      usage: { completion_tokens: 56 },
+    }));
+    const input = { id: role.id, query: "森を案内して" };
+    const original = await api(stub, "plugin.test", input);
+    const japanese = await api(stub, "plugin.test", { ...input, locale: "ja" });
+    expect(original.ok && japanese.ok).toBe(true);
+    const [excerpt, notice] = original.data.text.split("\n\n");
+    expect(answer.startsWith(excerpt)).toBe(true);
+    expect(notice).toContain("提示：回复已达到");
+    expect(japanese.data).toEqual({
+      text: excerpt + "\n\n出力またはクレジットの上限に達したため、結果の一部を省略しました。",
+      cost: original.data.cost,
+    });
+  });
+
   it("isolates the same role across WeChat links and supports web-created stories", async () => {
     const { stub, model } = await setup();
     const role = await saveRole(stub, model.id, { firstMessage: "开场白" });

@@ -3937,10 +3937,7 @@ export class PersonalAccount extends DurableObject<Env> {
         const query = typeof p.query === "string" ? p.query.trim() : "";
         if (!query || query.length > 2000)
           throw new AppError("invalid_query", "请输入 1–2000 字的测试问题");
-        const previewLocale =
-          p.locale === "ja" && (plugin.pluginId === "wechatai/personal-assistant" || plugin.pluginId === "wechatai/web-research")
-            ? "ja"
-            : undefined;
+        const previewLocale = p.locale === "ja" ? "ja" : undefined;
         data = await this.testModel(a, query, Math.min(1024, a.maxOutputTokens), plugin, previewLocale);
       } else if (action === "channel.save") {
         const channel = await this.prepareChannel(
