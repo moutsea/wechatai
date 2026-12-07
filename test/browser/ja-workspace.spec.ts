@@ -1434,6 +1434,33 @@ test("Japanese billing return waits for the account when the session arrives lat
     .toBeNull();
 });
 
+test("Japanese WeChat distinguishes the remote entry label from a channel's own name", async ({ page }) => {
+  const snapshot = await fixture(page, { remotePlugin: "openclaw", models: true });
+  const plugin = snapshot.plugins![0];
+  snapshot.currentSession = {
+    id: "current", title: "仕事", pluginInstanceId: plugin.id, pluginName: plugin.name,
+    assistantId: null, assistantName: plugin.name, channelId: "", channelName: "远程 Agent", model: "",
+  };
+  await page.goto(origin + "/ja/app/wechat");
+  const entry = page.locator(".binding-details > div").first().locator("strong");
+  await expect(entry).toHaveText("リモートエージェント");
+  await page.reload();
+  await expect(entry).toHaveText("リモートエージェント");
+  await page.locator(".binding-details").screenshot({
+    path: "internal-docs/ja-workspace-evidence/wechat-remote-entry.png",
+  });
+
+  const model = snapshot.assistants[0];
+  snapshot.currentSession = {
+    id: "model-session", title: "仕事", assistantId: model.id, assistantName: model.name,
+    channelId: model.channelId, channelName: "远程 Agent", model: model.model,
+  };
+  await page.reload();
+  await expect(entry).toHaveText("远程 Agent");
+  await page.goto(origin + "/ja/app");
+  await expect(page.locator(".connection-detail strong").first()).toHaveText("远程 Agent");
+});
+
 test("first Japanese QR request uses the page locale and shows the saved link after refresh", async ({ page }) => {
   const snapshot = await fixture(page);
   await page.route("**/api/wechat/bind", (route) => {

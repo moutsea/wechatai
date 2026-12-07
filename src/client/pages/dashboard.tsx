@@ -23,7 +23,7 @@ import { DashboardOnboarding } from "./dashboard-onboarding";
 import { dashboardSetupProgress } from "../../shared/onboarding";
 import { trackFunnel } from "../analytics-client";
 import { useLocale } from "../locale";
-import { dashboardCopy, formatCopy, hasDefaultSessionTitle } from "../../shared/i18n/dashboard";
+import { dashboardCopy, formatCopy, hasDefaultSessionTitle, sessionChannelName } from "../../shared/i18n/dashboard";
 export function Dashboard() {
   const { data, user, base, request } = useApp();
   const { locale } = useLocale();
@@ -69,12 +69,7 @@ export function Dashboard() {
   const connected = data.connection.status === "connected" && !selectedLink?.paused;
   const { currentSession } = data;
   // The snapshot returns these built-in labels as display strings, including on older accounts.
-  const entryName =
-    currentSession?.channelName === source.executionModelUnavailable
-      ? copy.executionModelUnavailable
-      : currentSession?.channelName === source.remoteAgent
-        ? copy.remoteAgent
-        : currentSession?.channelName || copy.notSet;
+  const entryName = sessionChannelName(locale, currentSession) || copy.notSet;
   const assistantName =
     currentSession?.assistantName === source.deletedPlugin
       ? copy.deletedPlugin

@@ -1,5 +1,5 @@
 import type { Locale } from "./index";
-import type { ChatSession } from "../types";
+import type { ChatSession, Snapshot } from "../types";
 import { dashboardCopy as zh } from "./zh-CN/copy/dashboard";
 import { dashboardCopy as en } from "./en/copy/dashboard";
 import { dashboardCopy as es } from "./es/copy/dashboard";
@@ -19,4 +19,13 @@ export function formatCopy(template: string, values: Record<string, string | num
 export function hasDefaultSessionTitle(session: Pick<ChatSession, "title" | "autoTitle">) {
   // Older sessions predate the flag and used the original default title as their marker.
   return session.autoTitle ?? session.title === zh.dashboard.newConversation;
+}
+
+export function sessionChannelName(locale: Locale, session: Snapshot["currentSession"]) {
+  // A real channel can have the same name as either system label.
+  if (!session || session.channelId) return session?.channelName;
+  if (session.channelName === zh.dashboard.remoteAgent) return dashboardCopy[locale].dashboard.remoteAgent;
+  if (session.channelName === zh.dashboard.executionModelUnavailable)
+    return dashboardCopy[locale].dashboard.executionModelUnavailable;
+  return session.channelName;
 }

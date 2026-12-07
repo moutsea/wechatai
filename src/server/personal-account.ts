@@ -3596,9 +3596,9 @@ export class PersonalAccount extends DurableObject<Env> {
               cloudModel?.channelName ??
               active?.channelName ??
               (isCloudAgent(currentPlugin)
-                ? "执行模型不可用"
+                ? zhDashboard.dashboard.executionModelUnavailable
                 : current.pluginInstanceId
-                  ? "远程 Agent"
+                  ? zhDashboard.dashboard.remoteAgent
                   : ""),
             model: cloudModel?.model ?? active?.model ?? "",
           }
