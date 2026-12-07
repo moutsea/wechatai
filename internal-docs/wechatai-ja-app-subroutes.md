@@ -347,3 +347,14 @@ Worker 将模型服务诊断、平台扣费说明及适用的附件重发指引�
 小薇达到输出或 credits 上限时，Worker 将截断后的结果、计量和截断说明一起保存。日语任务卡按原文查词，旧词表漏掉了这条说明，导致已结算的任务提示用户重试。补齐日语词条后，列表和详情共用的任务卡能说明截断原因，以及按本次输入和截断后输出计费的规则。已保存的任务使用同一条译文。
 
 浏览器用例 `completed Japanese task explains the charge for truncated output` 打开已结算 0.005 credits 的任务详情，核对完成状态、保留的结果、金额和截断说明。修前在截断说明处收到「操作を完了できませんでした。再試行してください」。见[日语截断任务详情](ja-workspace-evidence/task-truncated.png)。
+
+### 已关联 KimiSeek 的渠道余额
+
+余额接口和账号缓存返回金额、币种 CNY 和查询时间。日语渠道卡片拼接了裸 `¥`，丢失了人民币标识。余额组件现保留响应中的币种，日语页面用已有的账单金额格式器显示余额。浏览器用例 `Japanese linked KimiSeek balance identifies CNY on the channel card` 用同一笔 9.90 CNY 验证，修前是 `¥9.90`，修后是 `元 9.90`。见[日语渠道余额](ja-workspace-evidence/kimiseek-balance.png)。
+
+### 本轮验证
+
+- 在原提交 `ba5ae3fd29bb9a36f3501a2b13d67ed772d75ad5` 的构建上运行两个新增浏览器用例，均在上述文案或币种断言处失败。修复后以相同入口和断言复跑，2/2 通过。
+- `pnpm check` 通过，含 lint、类型检查、Workers 2606/2606、客户端 528/528、构建、预渲染与 SEO。`pnpm test:openclaw` 27/27 通过。
+- 日语、韩语、葡语、西语工作台及多语言首页和认证六个浏览器测试文件以单 worker 运行，143/143 通过，其中日语 50 项。支付、微信及供应商接口使用本地替身。
+- 对已构建的本地 Worker 验证了 26 个 HTTP 响应、11 个 JS/CSS 资产及 386 个构建文件。12 个日语固定页和两个任务详情探针均为 200、`ja-JP`、`noindex`。内部文档及新增截图返回 404，匿名访问 `/api/docs` 返回 401。见[本轮 HTTP 记录](ja-workspace-evidence/http.json)。

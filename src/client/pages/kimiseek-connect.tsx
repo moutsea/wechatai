@@ -11,6 +11,7 @@ import type { ModelImportResult } from "../../shared/types";
 import { kimiseekEmailError } from "../../shared/kimiseek-errors";
 import { dashboardCopy, formatCopy } from "../../shared/i18n/dashboard";
 import { useLocale } from "../locale";
+import { workspaceCurrency } from "../workspace-copy";
 
 type ConnectError = { message: string; code?: string; timedOut?: boolean };
 type ConnectResult = { message?: string; modelImport?: ModelImportResult };
@@ -195,7 +196,7 @@ export function KimiseekBalance({
           recharge: "充值",
         };
   const { request } = useApp();
-  const [balance, setBalance] = useState<{ amount: number; checkedAt: number } | null>(null);
+  const [balance, setBalance] = useState<{ amount: number; currency: "CNY"; checkedAt: number } | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const inFlight = useRef(false);
@@ -227,13 +228,16 @@ export function KimiseekBalance({
       window.removeEventListener("kimiseek-balance-refresh", update);
     };
   }, [refresh]);
+  const formattedBalance = balance && (
+    locale === "ja"
+      ? workspaceCurrency(locale, balance.amount, balance.currency)
+      : `¥${balance.amount.toFixed(2)}`
+  );
   return (
     <div className="kimiseek-balance">
       <div>
         <span>{balanceCopy.title}</span>
-        <strong>
-          {error || (balance ? `¥${balance.amount.toFixed(2)}` : balanceCopy.loading)}
-        </strong>
+        <strong>{error || formattedBalance || balanceCopy.loading}</strong>
       </div>
       <button
         className="icon-button"

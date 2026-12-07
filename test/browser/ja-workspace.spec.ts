@@ -598,6 +598,18 @@ test("channel configuration and built-in provider labels use Japanese", async ({
   await japaneseUi(page);
 });
 
+test("Japanese linked KimiSeek balance identifies CNY on the channel card", async ({ page }) => {
+  const snapshot = await fixture(page, { models: true });
+  snapshot.channels[0].integration = "kimiseek";
+  snapshot.channels[0].name = "KimiSeek";
+  const balance = { amount: 9.9, currency: "CNY", checkedAt: Date.now() };
+  await page.route("**/api/kimiseek/balance", (route) => route.fulfill({ json: balance }));
+  await page.goto(origin + "/ja/app/channels");
+  const cny = new Intl.NumberFormat("ja-JP", { style: "currency", currency: balance.currency });
+  await expect(page.locator(".kimiseek-balance strong")).toHaveText(cny.format(balance.amount));
+  await page.screenshot({ path: "internal-docs/ja-workspace-evidence/kimiseek-balance.png" });
+});
+
 test("admin user payment totals identify CNY in Japanese", async ({ page }) => {
   await fixture(page, { admin: true });
   await page.route("**/api/admin/users?*", (route) =>
