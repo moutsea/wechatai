@@ -4,6 +4,7 @@ import { copy as sourceCopy } from "../shared/i18n/zh-CN/copy/limit-hint-page";
 import { copy as koCopy } from "../shared/i18n/ko/copy/limit-hint-page";
 import { workspaceCopy as ptCopy } from "../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../shared/i18n/en/copy/workspace";
 import { formatCopy } from "../shared/i18n/dashboard";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
@@ -26,7 +27,7 @@ const plusYuan = plusMonthly ? plusMonthly.amount / 100 : 9.9;
 export function LimitHint({ code }: { code?: string }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
 
   const LIMIT_LABELS: Record<string, string> = {
     channel_limit: pageCopy["渠道数量"],
@@ -50,7 +51,7 @@ export function LimitHint({ code }: { code?: string }) {
           {label}
           {pageCopy["已达当前方案上限。"]}
         </strong>
-        Plus {locale === "es" ? workspaceCurrency(locale, plusYuan, "cny") : `¥${plusYuan}`}
+        Plus {(locale === "es" || locale === "en") ? workspaceCurrency(locale, plusYuan, "cny") : `¥${plusYuan}`}
         {pageCopy[" / 月起：每天"]}{" "}
         {locale === "es"
           ? workspaceCredits(locale, DAILY_CREDIT_DEFAULTS.plus)

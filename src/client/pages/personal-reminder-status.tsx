@@ -4,6 +4,7 @@ import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/personal-remind
 import { copy as koCopy } from "../../shared/i18n/ko/copy/personal-reminder-status-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { AlertTriangle } from "lucide-react";
 import {
@@ -14,7 +15,7 @@ import {
 
 export function reminderStatusesFor(locale = "zh-CN"): Record<string, string> {
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
   return {
     scheduled: pageCopy["等待提醒"],
     sent: pageCopy["已提醒"],
@@ -67,7 +68,7 @@ function nextStep(
 export function ReminderFailureNotice({ record }: { record: PersonalRecord }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
 
   const failure = record.reminderLastFailure;
   const state = record.reminderState ?? "";
@@ -121,14 +122,14 @@ export function ReminderFailureNotice({ record }: { record: PersonalRecord }) {
           <summary>{pageCopy["查看最近失败详情"]}</summary>
           <p>
             {pageCopy["对应提醒时间："]}
-            {beijingTime(failure.dueAt, locale === "es" ? "es-ES" : "zh-CN")}
+            {beijingTime(failure.dueAt, locale === "es" ? "es-ES" : locale === "en" ? "en-US" : "zh-CN")}
             {pageCopy["（北京时间）"]}
           </p>
           <p>
             {pageCopy["失败时间："]}
             {failure.at === null
               ? pageCopy["历史记录未保存时间"]
-              : formatCopy(pageCopy["{value0}（北京时间）"], { value0: beijingTime(failure.at, locale === "es" ? "es-ES" : "zh-CN") })}
+              : formatCopy(pageCopy["{value0}（北京时间）"], { value0: beijingTime(failure.at, locale === "es" ? "es-ES" : locale === "en" ? "en-US" : "zh-CN") })}
           </p>
           <p>
             {pageCopy["失败原因："]}

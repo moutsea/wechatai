@@ -7,7 +7,7 @@ import remarkGfm from "remark-gfm";
 import { SiteHeader } from "../site-header";
 import { SiteFooter } from "../site-footer";
 import { openClawGuide } from "../../shared/openclaw-docs";
-import { localizedHref, useLocale } from "../locale";
+import { localizedPublicHref, useLocale } from "../locale";
 import {
   hermesGuideEn,
   museGuideEn,
@@ -41,7 +41,7 @@ export function OpenClawGuide({ kind = "openclaw" }: { kind?: RemoteAgentKind })
           remarkPlugins={[remarkGfm]}
           components={{
             a: ({ href, children }) => {
-              const target = href?.startsWith("/") ? localizedHref(locale, href) : href;
+              const target = href?.startsWith("/") ? localizedPublicHref(locale, href) : href;
               return target && target !== href ? (
                 <Link to={target}>{children}</Link>
               ) : (

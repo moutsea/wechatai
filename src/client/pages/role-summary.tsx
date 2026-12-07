@@ -4,6 +4,7 @@ import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/role-summary-pa
 import { copy as koCopy } from "../../shared/i18n/ko/copy/role-summary-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { useEffect, useState } from "react";
 import { useApp } from "../context";
 import { Modal } from "../ui";
@@ -20,7 +21,7 @@ type Summary = {
 export function RoleSummary({ sessionId, onClose }: { sessionId: string; onClose: () => void }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
 
   const { request, notify } = useApp();
   const [summary, setSummary] = useState<Summary | null>(null);

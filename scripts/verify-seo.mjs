@@ -22,7 +22,7 @@ for (const section of [
   "channels", "assistants", "plugins", "tasks", "wechat", "sessions",
   "billing", "credits", "invite", "notices", "admin",
 ]) {
-  for (const locale of ["ko", "pt", "es"]) {
+  for (const locale of ["ko", "pt", "es", "en"]) {
     dashboardLocales.set(`/${locale}/app/${section}`, LOCALE_DEFINITIONS[locale].htmlLang);
   }
 }
@@ -846,6 +846,8 @@ if (process.argv[2]) {
     "/app/billing",
     "/app/credits",
     ...dashboardLocales.keys(),
+    "/en/app/tasks/deployment-smoke",
+    "/en/app/tasks/deployment-smoke?plugin=smoke&cursor=smoke",
     "/ko/app/tasks/deployment-smoke",
     "/ko/app/tasks/deployment-smoke?plugin=smoke&cursor=smoke",
     "/pt/app/tasks/deployment-smoke",
@@ -862,8 +864,10 @@ if (process.argv[2]) {
     }
     const expectedLocale = localeByPath.get(new URL(path, origin).pathname);
     const htmlLang = dashboardLocales.get(path) ?? (
-      path.startsWith("/ko/app/tasks/")
-        ? LOCALE_DEFINITIONS.ko.htmlLang
+      path.startsWith("/en/app/tasks/")
+        ? LOCALE_DEFINITIONS.en.htmlLang
+        : path.startsWith("/ko/app/tasks/")
+          ? LOCALE_DEFINITIONS.ko.htmlLang
         : path.startsWith("/pt/app/tasks/")
           ? LOCALE_DEFINITIONS.pt.htmlLang
           : expectedLocale?.htmlLang ?? defaultLocale.htmlLang

@@ -35,6 +35,28 @@ beforeEach(() =>
 afterEach(() => vi.unstubAllGlobals());
 
 describe("model catalog import", () => {
+  it("sends the English default from the first catalog import upstream and preserves edits on refetch", async () => {
+    const stub = account();
+    const c = await channel(stub, "chat-completions");
+    const prompt = "You are a friendly, reliable assistant. Respond in clear, concise English.";
+    let messages: unknown;
+    mockCatalog((url, init) => {
+      if (url.endsWith("/models")) return Response.json({ data: [{ id: "atlas" }] });
+      expect(url).toMatch(/\/chat\/completions$/);
+      messages = JSON.parse(String(init?.body)).messages;
+      return Response.json({ choices: [{ message: { content: "OK" } }] });
+    });
+    const fetchModels = () => api(stub, "channel.importModels", { id: c.id, locale: "en" });
+    expect(await fetchModels()).toMatchObject({ ok: true, data: { imported: 1 } });
+    const [model] = (await stub.snapshot()).assistants;
+    expect(await api(stub, "assistant.test", { id: model.id })).toMatchObject({ ok: true });
+    expect(messages).toContainEqual({ role: "system", content: prompt });
+    expect(model.systemPrompt).toBe(prompt);
+    expect(await api(stub, "model.save", { ...model, systemPrompt: "我的自定义提示" })).toMatchObject({ ok: true });
+    expect(await fetchModels()).toMatchObject({ ok: true, data: { imported: 0 } });
+    expect((await stub.snapshot()).assistants[0].systemPrompt).toBe("我的自定义提示");
+  });
+
   it.each([false, true])(
     "classifies Gemini image catalogs without metadata and only selects text models (with text: %s)",
     async (withText) => {
@@ -484,7 +506,7 @@ describe("model catalog import", () => {
     expect((await stub.snapshot()).currentSession?.model).toBe("alpha");
     expect((await stub.snapshot()).stats.sessions).toBe(1);
   });
-  it.each([401, 403, 404, 405, 429, 500, 302])(
+  it.each([401, 403, 404, 405, 429, 500, 301, 302])(
     "reports upstream %s without exposing its response or importing anything",
     async (status) => {
       const stub = account();
@@ -498,6 +520,16 @@ describe("model catalog import", () => {
       );
       const result = await api(stub, "channel.importModels", { id: c.id });
       expect(result).toMatchObject({ ok: false, status: 502 });
+      if (status === 301 || status === 302)
+        expect(result).toMatchObject({
+          error: "models_redirect",
+          message: "上游返回了跳转，请将渠道地址改为供应商提供的最终 API 地址",
+        });
+      if (status === 404 || status === 405)
+        expect(result).toMatchObject({
+          error: "models_unsupported",
+          message: "上游未提供模型列表接口，请手动添加模型",
+        });
       expect(JSON.stringify(result)).not.toMatch(/catalog-private-key|private-upstream-details/);
       expect((await stub.snapshot()).assistants).toHaveLength(0);
       expect(fetch).toHaveBeenCalledTimes(3);
@@ -511,9 +543,15 @@ describe("model catalog import", () => {
       ok: true,
       data: { total: 0, imported: 0 },
     });
+    mockCatalog(() => Response.json({ models: [] }));
+    expect(await api(stub, "channel.importModels", { id: c.id })).toMatchObject({
+      ok: false,
+      status: 502,
+      error: "models_format",
+      message: "上游返回的模型列表格式不正确，请手动添加模型",
+    });
     for (const body of [
       "<html>not an API</html>",
-      '{"models":[]}',
       JSON.stringify({ data: [], error: "denied" }),
       "x".repeat(2_000_001),
     ]) {
