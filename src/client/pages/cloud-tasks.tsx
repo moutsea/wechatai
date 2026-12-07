@@ -43,11 +43,11 @@ import {
 
 // Saved task errors contain the Worker diagnosis, billing note and optional recovery paragraphs.
 function japaneseTaskError(error: string) {
-  if (!error.includes(CLOUD_AGENT_FAILURE_BILLING_NOTE)) return workspaceError(error, "ja");
   return error
     .split(/\n+/)
     .map((paragraph) => {
-      if (!paragraph.endsWith(CLOUD_AGENT_FAILURE_BILLING_NOTE)) return workspaceError(paragraph, "ja");
+      if (!paragraph.endsWith(CLOUD_AGENT_FAILURE_BILLING_NOTE))
+        return workspaceError(paragraph, "ja");
       const diagnosis = paragraph.slice(0, -CLOUD_AGENT_FAILURE_BILLING_NOTE.length);
       return workspaceError(diagnosis, "ja") + jaCopy[CLOUD_AGENT_FAILURE_BILLING_NOTE];
     })

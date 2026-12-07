@@ -519,6 +519,62 @@ test("failed Japanese task retains the model payment remedy and fee notice", asy
   await page.screenshot({ path: "internal-docs/ja-workspace-evidence/task-payment-failure.png" });
 });
 
+// Saved Worker outcomes are also the API contract for task history after a reload.
+const clarificationQuestion = "请提供需要汇总的日期范围。";
+for (const outcome of [
+  {
+    name: "user stop",
+    status: "cancelled",
+    error: "用户请求停止云端任务。\n\n云端任务已停止，本次未扣 credits。",
+    guidance: ["ユーザーが停止を要求しました", "クラウドタスクは停止しました"],
+  },
+  {
+    name: "file cancellation",
+    status: "cancelled",
+    error: "已取消生成文件的接收，本次未扣 credits；已发生的模型 API 费用以服务商账单为准。",
+    guidance: ["生成ファイルの受信をキャンセルしました", "プロバイダーの請求"],
+  },
+  {
+    name: "clarification",
+    status: "failed",
+    result: clarificationQuestion,
+    error: "任务需要补充信息，本次未扣 credits。请补充后重新发送。",
+    guidance: ["追加情報が必要です", "情報を補って再送してください"],
+  },
+  {
+    name: "output limit",
+    status: "failed",
+    error: "模型单次输出达到长度上限，任务未完成，本次未扣 credits。可在「渠道与模型」中适当提高该模型的「输出 Token 上限」，或减少单次输出、分批处理后重试。已发生的模型 API 费用以服务商账单为准。",
+    guidance: ["出力が1回あたりの上限に達した", "「出力トークンの上限」", "分割", "プロバイダーの請求"],
+  },
+  {
+    name: "maximum output limit",
+    status: "failed",
+    error: "模型单次输出达到长度上限，任务未完成，本次未扣 credits。请减少单次输出，或将任务拆分为多次处理后重试。已发生的模型 API 费用以服务商账单为准。",
+    guidance: ["出力が1回あたりの上限に達した", "分割", "プロバイダーの請求"],
+  },
+] as const) {
+  test(`Japanese task history preserves ${outcome.name} guidance`, async ({ page }) => {
+    const result = "result" in outcome ? outcome.result : "";
+    await fixture(page, {
+      task: { status: outcome.status, error: outcome.error, result, credits: undefined },
+    });
+    await page.goto(origin + "/ja/app/tasks/task-1");
+    await page.reload();
+    await expect(page.locator(".cloud-task-status")).toHaveText(
+      outcome.status === "cancelled" ? "停止済み" : "失敗",
+    );
+    const notice = page.locator(".cloud-task-error");
+    for (const text of outcome.guidance) await expect(notice).toContainText(text);
+    await expect(notice).toContainText("クレジットは消費されていません");
+    await expect(notice).not.toContainText("操作を完了できませんでした");
+    await expect(page.locator(".cloud-task-meta")).toContainText("課金履歴なし");
+    if (result) await expect(page.locator(".cloud-task-result")).toHaveText(result);
+    if (outcome.name === "user stop")
+      await page.screenshot({ path: "internal-docs/ja-workspace-evidence/task-stopped.png" });
+  });
+}
+
 test("administrator notices preserve the original title and body", async ({ page }) => {
   await fixture(page, { userContent: true });
   await page.goto(`${origin}/ja/app/notices`);
