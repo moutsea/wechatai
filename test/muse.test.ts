@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PersonalAccount } from "../src/server/personal-account";
 import type { WxMessage } from "../src/server/wechat";
 import { parseOpenClawPairing, parseOpenClawToken } from "../src/server/openclaw-token";
-import { deliverQueuedReplies } from "./helpers/wechat-delivery";
+import { deliverQueuedReplies, useManualAlarms } from "./helpers/wechat-delivery";
 import { countTextTokens, limitTextTokens } from "../src/server/tokenizer";
 import { creditUnits } from "../src/server/wallet";
 
@@ -34,6 +34,7 @@ afterEach(async () => {
 async function setup(plus = true) {
   const stub = env.ACCOUNTS.getByName(crypto.randomUUID());
   accounts.push(stub);
+  await runInDurableObject(stub, (_, state) => useManualAlarms(state));
   if (plus)
     await stub.applyPayment({
       id: "plus",
@@ -499,12 +500,10 @@ describe("Muse hosted hook channel", () => {
     expect(sent.map((part) => part.imageBytes ?? part.text)).toEqual([event.text, png.length]);
     await runInDurableObject(ctx.stub, (_, state) => {
       const committed = (id: string) =>
-        state.storage.sql
-          .exec<{ committed: number }>("SELECT committed FROM output_assets WHERE id=?", id)
-          .toArray()[0]?.committed;
+        state.storage.sql.exec("SELECT committed FROM output_assets WHERE id=?", id).one()
+          .committed;
       expect(committed(imageId)).toBe(1);
-      // The cleanup alarm may have already removed the discarded rows.
-      for (const id of unused) expect(committed(id) ?? -1).toBe(-1);
+      expect(unused.map(committed)).toEqual(unused.map(() => -1));
       expect(
         state.storage.sql
           .exec("SELECT content FROM messages WHERE role='assistant' ORDER BY id DESC LIMIT 1")
