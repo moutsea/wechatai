@@ -499,10 +499,12 @@ describe("Muse hosted hook channel", () => {
     expect(sent.map((part) => part.imageBytes ?? part.text)).toEqual([event.text, png.length]);
     await runInDurableObject(ctx.stub, (_, state) => {
       const committed = (id: string) =>
-        state.storage.sql.exec("SELECT committed FROM output_assets WHERE id=?", id).one()
-          .committed;
+        state.storage.sql
+          .exec<{ committed: number }>("SELECT committed FROM output_assets WHERE id=?", id)
+          .toArray()[0]?.committed;
       expect(committed(imageId)).toBe(1);
-      expect(unused.map(committed)).toEqual(unused.map(() => -1));
+      // The cleanup alarm may have already removed the discarded rows.
+      for (const id of unused) expect(committed(id) ?? -1).toBe(-1);
       expect(
         state.storage.sql
           .exec("SELECT content FROM messages WHERE role='assistant' ORDER BY id DESC LIMIT 1")
