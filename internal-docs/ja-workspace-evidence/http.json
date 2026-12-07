@@ -1,5 +1,5 @@
 {
-  "origin": "http://127.0.0.1:60183",
+  "origin": "http://127.0.0.1:52591",
   "runtime": "built Worker and static assets, local-only fixture secrets",
   "responses": [
     {
@@ -224,6 +224,11 @@
       "path": "/internal-docs/ja-workspace-evidence/imported-image-model-prompt.png",
       "status": 404,
       "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/first-wechat-qr.png",
+      "status": 404,
+      "internal_document_absent": true
     }
   ],
   "assets": [
@@ -256,18 +261,18 @@
       "sha256": "37bd1a6fbc6fd40eb0d016a62be6c32f3494e6b6f409f2642e4d4e599948c2f1"
     },
     {
-      "path": "/assets/index-CY7QvWbN.js",
-      "status": 200,
-      "content_type": "text/javascript; charset=utf-8",
-      "bytes": 73065,
-      "sha256": "4fad99c4637f800c53dc15b8db16500ecf3c3a8e290180a2307437d1c24d5790"
-    },
-    {
       "path": "/assets/index-CvLrmKHs.css",
       "status": 200,
       "content_type": "text/css; charset=utf-8",
       "bytes": 163840,
       "sha256": "b58ae5198c9fdb1d644429019249849dfea5ccd6d55d0879bb26e3c0aa700b68"
+    },
+    {
+      "path": "/assets/index-DdhSPgh3.js",
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "bytes": 73065,
+      "sha256": "66cb0f64c346aabf7f46780a8862678fbada7fa263592014077d8fabb84170cf"
     },
     {
       "path": "/assets/menu-Lq15oaUx.js",

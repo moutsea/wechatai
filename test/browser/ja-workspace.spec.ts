@@ -1434,6 +1434,35 @@ test("Japanese billing return waits for the account when the session arrives lat
     .toBeNull();
 });
 
+test("first Japanese QR request uses the page locale and shows the saved link after refresh", async ({ page }) => {
+  const snapshot = await fixture(page);
+  await page.route("**/api/wechat/bind", (route) => {
+    const id = snapshot.selectedConnectionId;
+    snapshot.connection = { status: "waiting", qrUrl: "https://example.test/qr" };
+    snapshot.connections = [{
+      ...snapshot.connection,
+      id,
+      name: "マイWeChat",
+      paused: false,
+      createdAt: Date.now(),
+      currentSessionId: "",
+    }];
+    return route.fulfill({ json: snapshot });
+  });
+  await page.goto(origin + "/ja/app/wechat");
+  const request = page.waitForRequest((r) => r.url().endsWith("/api/wechat/bind") && r.method() === "POST");
+  await page.getByRole("button", { name: "QRコードを取得" }).click();
+  expect((await request).postDataJSON()).toEqual({ locale: "ja" });
+  const heading = page.getByRole("heading", { name: "マイWeChat", exact: true });
+  await expect(heading).toBeVisible();
+  await page.reload();
+  await expect(heading).toBeVisible();
+  await expect(page.locator("#wechat-link-select option:checked")).toContainText("マイWeChat");
+  await page.locator(".wechat-link-toolbar").screenshot({
+    path: "internal-docs/ja-workspace-evidence/first-wechat-qr.png", animations: "disabled",
+  });
+});
+
 test("Japanese loading and history confirmation use existing workspace actions", async ({
   page,
 }) => {

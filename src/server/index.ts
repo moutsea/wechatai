@@ -1131,7 +1131,12 @@ app.post(
   "/api/wechat/links/:id/verify",
   invoke("wechat.verify", async (c) => ({ ...(await c.req.json()), id: c.req.param("id") })),
 );
-app.post("/api/wechat/bind", invoke("wechat.bind"));
+app.post(
+  "/api/wechat/bind",
+  invoke("wechat.bind", async (c) => ({
+    locale: (await c.req.json<{ locale?: unknown }>().catch(() => null))?.locale,
+  })),
+);
 app.post(
   "/api/wechat/verify",
   invoke("wechat.verify", (c) => c.req.json()),

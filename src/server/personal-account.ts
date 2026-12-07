@@ -4113,6 +4113,7 @@ export class PersonalAccount extends DurableObject<Env> {
         data = await this.bind(
           typeof p.id === "string" ? p.id : this.selectedLink(),
           p.regenerate === true,
+          p.locale === "ja" ? "ja" : undefined,
         );
       else if (action === "wechat.verify")
         data = await this.submitVerifyCode(
@@ -5406,9 +5407,10 @@ export class PersonalAccount extends DurableObject<Env> {
     return sendUploadedWechatImage(credentials, token, clientId, uploaded);
   }
 
-  private async bind(connectionId = this.selectedLink(), regenerate = false) {
+  private async bind(connectionId = this.selectedLink(), regenerate = false, locale?: "ja") {
     const needsLink = !this.links().length && connectionId === DEFAULT_WECHAT_LINK;
-    if (needsLink) connectionId = this.createLink("我的微信");
+    if (needsLink)
+      connectionId = this.createLink((locale === "ja" ? jaDashboard : zhDashboard).dashboard.myWechat);
     else this.requireLink(connectionId, true);
     const link = this.connection(connectionId);
     const active = this.qrRequests.get(connectionId);
