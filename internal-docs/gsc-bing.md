@@ -7,7 +7,7 @@
 - Google Search Console（GSC）所有权已通过首页 meta 标签验证，由站点所有者于 2026-12-07 确认并在线上核对。仓库 index.html 也含有 google-site-verification。沿用现有属性和标签，无需 HTML 验证文件。
 - Bing 所有权由站点所有者于 2026-12-07 确认。此前观察到 `/BingSiteAuth.xml` 返回 404，线上首页没有 `msvalidate.01`。公开 DNS 查询 wechatai.app CNAME 返回 NOERROR、ANSWER: 0。该查询只覆盖根域名。仓库未提供 Bing 签发的验证主机名，无法据此排除子域名上的验证记录。
 
-2026-12-07 复核生产公开响应。首页返回 200 且含 `google-site-verification`，未发现 `msvalidate.01`。`/BingSiteAuth.xml` 返回 404，`/sitemap.xml` 返回 200 且为sitemap XML。公开探测仅覆盖上述验证方式。Bing 的属性权限和具体验证方式以控制台回执为准。
+2026-12-07 复核生产公开响应。首页返回 200 且含 `google-site-verification`，未发现 `msvalidate.01`。`/BingSiteAuth.xml` 返回 404，`/sitemap.xml` 返回 200 且为sitemap XML。公开探测仅覆盖上述验证方式。已通过站点所有者授权的 Bing 控制台打开该站点的 Search Performance，实际确认属性可读。
 
 ## 开发交付与依赖
 
@@ -25,4 +25,4 @@
 - GSC 使用「成效」中的 Web 搜索数据，分别导出「查询」和「页面」。Google 的报告日以太平洋时间计算，使用已完成处理的数据。[Google 导出帮助](https://support.google.com/webmasters/answer/12919797) · [Google 日期口径](https://developers.google.com/webmaster-tools/v1/searchanalytics/query)
 - Bing 从「Search Performance」导出 Keywords 和 Pages，记录实际选择的来源。这两张表只覆盖 Web 流量。新添加站点的数据可能延迟数日，历史日期不可回填，数据窗口不足时记录实际可用范围和复查日期。[Bing Search Performance](https://www.bing.com/webmasters/help/search-performance-c680da36)
 
-每个平台保留各自的查询词、页面、曝光、点击和 CTR。只在平台导出提供对应关系时关联查询词与着陆页。真实导出作为内部任务附件保存。若平台尚未出数，记录控制台提示和复查日期。已使用 Search Console 只读权限导出 GSC 七个完整报告日的两张原始表，随内部任务交付。Bing 的七天报告待有读取权限的账号导出。[Bing 站点验证帮助](https://www.bing.com/webmasters/help/add-and-verify-site-12184f8b)
+每个平台保留各自的查询词、页面、曝光、点击和 CTR。只在平台导出提供对应关系时关联查询词与着陆页。真实导出作为内部任务附件保存。若平台尚未出数，记录控制台提示和复查日期。已导出 GSC 和 Bing 同一日期范围的两组原始表。GSC 使用已完成处理的 Web 数据，Bing 使用 Search Performance 中的 Keywords 和 Pages 表。分别核对导出行数及着陆页所属站点。原始文件和报表范围记录作为私有附件交付，仓库仅保留验证过程。[Bing 站点验证帮助](https://www.bing.com/webmasters/help/add-and-verify-site-12184f8b)
