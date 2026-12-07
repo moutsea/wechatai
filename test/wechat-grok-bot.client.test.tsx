@@ -83,6 +83,9 @@ it.each(["", "/en"])("connects the %s discovery pages to the Grok Bot instructio
   const developer = prefix + "/developers/grok";
   expect(landing.querySelector(`.seopage-related a[href="${developer}"]`)).toBeTruthy();
   expect(page(developer).querySelector(`main a[href="${path}"]`)).toBeTruthy();
+  const tutorial = prefix + "/docs/grok-bot";
+  expect(landing.querySelectorAll(`.seopage-related a[href="${tutorial}"]`)).toHaveLength(1);
+  expect(page(tutorial).querySelector(`.docs-prose a[href="${path}"]`)).toBeTruthy();
   expect(page(prefix + "/wechat-agent").querySelector(`#paths a[href="${path}"]`)).toBeTruthy();
   expect(page(prefix || "/").querySelector(`.landing-hero a[href="${path}"]`)).toBeTruthy();
 });
