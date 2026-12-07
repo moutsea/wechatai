@@ -84,6 +84,11 @@ const publicRoutes: AppRoute[] = [
     preload: OpenClawGuide.preload,
   },
   { path: "/developers/openclaw", element: <OpenClawGuide />, preload: OpenClawGuide.preload },
+  {
+    path: "/developers/grok",
+    element: <OpenClawGuide kind="grok" />,
+    preload: OpenClawGuide.preload,
+  },
   { path: "/developers/plugins", element: <PluginProtocol />, preload: PluginProtocol.preload },
 ];
 const localizedRoutes = [...publicRoutes, notFoundRoute];
@@ -112,7 +117,7 @@ function appRouteTarget(pathname: string) {
   const split = splitLocalePath(pathname);
   if (!split) return { routes, pathname };
   if (
-    (split.locale === "ko" || split.locale === "pt" || split.locale === "es") &&
+    (split.locale === "ko" || split.locale === "pt" || split.locale === "es" || split.locale === "en") &&
     (split.path === DASHBOARD_PATH || split.path.startsWith(`${DASHBOARD_PATH}/`))
   )
     return { routes: localizedWorkspaceRoutes, pathname };

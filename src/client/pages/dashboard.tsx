@@ -23,7 +23,7 @@ import { DashboardOnboarding } from "./dashboard-onboarding";
 import { dashboardSetupProgress } from "../../shared/onboarding";
 import { trackFunnel } from "../analytics-client";
 import { useLocale } from "../locale";
-import { dashboardCopy, formatCopy } from "../../shared/i18n/dashboard";
+import { dashboardCopy, formatCopy, localizedSessionTitle } from "../../shared/i18n/dashboard";
 import { lowDailyAllowance, TOPUP_PATH } from "../../shared/credits";
 export function Dashboard() {
   const { data, user, base, request } = useApp();
@@ -365,9 +365,7 @@ export function Dashboard() {
                         <MessageCircle size={18} aria-hidden="true" />
                       </span>
                       <span>
-                        <strong>
-                          {s.title === source.newConversation ? copy.newConversation : s.title}
-                        </strong>
+                        <strong>{localizedSessionTitle(locale, s)}</strong>
                         <small>
                           {a && `${a.name} · `}
                           {formatCopy(s.messageCount === 1 ? copy.messagesOne : copy.messages, {
@@ -465,7 +463,11 @@ export function Dashboard() {
               ))}
             </div>
             {reminderKey && shownFor === reminderKey && (
-              <p><Link to={base + TOPUP_PATH}>{copy.topupReminder}</Link></p>
+              <p>
+                <Link className="text-link" to={base + TOPUP_PATH}>
+                  {copy.topupReminder} <ArrowRight size={14} aria-hidden="true" />
+                </Link>
+              </p>
             )}
           </div>
           <div className="gentle-tip">

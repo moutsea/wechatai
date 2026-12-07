@@ -4,7 +4,7 @@
  * from the existing billing, credit, link and plugin modules.
  */
 import { BILLING_OFFERS } from "../../../billing-offers";
-import { DAILY_CREDIT_DEFAULTS } from "../../../credits";
+import { DAILY_CREDIT_DEFAULTS, TOPUP_PATH } from "../../../credits";
 import { approxYuan } from "../../../pricing-copy";
 import { PLUGIN_LIMITS } from "../../../plugin-access";
 import { WECHAT_LINK_LIMITS } from "../../../wechat-links";
@@ -49,7 +49,7 @@ export const pricingCopy = {
       {
         question: "크레딧이 부족하면 어떻게 하나요?",
         answer: `다음 날 일일 크레딧이 초기화되기를 기다리거나 충전 패키지를 구매하세요: ${packs}. 충전에는 Plus가 필요하지 않으며 구매한 크레딧은 계속 유효합니다. 충전 패키지를 구매해도 Plus 전용 기능이 열리지는 않습니다.`,
-        guide: { label: "크레딧 팩 보기", href: "/app/billing?offer=credits_5000" },
+        guide: { label: "크레딧 팩 보기", href: "/app" + TOPUP_PATH },
       },
       {
         question: "Plus의 Xiaowei AI는 무엇을 할 수 있나요?",

@@ -1,4 +1,11 @@
+import { defaultWechatLinkName } from "./workspace-defaults";
 import type { DashboardCopy } from "../../zh-CN/copy/dashboard";
+
+export const kimiseekUnavailableCallback =
+  "The KimiSeek connection is unavailable. Close this window and try again from Channels and models in Wechatai.";
+
+export const kimiseekTopUpFailed =
+  "Could not open the KimiSeek top-up page. Return to Channels and models and select Top-up to try again.";
 
 export const dashboardCopy: DashboardCopy = {
   dashboard: {
@@ -8,7 +15,7 @@ export const dashboardCopy: DashboardCopy = {
     remoteAgent: "Remote agent",
     deletedPlugin: "Deleted plugin",
     model: "Model",
-    myWechat: "My WeChat",
+    myWechat: defaultWechatLinkName,
     newConversation: "New conversation",
     cloudName: "Xiaowei",
     creditUnit: "credits",

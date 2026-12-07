@@ -1,15 +1,18 @@
 import {
-  defaultUserName,
+  defaultUserName as koUserName,
   presetInstructions as koPresetInstructions,
 } from "../../shared/i18n/ko/copy/roleplay-characters";
 import { roleplayInstructions as ptInstructions } from "../../shared/i18n/pt/copy/roleplay";
+import { roleplayInstructions as enInstructions } from "../../shared/i18n/en/copy/roleplay";
 import { roleplayInstructions as esInstructions } from "../../shared/i18n/es/copy/roleplay";
-import { workspaceError, workspaceLabel } from "../workspace-copy";
+import { englishFormIssue, workspaceError, workspaceLabel } from "../workspace-copy";
+import { ZodError } from "zod";
 import { useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/roleplay-editor-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/roleplay-editor-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import {
   pluginShortcutForEdit,
@@ -60,7 +63,8 @@ export function RoleplayEditor({
 }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
+  const defaultUserName = locale === "ko" ? koUserName : workspaceLabel(locale, "你");
 
   const { data, request, refresh, notify } = useApp();
   const editSchema = roleplayInputSchema.safeExtend({
@@ -71,12 +75,8 @@ export function RoleplayEditor({
       ? {
           ...editSchema.parse({
             name: pageCopy["新角色"],
-            ...(locale === "ko"
-              ? { userName: defaultUserName }
-              : locale === "pt"
-                ? { userName: ptCopy["你"] }
-                : locale === "es" ? { userName: esCopy["你"], instructions: esInstructions }
-                : {}),
+            userName: defaultUserName,
+            instructions: locale === "en" ? enInstructions : locale === "es" ? esInstructions : undefined,
             shortcut: pageCopy["角色"],
             modelId: data?.assistants.find(isChatModel)?.id || "unselected",
             description: pageCopy["待填写"],
@@ -103,7 +103,7 @@ export function RoleplayEditor({
   const choosePreset = (preset: RoleplayPreset) => {
     const selected = createRoleplayFromPreset(preset, {
       instructions:
-        locale === "ko" ? koPresetInstructions : locale === "pt" ? ptInstructions : locale === "es" ? esInstructions : undefined,
+        locale === "ko" ? koPresetInstructions : locale === "pt" ? ptInstructions : locale === "es" ? esInstructions : locale === "en" ? enInstructions : undefined,
       modelId: form.modelId,
       enabled: form.enabled,
       occupiedShortcuts: [
@@ -111,7 +111,7 @@ export function RoleplayEditor({
         ...(data.plugins ?? []).map((p) => p.shortcut),
       ],
     });
-    setForm(locale === "es" ? { ...selected, userName: esCopy["你"] } : selected);
+    setForm(locale === "es" || locale === "en" ? { ...selected, userName: defaultUserName } : selected);
     setTab("role");
     setWarnings([]);
     setError("");
@@ -137,11 +137,19 @@ export function RoleplayEditor({
           secondaryKeys: e.secondaryKeys.map((k) => k.trim()).filter(Boolean),
         })),
       });
-      if (!parsed.success)
-        throw new Error(
-          pageCopy["请检查角色设定："] +
-            parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("；"),
+      if (!parsed.success) {
+        const issues = parsed.error.issues;
+        setError(
+          locale === "en"
+            ? englishFormIssue(issues[0])
+            : workspaceError(
+                pageCopy["请检查角色设定："] +
+                  issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("；"),
+                locale,
+              ),
         );
+        return;
+      }
       const saved = await request<RoleplayPlugin>(
         plugin === "new" ? "/plugins" : `/plugins/${plugin.id}`,
         json(
@@ -171,6 +179,7 @@ export function RoleplayEditor({
     try {
       if (selected.size > 5 * 1024 * 1024) throw new Error(pageCopy["角色卡文件不能超过 5 MB"]);
       const result = readCharacterCard(new Uint8Array(await selected.arrayBuffer()), {
+        userName: defaultUserName,
         modelId: form.modelId || "unselected",
         shortcut: keepingLegacyShortcut ? pageCopy["角色"] : form.shortcut || pageCopy["角色"],
       });
@@ -184,7 +193,11 @@ export function RoleplayEditor({
       setTab("role");
       setChoosingPreset(false);
     } catch (e) {
-      setError(workspaceError(e as Error, locale));
+      setError(
+        locale === "en" && e instanceof Error && e.cause instanceof ZodError
+          ? englishFormIssue(e.cause.issues[0])
+          : workspaceError(e, locale),
+      );
     } finally {
       setImporting(false);
       if (file.current) file.current.value = "";
@@ -372,7 +385,7 @@ export function RoleplayEditor({
                         <option value="">{pageCopy["默认图标"]}</option>
                         {roleAvatarChoices.map((a) => (
                           <option key={a.id} value={a.id}>
-                            {(locale === "pt" || locale === "es") ? workspaceLabel(locale, a.name) : a.name}
+                            {(locale === "pt" || locale === "es" || locale === "en") ? workspaceLabel(locale, a.name) : a.name}
                           </option>
                         ))}
                       </select>

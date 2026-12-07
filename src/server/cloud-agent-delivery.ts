@@ -120,7 +120,9 @@ export class CloudAgentDelivery {
         this.storage.sql.exec(
           "INSERT INTO inbox (id,payload,state,reply,createdAt,sessionId,connectionId) VALUES (?,'{}','reply',?,?,?,?)",
           replyId(id),
-          task.state === "completed" ? this.formatCompletedReply(body) : body,
+          task.state === "completed" && task.result.trim()
+            ? this.formatCompletedReply(body)
+            : body,
           now,
           task.sessionId,
           task.connectionId,

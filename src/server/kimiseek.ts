@@ -11,6 +11,7 @@ export type KimiseekFlow = {
   expires: number;
   status: "pending" | "working" | "complete" | "failed";
   operation: "connect" | "recharge";
+  locale?: "en";
   message?: string;
   errorCode?: KimiseekEmailErrorCode;
   channelId?: string;
@@ -32,7 +33,7 @@ export const kimiseekResponseSchema = z.object({
 });
 export type KimiseekResponse = z.infer<typeof kimiseekResponseSchema>;
 export type KimiseekCommand =
-  | { action: "start"; operation: "connect" | "recharge" }
+  | { action: "start"; operation: "connect" | "recharge"; locale?: "en" }
   | { action: "status"; id: string }
   | { action: "claim"; id: string }
   | { action: "complete"; id: string; result: KimiseekResponse }

@@ -9,6 +9,7 @@ import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/billing-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/billing-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -82,7 +83,7 @@ function BillingContent() {
   const navigate = useNavigate();
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
 
   const { data, request, refresh, notify, base, user } = useApp();
   const [params] = useSearchParams();
@@ -212,7 +213,7 @@ function BillingContent() {
         throw new Error(pageCopy["支付链接无效"]);
       rememberBillingReturn(
         user.email,
-        locale === "es" ? location.pathname + location.search + location.hash : base,
+        (locale === "es" || locale === "en") ? location.pathname + location.search + location.hash : base,
       );
       window.location.assign(r.url);
     } catch (e) {
@@ -300,13 +301,13 @@ function BillingContent() {
                 ? pageCopy["续费未完成，请管理订阅更新支付方式"]
                 : pageCopy["自动续费中"]}{" "}
           {pageCopy["· 当前周期至 "]}
-          {new Date(subscription.periodEnd).toLocaleDateString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : "zh-CN")}
+          {new Date(subscription.periodEnd).toLocaleDateString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "en" ? "en-US" : "zh-CN")}
         </p>
       )}
       {data.plan === "plus" && (
         <p className="billing-subscription-note">
           {pageCopy["Plus 有效期至"]}{" "}
-          {new Date(data.planUntil).toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : "zh-CN", {
+          {new Date(data.planUntil).toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "en" ? "en-US" : "zh-CN", {
             timeZone: "Asia/Shanghai",
             hour12: false,
           })}
@@ -448,8 +449,8 @@ function BillingContent() {
               aria-pressed={interval === "year"}
               onClick={() => setInterval("year")}
             >
-              {locale === "es"
-                ? formatCopy(esCopy["年付 · 省 {value0}"], {
+              {(locale === "es" || locale === "en")
+                ? formatCopy((locale === "en" ? enCopy : esCopy)["年付 · 省 {value0}"], {
                     value0: workspaceCurrency(locale, plusYearlySaving, "cny", 2),
                   })
                 : `${pageCopy["年付 · 省 ¥"]}${plusYearlySaving}`}
@@ -462,7 +463,7 @@ function BillingContent() {
           <p className="billing-renewal-note">
             {interval === "year"
               ? formatCopy(pageCopy["约 {value0} / 月，按年付费"], {
-                  value0: locale === "es"
+                  value0: locale === "es" || locale === "en"
                     ? workspaceCurrency(locale, plusYearlyPerMonth / 100, "cny", 1)
                     : approxYuan(plusYearlyPerMonth),
                 })

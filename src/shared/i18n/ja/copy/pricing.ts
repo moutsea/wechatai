@@ -5,7 +5,7 @@
  * CNY and the unit labels say 人民元 so `¥` is never read as Japanese yen.
  */
 import { BILLING_OFFERS } from "../../../billing-offers";
-import { DAILY_CREDIT_DEFAULTS } from "../../../credits";
+import { DAILY_CREDIT_DEFAULTS, TOPUP_PATH } from "../../../credits";
 import { approxYuan } from "../../../pricing-copy";
 import { PLUGIN_LIMITS } from "../../../plugin-access";
 import { WECHAT_LINK_LIMITS } from "../../../wechat-links";
@@ -53,7 +53,7 @@ export const pricingCopy = {
       {
         question: "クレジットがなくなったらどうなりますか？",
         answer: `翌日の付与を待つか、チャージパックを購入できます：${packs}。チャージパックは Plus がなくても購入でき、購入したクレジットは有効期限なしで利用できます。チャージパックを購入しても Plus 限定機能は解放されません。`,
-        guide: { label: "クレジットパックを見る", href: "/app/billing?offer=credits_5000" },
+        guide: { label: "クレジットパックを見る", href: "/app" + TOPUP_PATH },
       },
       {
         question: "Plus の小薇（Xiaowei）は何ができますか？",

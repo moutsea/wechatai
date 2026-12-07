@@ -2,7 +2,7 @@ import { IMAGE_CREDITS, OUTPUT_TOKEN_WEIGHT, TOKENS_PER_CREDIT } from "../../../
 import { BILLING_OFFERS } from "../../../billing-offers";
 import { REFERRAL_CREDITS } from "../../../referrals";
 import { WECHAT_LINK_LIMITS } from "../../../wechat-links";
-import type { DocContent, DocScreenshot, DocSlug } from "../../../docs";
+import type { DOC_GUIDES, DocContent, DocScreenshot } from "../../../docs";
 import { EN_FAQ_SECTIONS } from "./faq-content-en";
 import { EN_NOTIFICATION_SECTIONS } from "./notification-content-en";
 
@@ -75,16 +75,7 @@ const commands: [string, string][] = [
   ["/wx cancel", "Discard staged images or files without affecting chat records"],
 ];
 
-export const EN_GUIDE_CONTENT: Record<
-  Exclude<
-    DocSlug,
-    | "wechat-ai-assistant"
-    | "deepseek-in-wechat"
-    | "multiple-openclaw-in-wechat"
-    | "hermes-in-wechat"
-  >,
-  DocContent
-> = {
+export const EN_GUIDE_CONTENT: Record<(typeof DOC_GUIDES)[number]["slug"], DocContent> = {
   "getting-started": {
     sections: [
       {

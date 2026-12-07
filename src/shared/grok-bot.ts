@@ -1,4 +1,5 @@
 import { formatCopy } from "./i18n/dashboard";
+import { GROK_SETUP_MINUTES, GROK_WAITING_MESSAGE } from "./grok-bot-defaults";
 import { waitingMessageFields } from "./waiting-message";
 import { z } from "zod";
 import { openClawInputSchema, openClawManifest, type OpenClawPlugin } from "./openclaw";
@@ -6,7 +7,7 @@ import { pluginShortcutJsonSchema } from "./plugin-shortcut";
 import { pluginManifestSchema } from "./plugins";
 
 export const GROK_ID = "wechatai/grok" as const;
-export const GROK_WAITING_MESSAGE = "任务已加入 Grok Bot 队列，完成后会在这里回复。";
+export { GROK_SETUP_MINUTES, GROK_WAITING_MESSAGE };
 export const GROK_DISPATCH_UNAVAILABLE = "Grok Bot 派发服务暂不可用，请在服务恢复后再发送新任务。";
 export type GrokPlugin = Omit<OpenClawPlugin, "pluginId"> & {
   pluginId: typeof GROK_ID;
@@ -19,8 +20,6 @@ export type GrokPlugin = Omit<OpenClawPlugin, "pluginId"> & {
   /** When a Routine Webhook was last registered or saved, by the server clock. */
   registeredAt?: number;
 };
-/** How long a configuration prompt may register a Routine Webhook after it is generated. */
-export const GROK_SETUP_MINUTES = 30;
 export const GROK_SETUP_INCOMPLETE =
   "Grok Bot 还没完成配置。请在微伴网页的 Grok Bot 配置中复制配置指令，发给你的 Grok Bot。";
 /** For WeChat messages while the Bot has never used the current credential. */
