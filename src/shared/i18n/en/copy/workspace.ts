@@ -1,5 +1,5 @@
-import { grokRoutineInstructions } from "../../../grok-bot";
-import { grokRoutineInstructionsEn } from "./grok-prompts";
+import { GROK_WAITING_MESSAGE, grokRoutineInstructions } from "../../../grok-bot";
+import { grokRoutineInstructionsEn, grokWaitingMessageEn } from "./grok-prompts";
 import { defaultModelPrompt, defaultWechatLinkName } from "./workspace-defaults";
 import { pricingCopy } from "./pricing";
 
@@ -2321,8 +2321,7 @@ const translations = {
   你: "You",
   OPERATIONS: "OPERATIONS",
   [grokRoutineInstructions]: grokRoutineInstructionsEn,
-  "任务已加入 Grok Bot 队列，完成后会在这里回复。":
-    "Task queued for Grok Bot. The reply will appear here when complete.",
+  [GROK_WAITING_MESSAGE]: grokWaitingMessageEn,
   "请帮我把你接入微伴（wechatai.app），让我能在微信里把文字任务交给你，你回复的文字和图片会发回微信。按顺序完成以下步骤：":
     "Please connect yourself to Wechatai (wechatai.app) so I can send you text tasks in WeChat and receive your text and image replies there. Complete these steps in order.",
   "1. 配置名为「{connector}」的远程 MCP 服务器（Remote HTTPS），地址 {endpoint}，请求头 Authorization: Bearer {token}。如果已经有名为「{connector}」的连接器，只更新它的地址和请求头，不要再添加一个。":

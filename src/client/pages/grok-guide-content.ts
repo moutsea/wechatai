@@ -34,6 +34,8 @@ ${registration}
 - **领取。** Webhook 提供 \`taskId\`。本次运行生成新的随机 UUID 作为 \`claimId\`，调用 \`wechatai_claim\`。领取响应丢失时用原来的两个 ID 重试。只有 \`claimed: true\` 才按返回的 \`text\` 和 \`history\` 执行一次，并保存 \`receipt\`。
 - **上传图片。** 按领取结果的 \`imageUpload.usage\` 用 curl 向本任务的 \`imageUpload.url\` 逐张上传。按发送顺序保存每次返回的 \`imageId\`。
 - **回传。** 调用 \`wechatai_finish\` 时使用原 \`taskId\` 和 \`receipt\`。成功填 \`status: "completed"\` 和最终 \`text\`，附图时在 \`images\` 中按顺序填写 ID，文字中写一句说明。失败填 \`status: "failed"\`、\`text: ""\`。回传响应丢失时只重传这份结果，以回执中的 \`taskStatus\` 为准。
+
+关于可用范围、常见问题和计费，参阅 [Grok Bot 接入微信](/wechat-grok-bot)。
 `;
 
 export const grokGuideEn = `# Grok Bot developer guide
@@ -64,4 +66,6 @@ Copy the following instructions in full. The field and tool names match the conn
 1. **Claim.** Generate a fresh random UUID for this run's \`claimId\` and call \`wechatai_claim\` with the webhook's \`taskId\`. If the response is lost, retry with both IDs unchanged. Stop if \`claimed\` is false. If true, keep the \`receipt\` and execute the request once using the returned \`text\` and \`history\`. Keep Grok's approval checks. If a retry depends on truncated history, ask the user to confirm the missing instructions.
 2. **Upload reply images.** Follow \`imageUpload.usage\` and use curl to upload one file at a time to this task's \`imageUpload.url\`. Keep each returned \`imageId\` in delivery order.
 3. **Finish.** Call \`wechatai_finish\` with the same \`taskId\` and the claim's \`receipt\`. Set \`status\` to \`completed\` and include final \`text\` within \`maxOutputTokens\` where possible. For images, include a short caption and pass the ordered IDs in \`images\`. If the task fails, use \`failed\` and an empty \`text\` string. After a network interruption, resend only that same result. Check the returned \`taskStatus\` and stop if the task has expired or already settled. Never rerun the original task to retry delivery.
+
+For availability, troubleshooting and billing, see [Grok Bot for WeChat](/wechat-grok-bot).
 `;

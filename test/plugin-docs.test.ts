@@ -16,6 +16,8 @@ import {
   protocolSections,
 } from "../src/shared/plugin-docs";
 import { llmsFullText } from "../src/shared/llms-docs";
+import { GROK_SETUP_MINUTES } from "../src/shared/grok-bot-defaults";
+import { IMAGE_CREDITS } from "../src/shared/credits";
 import { PLUGIN_PROTOCOL_VERSION, pluginResultSchema } from "../src/shared/plugins";
 import { SEO_PAGES } from "../src/shared/seo-pages";
 import { DOC_ARTICLES, docPath } from "../src/shared/docs";
@@ -92,7 +94,16 @@ describe("public plugin developer resources", () => {
       const facts = (await response.text()).split("## 产品事实")[1].split("\n## ")[0];
       expect(facts).toMatch(/^- 绑定微信：.*二维码.*\/wx help/m);
       expect(facts).toMatch(/^- 普通模型聊天：.*API Key.*测试连接.*计费/m);
-      expect(facts).toMatch(/^- 已有 Agent：.*Muse.*OpenClaw.*Hermes.*无需在微伴另配模型/m);
+      const commands = facts.split("\n").find((line) => line.startsWith("- 会话与插件："));
+      expect.soft(commands).toMatch(/@别名 任务.*不会将它设为默认插件/);
+      expect.soft(commands).toMatch(/没有会话.*可用的文本模型.*普通消息由该模型处理/);
+      expect.soft(commands).toMatch(/没有可用的文本模型且未选插件.*提示你先选择/);
+      expect.soft(facts).toMatch(/^- 会话与插件：.*\/exit.*有可用的普通文本模型.*否则不会选中模型/m);
+      expect(facts).toMatch(/^- 已有 Agent：.*Grok Bot.*Muse.*OpenClaw.*Hermes.*无需在微伴另配模型/m);
+      expect(facts).toContain(`${GROK_SETUP_MINUTES} 分钟内通过「微伴」登记`);
+      expect(facts).toMatch(/未完成配置.*未连当前凭据.*派发未就绪.*重连或撤销.*已领取.*先查运行记录.*更换 Routine/);
+      expect(facts).toContain("失败、取消或超时不扣平台 credits");
+      expect(facts).toContain(`wechatai_finish 成功提交后按实际采用张数每张另计 ${IMAGE_CREDITS} credits`);
       expect(facts).toMatch(/^- 只收通知：.*Token.*无需模型 API Key/m);
     },
   );

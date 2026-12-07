@@ -31,6 +31,7 @@ const agentIndexLinks = [
   "(https://wechatai.app/wechat-muse)",
   "(https://wechatai.app/developers/muse)",
   "(https://wechatai.app/developers/grok)",
+  "(https://wechatai.app/wechat-grok-bot)",
 ];
 const workerDocuments = [
   ["/developers/plugins.md", "text/markdown", "给 AI agent 的起点"],
@@ -121,6 +122,7 @@ const landingPages = [
     "https://wechatai.app/wechat-muse",
     "微信接入 Muse 托管助理：连接、切换与不回复排查",
   ],
+  ["wechat-grok-bot.html", "https://wechatai.app/wechat-grok-bot", "把自己的 Grok Bot 接入微信"],
   [
     "wechat-ai-ban-risk.html",
     "https://wechatai.app/wechat-ai-ban-risk",
