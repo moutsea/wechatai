@@ -1666,3 +1666,48 @@ test("Japanese reminder save returns to the saved record when schedule sync is p
   expect(saves).toBe(1);
   await dialog.screenshot({ path: "internal-docs/ja-workspace-evidence/reminder-saved-pending.png" });
 });
+
+test("Japanese daily reminder can be disabled after its first save awaits schedule sync", async ({ page }) => {
+  const snapshot = await fixture(page, { models: true });
+  const records = createFakeApi();
+  const plugin = await records<NonNullable<Snapshot["plugins"]>[number]>("/plugins", {
+    method: "POST",
+    body: JSON.stringify({ pluginId: "wechatai/personal-assistant", modelId: snapshot.assistants[0].id, reminderConnectionId: "default" }),
+  });
+  snapshot.plugins = [plugin];
+  const path = `/plugins/${plugin.id}/records`;
+  const writes: { recordId?: string; revision?: number; record: { reminderEnabled: boolean } }[] = [];
+  let saved: { id: string; revision: number };
+  await page.route(`**/api${path}**`, async (route) => {
+    const req = route.request();
+    const apiPath = new URL(req.url()).pathname.slice(4);
+    const result = await records<{ id: string; revision: number }>(apiPath, { method: req.method(), body: req.postData() });
+    if (apiPath === path) {
+      writes.push(req.postDataJSON());
+      if (writes.length === 1) {
+        saved = result;
+        return route.fulfill({ status: 503, json: { error: "reminder_sync_pending", message: "记录已保存，提醒调度正在重试同步，请勿重复创建；可稍后在个人助理中查询状态" } });
+      }
+    }
+    return route.fulfill({ json: result });
+  });
+  const openSettings = async () => {
+    await page.goto(`${origin}/ja/app/plugins?plugin=wechatai%2Fpersonal-assistant&config=${plugin.id}`);
+    await page.getByRole("button", { name: /メモ、収支、リマインダーを見る/ }).click();
+    await page.getByRole("button", { name: "やることリスト", exact: true }).click();
+  };
+  await openSettings();
+  const form = page.locator(".personal-daily-reminder");
+  const checkbox = form.getByRole("checkbox");
+  await checkbox.check();
+  await form.getByRole("button").click();
+  await expect(page.getByText(/変更を保存しました。リマインダーの配信予定を再同期しています/)).toBeVisible();
+  await checkbox.uncheck();
+  await form.getByRole("button").click();
+  await expect.poll(() => writes.length).toBe(2);
+  expect(writes[1]).toMatchObject({ recordId: saved!.id, revision: saved!.revision, record: { reminderEnabled: false } });
+  await openSettings();
+  await expect(checkbox).toBeEnabled();
+  await expect(checkbox).not.toBeChecked();
+  await form.screenshot({ path: "internal-docs/ja-workspace-evidence/daily-reminder-disabled.png" });
+});

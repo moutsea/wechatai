@@ -9,7 +9,7 @@ import { formatCopy } from "../../shared/i18n/dashboard";
 import { useEffect, useState, type FormEvent } from "react";
 import { Bell } from "lucide-react";
 import { useApp } from "../context";
-import { json } from "../api";
+import { ApiError, json } from "../api";
 import { ReminderFailureNotice } from "./personal-reminder-status";
 import {
   beijingDate,
@@ -127,12 +127,16 @@ export function DailyTasksReminder({
           ? formatCopy(pageCopy["已设置每天 {value0} 提醒今日待办"], { value0: time })
           : pageCopy["每日待办提醒已关闭"],
       );
-      onSaved();
     } catch (e) {
-      setError(workspaceError(e as Error, locale));
+      if (locale !== "ja" || !(e instanceof ApiError) || e.code !== "reminder_sync_pending") {
+        setError(workspaceError(e, locale));
+        return;
+      }
+      notify(workspaceError(e, locale));
     } finally {
       setBusy(false);
     }
+    onSaved();
   };
   return (
     <form className="personal-daily-reminder" onSubmit={save}>
