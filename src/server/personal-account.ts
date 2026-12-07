@@ -1,3 +1,5 @@
+import { dashboardCopy as jaDashboard } from "../shared/i18n/ja/copy/dashboard";
+import { dashboardCopy as zhDashboard } from "../shared/i18n/zh-CN/copy/dashboard";
 import { failModelTest, reserveModelTest } from "./model-test-admission";
 import { accountForReferral } from "./account-route";
 import {
@@ -2172,7 +2174,8 @@ export class PersonalAccount extends DurableObject<Env> {
       if (!result.apiKey) throw new AppError("key_missing", "KimiSeek 未返回可用密钥", 502);
       channel = await this.prepareChannel(channel?.id, {
         name: channel?.name ?? "KimiSeek",
-        description: channel?.description ?? "国产大模型 · KimiSeek",
+        description: channel?.description ??
+          (flow.locale === "ja" ? jaDashboard : zhDashboard).dashboard.kimiseekChannelDescription,
         protocol: "chat-completions",
         baseUrl: kimiseekConfig(this.env).apiUrl,
         color: channel?.color ?? "sage",

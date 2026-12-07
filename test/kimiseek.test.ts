@@ -75,11 +75,15 @@ describe("KimiSeek import", () => {
       });
     }
   });
-  it("imports once, selects text before images, encrypts the key and preserves model settings on reconnect", async () => {
+  it.each([
+    ["ja", "中国のAIモデル · KimiSeek"],
+    [undefined, "国产大模型 · KimiSeek"],
+  ] as const)("imports once with locale %s and preserves custom settings on reconnect", async (locale, description) => {
     const account = env.ACCOUNTS.getByName(crypto.randomUUID());
     const flow = await callKimiseek<KimiseekFlow>(account, {
       action: "start",
       operation: "connect",
+      locale,
     });
     await callKimiseek(account, { action: "claim", id: flow.id });
     await callKimiseek(account, { action: "complete", id: flow.id, result });
@@ -94,6 +98,11 @@ describe("KimiSeek import", () => {
     expect(before.assistants[0].contextTokens).toBe(262144);
     expect(before.assistants[0].maxOutputTokens).toBe(8192);
     expect(JSON.stringify(before)).not.toMatch(/ks-test-secret|encryptedKey|keyContext/);
+    expect(before.channels[0].description).toBe(description);
+    expect((await api(account, "channel.save", {
+      ...before.channels[0],
+      description: "自分のチャンネル",
+    })).ok).toBe(true);
     const model = before.assistants[0];
     await api(account, "model.save", {
       ...model,
@@ -111,7 +120,10 @@ describe("KimiSeek import", () => {
       (await callKimiseek<KimiseekFlow>(account, { action: "status", id: again.id })).modelImport,
     ).toMatchObject({ imported: 0, existing: 2 });
     const after = await account.snapshot();
-    expect(after.channels[0].id).toBe(before.channels[0].id);
+    expect(after.channels[0]).toMatchObject({
+      id: before.channels[0].id,
+      description: "自分のチャンネル",
+    });
     expect(after.assistants).toHaveLength(2);
     expect(after.assistants[0]).toMatchObject({
       id: model.id,
