@@ -750,13 +750,17 @@ app.get("/api/kimiseek/callback", async (c) => {
   const id = c.req.query("flow") || "";
   const state = c.req.query("state") || "";
   const challenge = c.req.query("challenge") || "";
-  if (
-    !validIntegrationNonce(id) ||
-    !validIntegrationNonce(state) ||
-    !validIntegrationNonce(challenge) ||
-    getCookie(c, "wx_kimiseek_flow") !== id
-  )
-    return c.text("关联请求已失效，请回微伴重新点击一键导入。", 400);
+  const expiredMessage = "关联请求已失效，请回微伴重新点击一键导入。";
+  if (!validIntegrationNonce(id) || !validIntegrationNonce(state) || !validIntegrationNonce(challenge))
+    return c.text(expiredMessage, 400);
+  const expiredCallback = async (fallback: string) => {
+    // Only read the signed-in account's flow to recover the language after its cookie expires.
+    const saved = await accountForUser(c.env, c.var.user.id)
+      .then((account) => callKimiseek<KimiseekFlow>(account, { action: "status", id }))
+      .catch(() => undefined);
+    return c.text(saved?.locale === "ja" ? kimiseekCallbackFailure("关联请求已失效", "ja") : fallback, 400);
+  };
+  if (getCookie(c, "wx_kimiseek_flow") !== id) return expiredCallback(expiredMessage);
   const account = await accountForUser(c.env, c.var.user.id);
   let flow: KimiseekFlow | undefined;
   try {
@@ -774,6 +778,8 @@ app.get("/api/kimiseek/callback", async (c) => {
     return c.redirect(target.toString(), 303);
   } catch (e) {
     const message = e instanceof AppError ? e.message : "关联未完成，请返回微伴重新尝试";
+    if (!flow && e instanceof AppError && e.code === "flow_expired")
+      return expiredCallback(kimiseekCallbackFailure(message));
     const policy = kimiseekEmailError(e instanceof AppError ? e.code : undefined, flow?.locale);
     await callKimiseek(account, { action: "fail", id, message, errorCode: policy?.code });
     if (policy) {

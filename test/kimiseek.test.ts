@@ -286,7 +286,7 @@ describe("browser flow boundary", () => {
   const request = (path: string, init?: RequestInit) =>
     worker.fetch(new Request(`${env.APP_URL}${path}`, init), env, createExecutionContext());
   let fixtureIp = 1;
-  async function runImportCallback(locale: "ja" | undefined, response: Response) {
+  async function startImport(locale: "ja" | undefined) {
     const headers = {
       origin: env.APP_URL,
       "content-type": "application/json",
@@ -317,13 +317,37 @@ describe("browser flow boundary", () => {
       .getSetCookie()
       .map((c) => c.split(";")[0])
       .join("; ");
+    const url = `/api/kimiseek/callback?flow=${flow.flowId}&state=${integrationNonce()}&challenge=${integrationNonce()}`;
+    return { flow, cookie, flowCookie, url, start, userId: user.id };
+  }
+  async function runImportCallback(locale: "ja" | undefined, response: Response) {
+    const { flow, cookie, flowCookie, url, start } = await startImport(locale);
     vi.stubGlobal("fetch", vi.fn(async () => response));
-    const callback = await request(
-      `/api/kimiseek/callback?flow=${flow.flowId}&state=${integrationNonce()}&challenge=${integrationNonce()}`,
-      { headers: { cookie: `${cookie}; ${flowCookie}` } },
-    );
+    const callback = await request(url, { headers: { cookie: `${cookie}; ${flowCookie}` } });
     return { callback, flow, cookie, start };
   }
+
+  it.each([
+    ["ja", "連携リクエストの有効期限が切れました。"],
+    [undefined, "关联请求已失效，请回微伴重新点击一键导入。"],
+  ] as const)("shows the expired callback in its starting locale (%s)", async (locale, reason) => {
+    const { cookie, flowCookie, url, userId } = await startImport(locale);
+    await runInDurableObject(env.ACCOUNTS.getByName(userId), (_, state) =>
+      state.storage.sql.exec("UPDATE settings SET value=json_set(value, '$.expires', 1) WHERE key='kimiseekFlow'"),
+    );
+    const upstream = vi.fn();
+    vi.stubGlobal("fetch", upstream);
+    // A suspended tab can return after both the flow and its five-minute browser cookie expire.
+    const expired = await request(url, { headers: { cookie } });
+    expect(expired.status).toBe(400);
+    expect(await expired.text()).toContain(reason);
+    if (locale === "ja") {
+      const delayed = await request(url, { headers: { cookie: `${cookie}; ${flowCookie}` } });
+      expect(delayed.status).toBe(400);
+      expect(await delayed.text()).toContain(reason);
+    }
+    expect(upstream).not.toHaveBeenCalled();
+  });
 
   it.each([
     [503, "ja", "KimiSeekの連携サービスを一時的に利用できません"],

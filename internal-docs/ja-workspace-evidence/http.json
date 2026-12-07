@@ -1,5 +1,5 @@
 {
-  "origin": "http://127.0.0.1:37801",
+  "origin": "http://127.0.0.1:51607",
   "runtime": "built Worker and static assets, local-only fixture secrets",
   "responses": [
     {
@@ -244,6 +244,16 @@
       "path": "/internal-docs/ja-workspace-evidence/session-reset-divider.png",
       "status": 404,
       "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/current-model-name.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/provider-default-name.png",
+      "status": 404,
+      "internal_document_absent": true
     }
   ],
   "assets": [
@@ -283,11 +293,11 @@
       "sha256": "b58ae5198c9fdb1d644429019249849dfea5ccd6d55d0879bb26e3c0aa700b68"
     },
     {
-      "path": "/assets/index-EoPLkyBu.js",
+      "path": "/assets/index-DYaWjBrU.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 73069,
-      "sha256": "8a35b3f4006f29ee8d5f9d29627ea342478d430958eb6b9d7f1933e61eb37eb4"
+      "sha256": "5ecd83ce332a3f62dff78f0bcaccd3b1d3b23db80cea5f2bb1e4cac666da4127"
     },
     {
       "path": "/assets/menu-CEyvFCK7.js",
