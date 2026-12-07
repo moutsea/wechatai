@@ -7,12 +7,14 @@ import {
 import { localizedHref } from "../src/client/locale";
 import { getPageSeo, renderSeoHead, renderSitemap } from "../src/shared/seo";
 import { SEO_PAGES } from "../src/shared/seo-pages";
+import { createWechatGrokPage } from "../src/shared/seo-content/wechat-grok";
 import wechatAi from "../src/shared/i18n/en/wechat-ai";
 import wechatClawbot from "../src/shared/i18n/en/wechat-clawbot";
 import wechatClawbotModels from "../src/shared/i18n/en/wechat-clawbot-models";
 import wechatDeepseek from "../src/shared/i18n/en/wechat-deepseek";
 import wechatClaude from "../src/shared/i18n/en/wechat-claude";
 import wechatGpt from "../src/shared/i18n/en/wechat-gpt";
+import wechatGrok from "../src/shared/i18n/en/wechat-grok";
 import wechatKimi from "../src/shared/i18n/en/wechat-kimi";
 import wechatQwen from "../src/shared/i18n/en/wechat-qwen";
 
@@ -23,6 +25,7 @@ const pages: readonly (readonly TranslationPage[])[] = [
   wechatDeepseek,
   wechatClaude,
   wechatGpt,
+  wechatGrok,
   wechatKimi,
   wechatQwen,
 ];
@@ -33,7 +36,7 @@ const paths = translations.map((page) => page.path);
 afterEach(() => clearRegisteredTranslations());
 
 describe("English model landing pages", () => {
-  it("registers exactly the eight model pages with complete content", () => {
+  it("registers the expected model pages with complete content", () => {
     expect(paths.sort()).toEqual([
       "/wechat-ai",
       "/wechat-claude",
@@ -41,6 +44,7 @@ describe("English model landing pages", () => {
       "/wechat-clawbot-models",
       "/wechat-deepseek",
       "/wechat-gpt",
+      "/wechat-grok",
       "/wechat-kimi",
       "/wechat-qwen",
     ]);
@@ -108,14 +112,14 @@ describe("English model landing pages", () => {
     }
   });
 
-  it("adds only the eight URLs to the sitemap", () => {
+  it("adds only the registered model URLs to the sitemap", () => {
     const before = renderSitemap();
     registerTranslations("en", translations, "T3 fixture");
     const after = renderSitemap();
     const added = after
       .split("\n")
       .filter((line) => line.includes(`<loc>https://wechatai.app/en/`) && !before.includes(line));
-    expect(added).toHaveLength(8);
+    expect(added).toHaveLength(paths.length);
     for (const path of paths) {
       expect(after, path).toContain(`<loc>https://wechatai.app/en${path}</loc>`);
     }
@@ -136,5 +140,17 @@ describe("English model landing pages", () => {
     expect(localizedHref("en", "/wechat-glm#estimate")).toBe("/wechat-glm#estimate");
     expect(localizedHref("en", "/docs/commands")).toBe("/docs/commands");
     expect(localizedHref("zh-CN", "/wechat-claude")).toBe("/wechat-claude");
+  });
+
+  it("links Grok readers to the Bot guide once it is available in their language", () => {
+    const bot = "/wechat-grok-bot";
+    const english = wechatGrok[0].content;
+    expect(createWechatGrokPage(() => false).related[0].href).toBe("/app/plugins");
+    expect(createWechatGrokPage(() => true).related[0].href).toBe(bot);
+    expect(english.related[0].href).toBe("/app/plugins");
+    registerTranslations("en", [
+      { path: bot, title: "Grok Bot", description: "Connect an existing bot", updatedAt: "2026-12-07" },
+    ]);
+    expect(localizedHref("en", english.related[0].href)).toBe("/en/wechat-grok-bot");
   });
 });
