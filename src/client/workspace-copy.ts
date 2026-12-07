@@ -3,10 +3,16 @@ import { workspaceCopy as esCopy } from "../shared/i18n/es/copy/workspace";
 import { workspaceCopy as jaCopy } from "../shared/i18n/ja/copy/workspace";
 import { IMAGE_CREDITS } from "../shared/credits";
 import { CLOUD_AGENT_COST_NOTE, IMAGE_CREDIT_COST_NOTE } from "../shared/pricing-copy";
-import { formatCopy } from "../shared/i18n/dashboard";
+import { dashboardCopy, formatCopy, hasDefaultSessionTitle } from "../shared/i18n/dashboard";
 import type { Locale } from "../shared/i18n";
 import { ledgerCopy, workspaceErrors, workspaceLabels } from "../shared/i18n/ko/copy/workspace";
-import { formatCredits } from "../shared/types";
+import { formatCredits, type ChatSession } from "../shared/types";
+
+export function workspaceSessionTitle(locale: Locale, session: Pick<ChatSession, "title" | "autoTitle">) {
+  return locale === "ja" && hasDefaultSessionTitle(session)
+    ? dashboardCopy.ja.dashboard.newConversation
+    : session.title;
+}
 
 export function workspaceCredits(locale: Locale, amount: number) {
   return formatCredits(amount, locale === "es" ? locale : undefined);

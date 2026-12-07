@@ -20,7 +20,7 @@ import {
   type CloudAgentPlugin,
   type CloudAgentStatus,
 } from "../shared/cloud-agent";
-import { formatCopy } from "../shared/i18n/dashboard";
+import { formatCopy, hasDefaultSessionTitle } from "../shared/i18n/dashboard";
 import { admitCloudAgentTask } from "./cloud-agent-admission";
 import { DAILY_CREDIT_DEFAULTS } from "../shared/credits";
 import {
@@ -291,7 +291,7 @@ import {
 
 type LinkRecord = { id: string; name: string; createdAt: number };
 type StoredAssistant = ResolvedModel;
-type StoredSession = ChatSession & { contextStart: number; autoTitle?: boolean };
+type StoredSession = ChatSession & { contextStart: number };
 type StoredPlugin = (
   | Omit<CloudAgentPlugin, "hasKey" | "access" | "status">
   | Omit<NotificationPlugin, "hasKey">
@@ -2308,8 +2308,7 @@ export class PersonalAccount extends DurableObject<Env> {
     );
   }
   private autoNameSession(session: StoredSession, text: string, length: number) {
-    // Older rows have no flag: only the original default title is eligible.
-    if (!(session.autoTitle ?? session.title === "新的对话")) return;
+    if (!hasDefaultSessionTitle(session)) return;
     session.title = text.slice(0, length);
     session.autoTitle = false;
   }
@@ -3586,6 +3585,7 @@ export class PersonalAccount extends DurableObject<Env> {
               ? (currentPlugin?.name ?? current.pluginName)
               : undefined,
             title: current.title,
+            autoTitle: current.autoTitle,
             assistantId: current.assistantId,
             assistantName:
               cloudModel?.name ??
@@ -4455,7 +4455,7 @@ export class PersonalAccount extends DurableObject<Env> {
       connectionId,
       assistantId,
       ...(plugin ? { pluginInstanceId: plugin.id, pluginName: plugin.name } : {}),
-      title: title.trim().slice(0, 80) || "新的对话",
+      title: title.trim().slice(0, 80) || zhDashboard.dashboard.newConversation,
       autoTitle: !title.trim(),
       archived: false,
       createdAt: Date.now(),

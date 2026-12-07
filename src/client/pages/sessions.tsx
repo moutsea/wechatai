@@ -1,4 +1,4 @@
-import { workspaceError } from "../workspace-copy";
+import { workspaceError, workspaceSessionTitle } from "../workspace-copy";
 import { useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/sessions-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/sessions-page";
@@ -215,7 +215,8 @@ export function Sessions() {
   const assistant = data.assistants.find((a) => a.id === session?.assistantId);
   const visible = sessions.filter(
     (s) =>
-      s.archived === (tab === "archived") && s.title.toLowerCase().includes(query.toLowerCase()),
+      s.archived === (tab === "archived") &&
+      workspaceSessionTitle(locale, s).toLowerCase().includes(query.toLowerCase()),
   );
   const act = async (action: string) => {
     const signal = pageController.current?.signal;
@@ -416,7 +417,7 @@ export function Sessions() {
                     <ModelAvatar src={sessionAvatar(s)} />
                     <div className="session-item-copy">
                       <div className="session-item-title">
-                        <strong>{s.title}</strong>
+                        <strong>{workspaceSessionTitle(locale, s)}</strong>
                         <time>{relativeTime(s.updatedAt, locale)}</time>
                       </div>
                       <p>
@@ -476,7 +477,7 @@ export function Sessions() {
                 </button>
                 <div className="session-heading">
                   <h2>
-                    {session.title}
+                    {workspaceSessionTitle(locale, session)}
                     {session.archived && <span className="tag">{pageCopy["已归档"]}</span>}
                   </h2>
                   <p>
@@ -563,7 +564,7 @@ export function Sessions() {
                                 action === "delete" || action === "clear" ? "danger-text" : ""
                               }
                               onClick={() => {
-                                setTitle(session.title);
+                                setTitle(action === "rename" ? workspaceSessionTitle(locale, session) : session.title);
                                 setOperation(String(action));
                                 setMore(false);
                               }}

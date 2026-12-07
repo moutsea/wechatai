@@ -208,7 +208,7 @@ describe("WeChat sessions on demand", () => {
     expect(reply).toBe("已开始新的会话。");
     const first = await stub.snapshot();
     expect(first.stats.sessions).toBe(2);
-    expect(first.currentSession).not.toBeNull();
+    expect(first.currentSession).toMatchObject({ title: "新的对话", autoTitle: true });
     expect(await send(stub, link, "/wx new", id)).toBe(reply);
     expect((await stub.snapshot()).stats.sessions).toBe(2);
     expect(await send(stub, link, "/wx new")).toBe("已开始新的会话，原会话已保留。");

@@ -1,4 +1,4 @@
-import { workspaceError } from "../workspace-copy";
+import { workspaceError, workspaceSessionTitle } from "../workspace-copy";
 import { useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/wechat-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/wechat-page";
@@ -528,7 +528,9 @@ export function Wechat() {
             </div>
             <div>
               <span>{pageCopy["当前会话"]}</span>
-              <strong>{data.currentSession?.title || pageCopy["还没有会话"]}</strong>
+              <strong>
+                {data.currentSession ? workspaceSessionTitle(locale, data.currentSession) : pageCopy["还没有会话"]}
+              </strong>
             </div>
             <div>
               <span>{pageCopy["最近消息"]}</span>

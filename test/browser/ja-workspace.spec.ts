@@ -1483,3 +1483,41 @@ test("Japanese loading and history confirmation use existing workspace actions",
   await expect(dialog).toHaveCount(0);
   await expect(page).toHaveURL(`${origin}/ja/app/sessions`);
 });
+
+test("new unnamed Japanese conversations localize only the automatic title after refresh", async ({ page }) => {
+  const snapshot = await fixture(page, { models: true });
+  const assistantId = snapshot.assistants[0].id;
+  const saved = {
+    id: "named", title: "新的对话", autoTitle: false, assistantId, archived: false,
+    connectionId: snapshot.selectedConnectionId, messageCount: 0, resetAt: 0,
+    createdAt: Date.now(), updatedAt: Date.now(),
+  };
+  const rows = [saved];
+  await page.route("**/api/sessions", (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: rows });
+    const { title } = route.request().postDataJSON();
+    expect(title).toBe("");
+    const created = { ...saved, id: "unnamed", autoTitle: true };
+    rows.unshift(created);
+    return route.fulfill({ json: created });
+  });
+  await page.route("**/api/sessions/*/messages", (route) => route.fulfill({ json: [] }));
+  await page.goto(origin + "/ja/app/sessions");
+  await page.getByRole("button", { name: "会話を作成", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "確認", exact: true }).click();
+  const heading = page.locator(".session-heading h2");
+  await expect(heading).toHaveText("新しい会話");
+  await page.reload();
+  await expect(heading).toHaveText("新しい会話");
+  const titles = page.locator(".session-item-title strong");
+  await expect(titles).toHaveText(["新しい会話", "新的对话"]);
+  await page.locator(".session-heading").screenshot({
+    path: "internal-docs/ja-workspace-evidence/default-session-title.png", animations: "disabled",
+  });
+  await page.getByRole("button", { name: "会話の操作" }).click();
+  await page.getByRole("button", { name: "名前を変更" }).click();
+  await expect(page.getByRole("dialog").getByRole("textbox")).toHaveValue("新しい会話");
+  await page.getByRole("dialog").getByRole("button", { name: "キャンセル" }).click();
+  await page.getByRole("textbox", { name: "会話名を検索" }).fill("新しい会話");
+  await expect(titles).toHaveText(["新しい会話"]);
+});
