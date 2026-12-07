@@ -4,6 +4,7 @@ import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/channels-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/channels-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -82,11 +83,19 @@ const newModel: ModelInput = {
 export function Channels() {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : sourceCopy;
 
   const { data, base, request, refresh, notify } = useApp();
   const initialModel =
-    locale === "ko" || locale === "pt" || locale === "es"
+    locale === "ko" || locale === "pt" || locale === "es" || locale === "ja"
       ? {
           ...newModel,
           systemPrompt: pageCopy["你是一个友好、可靠的助手。请用清晰简洁的中文回答。"],
@@ -854,7 +863,7 @@ export function Channels() {
                 </div>
                 <small>
                   {pageCopy["有效输入上限 "]}
-                  {effectiveInput.toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : "zh-CN")}{" "}
+                  {effectiveInput.toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : "zh-CN")}{" "}
                   {
                     pageCopy[
                       "tokens，已为回复和安全余量预留空间。 按输入、输出上限估算，一次回答约"

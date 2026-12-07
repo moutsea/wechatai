@@ -4,6 +4,7 @@ import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/credits-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/credits-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, CreditCard } from "lucide-react";
@@ -18,7 +19,15 @@ import {
 export function Credits() {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : sourceCopy;
 
   const { data, base } = useApp();
   if (!data) return null;
@@ -85,7 +94,7 @@ export function Credits() {
                 )[l.kind] || l.kind}
               </span>
               <time dateTime={new Date(l.createdAt).toISOString()}>
-                {new Date(l.createdAt).toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : "zh-CN", {
+                {new Date(l.createdAt).toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : "zh-CN", {
                   month: "2-digit",
                   day: "2-digit",
                   hour: "2-digit",

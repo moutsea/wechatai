@@ -1,5 +1,6 @@
 import { workspaceCopy as ptCopy } from "../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../shared/i18n/es/copy/workspace";
+import { workspaceCopy as jaCopy } from "../shared/i18n/ja/copy/workspace";
 import type { Locale } from "../shared/i18n";
 import { formatCopy } from "../shared/i18n/dashboard";
 import { modelImportCopy } from "../shared/i18n/ko/copy/workspace";
@@ -39,11 +40,11 @@ export function modelImportMessage(
   limit: number,
   locale: Locale = "zh-CN",
 ) {
-  const localizedCopy = locale === "es" ? esCopy : ptCopy;
+  const localizedCopy = locale === "ja" ? jaCopy : locale === "es" ? esCopy : ptCopy;
   const copy =
     locale === "ko"
       ? modelImportCopy
-      : locale === "pt" || locale === "es"
+      : locale === "pt" || locale === "es" || locale === "ja"
         ? {
             imported: localizedCopy["已导入 {count} 个模型"],
             noNew: localizedCopy["没有新模型可导入"],
@@ -74,5 +75,5 @@ export function modelImportMessage(
   if (result.incompatible)
     parts.push(formatCopy(copy.incompatible, { count: result.incompatible }));
   if (result.limited) parts.push(formatCopy(copy.limited, { limit, count: result.limited }));
-  return parts.join(locale === "ko" || locale === "pt" || locale === "es" ? "; " : "；");
+  return parts.join(locale === "ko" || locale === "pt" || locale === "es" || locale === "ja" ? "; " : "；");
 }

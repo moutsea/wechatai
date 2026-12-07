@@ -4,6 +4,7 @@ import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/plugin-library-
 import { copy as koCopy } from "../../shared/i18n/ko/copy/plugin-library-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import {
   cloudAgentAvailabilityIssue,
@@ -48,7 +49,15 @@ function PluginAlias({
 }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : sourceCopy;
 
   const [shortcut, setShortcut] = useState(plugin.shortcut);
   return (
@@ -172,7 +181,15 @@ export function PluginLibrary({
 }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : sourceCopy;
 
   const library = getLibrary(pageCopy);
   const { data, base } = useApp();
@@ -423,7 +440,15 @@ export function PluginConfiguration({
 }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : sourceCopy;
 
   const library = getLibrary(pageCopy);
   const { data, base } = useApp();

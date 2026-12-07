@@ -112,7 +112,7 @@ function appRouteTarget(pathname: string) {
   const split = splitLocalePath(pathname);
   if (!split) return { routes, pathname };
   if (
-    (split.locale === "ko" || split.locale === "pt" || split.locale === "es") &&
+    (split.locale === "ko" || split.locale === "pt" || split.locale === "es" || split.locale === "ja") &&
     (split.path === DASHBOARD_PATH || split.path.startsWith(`${DASHBOARD_PATH}/`))
   )
     return { routes: localizedWorkspaceRoutes, pathname };

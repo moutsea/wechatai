@@ -3,6 +3,7 @@ import { copy as sourceCopy } from "../shared/i18n/zh-CN/copy/chat-message-page"
 import { copy as koCopy } from "../shared/i18n/ko/copy/chat-message-page";
 import { workspaceCopy as ptCopy } from "../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../shared/i18n/es/copy/workspace";
+import { workspaceCopy as jaCopy } from "../shared/i18n/ja/copy/workspace";
 import { ChevronDown, MessageCircle, RotateCcw } from "lucide-react";
 import type { ChatMessage } from "../shared/types";
 import { workspaceCredits } from "./workspace-copy";
@@ -31,7 +32,15 @@ export function ChatMessageBubble({
 }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : sourceCopy;
 
   if (message.role === "system")
     return (
@@ -60,9 +69,9 @@ export function ChatMessageBubble({
           </span>
           <time
             dateTime={new Date(message.createdAt).toISOString()}
-            title={new Date(message.createdAt).toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : "zh-CN")}
+            title={new Date(message.createdAt).toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : "zh-CN")}
           >
-            {new Date(message.createdAt).toLocaleTimeString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : "zh-CN", {
+            {new Date(message.createdAt).toLocaleTimeString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : "zh-CN", {
               hour: "2-digit",
               minute: "2-digit",
             })}

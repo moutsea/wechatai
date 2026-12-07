@@ -1,0 +1,292 @@
+# Wechatai 日语工作台子路由本地化
+
+## 当前开发状态（2026-12-07）
+
+当前卡已进入开发阶段，关系读回为 `IN_PROGRESS`，`blocked_by=[]`、`blockers=[]`、`children=[]`、`siblings=[]`。以下 11 月流转失败记录作为历史留存。本轮使用原业务工作树和 `feature/9268595d-ja-app-subroutes` 分支，开发前快进到远端 main，实际 BASE_SHA 为 `f06f0b86b1b6a3adb5a877ee24bf5d5a4de7e0f8`。12 月 7 日再次读取远端 main，仍为该提交。
+
+西语 PR #60 已于 11 月 30 日合并，合并提交 `b1e2f0f759651c9838eda2d9dab382f07dbd7106` 已包含在本次基线。日语直接扩展已合入的韩语、葡语、西语实现。当前工具没有本卡的前驱验收项，所需共享实现均在基线可读。
+
+实现已覆盖 12 个固定路由和任务详情模式、日语工作台 base、侧栏别名、私有 SEO、静态重写、日语界面及现有弹窗。新增 1,899 项日语工作台文案和六个原创角色模板，沿用既有 copy 和模板结构。账单返回使用现有账户隔离存储，保留查询参数与片段并清理旧支付状态。认证只扩展日语安全目标路径。
+
+定向 client 检查已通过 30 项。最终代码的完整 `pnpm check` 已通过，包含 lint、类型检查、116 个 Workers 测试文件共 2605 项、46 个 client 文件共 528 项，以及构建、125 个公开页与私有壳预渲染、SEO 检查。首次类型检查发现本地缺少生成类型，按仓库脚本创建独立本地开发配置并运行 `cf-typegen` 后通过。主机曾有其他项目重测试，本卡完整检查已中止并在确认资源释放后重新串行启动。浏览器回归 133/133 通过，包含新增日语 40 项。OpenClaw 27/27 通过。详细输出与截图索引见下方验收证据。
+
+### 当前共享文件冲突面
+
+12 月 7 日 OPEN PR 读回中，英语 #62 与本卡重叠 39 个已修改文件，涉及路由、workspace copy、页面、账单返回和静态规则。沿用用户确认的日语先交付安排，英语应以包含日语的 main 更新这些共享文件。其它在途改动中，#70 涉及 `main.tsx` 和账单页，#69 涉及 `verify-seo.mjs`，#67 涉及该脚本与 SEO，#65 涉及该脚本、入口与 SEO，#64 涉及 SEO。开发交付后先进入独立评审。按工作流 12 月 1 日的开 PR 规则，开 PR 阶段对重叠且非 draft 的 PR 等待合入，随后更新本卡基线、重新验证最终 HEAD 并重新独立评审。此处记录在途修改，当前任务关系没有新增前驱。11 月关于 #60 尚未合入的等待条件已解除。
+
+## 2026-11-30 交接状态归档
+
+本轮继续按当前卡一个原子 PR 交付。路由范围为 12 个固定路径与 `/ja/app/tasks/:id`，验收、风险及负责人见下文。需求评估已经完成，本轮更新了已合入代码的复用安排与在途 PR 冲突面，随后申请进入开发中。
+
+GitHub 实时读回 `main` 为 `f8c64081fecd9091a39164b9760597226688342e`，与本地 `origin/main` 相同。任务分支 `feature/9268595d-ja-app-subroutes` 仍在 `3f329352ac0d73da0ee1611ce4169bbfd7fe1443`，相对该基线 ahead 0、behind 15，只有本需求文件未提交。开发开工先保留本文件并将任务分支更新到最新 `main`，记录实际 BASE_SHA。本文后半部分 11 月 27 日的源码缺口和流转失败记录作为历史证据。
+
+韩语 PR #56 和葡语 PR #57 的合并提交已在上述 `main` 中。共享页面已有 copy 接入、导航和账单返回实现，日语登记仍仅 `/app`。本卡应复用这些已合入实现完成日语接入。当前唯一 OPEN PR 为西语 #60，非 draft，HEAD 为 `556c16bf7ca1aa83046ed95e8c32f89c4d12f553`，与本卡共享路由、导航、copy、auth 与测试文件。开 PR 的冲突安排见下文。
+
+当前关系接口返回 `blocked_by=[]`、`blockers=[]`、`children=[]`、`siblings=[]`。启动时卡片执行状态为 `IN_PROGRESS`，流转失败后于 2026-11-30 08:12（UTC+8）登记为 `BLOCKED`。11 月 27 日关于英语受阻后继的读数只代表当时状态。现有关系结果没有提供后继自动启动参数，本轮无法核验 `start_when_unblocked`。
+
+现有工作树接管本轮仍返回 `VALIDATION_ERROR`，原因是 `wechatai` 仓库尚未关联当前卡。开发应使用文末给出的现有业务工作树路径。
+
+本轮带交接说明和仅指定目标列的两次 `move_task_kandev` 请求均返回 `CONFLICT` 与 `the task has an active session`。本轮没有 applied 或 deferred 回执。随后 `update_task_kandev(state=BLOCKED)` 成功，回执确认卡片仍在需求评审 `ab6e0f2f-41c2-4655-a2d8-e797050e233b`。当前会话为 `96a49353-fd5a-475b-935f-82ef03ab3942`，RUNNING、非主会话；原主会话仍为 CANCELLED。需求评审未配置完成信号推进，当前工具未提供修复主会话关联的操作。恢复需要平台修复活动会话流转，或在会话空闲后完成业务仓库关联、原工作树接管与已授权移卡。
+
+## 需求评估
+
+本卡统一修复日语工作台的可达性与语言保持，沿用现有工作台组件、locale 工具和权限流程。路由登记、静态壳、内部导航、日语界面与登录回跳共同完成一个用户流程，适合一个 PR 独立验收与回滚。
+
+- 当前卡为 `9268595d-45ed-42ff-9795-03a094dae572`，标题为「wechatai 工作台日语子路由本地化（/ja/app/*）」。
+- 仓库为 `moutsea/wechatai`，仓库根是当前任务目录下的 `wechatai/`。
+- PR 负责人为本卡开发阶段的 `codex-review`，profile ID 为 `92d67037-1df0-4f19-bf5e-8cb0c4965f2b`，负责实现、验证、提交证据和响应评审，开 PR 阶段复用本卡分支。
+- 风险为中等。共享路由与导航会影响中文及已有语言入口，`authReturnPath` 涉及安全回跳校验，必须重点复核。
+- 规模为中到大，包含 12 个固定工作台路径、一个动态详情模式及其现有交互组件。评审按同一最终 HEAD 分段检查入口、导航、文案与回跳，最后覆盖完整用户流程。
+- 本卡交付一个以 `main` 为 base 的 OPEN PR。用户明确禁止合并与部署。
+
+## 用户确认的验收口径
+
+2026-11-27，用户已选择以下三项。
+
+1. 未登录进入现有登录页，`returnTo` 保留 `/ja/app/*`、查询参数与片段。已登录无权限时显示日语权限提示。仅为本需求扩展安全回跳路径校验。
+2. 工作台内部导航保留 `/ja/`。公开文档链接使用已经注册的有效译页，缺少日语译页时使用现有有效地址。
+3. 日语先于英语，后续按 `ja → en → ko → es → pt` 顺序交付。英语共享文件修改以本卡合并后的 `main` 为基线。
+
+## 2026-11-30 基线与实现复用
+
+- `src/client/pages/*` 已有中文源 copy、韩语逐页 copy 和葡语工作台 copy。为日语补齐对应键并接入现有选择分支，先复用现有插值、格式化及状态呈现。
+- `src/client/workspace-copy.ts` 已集中处理产品标签、错误与额度流水说明。本卡加入日语所需覆盖，并保留用户内容、通知正文和业务数值的原语义。
+- `src/client/main.tsx`、`context.tsx`、`workspace.tsx`、`locale.tsx`、`src/shared/i18n/index.ts` 和 `src/shared/seo.ts` 已支持韩语、葡语子路由。为日语补齐同一入口、任务详情登记、base 和 SEO 分支，避免重复建设路由体系。
+- `localizedDashboardPaths()` 已从私有页面清单展开各已登记译页，预渲染仍复用此清单。日语需补译页登记、`public/_headers`、`public/_redirects` 与 `scripts/verify-seo.mjs` 对应覆盖。
+- `src/shared/auth.ts` 已放行韩语、葡语子页，仍未放行日语子页。日语扩展须保留已存在的拒绝校验，并覆盖编码分隔符及穿越输入。
+- `src/client/billing-return.ts` 已按账户保存返回意图，当前本地化范围为 ko/pt。日语应复用该机制验证账单与插件升级返回，包含会话延迟解析、query/hash 和切换账户场景。服务端计费与支付协议属于范围外。
+- 当前 `main` 新增的根 `AGENTS.md` 要求从正常入口追踪共享链路并记录实际验证及限制。开发更新分支后继续按该要求执行。
+
+## 2026-11-27 基线与缺口归档
+
+评估日为 2026-11-27。现有任务分支 `feature/9268595d-ja-app-subroutes` 的 HEAD 与当次 `git ls-remote origin refs/heads/main` 返回值均为 `3f329352ac0d73da0ee1611ce4169bbfd7fe1443`。开始评估时该工作树无未提交改动。PR #47 已于 2026-11-25 合并，合并提交为 `f78d953e94fa33dbe19071514d519f0b0eeb9c1d`。当次 `gh pr list -R moutsea/wechatai --state open` 为空。
+
+共享仓库本地 `main` 指向 `11ef4b3089cca06d319c02057a19d3aa47ad07bf`，与上述远端结果不同。开发开始前重新核对远端，记录实际 BASE_SHA，按本卡分支工作。
+
+- `src/client/workspace.tsx` 已有各子页及 `tasks/:id?`，可以复用现有组件。
+- `src/shared/i18n/ja/dashboard.ts` 仅登记 `/app`。`src/client/main.tsx` 先检查精确译文登记，工作台分支判断也仅接受 `/app`，日语子页因此进入 404。
+- `src/shared/seo.ts` 的 `localizedDashboardPaths()` 与私有日语元数据处理仅覆盖首页。`scripts/prerender.mjs` 依赖该清单生成静态壳。`public/_redirects` 当前只有中文 `/app/tasks/*` 的详情重写。
+- `src/client/context.tsx` 将工作台 `base` 固定为 `/app`。`shell.tsx` 的子导航、面包屑匹配及多处页面链接使用该值，另有用户菜单、额度提示和返回按钮直接写 `/app/*`。
+- `src/shared/i18n/ja/copy/dashboard.ts` 已有首页、引导、外壳、会员提醒和通知组件文案。子页面和相关弹窗仍有中文硬编码，需补齐日语文案并接入组件。
+- `src/shared/auth.ts` 接受 `/ja/app`，当前拒绝 `/ja/app/channels` 等子页。`test/auth.test.ts` 也明确断言了该旧行为，实施时需要同步调整日语用例。
+- `src/client/pages/admin.tsx` 根据接口 403 显示权限提示；管理页标签还会加载 `admin-notices.tsx`、`admin-server.tsx`、`admin-analytics.tsx`。
+- `src/client/locale.tsx` 的 `localizedHref()` 已按译文登记保留 query/hash，并对缺失译页使用原有效地址。`localizedPath()` 自身会规范化路径，调用时须妥善处理 query/hash。
+
+## 实现范围
+
+### 路由清单
+
+以下均是现有工作台页面的日语入口。`assistants` 沿用渠道页别名，任务详情沿用已有 ID 语义。
+
+| 日语路径 | 现有组件或含义 |
+| --- | --- |
+| `/ja/app` | Dashboard |
+| `/ja/app/channels` | Channels |
+| `/ja/app/assistants` | Channels 别名 |
+| `/ja/app/plugins` | Plugins |
+| `/ja/app/tasks` | CloudTasks 列表 |
+| `/ja/app/tasks/:id` | CloudTasks 详情，复用列表壳与现有 API |
+| `/ja/app/wechat` | Wechat |
+| `/ja/app/sessions` | Sessions，包含现有查询参数选中会话的方式 |
+| `/ja/app/billing` | Billing |
+| `/ja/app/credits` | Credits |
+| `/ja/app/invite` | Invite |
+| `/ja/app/notices` | Notices |
+| `/ja/app/admin` | Admin 及现有 query 标签 |
+
+### 最小改动路径
+
+开发以 2026-11-30 复核的共享实现为起点，下列步骤用于完成日语增量。
+
+1. 在既有登记与路由体系中支持上述日语路径，复用 `splitLocalePath`、`localizedPath`、`localizedHref` 和现有工作台组件。动态任务详情按现有列表壳方式处理。
+2. 同步私有页面 SEO、预渲染清单和必要的任务详情资产重写，使冷启动、刷新及浏览器内部导航都可用。只开放本卡完成翻译的日语页面。
+3. 工作台上下文向日语页面提供正确 base，检查侧栏活动项、面包屑、首页快捷入口、顶部通知与连接入口、用户菜单、额度提示、页内返回链接、插件升级返回链接及弹窗链接。重复本地化应避免产生 `/ja/ja/`。
+4. 将子页和其可见交互所需日语文案补在现有 `ja/copy` 文件或同目录的相应命名空间。使用既有 `useLocale`、copy 与格式化方式。若需补中文源文案或类型，沿用当前中文文本和数值。无需提前翻译其他语言的工作台子页。
+5. 覆盖页面标题、字段标签、空态、加载态、按钮、确认框、通知、应用自身错误提示及管理页现有标签。渠道与模型编辑、插件库和已提供的编辑弹窗、云任务状态、微信连接及会话操作均在相应页面验收中点名覆盖。
+6. 为支持的日语工作台回跳补足 `authReturnPath` 校验，并通过现有未登录和会话过期流程验证。沿用当前 API 权限检查及管理员 403 行为。
+
+### 不做范围
+
+- 新业务功能、公开日语文档翻译、其他语种子路由本地化、登录页翻译或新的登录 URL。
+- 计费计算、价格与额度数值、支付服务端流程、会员权益、权限规则或通知投递语义变更。
+- 数据库迁移、Go 后端功能、队列、重试机制、依赖升级、部署与生产配置变更。
+- 对用户内容、聊天记录、管理员发布的通知正文、第三方返回的原始内容进行自动翻译。界面提供的操作文字和提示仍须日语化。
+
+## 验收标准
+
+1. **页面可达。** 路由清单中的每个固定路径均有可用静态壳，实际资产预览的 HTTP 返回 200。使用存在的测试任务 ID 直接访问和刷新详情页，路由可达且详情 API 按现有权限返回结果。登录用户能看到对应子页，未登录用户按现有流程转登录。浏览器模拟响应和 Vite 开发模式 SPA 回退不能单独证明生产资产状态。
+2. **导航保持语言。** 桌面与手机侧栏逐项点击，URL 保持 `/ja/`，当前项与面包屑对应当前页面。页内互链、通知跳转、额度入口、插件升级返回、任务列表与详情往返、管理员返回工作台均保持前缀。查询参数与片段按原功能保留，例如 `?new=1`、任务筛选、管理标签及插件恢复参数。
+3. **日语界面完整。** 所有范围内子页及其现有弹窗显示日语应用文案。至少覆盖空数据、有数据、加载、普通失败、权限不足及操作确认状态。管理页覆盖 overview、users、server、analytics、notices 标签。文本测试使用具体中文残留与日语预期，避免以汉字检测规则误判日语。
+4. **权限与回跳。** 分别验证未登录直达、会话过期、重新登录回到原日语子页，query/hash 保留。普通用户直达管理页及子标签仍受到原有服务端鉴权约束，显示日语无权限提示，返回入口为 `/ja/app`。管理员按原权限访问各标签。
+5. **回跳安全。** 保留现有外部 URL、协议相对 URL、反斜杠、路径穿越及 `/api/auth/sign-out` 等目标的拒绝测试。新增合法日语子页与任务详情回跳用例，安全校验不得因放行日语路径而失效。
+6. **元数据与公开链接。** 日语工作台静态壳及客户端导航后 `html lang` 为 `ja-JP`，沿用私有页 `noindex` 与相应响应头，不进入 sitemap、公开 hreflang 或公开页面清单。公开文档链接落到已存在的地址，不能仅加 `/ja/` 后产生 404。
+7. **兼容与数据。** `/app/*` 对应页面仍可访问，中文文案与行为回归通过。已有 `/en/app` 及已合入的韩语、葡语工作台子页通过原有用例；若西语 #60 已合入，还需覆盖西语共享链路。对相同测试数据核对价格、额度、余额、订单状态、权限与 API 请求参数，翻译不能改变业务值、资源 ID 或用户数据。
+8. **文档隔离。** 本需求文档只存于仓库根 `internal-docs/wechatai-ja-app-subroutes.md`。源码导入、公开文档登记与构建复制均不引用它。最终客户端与 Worker bundle、静态资源、文档响应、`/api/docs` 和 llms 输出均不含文件名或本文件独有文本。直连本文件路径不能返回其内容。
+9. **交付证据。** 同一最终 HEAD 提供完整 diff、BASE_SHA、HEAD_SHA、测试输出、页面状态与导航截图。完成独立评审后只创建或复用本卡一个 OPEN PR，base 为 `main`，等待人工合并。
+
+## 测试与验证安排
+
+优先扩展现有测试入口，具体命令参数先核对当前脚本或工具帮助。
+
+- 路由与元数据覆盖 `test/i18n.test.ts`、`test/seo.test.ts`、`test/seo-metadata.client.test.tsx` 以及日语相关用例。
+- 登录回跳覆盖 `test/auth.test.ts`、`test/auth-expiry.client.test.tsx`、`test/browser/auth-expiry.spec.ts`。账单返回复用 `test/billing-return.client.test.tsx`，验证日语 base、会话延迟、query/hash 与账户隔离。使用测试账户和替身验证。
+- 导航与界面覆盖 `test/browser/dashboard-i18n.spec.ts` 及相关页面的 client 测试，补齐当前仅覆盖首页的子页用例。通过现有 fake API 提供空态、管理员、普通用户和错误状态。
+- 复用通知、插件升级、账单、额度与管理员相关测试验证功能兼容。外部 API 使用替身。
+- 按 `CONTRIBUTING.md` 提交前执行 `pnpm check`、`pnpm test:openclaw`，暂存本卡文件后执行 `pnpm check:public`。构建后通过现有 `pnpm test:browser` 与 `scripts/verify-seo.mjs` 的实际资产 HTTP 检查验证上述路径。远端运行仓库既有适用 CI。
+- 全量测试与构建串行。执行前查看 load、MemAvailable 和已有重任务进程，已有重任务或可用内存低于 2 GiB 时等待并说明。全局会话上限为 4，本卡由当前 agent 串行执行。
+
+本轮为需求评估，已核对源码、脚本、现有测试和远端基线。功能实现与上述执行结果由开发阶段补充。
+
+## 依赖、分支与冲突面
+
+2026-11-30 本卡当前没有工具可见前驱、父卡或子卡。当前 main 已包含韩语 #56、葡语 #57，开发直接复用其已合入代码。此前 ja → en → ko → es → pt 是用户确认的计划顺序，实际合入进度已经变化，以下历史依赖说明须结合本节当前证据使用。
+
+西语 PR #60 当前为 OPEN、非 draft，base 为 main，HEAD 为 `556c16bf7ca1aa83046ed95e8c32f89c4d12f553`。已读取完整文件清单，确认重叠包含 `src/client/main.tsx`、`context.tsx`、`workspace.tsx`、`workspace-copy.ts`、`locale.tsx`、`shell.tsx`、`billing-return.ts`、工作台页面和弹窗、`src/shared/auth.ts`、`src/shared/i18n/index.ts`、`src/shared/seo.ts`、`public/_headers`、`public/_redirects`、`scripts/verify-seo.mjs` 及 auth/billing-return 测试。日语开发可在独立工作树内推进；按现行同仓 PR 规则，开 PR 前以 #60 先合入后的 main 为这些共享文件的基线，保留双方语言分支并重跑回归。若 #60 仍开放，按既有流程等待和登记冲突。#60 自身明确要求保持 OPEN，何时合入取决于用户后续授权，本卡交接不包含合并该 PR 的授权。
+
+开发复用分支 `feature/9268595d-ja-app-subroutes`。当前 HEAD 到 `origin/main` 为纯落后 15 个提交，先更新到实时核对的 main 后实施，最终 PR base 仍为 main。开 PR 前再次读取所有 OPEN PR 的状态、HEAD 与文件清单，避免使用本次快照代替交付时的核验。
+
+### 2026-11-27 依赖与冲突安排归档
+
+本卡没有前驱。2026-11-27 的依赖接口返回 `depends_on=[]`、`blocked=false`，关联列表中的 `blockers` 为空，英语卡为受本卡阻塞的后继。此前将关联列表反向字段读为本卡前驱的判断已纠正。
+
+直接后继为「wechatai 工作台英语子路由本地化（/en/app/*）」，ID 为 `b834d2fa-8196-4154-8a1e-18d6e56722bb`。英语以本卡正式验收且合并后的 `main` 为共享代码基线。现有后继的自动启动参数未由本次工具返回，不能把这一记录当作 `start_when_unblocked=true` 已核验的证据。当前工具仅允许修改当前卡依赖，本轮未改变英语卡的调度配置。
+
+后续已存在韩语、西语、葡语卡，分别为 `f78c690a-39b8-44ab-b1f6-8392d286fd07`、`beb5e395-6e5a-4a39-8574-73054fae8982`、`93062de0-c720-4a8a-b099-01f968b9f511`。它们沿用各自独立 PR 与前述线性顺序。本卡的原子评估无需新增任务或父子关系。
+
+共同冲突文件包括 `src/client/main.tsx`、`context.tsx`、`shell.tsx`、`workspace.tsx`、`locale.tsx`、`user-menu.tsx`、`limit-hint.tsx`、相关工作台页面与弹窗、`src/shared/auth.ts`、`src/shared/seo.ts`、`src/shared/i18n/dashboard.ts`、可能涉及的中文 copy 类型、`scripts/prerender.mjs`、`scripts/verify-seo.mjs`、`public/_redirects` 及共用测试。日语先合并，英语在包含日语提交的 `main` 上继续；后续语言每张以紧邻前驱合并后的 `main` 为基线。
+
+本卡复用现有分支 `feature/9268595d-ja-app-subroutes`，每个实现提交信息含卡号。开 PR 前再次执行 `gh pr list -R moutsea/wechatai --state open`，读取在途 PR 文件清单并核对冲突。有重叠且对方为非 draft 时按既有流程等待，其他情况正常推进。评估时的空列表仅代表当时状态。
+
+## 回滚与执行交接
+
+本卡交付包含路由、静态壳、导航、日语 copy、回跳校验和测试的完整 PR。回滚时回退该 PR 并按原流水线重新构建即可恢复原有访问行为，无持久数据迁移。若后续语言已经依赖本卡共享代码，回滚前需要核对后继依赖。合并与部署继续受本卡禁止指令约束。
+
+现有工作树绝对路径为 `/var/lib/kandev/tasks/794cc727-04b7-4ae4-94fd-7f8f3173fa43/9268595d-45ed-42ff-9795-03a094dae572/wechatai`。外层任务目录是另一份仅含初始提交的仓库，Git 操作须在该 `wechatai/` 目录内执行。
+
+2026-11-27 重新调用 Kandev 登记工具时，返回 `worktree is not adoptable`，原因是仓库尚未附加到当前卡。工具也拒绝将 `worktree_path` 与 `repository_url` 同传。工作树文件与独立分支可用，开发交接应明确使用上述目录；Kandev Changes 面板的仓库绑定尚待解决。
+
+
+## 2026-11-27 本轮交接复核
+
+本轮沿用既有需求评估。仓库 HEAD、远端 main 均为 `3f329352ac0d73da0ee1611ce4169bbfd7fe1443`，当前 OPEN PR 列表为空。工作树仅有本需求文档未提交，功能实现仍待开发阶段完成。
+
+再次对照 `workspace.tsx`、`main.tsx`、日语路由登记、`context.tsx`、`locale.tsx`、`auth.ts`、SEO 与预渲染脚本，确认上述 12 个固定路径和任务详情模式覆盖现有工作台。文档所列缺口与当前源码一致，继续按本卡一个 PR 交付。
+
+源码、public、构建脚本及 Vite/Worker 配置搜索均未发现 `internal-docs`、本文件名或标题的引用。当前改动通过 Git 空白检查。构建产物、实际资产 HTTP、浏览器和功能测试仍由开发阶段随实现验证。
+
+本轮启动时 load 为 2.70 / 2.01 / 1.72，MemAvailable 为 22536 MiB。沙箱进程视图仅覆盖当前命令，开发阶段执行重活前仍需检查主机可见的重任务。
+
+本轮再次登记原有 worktree，Kandev 仍返回 `worktree is not adoptable`，明确原因是该仓库未关联当前卡。开发应使用本文给出的现有目录与分支；Changes 面板绑定需在任务可修改 workspace sources 时完成。英语后继的自动解阻启动配置仍待平台能力核验。
+
+
+本轮调用 `move_task_kandev` 进入开发中，后端再次返回 `CONFLICT`，原因为 `the task has an active session`。当前运行会话为 `10e267a9-3f09-463c-83bb-307f2463acce`，主会话仍指向已取消的 `e70346bc-72ee-421e-8ed0-da6fb54a6bd5`。前一会话的完成信号回执为 `accepted=true`、`advances=false`、`step_not_signal_gated`，且当前需求评审步骤的 `on_turn_complete` 未配置流转，因此重复完成信号无法代替移卡。
+
+诊断包中截至 2026-11-27 16:53（UTC+8）的记录还显示，本卡自动启动曾受四会话上限拦截，并出现 `ceiling_defer_write_failed`。这些历史记录用于平台排查；本轮移卡失败的直接证据仍是上述活动会话冲突。现有工具未提供切换主会话或修复该调度记录的操作。后续需在会话空闲时通过看板完成仓库关联及移卡，或由平台修复会话与流转关联后重试已授权的开发交接。诊断包保存在任务外层 `.kandev/diagnostics/`，与业务仓库交付分离。
+
+## 2026-11-27 会话 fdd130bb 交接复核
+
+当前会话 ID 为 `fdd130bb-c991-4224-80f0-e34d1028ba1d`。本轮重新核对业务仓库，分支仍为 `feature/9268595d-ja-app-subroutes`，HEAD 与远端 main 均为 `3f329352ac0d73da0ee1611ce4169bbfd7fe1443`，OPEN PR 列表为空。工作树仅有本需求文档未提交，路由登记、客户端匹配、静态壳与安全回跳的既有缺口均与上述评估一致。验收范围、风险级别和 PR 负责人沿用本文件。
+
+静态检查确认源码、公开资源、构建脚本及 Vite/Worker 配置未引用内部文档目录、文件名或标题。功能测试与构建产物验证随实现交付。启动时 load 为 2.64 / 2.07 / 1.83，MemAvailable 为 20643108 KiB，进程可见范围受沙箱限制。
+
+本轮工作树登记再次返回 `VALIDATION_ERROR`，原因为仓库未关联当前卡。已按用户授权调用 `move_task_kandev` 移入开发中 `ce7108c3-7888-4c98-9347-512e71ef0989`，实际返回 `CONFLICT` 与 `the task has an active session`，未获得移卡成功或延迟移卡回执。会话列表显示本会话为 RUNNING、非主会话，原主会话仍为 CANCELLED。需求评审步骤仍未配置完成信号推进。
+
+评估已完成，开发流转因平台状态冲突受阻。用户要求继续后，于 2026-11-27 18:01（UTC+8）开始重新核对会话、卡面、计划和工作树，再次调用移卡工具，仍返回 `CONFLICT: the task has an active session`。本会话仍为 RUNNING、非主会话，原主会话为 CANCELLED。工作树仍仅本需求文档未提交。
+
+本次取得后端诊断包 `.kandev/diagnostics/91d133703d372912aa21359ea0c7903e.zip`，保存在任务外层。该包快照时间为 2026-11-27 17:50:47（UTC+8），早于此次续办，其日志确认 17:40:46 时卡片仍在需求评审步骤 `ab6e0f2f-41c2-4655-a2d8-e797050e233b`。此次续办失败以移卡工具的直接回执为证据。
+
+恢复需要在当前会话结束后关联现有业务仓库和工作树，并将本卡移入开发中，或由平台修复活动会话下的移卡能力。当前工具只允许给空闲任务附加 workspace sources，未提供修复主会话记录的操作。英语后继的 `start_when_unblocked` 仍缺少可核验读回。
+
+## 2026-11-27 交接状态归档
+
+2026-11-27 18:23（UTC+8），用户要求继续后已重新读取卡面、计划、会话和工作树。需求评估已完成，继续按一个原子 PR 交付，范围、验收、风险与负责人见下文。当前分支为 `feature/9268595d-ja-app-subroutes`，HEAD 为 `3f329352ac0d73da0ee1611ce4169bbfd7fe1443`，工作树仅本文件未提交。上一轮同日远端核对与本 HEAD 一致，OPEN PR 为空。
+
+本次实际调用 `move_task_kandev` 进入开发中 `ce7108c3-7888-4c98-9347-512e71ef0989`，再次返回 `CONFLICT`，原因为 `the task has an active session`。当前会话 `0f043374-a6fa-48de-bc43-0708335536f8` 为 RUNNING、非主会话，原主会话 `e70346bc-72ee-421e-8ed0-da6fb54a6bd5` 为 CANCELLED。本次没有成功或延迟移卡回执。现有工作树接管的上一轮回执为仓库尚未关联当前卡。
+
+源码、公开资源、构建脚本和实际存在的 Vite/Worker 配置的静态隔离检查已通过。功能实现、构建产物与浏览器验证待开发阶段完成。本轮未执行重活。
+
+2026-11-27 18:40（UTC+8）续办时，移卡再次返回相同活动会话冲突。已将本卡执行状态登记为 `BLOCKED`，工具回执确认仍在需求评审步骤。本轮结论为需求评估完成、开发交接受阻。恢复需要在会话空闲后关联业务仓库并接管原工作树、完成已授权的移卡，或修复平台活动会话流转。现有工具要求任务空闲后才能附加 workspace sources，当前可调用工具未提供主会话修复操作。英语后继的 `start_when_unblocked` 仍缺少可核验读回。下方各会话记录保留历史证据。
+
+## 2026-11-30 评估验证
+
+当前任务分支及最新 main 的源码、public、scripts 与实际 Vite/Worker 配置均未引用 `internal-docs`、本需求文件名或本文件标题。需求文件位于业务仓库根 `internal-docs/`。构建产物、实际资产 HTTP 和 `/api/docs` 内容仍需开发随功能验证。
+
+本轮只更新需求评估。启动时 load 为 1.26 / 1.44 / 1.60，MemAvailable 为 24252532 KiB。当前沙箱进程视图有限，执行重测试或构建前须重新检查实际可见重任务，并按用户要求串行执行。
+
+## 2026-12-07 开发验收证据
+
+### 验证环境与执行
+
+使用任务专用工作树和既有依赖锁定文件。执行工具的 Node 为 22.19.0，pnpm 为 10.15.0。每轮重任务前查询主机 load、MemAvailable 和可见测试/构建进程。全量检查串行，浏览器为 Playwright 自带隔离 Chromium、单 worker。
+
+完整检查命令为 `PATH=/tmp/d51f7cf2-tools/node-v22.19.0-linux-x64/bin:$PATH pnpm check`。最终运行退出码 0，实际输出摘要如下。
+
+```text
+Test Files  116 passed (116)
+Tests       2605 passed (2605)
+Duration    283.34s
+
+Test Files  46 passed (46)
+Tests       528 passed (528)
+Duration    44.86s
+
+Prerendered 125 public pages, private route shells and a 404 page.
+SEO checks passed: rendered pages, metadata, indexing boundaries and social image.
+```
+
+首轮 Workers 全量出现一次 `wechat-reply-window.test.ts` 的 `ignores pushes a disabled or over-plan plugin would not send` 失败，发送列表多出一条窗口提醒。该文件单独复测 11/11 通过，第二轮完整检查 2605/2605 通过。该失败来自既有微信回复窗口用例，保留首次失败和后续复测回执供评审核对。首轮 client 的韩语用例仍期待旧语言清单，已同步日语新增后的登记预期，最终 528/528 通过。
+
+构建保留既有的 Vite chunk 大小告警、Wrangler 配置兼容提示和依赖 sourcemap 提示。测试过程中的模拟断开、Durable Object 重启日志与最终测试结果分开记录。
+
+### 实际资产 HTTP 与文档隔离
+
+构建配置为 `not_found_handling=404-page`。使用构建后的 Worker 和 `dist/client` 实测，原始路由记录在 `internal-docs/ja-workspace-evidence/http.json`。全部 12 个固定日语路径、任务详情以及带查询参数的任务详情返回 200，HTML 为 `ja-JP`，HTML 与响应头均包含 noindex。入口引用的实际 JS/CSS 资产也逐项读取 200 并记录 MIME、大小与 SHA-256。
+
+运行 `node scripts/verify-seo.mjs http://127.0.0.1:4196`，退出码 0，输出 `SEO checks passed: rendered pages, metadata, indexing boundaries and social image.`。此检查覆盖公开链接、既有语言、私有索引边界和任务详情重写。
+
+内部需求文件与截图路径直连返回 404。`/api/docs` 通过现有鉴权返回 401，`/llms.txt`、`/llms-full.txt`、`/developers/plugins.md` 和 `/api/plugins/notifications` 返回 200，响应中均不存在本需求文件名与独有正文。源码、公开资源、构建脚本、Vite/Worker 配置以及客户端和 Worker 构建产物静态搜索也没有引用内部需求文档。
+
+第一次 Vite 产物预览的 `/api/docs` 返回 500。构建清理开发变量文件后，预览缺少认证所需的本地运行时变量。使用明确的测试值经 Wrangler `--var` 注入本地已构建 Worker 后，该路径返回预期 401。测试值仅用于本地预览，内部文档隔离以完成初始化后的响应和最终构建扫描为证据。
+
+### 浏览器覆盖
+
+新增日语用例验证固定页面直达/刷新、桌面和手机侧栏及面包屑、任务详情与原始用户内容、管理员公告原文、未登录回跳、无权限提示、普通失败重试、渠道弹窗、管理员各标签、全部 10 个插件入口及角色模板/自定义设定、连接状态、数值与 CNY 价格、别名活动项、支付成功/取消/订阅管理返回、query/hash、插件恢复、延迟会话、加载与删除确认框。支付、模型与微信接口使用测试替身，账户与数据均为测试数据。
+
+首轮 40 项中 39 项通过。390px 账单说明与金额间距为 0，已复用已有西语布局规则给日语加入 gap 与 min-width。重建后的完整浏览器回归退出码 0，实际输出如下。
+
+```text
+pnpm test:browser test/browser/ja-workspace.spec.ts test/browser/ko-workspace.spec.ts test/browser/pt-workspace.spec.ts test/browser/es-workspace.spec.ts test/browser/dashboard-i18n.spec.ts test/browser/auth-expiry.spec.ts
+Running 133 tests using 1 worker
+133 passed (7.4m)
+
+pnpm test:openclaw
+# tests 27
+# pass 27
+# fail 0
+# cancelled 0
+# skipped 0
+```
+
+截图均来自上述最终构建，测试账号与内容为 fixture。
+
+| 证据文件 | 验收内容 |
+| --- | --- |
+| `ja-workspace-evidence/billing-1280.png` | 桌面账单、金额与日语界面 |
+| `ja-workspace-evidence/billing-390.png` | 手机账单、说明与金额间距、页面宽度 |
+| `ja-workspace-evidence/admin-traffic-1280.png` | 桌面管理标签和流量来源 |
+| `ja-workspace-evidence/admin-traffic-390.png` | 手机管理报表和用户原始 UTM 标签 |
+| `ja-workspace-evidence/remote-status-desktop.png` | 远端插件状态和原始配置名称 |
+| `ja-workspace-evidence/grok-status-mobile.png` | 手机 Grok 编辑器连接状态 |
+| `ja-workspace-evidence/http.json` | 21 个路由/文档响应和 11 个实际 JS/CSS 资产 |
+
+实际 Worker/静态资产 HTTP 与浏览器替身用例分别完成验收。微信、支付和模型外部服务由测试替身提供响应，线上验收交后续发布流程执行。
+
+### 工作树与后继交接
+
+本轮再次调用原工作树登记，平台仍返回 `worktree is not adoptable`，原因为业务仓库尚未关联当前卡。评审需进入本文件所列 `wechatai/` 目录，以 Git 基线到最终 HEAD 的完整 diff 为准。代码与提交均保存在该独立分支，内部需求文件和截图随同一个原子交付提交保存。
+
+### 提交与独立评审
+
+BASE_SHA 为 `f06f0b86b1b6a3adb5a877ee24bf5d5a4de7e0f8`，交付分支为 `feature/9268595d-ja-app-subroutes`。最终 HEAD 在提交完成后登记到本卡计划与开发交接消息，避免在提交内记录自身哈希。独立评审需覆盖该基线至最终 HEAD 的全部文件，按路由/SEO/认证返回、共享界面接入、日语文案和角色模板、客户端与浏览器验证四条链路串行审阅，并核对跨链路的语言保持与数据语义。
+
+暂存后的 `pnpm check:public` 已通过，实际输出为 `Public-source check passed for 1242 indexed files (no secret values printed).`。`git diff --check` 与暂存差异空白检查通过。开 PR 阶段沿用本卡唯一分支和 base main，按当时 OPEN PR 的文件冲突面更新基线与评审结论。

@@ -3,6 +3,7 @@ import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/waiting-message
 import { copy as koCopy } from "../../shared/i18n/ko/copy/waiting-message-field-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import {
   MAX_WAITING_MESSAGE_LENGTH,
   type WaitingMessageSettings,
@@ -19,7 +20,15 @@ export function WaitingMessageField({
 }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : sourceCopy;
 
   return (
     <div className="waiting-message-field">

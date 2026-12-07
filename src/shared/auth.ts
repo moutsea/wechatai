@@ -6,13 +6,13 @@ export function authReturnPath(value: string | null): string {
   try {
     const url = new URL(value, "https://wechatai.app");
     const localized = splitLocalePath(url.pathname);
-    if ((localized?.locale === "pt" || localized?.locale === "es") && /%5c|%2f/i.test(url.pathname)) return "/app";
+    if ((localized?.locale === "pt" || localized?.locale === "es" || localized?.locale === "ja") && /%5c|%2f/i.test(url.pathname)) return "/app";
     return url.origin === "https://wechatai.app" &&
       (url.pathname === DASHBOARD_PATH ||
         url.pathname.startsWith("/app/") ||
         url.pathname.startsWith("/ko/app/") ||
         localized?.path === DASHBOARD_PATH ||
-        ((localized?.locale === "pt" || localized?.locale === "es") && localized.path.startsWith(`${DASHBOARD_PATH}/`)) ||
+        ((localized?.locale === "pt" || localized?.locale === "es" || localized?.locale === "ja") && localized.path.startsWith(`${DASHBOARD_PATH}/`)) ||
         url.pathname === "/pricing" ||
         url.pathname === "/en/pricing" ||
         url.pathname === "/ja/pricing" ||

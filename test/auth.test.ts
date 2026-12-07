@@ -282,6 +282,8 @@ describe("Google and GitHub OAuth", () => {
     ["/pt/app/channels?channel=abc#settings", 987609],
     ["/pt/app/tasks/task-1?source=list#result", 987610],
     ["/ko/app/billing?offer=plus_yearly#plans", 987611],
+    ["/ja/app/channels?new=1#setup", 987612],
+    ["/ja/app/tasks/task-1?source=list#result", 987613],
   ])("returns new and existing OAuth users to %s after authorization", async (path, id) => {
     const returnTo = authReturnPath(path);
     const callback = path.includes("#") ? new URL(returnTo, env.APP_URL).href : returnTo;
@@ -310,7 +312,7 @@ describe("Google and GitHub OAuth", () => {
       const target = `/${locale}/app?source=setup#help`;
       expect(authReturnPath(target)).toBe(target);
       expect(authReturnPath(`/${locale}/app/channels`)).toBe(
-        (locale === "pt" || locale === "ko" || locale === "es") ? `/${locale}/app/channels` : "/app",
+        (locale === "pt" || locale === "ko" || locale === "es" || locale === "ja") ? `/${locale}/app/channels` : "/app",
       );
     }
     for (const path of [

@@ -4,6 +4,7 @@ import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/cloud-tasks-pag
 import { copy as koCopy } from "../../shared/i18n/ko/copy/cloud-tasks-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { formatCredits } from "../../shared/types";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -75,7 +76,15 @@ async function taskRequest<T>(
 function TaskResult({ id, content }: { id: string; content: string }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : sourceCopy;
 
   return (
     <>
@@ -90,7 +99,15 @@ function TaskResult({ id, content }: { id: string; content: string }) {
 function TaskStatus({ task }: { task: CloudAgentTask }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : sourceCopy;
 
   const labels: Record<CloudAgentTaskStatus, string> = {
     submitting: pageCopy["提交中"],
@@ -132,7 +149,15 @@ function storageSize(bytes: number, pageCopy: typeof sourceCopy = sourceCopy) {
 function CloudStorage({ tasks }: { tasks: CloudAgentTask[] }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : sourceCopy;
 
   const { request } = useApp();
   const [usage, setUsage] = useState<CloudAgentStorageUsage | null>(null);
@@ -188,7 +213,7 @@ function CloudStorage({ tasks }: { tasks: CloudAgentTask[] }) {
         <p className="cloud-storage-capacity">
           <strong>
             {((usage?.maxTotalBytes ?? CLOUD_AGENT_STORAGE_BYTES) / (1024 * 1024)).toLocaleString(
-              locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : "zh-CN",
+              locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : "zh-CN",
             )}
           </strong>
           <span>{pageCopy["MiB 总容量"]}</span>
@@ -257,7 +282,15 @@ function CloudStorage({ tasks }: { tasks: CloudAgentTask[] }) {
 export function CloudTasks() {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : sourceCopy;
   const deliveryLabels: Record<CloudAgentTask["delivery"], string> = {
     pending: pageCopy["等待发送微信"],
     sent: pageCopy["微信接口已接收"],
@@ -575,7 +608,7 @@ export function CloudTasks() {
                       <time
                         dateTime={new Date(task.createdAt).toISOString()}
                         title={new Date(task.createdAt).toLocaleString(
-                          locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : "zh-CN",
+                          locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : "zh-CN",
                         )}
                       >
                         <Clock3 size={13} />

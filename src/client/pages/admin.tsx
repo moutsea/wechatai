@@ -5,6 +5,7 @@ import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/admin-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/admin-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { AdminNotices } from "./admin-notices";
 import { AdminServer } from "./admin-server";
@@ -57,7 +58,7 @@ import "./admin.css";
 const number = (n: number) =>
   new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 0 }).format(n);
 const compact = (n: number, locale = "zh-CN") =>
-  new Intl.NumberFormat(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : "zh-CN", {
+  new Intl.NumberFormat(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : "zh-CN", {
     notation: "compact",
     maximumFractionDigits: 1,
   }).format(n);
@@ -77,7 +78,15 @@ const date = (n: number | null, time = true) =>
 function Trends({ daily }: { daily: AdminDay[] }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : sourceCopy;
 
   const metrics = [
     { key: "requests", name: pageCopy["成功调用"], format: number },
@@ -181,7 +190,15 @@ function Trends({ daily }: { daily: AdminDay[] }) {
 function Overview({ data }: { data: AdminOverview }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : sourceCopy;
 
   const s = data.summary;
   const today = data.daily.at(-1)!;
@@ -405,7 +422,15 @@ function GiftMembership({
 }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : sourceCopy;
 
   const { data } = useAuth();
   const storageKey = `wechatai:plus-gift:${data?.user.id}:${user.id}`;
@@ -600,7 +625,15 @@ function GiftMembership({
 export function Admin() {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : sourceCopy;
 
   const [params, setParams] = useSearchParams();
   const tab =
@@ -770,7 +803,7 @@ export function Admin() {
       <header className="admin-heading">
         <div>
           <div className="eyebrow">
-            {locale === "es" ? esCopy["OPERATIONS"] : locale === "pt" ? ptCopy["OPERATIONS"] : "OPERATIONS"}
+            {locale === "ja" ? jaCopy["OPERATIONS"] : locale === "es" ? esCopy["OPERATIONS"] : locale === "pt" ? ptCopy["OPERATIONS"] : "OPERATIONS"}
           </div>
           <h1>
             {pageCopy["管理后台"]}{" "}

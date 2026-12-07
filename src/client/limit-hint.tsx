@@ -4,6 +4,7 @@ import { copy as sourceCopy } from "../shared/i18n/zh-CN/copy/limit-hint-page";
 import { copy as koCopy } from "../shared/i18n/ko/copy/limit-hint-page";
 import { workspaceCopy as ptCopy } from "../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../shared/i18n/es/copy/workspace";
+import { workspaceCopy as jaCopy } from "../shared/i18n/ja/copy/workspace";
 import { formatCopy } from "../shared/i18n/dashboard";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
@@ -26,7 +27,15 @@ const plusYuan = plusMonthly ? plusMonthly.amount / 100 : 9.9;
 export function LimitHint({ code }: { code?: string }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : sourceCopy;
 
   const LIMIT_LABELS: Record<string, string> = {
     channel_limit: pageCopy["渠道数量"],

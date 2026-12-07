@@ -104,7 +104,7 @@ export function UserMenu({ user }: { user: MenuUser }) {
     : locale === "pt" ? userMenuCopyPt
     : locale === "es" ? userMenuCopyEs
     : userMenuCopyZh;
-  const formatLocale = locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : undefined;
+  const formatLocale = locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : undefined;
   const { loadFailed } = copy;
   const [open, setOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);

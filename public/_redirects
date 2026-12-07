@@ -30,6 +30,19 @@
 /pt/app/notices /pt/app/notices 200
 /pt/app/admin /pt/app/admin 200
 
+# Serve registered Japanese shells before the workspace fallback.
+/ja/app/channels /ja/app/channels 200
+/ja/app/assistants /ja/app/assistants 200
+/ja/app/plugins /ja/app/plugins 200
+/ja/app/tasks /ja/app/tasks 200
+/ja/app/wechat /ja/app/wechat 200
+/ja/app/sessions /ja/app/sessions 200
+/ja/app/billing /ja/app/billing 200
+/ja/app/credits /ja/app/credits 200
+/ja/app/invite /ja/app/invite 200
+/ja/app/notices /ja/app/notices 200
+/ja/app/admin /ja/app/admin 200
+
 # Keep task detail URLs and query parameters while serving the private task shell.
 /app/tasks/* /app/tasks 200
 
@@ -52,3 +65,6 @@
 /es/app/admin /es/app/admin 200
 /es/app/tasks/* /es/app/tasks 200
 /es/app/* /es/app 200
+
+/ja/app/tasks/* /ja/app/tasks 200
+/ja/app/* /ja/app 200
