@@ -11,6 +11,7 @@ import { roleVariables } from "../../src/shared/roleplay";
 import type { RemoteAgentKind } from "../../src/shared/remote-agent";
 import { createFakeApi } from "../support/fake-api";
 import { imageLimitDetails } from "../helpers/cloud-image-limit-details";
+import japaneseImageModel from "../helpers/kimiseek-ja-image-model.json" with { type: "json" };
 import { fileTransferDetails } from "../helpers/cloud-file-transfer-details";
 import { emptyFunnelSummary } from "../../src/shared/funnel-report";
 
@@ -1177,6 +1178,24 @@ test("new channel setup and later catalog refresh both request Japanese model de
     page.getByRole("button", { name: /の利用可能なモデルを取得$/ }).click(),
   ]);
   for (const request of [initial, refresh]) expect(request.postDataJSON()).toEqual({ locale: "ja" });
+});
+
+test("reopening an imported Japanese image model shows the manual editor's default prompt", async ({ page }) => {
+  const snapshot = await fixture(page, { models: true });
+  const image = snapshot.assistants[0];
+  // These public model fields are also asserted on the KimiSeek Worker's saved snapshot.
+  Object.assign(image, japaneseImageModel, { name: japaneseImageModel.model });
+  const channel = snapshot.channels.find((item) => item.id === image.channelId)!;
+  await page.goto(`${origin}/ja/app/channels`);
+  await page.reload();
+  await page.getByRole("button", { name: `${channel.name}にモデルを追加`, exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  const prompt = dialog.getByLabel("システムプロンプト（任意）");
+  const manualPrompt = await prompt.inputValue();
+  expect(manualPrompt).toContain("日本語で回答");
+  await dialog.getByRole("button", { name: "キャンセル" }).click();
+  await page.locator(".channel-model-row").filter({ hasText: image.model }).getByTitle("モデルを編集").click();
+  await expect(prompt).toHaveValue(manualPrompt);
 });
 
 test("connection and post-save model import failures use Japanese", async ({ page }) => {

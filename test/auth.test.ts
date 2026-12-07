@@ -182,7 +182,7 @@ describe("application origin validation", () => {
     }
   });
   it.each([["ja", "日本語で回答"], [undefined, "中文回答"]] as const)(
-    "uses the catalog import locale %s for the new text model",
+    "uses the catalog import locale %s for new text and image models",
     async (locale, language) => {
       const { cookie } = await signUp(env.APP_URL);
       const sessionHeaders = { ...headers, cookie };
@@ -197,19 +197,24 @@ describe("application origin validation", () => {
       vi.mocked(fetch).mockImplementation(async (url) =>
         String(url).includes("cloudflare-dns.com")
           ? Response.json({ Answer: [{ type: 1, data: "1.1.1.1" }] })
-          : Response.json({ data: [{ id: "gpt-4o" }] }),
+          : Response.json({ data: [{ id: "gpt-4o" }, { id: "gpt-image-1" }] }),
       );
       const imported = await request(`/api/channels/${id}/models/import`, {
         method: "POST",
         headers: sessionHeaders,
         body: locale ? JSON.stringify({ locale }) : undefined,
       });
-      expect(await imported.json()).toMatchObject({ imported: 1 });
+      expect(await imported.json()).toMatchObject({ imported: 2 });
       const dashboard = await request("/api/dashboard", { headers: sessionHeaders });
       const { assistants, currentSession } = await dashboard.json<Snapshot>();
-      const [model] = assistants;
+      const [model, image] = assistants;
       expect(currentSession?.assistantId).toBe(model.id);
       expect(model.systemPrompt).toContain(language);
+      expect(image).toMatchObject({
+        kind: "image",
+        model: "gpt-image-1",
+        systemPrompt: model.systemPrompt,
+      });
       expect(buildRequest(model, [], 64).body).toMatchObject({ instructions: model.systemPrompt });
     },
   );

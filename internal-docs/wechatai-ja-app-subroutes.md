@@ -478,3 +478,9 @@ Worker 在确认停止、取消文件接收、需要补充信息或输出超限�
 日语渠道页一键导入 KimiSeek，或保存普通渠道并获取模型时，目录导入会为新建文本模型写入与手动添加相同的日语系统提示。普通渠道首次导入及随后点击「利用可能なモデルを取得」均在 `POST /api/channels/:id/models/import` 的可选 JSON 请求体中传入 `{"locale":"ja"}`。KimiSeek 通过已保存的 `flow.locale` 选用同一提示。无请求体时继续使用原默认值，重复导入保留已有模型的自定义提示。
 
 修前，两条日语 Worker 用例都读到「请用清晰简洁的中文回答」，浏览器捕获到空的目录导入请求体。修后，本地 Worker 保存的 KimiSeek `qwen3.8-max` 和 OpenAI `gpt-4o` 均使用日语指令。在 Chromium 刷新工作台并打开这两个模型，编辑框内容逐字等于各自 Chat Completions 请求的 `system` 消息或 Responses 请求的 `instructions`。模型目录和外部服务使用本地替身。[模型编辑框截图](ja-workspace-evidence/imported-model-prompt.png)
+
+## 第十轮返工（2026-12-07）
+
+日语渠道导入曾只给文本模型写入日语提示词。通过 KimiSeek 导入图片模型 `qwen-image-3.0` 后，刷新工作台并编辑模型，用户会看到系统预填的「请用清晰简洁的中文回答」。目录导入现在按请求语言为新建模型选用手动添加时的默认提示词。重复导入按原模型 ID 跳过，用户保存的自定义提示词得以保留。
+
+修前，本地 Worker 的 KimiSeek 和普通渠道日语图片导入用例均失败，缺省语言对照均通过。修后四项均通过，覆盖自定义图片提示词的重连保存。使用本地 KimiSeek 替身完成已登录用户的回调后，从 `/api/dashboard` 读回同次导入的文本和图片模型，在 Chromium 中刷新并打开两个编辑框，均显示日语提示词。图片模型的值与手动添加时的默认值逐字相同。[图片模型编辑框](ja-workspace-evidence/imported-image-model-prompt.png)

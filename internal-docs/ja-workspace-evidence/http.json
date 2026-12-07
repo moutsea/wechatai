@@ -1,5 +1,5 @@
 {
-  "origin": "http://127.0.0.1:39919",
+  "origin": "http://127.0.0.1:60183",
   "runtime": "built Worker and static assets, local-only fixture secrets",
   "responses": [
     {
@@ -217,6 +217,11 @@
     },
     {
       "path": "/internal-docs/ja-workspace-evidence/imported-model-prompt.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/imported-image-model-prompt.png",
       "status": 404,
       "internal_document_absent": true
     }

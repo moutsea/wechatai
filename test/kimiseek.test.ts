@@ -11,6 +11,7 @@ import { integrationNonce, kimiseekRequest, type KimiseekResponse } from "../src
 import { validateModelBaseUrl, validateModelDNS } from "../src/server/security";
 import { inferModelKind } from "../src/shared/model-kind";
 import { parseAvailableModel } from "../src/server/model-catalog";
+import japaneseImageModel from "./helpers/kimiseek-ja-image-model.json";
 import worker from "../src/server/index";
 import migration from "../migrations/0001_auth.sql?raw";
 import referrals from "../migrations/0003_referrals.sql?raw";
@@ -101,7 +102,9 @@ describe("KimiSeek import", () => {
     expect(buildRequest(model, [], 64).body).toMatchObject({
       messages: [{ role: "system", content: model.systemPrompt }],
     });
-    expect(before.assistants[1].systemPrompt).toContain("中文回答");
+    const image = before.assistants[1];
+    expect(image.systemPrompt).toBe(model.systemPrompt);
+    if (locale === "ja") expect(image).toMatchObject(japaneseImageModel);
     expect(before.assistants[0].contextTokens).toBe(262144);
     expect(before.assistants[0].maxOutputTokens).toBe(8192);
     expect(JSON.stringify(before)).not.toMatch(/ks-test-secret|encryptedKey|keyContext/);
@@ -116,6 +119,11 @@ describe("KimiSeek import", () => {
       maxInputTokens: 4096,
       maxOutputTokens: 2048,
     });
+    const savedImage = await api(account, "model.save", {
+      ...image,
+      systemPrompt: "自分の画像モデル設定",
+    });
+    expect(savedImage.ok).toBe(true);
     const again = await callKimiseek<KimiseekFlow>(account, {
       action: "start",
       operation: "connect",
@@ -138,6 +146,9 @@ describe("KimiSeek import", () => {
       maxInputTokens: 4096,
       maxOutputTokens: 2048,
     });
+    expect(after.assistants.find((item) => item.id === image.id)?.systemPrompt).toBe(
+      "自分の画像モデル設定",
+    );
     expect(after.currentSession).toEqual(before.currentSession);
     await expect(callKimiseek(account, { action: "claim", id: again.id })).rejects.toThrow();
   });

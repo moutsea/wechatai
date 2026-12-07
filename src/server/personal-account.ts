@@ -4297,7 +4297,7 @@ export class PersonalAccount extends DurableObject<Env> {
           model: model.id,
           name: model.name,
           kind: model.kind,
-          systemPrompt: locale === "ja" && model.kind === "text" ? jaModelPrompt : undefined,
+          systemPrompt: locale === "ja" ? jaModelPrompt : undefined,
           color: channel.color,
           // Small-context models must retain space for input after import.
           maxOutputTokens: Math.min(
