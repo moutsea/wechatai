@@ -1,4 +1,34 @@
+import { TOPUP_PATH } from "../shared/credits";
 import type { WechatSendReceipt, WxMessage } from "./wechat";
+
+const wechatTextLimit = 1500;
+export const wechatTopupReminderPrefix = "\n\n今日赠额剩余不超过 20%，可等明日刷新或查看加油包：";
+
+function splitWechatText(text: string) {
+  return Array.from(text).reduce<string[]>((parts, character, index) => {
+    const part = Math.floor(index / wechatTextLimit);
+    parts[part] = (parts[part] ?? "") + character;
+    return parts;
+  }, []);
+}
+
+export function splitWechatReply(reply: string) {
+  const parts = splitWechatText(reply);
+  if (parts.length < 2 || !reply.endsWith(`/app${TOPUP_PATH}`)) return parts;
+  const start = reply.lastIndexOf(wechatTopupReminderPrefix);
+  if (start < 0) return parts;
+  const url = reply.slice(start + wechatTopupReminderPrefix.length);
+  const reminder = reply.slice(start + 2);
+  if (
+    !/^https?:\/\/\S+$/u.test(url) ||
+    Array.from(reminder).length > wechatTextLimit ||
+    parts.at(-1)?.endsWith(reminder)
+  ) {
+    return parts;
+  }
+  // Keep the optional footer intact while retaining the same chunks for the reply body.
+  return [...splitWechatText(reply.slice(0, start)), reminder];
+}
 
 const activeInbox = "state IN ('pending','reply','waiting_context')";
 
