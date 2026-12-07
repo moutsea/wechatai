@@ -206,6 +206,18 @@ function ScopedPersonalRecords({
     setDeleting(null);
     setError("");
   };
+  const writeRecord = async (path: string, options: RequestInit, successMessage?: string) => {
+    setSaveNotice("");
+    try {
+      await request(path, options);
+    } catch (e) {
+      // This response confirms the write. Only the reminder schedule is still pending.
+      if (locale !== "ja" || !(e instanceof ApiError) || e.code !== "reminder_sync_pending") throw e;
+      setSaveNotice(workspaceError(e, locale));
+      return;
+    }
+    if (successMessage) notify(successMessage);
+  };
   const save = async (event: FormEvent) => {
     event.preventDefault();
     setBusy(true);
@@ -215,7 +227,7 @@ function ScopedPersonalRecords({
       if (!parsed.success)
         throw new Error(parsed.error.issues[0]?.message ?? pageCopy["请检查填写内容"]);
       const record = parsed.data;
-      await request(
+      await writeRecord(
         `/plugins/${plugin.id}/records`,
         json({
           connectionId,
@@ -223,24 +235,20 @@ function ScopedPersonalRecords({
           recordId: editing !== "new" ? editing?.id : undefined,
           revision: editing !== "new" ? editing?.revision : undefined,
         }),
+        pageCopy["记录已保存"],
       );
-      notify(pageCopy["记录已保存"]);
+      setEditing(null);
+      setRefresh((n) => n + 1);
     } catch (e) {
-      if (locale !== "ja" || !(e instanceof ApiError) || e.code !== "reminder_sync_pending") {
-        setError(workspaceError(e, locale));
-        return;
-      }
-      setSaveNotice(workspaceError(e, locale));
+      setError(workspaceError(e, locale));
     } finally {
       setBusy(false);
     }
-    setEditing(null);
-    setRefresh((n) => n + 1);
   };
   const complete = async (record: PersonalRecord) => {
     setBusy(true);
     try {
-      await request(
+      await writeRecord(
         `/plugins/${plugin.id}/records`,
         json({
           connectionId,
@@ -260,14 +268,14 @@ function ScopedPersonalRecords({
     if (!deleting) return;
     setBusy(true);
     try {
-      await request(
+      await writeRecord(
         `/plugins/${plugin.id}/records/${deleting.id}`,
         json({ revision: deleting.revision, connectionId }, "DELETE"),
+        pageCopy["记录已删除"],
       );
       setDeleting(null);
       setOffset(0);
       setRefresh((n) => n + 1);
-      notify(pageCopy["记录已删除"]);
     } catch (e) {
       setError(workspaceError(e as Error, locale));
     } finally {

@@ -1,6 +1,7 @@
 import { cloudAgentFailureMessage, cloudAgentRetryMessage } from "../../src/server/cloud-agent-failure";
 import { upstreamPaymentError } from "../../src/server/upstream-error";
 import { BILLING_OFFERS } from "../../src/shared/billing-offers";
+import { beijingDate } from "../../src/shared/personal-assistant";
 import { expect, test, type Page } from "@playwright/test";
 import { readFile, mkdir } from "node:fs/promises";
 import { extname } from "node:path";
@@ -1666,6 +1667,76 @@ test("Japanese reminder save returns to the saved record when schedule sync is p
   expect(saves).toBe(1);
   await dialog.screenshot({ path: "internal-docs/ja-workspace-evidence/reminder-saved-pending.png" });
 });
+
+for (const action of ["delete", "complete"] as const) {
+  test(`Japanese records refresh after a committed ${action} awaits schedule sync`, async ({ page }) => {
+    const snapshot = await fixture(page, { models: true });
+    const records = createFakeApi();
+    const plugin = await records<NonNullable<Snapshot["plugins"]>[number]>("/plugins", {
+      method: "POST",
+      body: JSON.stringify({ pluginId: "wechatai/personal-assistant", modelId: snapshot.assistants[0].id }),
+    });
+    snapshot.plugins = [plugin];
+    const path = `/plugins/${plugin.id}/records`;
+    const title = "受け取り";
+    const record = { title, date: beijingDate(), kind: action === "delete" ? "note" : "task" };
+    const saved = await records<{ id: string }>(path, {
+      method: "POST",
+      body: JSON.stringify({ connectionId: "", record }),
+    });
+    const revisions: number[] = [];
+    await page.route(`**/api${path}**`, async (route) => {
+      const req = route.request();
+      const apiPath = new URL(req.url()).pathname.slice(4);
+      const write = apiPath === path || apiPath === `${path}/${saved.id}`;
+      if (write) {
+        revisions.push(req.postDataJSON().revision);
+        if (revisions.length === 1)
+          return route.fulfill({ status: 503, json: { error: "unavailable", message: "暂时不可用" } });
+      }
+      const result = await records(apiPath, { method: req.method(), body: req.postData() });
+      if (write && revisions.length === 2)
+        return route.fulfill({
+          status: 503,
+          json: {
+            error: "reminder_sync_pending",
+            message: "记录已保存，提醒调度正在重试同步，请勿重复创建；可稍后在个人助理中查询状态",
+          },
+        });
+      return route.fulfill({ json: result });
+    });
+    await page.goto(`${origin}/ja/app/plugins?plugin=wechatai%2Fpersonal-assistant&config=${plugin.id}`);
+    await page.getByRole("button", { name: /メモ、収支、リマインダーを見る/ }).click();
+    const dialog = page.getByRole("dialog").last();
+    if (action === "complete")
+      await dialog.getByRole("button", { name: "やることリスト", exact: true }).click();
+    const row = dialog.getByRole("article").filter({ hasText: title });
+    if (action === "delete") await row.getByRole("button", { name: `${title}を削除` }).click();
+    const button = dialog.getByRole("button", {
+      name: action === "delete" ? "削除を確認" : "完了にする",
+      exact: true,
+    });
+    await button.click();
+    await expect(dialog.getByRole("alert")).toHaveText("操作を完了できませんでした。再試行してください");
+    await expect(row).toBeVisible();
+    await button.click();
+    if (action === "delete") {
+      await expect(button).toHaveCount(0);
+      await expect(dialog.getByRole("heading", { name: /まだありません/ })).toBeVisible();
+      await expect(row).toHaveCount(0);
+    } else {
+      await expect(row.getByText("完了", { exact: true })).toBeVisible();
+    }
+    await expect(dialog.getByRole("status")).toContainText("リマインダーの配信予定を再同期しています");
+    expect(revisions).toEqual([1, 1]);
+    await dialog.screenshot({ path: `internal-docs/ja-workspace-evidence/record-${action}-pending.png` });
+    if (action === "complete") {
+      await row.getByRole("button", { name: "未完了に戻す" }).click();
+      await expect(row.getByText("未完了", { exact: true })).toBeVisible();
+      expect(revisions).toEqual([1, 1, 2]);
+    }
+  });
+}
 
 test("Japanese daily reminder can be disabled after its first save awaits schedule sync", async ({ page }) => {
   const snapshot = await fixture(page, { models: true });
