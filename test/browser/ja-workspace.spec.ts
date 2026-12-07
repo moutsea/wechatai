@@ -10,6 +10,7 @@ import type { AdminAnalytics } from "../../src/shared/analytics";
 import { roleVariables } from "../../src/shared/roleplay";
 import type { RemoteAgentKind } from "../../src/shared/remote-agent";
 import { createFakeApi } from "../support/fake-api";
+import { imageLimitDetails } from "../helpers/cloud-image-limit-details";
 import { emptyFunnelSummary } from "../../src/shared/funnel-report";
 
 const origin = "https://ja-workspace.test";
@@ -551,6 +552,16 @@ for (const outcome of [
     guidance: ["タスクの一部のみ完了しました"],
   },
   {
+    name: "result image credit limit",
+    ...imageLimitDetails.credits,
+    guidance: ["1回あたりのクレジット上限", "入力を短くするか", "画像を減らすか", "上限を引き上げて再送"],
+  },
+  {
+    name: "result image count limit",
+    ...imageLimitDetails.images,
+    guidance: ["画像の枚数が今回の上限を超えました", "画像を減らして再送"],
+  },
+  {
     name: "platform input limit",
     status: "failed",
     error: "输入超过本次平台上限，本次未扣 credits。请缩短内容后重新发送。",
@@ -600,6 +611,8 @@ for (const outcome of [
     if (result) await expect(page.locator(".cloud-task-result")).toHaveText(result);
     if (outcome.name === "platform input limit")
       await page.screenshot({ path: "internal-docs/ja-workspace-evidence/task-input-limit.png" });
+    if (outcome.name === "result image credit limit")
+      await page.screenshot({ path: "internal-docs/ja-workspace-evidence/task-image-credit-limit.png" });
     if (outcome.name === "user stop")
       await page.screenshot({ path: "internal-docs/ja-workspace-evidence/task-stopped.png" });
   });

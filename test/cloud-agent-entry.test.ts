@@ -21,6 +21,7 @@ import { chatSetupIssue } from "../src/shared/wechat-readiness";
 import { gif } from "./helpers/generated-gif";
 import { pixelPng, pngWithoutPixels } from "./helpers/generated-png";
 import { generatedPdf, pdfWithMissingPage } from "./helpers/generated-pdf";
+import { imageLimitDetails } from "./helpers/cloud-image-limit-details";
 import { countTextTokens } from "../src/server/tokenizer";
 import { creditUnits } from "../src/server/wallet";
 import {
@@ -523,7 +524,7 @@ describe("cloud Agent user entry", () => {
     expect(await send(stub, "下一个任务")).toContain("已接收");
   });
 
-  it.each(["credits", "images"])(
+  it.each(["credits", "images"] as const)(
     "rejects image output above the frozen %s cap without billing or retaining downloadable assets",
     async (limit) => {
       const { stub, task } = await completedFile(
@@ -552,11 +553,12 @@ describe("cloud Agent user entry", () => {
           state: "failed",
           settled: 0,
           outputFiles: [],
-          error: expect.stringContaining(
-            limit === "credits" ? "结果图片超过单次 credits 上限" : "返回图片数量超过本次上限",
-          ),
+          error: imageLimitDetails[limit].error,
         },
       ]);
+      const detail = await api(stub, "cloud.task", { id: task.id });
+      expect(detail).toMatchObject({ ok: true, data: imageLimitDetails[limit] });
+      expect(detail.data).not.toHaveProperty("credits");
       await runInDurableObject(stub, (_, state) => {
         expect(new CloudAgentStore(state.storage).active()).toHaveLength(0);
         expect(
