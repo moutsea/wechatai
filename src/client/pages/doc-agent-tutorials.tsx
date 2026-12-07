@@ -163,7 +163,7 @@ function conversations(en: boolean): Record<string, Conversation> {
         ["assistant", en ? "Hello!" : "你好！"],
       ],
       caption: en
-        ? "Example with the default Chinese queue notice. The second bubble acknowledges the queue entry. “Hello!” is the bot’s final reply."
+        ? "This example uses a configuration created in Chinese. The second bubble confirms that the task is queued. “Hello!” is the bot’s final reply."
         : "示意中第二条是微伴的默认入队提示，最后的「你好！」是 Grok Bot 的最终回复。",
     },
     deepseek: {

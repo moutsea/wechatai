@@ -10,14 +10,14 @@ export const EN_TUTORIAL_CONTENT: Record<(typeof DOC_TUTORIALS)[number]["slug"],
       {
         id: "add",
         title: "Add Grok Bot in the plugin library",
-        body: `Sign in to Wechatai and open the [plugin library](/app/plugins). Find **Grok Bot** (plugin ID \`wechatai/grok\`) and choose **Configure plugin**. If you already have a configuration, open it or choose **Add configuration** for another bot. Enter a display name and a WeChat shortcut. The examples below use \`grok\`. If you haven't linked WeChat yet, follow the [QR code walkthrough](/en/docs/wechat-connection#connect).
+        body: `Sign in to Wechatai and open the [plugin library](/app/plugins). Find **Grok Bot** (plugin ID \`wechatai/grok\`) and choose **Configure plugin** (配置插件). If you already have a configuration, choose **View configuration** (查看配置). If your plan allows another configuration, select **Add another configuration** (添加另一组配置) there. Enter a display name and a WeChat shortcut. The examples below use \`grok\`. If you haven't linked WeChat yet, follow the [QR code walkthrough](/en/docs/wechat-connection#connect).
 
-Availability depends on the deployment. If the card is missing, check whether Grok Bot has been enabled for your deployment. If the library says dispatch is unavailable (“Grok Bot 派发服务暂未开放。”), wait for it to open before setting up the bot or sending a task.`,
+Availability depends on the deployment. If the card is missing, check whether Grok Bot has been enabled for your deployment. If the library says “Grok Bot task dispatch is not available yet.” (Grok Bot 派发服务暂未开放。), wait for dispatch to open before setting up the bot or sending a task.`,
       },
       {
         id: "register",
-        title: "Send the setup prompt to your own bot",
-        body: `1. In the configuration, choose **Generate setup prompt**, then **Copy setup prompt**. Paste the whole prompt into a private, one-to-one chat with your own Grok Bot. It contains a connection credential. Keep it out of shared chats and screenshots.
+        title: "Send the setup instructions to your own bot",
+        body: `1. In the configuration, choose **Generate setup instructions** (生成配置指令), then **Copy setup instructions** (复制配置指令). Paste the complete instructions into a private, one-to-one chat with your own Grok Bot. It contains a connection credential. Keep it out of shared chats and screenshots.
 2. Ask the bot to follow the prompt. It configures a Remote HTTPS connector named **微伴** and a Routine named **微伴微信任务**, triggered only by webhook. If either name already exists, update that item. Complete any approval the bot requests in Grok Bot.
 3. Within **${GROK_SETUP_MINUTES} minutes** of generating the prompt, have the bot register the Routine's webhook POST URL and key. Wait for Wechatai to confirm setup. If the bot cannot read either value, open the Routine's Webhook settings in the Grok Bot desktop app. Copy the POST to URL and the key into Wechatai's manual setup fields, omitting the Bearer prefix from the key, and save.
 
@@ -38,7 +38,7 @@ Availability depends on the deployment. If the card is missing, check whether Gr
         title: "Decide whether to resend",
         body: `| Message or situation | What to do |
 | --- | --- |
-| Setup is incomplete | Return to the configuration and finish registration. If the window expired after the bot added the 微伴 connector, choose **Reopen registration** and send the reminder to the same bot. Resend after setup succeeds. The original message never reached the bot and costs no platform credits. |
+| Setup is incomplete | Return to the configuration and finish registration. If the window expired after the bot added the 微伴 connector, choose **Reopen registration** (重新开放登记), then **Copy reminder** (复制提醒), and send it to the same bot. Resend after setup succeeds. The original message never reached the bot and costs no platform credits. |
 | The bot hasn't connected with the current credential | Even after you save a webhook manually, ask the bot to call a 微伴 tool once using the connector in the latest prompt. Resend after it connects. The unsent message costs no credits. |
 | Reconnecting | If WeChat says the task was never handed to the bot, resend after reconnection. If it says the claimed task was closed, the bot may still be working and its result can no longer return to this chat. Check its run history before deciding whether to repeat the work. Neither closure costs platform credits. |
 | Credential revoked | To resume, generate a new prompt in the configuration and complete setup with your bot. You can resend an unclaimed task after reconnecting. For a closed task that was already claimed, check the bot's run history first. Both closures are free of platform charges. |

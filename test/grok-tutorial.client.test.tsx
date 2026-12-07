@@ -29,6 +29,16 @@ it.each([
   const words = new Intl.Segmenter(locale, { granularity: "word" }).segment(article.textContent!);
   expect(Array.from(words).filter((word) => word.isWordLike).length).toBeGreaterThanOrEqual(250);
   expect(article.querySelector("#register table")).toBeTruthy();
+  if (locale === "en") {
+    expect(article.querySelector("#add")?.textContent).toContain("Add another configuration");
+    const registration = article.querySelector("#register")?.textContent;
+    expect(registration).toContain("Generate setup instructions");
+    expect(registration).toContain("Copy setup instructions");
+    expect(registration).toContain("生成配置指令");
+    expect(article.querySelector("#first-task figcaption")?.textContent).toContain(
+      "configuration created in Chinese",
+    );
+  }
   expect(article.querySelectorAll("#first-task .docs-plugin-bubble")).toHaveLength(3);
   expect(article.querySelectorAll("#troubleshoot tbody tr")).toHaveLength(5);
   const landingAvailable = !!render(prefix + landingPath).querySelector("main#seopage-content");
