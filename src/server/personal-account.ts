@@ -4688,6 +4688,7 @@ export class PersonalAccount extends DurableObject<Env> {
         deadline,
         attachmentBatch,
         onImagePending,
+        previewLocale,
       );
     this.textAssistant(a.id);
     const personalConnectionId =
@@ -5208,6 +5209,7 @@ export class PersonalAccount extends DurableObject<Env> {
     deadline: number,
     attachmentBatch?: { connectionId: string; token: string },
     onPending?: (text: string) => Promise<void>,
+    previewLocale?: "ja",
   ): Promise<{ text: string; cost: number; images: string[] }> {
     this.requirePluginSlot(plugin.id);
     if (modelImages(prompt).length || attachmentBatch)
@@ -5298,7 +5300,8 @@ export class PersonalAccount extends DurableObject<Env> {
           JSON.stringify({ ...meter, units }),
           Date.now(),
         );
-        const text = `![AI 生成图片](/api/assets/${assetId})`;
+        const alt = previewLocale === "ja" ? "AIが生成した画像" : "AI 生成图片";
+        const text = `![${alt}](/api/assets/${assetId})`;
         const reply = { text, cost: units / 1000, images: [assetId] };
         if (session) {
           this.sql.exec("UPDATE inbox SET sessionId = ? WHERE id = ?", session.id, id);

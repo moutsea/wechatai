@@ -236,6 +236,21 @@ function network() {
 }
 
 describe("AI image plugin", () => {
+  it("uses Japanese alt text for the generated asset in a Japanese image preview", async () => {
+    network();
+    const { s, p } = await setup();
+    const query = "猫を描いて";
+    const { data, ok } = await api(s, "plugin.test", { id: p.data.id, query, locale: "ja" });
+    expect(ok).toBe(true);
+    expect(data.images).toHaveLength(1);
+    const [id] = data.images;
+    expect(data.text).toBe(`![AIが生成した画像](/api/assets/${id})`);
+    expect(data.cost).toBe(5 + creditUnits(countTextTokens(query), 0) / 1000);
+    const asset = await s.imageAsset(id);
+    expect(asset.status).toBe(200);
+    expect(Buffer.from(await asset.arrayBuffer())).toEqual(png);
+  });
+
   it("preserves custom and explicitly renamed titles through image generation and cleared history", async () => {
     network();
     const { s, p } = await setup();

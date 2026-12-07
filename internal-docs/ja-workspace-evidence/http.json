@@ -294,6 +294,11 @@
       "path": "/internal-docs/ja-workspace-evidence/roleplay-preview.png",
       "status": 404,
       "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/image-preview.png",
+      "status": 404,
+      "internal_document_absent": true
     }
   ],
   "assets": [

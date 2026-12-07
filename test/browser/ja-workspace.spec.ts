@@ -12,6 +12,7 @@ import { roleVariables } from "../../src/shared/roleplay";
 import type { RemoteAgentKind } from "../../src/shared/remote-agent";
 import { createFakeApi } from "../support/fake-api";
 import { imageLimitDetails } from "../helpers/cloud-image-limit-details";
+import { pixelPng } from "../helpers/generated-png";
 import dsChatPreviews from "../helpers/ds-chat-previews.json" with { type: "json" };
 import japaneseImageModel from "../helpers/kimiseek-ja-image-model.json" with { type: "json" };
 import { fileTransferDetails } from "../helpers/cloud-file-transfer-details";
@@ -1827,6 +1828,33 @@ test("Japanese roleplay sends the preview language and displays the truncation n
   await dialog.getByRole("button", { name: "テストを開始" }).click();
   await expect(dialog.locator(".research-test-result")).toContainText(notice);
   expect(payload).toEqual({ query, locale: "ja" });
+});
+
+test("Japanese image preview exposes the generated asset by its Japanese name", async ({ page }) => {
+  const snapshot = await fixture(page, { models: true });
+  snapshot.assistants[0].model = "qwen-image-3.0";
+  const plugin = await createFakeApi()<NonNullable<Snapshot["plugins"]>[number]>("/plugins", {
+    method: "POST",
+    body: JSON.stringify({ pluginId: "wechatai/image-generation", name: "画像", shortcut: "illust", modelId: snapshot.assistants[0].id }),
+  });
+  snapshot.plugins = [plugin];
+  const assetId = "6e2df179-8383-40ee-9403-5b51ccdd96fd";
+  const path = `/api/assets/${assetId}`;
+  let payload: unknown;
+  await page.route(`**${path}`, (route) => route.fulfill({ body: pixelPng(), contentType: "image/png" }));
+  await page.route(`**/api/plugins/${plugin.id}/test`, (route) => {
+    payload = route.request().postDataJSON();
+    return route.fulfill({ json: { text: `![AIが生成した画像](${path})`, images: [assetId], cost: 5.002 } });
+  });
+  await page.goto(`${origin}/ja/app/plugins?plugin=wechatai%2Fimage-generation&config=${plugin.id}`);
+  await page.getByRole("button", { name: "設定をテスト", exact: true }).click();
+  const dialog = page.getByRole("dialog").last();
+  await dialog.locator("textarea").fill("猫を描いて");
+  await dialog.getByRole("button", { name: "テストを開始" }).click();
+  const image = dialog.getByRole("img", { name: "AIが生成した画像", exact: true });
+  await expect(image).toHaveAttribute("src", path);
+  await expect.poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(1);
+  expect(payload).toEqual({ query: "猫を描いて", locale: "ja" });
 });
 
 for (const scenario of ["success", "partial", "limit"] as const) {
