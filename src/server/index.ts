@@ -875,6 +875,12 @@ function invoke(
         );
   };
 }
+async function idAndLocale(c: import("hono").Context<App>) {
+  return {
+    id: c.req.param("id"),
+    locale: (await c.req.json<{ locale?: unknown }>().catch(() => null))?.locale,
+  };
+}
 // A client can name its visible link explicitly so two open tabs cannot switch
 // the other tab's conversation. Empty bodies remain compatible with old clients.
 async function activationPayload(c: import("hono").Context<App>) {
@@ -1028,10 +1034,7 @@ app.delete(
 app.post("/api/channels/:id/activate", invoke("channel.activate", activationPayload));
 app.post(
   "/api/channels/:id/models/import",
-  invoke("channel.importModels", async (c) => ({
-    id: c.req.param("id"),
-    locale: (await c.req.json<{ locale?: unknown }>().catch(() => null))?.locale,
-  })),
+  invoke("channel.importModels", idAndLocale),
 );
 app.post(
   "/api/channels/:id/models",
@@ -1051,7 +1054,7 @@ app.delete(
 );
 app.post(
   "/api/models/:id/test",
-  invoke("assistant.test", (c) => ({ id: c.req.param("id") })),
+  invoke("assistant.test", idAndLocale),
 );
 app.post("/api/models/:id/activate", invoke("assistant.activate", activationPayload));
 app.post(
@@ -1068,7 +1071,7 @@ app.delete(
 );
 app.post(
   "/api/assistants/:id/test",
-  invoke("assistant.test", (c) => ({ id: c.req.param("id") })),
+  invoke("assistant.test", idAndLocale),
 );
 app.post("/api/assistants/:id/activate", invoke("assistant.activate", activationPayload));
 app.get("/api/cloud/storage", invoke("cloud.storage"));

@@ -3983,7 +3983,13 @@ export class PersonalAccount extends DurableObject<Env> {
         data = this.snapshot();
       } else if (action === "assistant.test") {
         const a = this.assistant(String(p.id));
-        data = await this.testModel(a, "请只回复：连接成功", 64);
+        // Keep the metered probe identical across locales. Only its requested confirmation is platform copy.
+        const confirmation = "连接成功";
+        const locale = p.locale === "ja" ? "ja" : undefined;
+        const reply = await this.testModel(a, `请只回复：${confirmation}`, 64, undefined, locale);
+        data = locale === "ja" && reply.text.trim() === confirmation
+          ? { ...reply, text: "接続に成功しました" }
+          : reply;
         if (!this.getSetting("firstModelTestAt", 0))
           this.setSetting("firstModelTestAt", Date.now());
       } else if (action === "assistant.activate") {

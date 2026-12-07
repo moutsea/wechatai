@@ -249,6 +249,48 @@ describe("application origin validation", () => {
     expect(await (await bind()).json()).toMatchObject({ connections: [{ id, name: "仕事用" }] });
   });
 
+  it.each(["confirmation", "limit", "free text"])("localizes the Japanese model connection test for %s without changing its meter", async (scenario) => {
+    const { cookie, userId } = await signUp(env.APP_URL);
+    const authHeaders = { ...headers, cookie };
+    const saved = await request("/api/assistants", {
+      method: "POST", headers: authHeaders, body: JSON.stringify(assistantInput),
+    });
+    expect(saved.status).toBe(200);
+    const { id } = await saved.json<{ id: string }>();
+    const answer = scenario === "confirmation" ? "连接成功" : scenario === "limit"
+      ? "森の分かれ道で立ち止まると、木々の向こうから小さな鐘の音が聞こえた。旅人は地図を広げ、川沿いの道を指さした。「あそこだよ。」" : "このモデルからの応答：连接成功";
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const req = new Request(input, init);
+      if (new URL(req.url).hostname === "cloudflare-dns.com")
+        return Response.json({ Answer: [{ type: 1, data: "1.1.1.1" }] });
+      expect(req.url).toBe("https://api.example.com/v1/chat/completions");
+      return Response.json({ choices: [{ message: { role: "assistant", content: answer } }] });
+    });
+    const testModel = async (locale?: "ja") => {
+      const res = await request(`/api/models/${id}/test`, {
+        method: "POST", headers: authHeaders, body: locale && JSON.stringify({ locale }),
+      });
+      expect(res.status).toBe(200);
+      const reply = await res.json<{ text: string; cost: number }>();
+      const meter = await runInDurableObject(env.ACCOUNTS.getByName(userId), (_, state) =>
+        state.storage.sql.exec<{ data: string }>("SELECT data FROM platform_metering ORDER BY rowid DESC LIMIT 1").one().data,
+      );
+      expect(reply.cost).toBe(JSON.parse(meter).units / 1000);
+      return { ...reply, meter };
+    };
+    const original = await testModel();
+    const ja = await testModel("ja");
+    expect(ja.meter).toBe(original.meter);
+    if (scenario === "limit") {
+      const [retained, note] = original.text.split("\n\n");
+      expect(note).toContain("提示：回复已达到");
+      expect(ja.text).toBe(retained + "\n\n出力またはクレジットの上限に達したため、結果の一部を省略しました。");
+    } else {
+      expect(original.text).toBe(answer);
+      expect(ja.text).toBe(scenario === "confirmation" ? "接続に成功しました" : answer);
+    }
+  });
+
   it("serves authenticated channel/model CRUD and switching without exposing keys", async () => {
     const { cookie } = await signUp(env.APP_URL);
     const write = (path: string, body: unknown, method = "POST", sessionCookie = cookie) =>

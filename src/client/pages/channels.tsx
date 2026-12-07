@@ -277,7 +277,9 @@ export function Channels() {
         `/${kind === "channel" ? "channels" : "models"}/${id}${action === "delete" ? "" : `/${action}`}`,
         action === "activate"
           ? json({ connectionId: data.selectedConnectionId })
-          : { method: action === "delete" ? "DELETE" : "POST" },
+          : action === "test" && locale === "ja"
+            ? json({ locale })
+            : { method: action === "delete" ? "DELETE" : "POST" },
       );
       await refresh();
       setDeleting(null);

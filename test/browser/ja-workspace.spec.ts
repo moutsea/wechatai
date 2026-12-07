@@ -761,6 +761,26 @@ test("Japanese KimiSeek email verification returns to the Japanese channel edito
   });
 });
 
+for (const reply of [
+  { text: "接続に成功しました", cost: 0.014 },
+  { text: "森の分かれ道で\n\n出力またはクレジットの上限に達したため、結果の一部を省略しました。", cost: 0.113 },
+]) {
+  test(`Japanese model connection button preserves the receipt for ${reply.cost} credits`, async ({ page }) => {
+    const snapshot = await fixture(page, { models: true });
+    const model = snapshot.assistants[0];
+    let payload: unknown;
+    await page.route(`**/api/models/${model.id}/test`, (route) => {
+      payload = route.request().postDataJSON();
+      return route.fulfill({ json: reply });
+    });
+    await page.goto(origin + "/ja/app/channels");
+    await page.getByRole("button", { name: `モデル「${model.name}」をテスト` }).click();
+    await expect(page.locator(".toast")).toContainText(reply.text);
+    await expect(page.locator(".toast")).toContainText(`${reply.cost}クレジット使用`);
+    expect(payload).toEqual({ locale: "ja" });
+  });
+}
+
 test("Japanese KimiSeek payment error identifies the uncharged balance and recharge action", async ({ page }) => {
   const snapshot = await fixture(page, { models: true });
   const channel = snapshot.channels[0];
