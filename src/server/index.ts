@@ -92,6 +92,7 @@ import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import {
   callKimiseek,
   type KimiseekFlow,
+  kimiseekCallbackFailure,
   kimiseekConfig,
   kimiseekRequest,
   validIntegrationNonce,
@@ -843,7 +844,7 @@ app.get("/api/kimiseek/callback", async (c) => {
         403,
       );
     }
-    return c.text(`${message}。你可以关闭此页面，回微伴重新操作。`, 400);
+    return c.text(kimiseekCallbackFailure(message, flow?.locale), 400);
   }
 });
 app.get("/api/referrals", async (c) => c.json(await referralSummary(c.env, c.var.user.id)));
