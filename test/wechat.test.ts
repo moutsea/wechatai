@@ -5,6 +5,7 @@ import {
   runDurableObjectAlarm,
 } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { deliverQueuedReplies } from "./helpers/wechat-delivery";
 import { encrypt } from "../src/server/security";
 import { initWechatInbox } from "../src/server/wechat-inbox";
 const input = {
@@ -204,6 +205,21 @@ describe("durable WeChat delivery", () => {
       await state.storage.deleteAlarm();
     });
     expect(sends).toBe(2);
+  });
+  it("keeps the daily reminder available after a WeChat command error", async () => {
+    const stub = await connectedAccount();
+    await runInDurableObject(stub, (_, state) => {
+      state.storage.sql.exec("UPDATE credit_buckets SET remaining=20000 WHERE kind='daily'");
+    });
+    const attempts = await deliverQueuedReplies(stub, 1, false, {
+      viaAlarm: true,
+      incoming: [{
+        message_id: 1, message_type: 1, from_user_id: "owner", context_token: "context",
+        item_list: [{ type: 1, text_item: { text: "/wx model 999" } }],
+      }],
+    });
+    expect(attempts.map(({ text }) => text)).toEqual(["模型编号无效，请发送 /wx models 查看当前渠道的模型。"]);
+    expect(JSON.parse(await stub.api("credits.claimReminder")).data.show).toBe(true);
   });
   it("persists inbox and cursor atomically, isolates sender, replays saved results and retries delivery without billing twice", async () => {
     const stub = await connectedAccount();

@@ -6630,12 +6630,12 @@ export class PersonalAccount extends DurableObject<Env> {
                   return;
                 if (pending.reply) reply = pending.reply;
                 else if (!code || code === "insufficient_credits") {
-                  // For image-only runs the sender skips the stored text entirely.
-                  const imageOnly = this.sql.exec(
-                    "SELECT 1 FROM runs WHERE id=? AND status='complete' AND json_array_length(response,'$.images')>0",
+                  // Command acknowledgements have no session run; image runs send no text.
+                  const eligible = code === "insufficient_credits" || this.sql.exec(
+                    "SELECT 1 FROM runs WHERE id=? AND sessionId IS NOT NULL AND status='complete' AND COALESCE(json_array_length(response,'$.images'),0)=0",
                     pending.id,
                   ).toArray().length;
-                  if (!imageOnly) reply = this.withTopupReminder(reply);
+                  if (eligible) reply = this.withTopupReminder(reply);
                 }
                 this.sql.exec(
                   "UPDATE inbox SET reply = ?, state = 'reply' WHERE id = ?",
