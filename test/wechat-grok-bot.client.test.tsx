@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { renderPublicPage } from "../src/client/prerender";
+import { workspaceLabel } from "../src/client/workspace-copy";
 import { GROK_SETUP_MINUTES, GROK_WAITING_MESSAGE } from "../src/shared/grok-bot";
 
 function page(path: string) {
@@ -68,7 +69,9 @@ it.each(["", "/en"])("connects the %s discovery pages to the Grok Bot instructio
   const setup = landing.querySelector("#connect")!;
   expect(setup.querySelectorAll("ol > li")).toHaveLength(4);
   expect(setup.textContent).toContain(String(GROK_SETUP_MINUTES));
-  expect(landing.querySelector("#use")?.textContent).toContain(GROK_WAITING_MESSAGE);
+  const usage = landing.querySelector("#use")?.textContent;
+  expect(usage).toContain(GROK_WAITING_MESSAGE);
+  if (prefix === "/en") expect(usage).toContain(workspaceLabel("en", GROK_WAITING_MESSAGE));
   expect(landing.querySelectorAll("#no-reply tbody tr")).toHaveLength(6);
   expect(landing.querySelectorAll("#faq details")).toHaveLength(5);
 
@@ -77,6 +80,9 @@ it.each(["", "/en"])("connects the %s discovery pages to the Grok Bot instructio
     expect(page(related).querySelector(`.seopage-related a[href="${path}"]`), related).toBeTruthy();
     expect(landing.querySelector(`.seopage-related a[href="${related}"]`), related).toBeTruthy();
   }
+  const developer = prefix + "/developers/grok";
+  expect(landing.querySelector(`.seopage-related a[href="${developer}"]`)).toBeTruthy();
+  expect(page(developer).querySelector(`main a[href="${path}"]`)).toBeTruthy();
   expect(page(prefix + "/wechat-agent").querySelector(`#paths a[href="${path}"]`)).toBeTruthy();
   expect(page(prefix || "/").querySelector(`.landing-hero a[href="${path}"]`)).toBeTruthy();
 });

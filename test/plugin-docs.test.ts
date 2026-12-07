@@ -76,6 +76,18 @@ describe("public plugin developer resources", () => {
   });
 
   it.each(["/llms.txt", LLMS_FULL_PATH])(
+    "links the Grok developer guide in the product selection section of %s",
+    async (path) => {
+      const response = await request(path, undefined, {} as Env);
+      expect(response.status).toBe(200);
+      const productSection = (await response.text()).match(
+        /^## (?:全部)?产品与选型页面\n([\s\S]*?)\n## /m,
+      );
+      expect(productSection?.[1]).toContain(`(${SITE_URL}/developers/grok)`);
+    },
+  );
+
+  it.each(["/llms.txt", LLMS_FULL_PATH])(
     "explains the connection prerequisites in %s",
     async (path) => {
       const response = await request(path, undefined, {} as Env);

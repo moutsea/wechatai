@@ -1,5 +1,23 @@
 import { expect, it } from "vitest";
 import { renderPublicPage } from "../src/client/prerender";
+import { workspaceLabel } from "../src/client/workspace-copy";
+import { grokRoutineInstructions } from "../src/shared/grok-bot";
+
+it.each([
+  ["/", "/developers/grok", "Grok Bot 开发者接入指南"],
+  ["/en", "/en/developers/grok", "Grok Bot developer guide"],
+])("links from %s to %s with the exact Routine instructions", (home, path, title) => {
+  const parse = (url: string) =>
+    new DOMParser().parseFromString(renderPublicPage(url), "text/html");
+  const nav = parse(home).querySelector(".landing-footer-desktop");
+  expect(nav?.querySelector(`a[href="${path}"]`)).toBeTruthy();
+  const main = parse(path).querySelector("main");
+  expect(main?.querySelector("h1")?.textContent).toBe(title);
+  const instructions = main?.querySelector("blockquote p")?.textContent;
+  const locale = path.startsWith("/en/") ? "en" : "zh-CN";
+  expect(instructions).toBe(workspaceLabel(locale, grokRoutineInstructions));
+  if (locale === "en") expect(instructions).toContain("When a Wechatai Webhook arrives");
+});
 
 it.each(["openclaw", "hermes"])("documents native-command relay requests for %s", (agent) => {
   const document = new DOMParser().parseFromString(

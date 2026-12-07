@@ -1,5 +1,7 @@
+import type { z } from "zod";
 import { workspaceCopy as ptCopy } from "../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../shared/i18n/en/copy/workspace";
 import { IMAGE_CREDITS } from "../shared/credits";
 import { CLOUD_AGENT_COST_NOTE, IMAGE_CREDIT_COST_NOTE } from "../shared/pricing-copy";
 import { formatCopy } from "../shared/i18n/dashboard";
@@ -8,7 +10,7 @@ import { ledgerCopy, workspaceErrors, workspaceLabels } from "../shared/i18n/ko/
 import { formatCredits } from "../shared/types";
 
 export function workspaceCredits(locale: Locale, amount: number) {
-  return formatCredits(amount, locale === "es" ? locale : undefined);
+  return formatCredits(amount, locale === "es" || locale === "en" ? locale : undefined);
 }
 
 export function workspaceCurrency(
@@ -17,7 +19,7 @@ export function workspaceCurrency(
   currency: string,
   maximumFractionDigits?: number,
 ) {
-  return new Intl.NumberFormat(locale === "es" ? "es-ES" : locale === "ko" ? "ko-KR" : "zh-CN", {
+  return new Intl.NumberFormat(locale === "en" ? "en-US" : locale === "es" ? "es-ES" : locale === "ko" ? "ko-KR" : "zh-CN", {
     style: "currency",
     currency,
     useGrouping: locale === "es" ? true : undefined,
@@ -28,8 +30,8 @@ export function workspaceCurrency(
 
 // Apply only to product-owned labels. User names, messages and notice bodies stay verbatim.
 export function workspaceLabel(locale: Locale, value: string): string {
-  if (locale === "pt" || locale === "es") {
-    const copy = locale === "es" ? esCopy : ptCopy;
+  if (locale === "pt" || locale === "es" || locale === "en") {
+    const copy = locale === "en" ? enCopy : locale === "es" ? esCopy : ptCopy;
     if (value === CLOUD_AGENT_COST_NOTE)
       return formatCopy(copy["费用说明.cloud"], { credits: IMAGE_CREDITS });
     if (value === IMAGE_CREDIT_COST_NOTE)
@@ -45,6 +47,15 @@ export function workspaceLabel(locale: Locale, value: string): string {
 
 const portugueseMessages = new Set(Object.values(ptCopy));
 const spanishMessages = new Set(Object.values(esCopy));
+const englishMessages = new Set(Object.values(enCopy));
+
+export function englishFormIssue(issue: z.core.$ZodIssue) {
+  if (Object.hasOwn(enCopy, issue.message)) return enCopy[issue.message];
+  const field = issue.path.join(".");
+  if (issue.code === "too_small" && issue.origin === "string" && issue.minimum === 1)
+    return formatCopy(enCopy["{field} 为必填项"], { field });
+  return field ? `${field}: ${issue.message}` : issue.message;
+}
 
 export function workspaceError(error: unknown, locale: Locale): string {
   const detail =
@@ -52,13 +63,13 @@ export function workspaceError(error: unknown, locale: Locale): string {
       ? (error as { message?: string; code?: string; status?: number })
       : { message: typeof error === "string" ? error : undefined };
   const message = detail.message ?? "";
-  if (locale === "es" && typeof error === "object" && error !== null &&
+  if ((locale === "es" || locale === "en") && typeof error === "object" && error !== null &&
     ("issues" in error || ("path" in error && "code" in error)))
-    return esCopy["请检查填写内容"];
-  if (locale === "pt" || locale === "es") {
-    const copy = locale === "es" ? esCopy : ptCopy;
+    return locale === "en" ? enCopy["请检查填写内容"] : esCopy["请检查填写内容"];
+  if (locale === "pt" || locale === "es" || locale === "en") {
+    const copy = locale === "en" ? enCopy : locale === "es" ? esCopy : ptCopy;
     if (Object.hasOwn(copy, message)) return copy[message];
-    if ((locale === "es" ? spanishMessages : portugueseMessages).has(message)) return message;
+    if ((locale === "en" ? englishMessages : locale === "es" ? spanishMessages : portugueseMessages).has(message)) return message;
     if (detail.code && Object.hasOwn(copy, `error.${detail.code}`))
       return copy[`error.${detail.code}`];
     if (detail.status === 401) return copy["error.unauthorized"];
@@ -92,8 +103,8 @@ const ledgerNotes = new Set([
 ]);
 
 export function ledgerNote(locale: Locale, note: string): string {
-  if (locale === "pt" || locale === "es") {
-    const copy = locale === "es" ? esCopy : ptCopy;
+  if (locale === "pt" || locale === "es" || locale === "en") {
+    const copy = locale === "en" ? enCopy : locale === "es" ? esCopy : ptCopy;
     const amount = (raw: string) =>
       locale === "es" ? formatCredits(Number(raw), locale, raw.split(".")[1]?.length ?? 0) : raw;
     const debt = /^(.*)；抵扣欠额 (\d+(?:\.\d+)?) credits$/.exec(note);

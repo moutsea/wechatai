@@ -38,7 +38,7 @@ export const wechatGrokBotPage: SeoPage = {
 - \`/wx status\` 查看当前插件或模型。
 - \`/exit\` 退出插件。微伴有可用的普通文本模型时，会切回普通聊天。如果只接入了 Grok Bot，退出后没有选中的模型。可以发 \`/use grok\` 重新进入，或发 \`@grok 任务\` 单次调用。
 
-默认入队提示是「${GROK_WAITING_MESSAGE}」这表示微伴已接收任务。提示可以在插件配置中修改或关闭。Bot 领取并完成任务后，最终文字及随回复提交的图片会发回原微信会话。需要审批的操作在 Grok Bot 中确认。`,
+在中文工作台新建配置时，会默认使用「${GROK_WAITING_MESSAGE}」作为入队提示。收到提示表示微伴已接收任务。提示可以在插件配置中修改或关闭。Bot 领取并完成任务后，最终文字及随回复提交的图片会发回原微信会话。需要审批的操作在 Grok Bot 中确认。`,
     },
     {
       id: "no-reply",
@@ -90,6 +90,7 @@ export const wechatGrokBotPage: SeoPage = {
     { label: "微信接入 Agent 的几种方式", href: "/wechat-agent" },
     { label: "把 Muse 助理接进微信", href: "/wechat-muse" },
     { label: "微信 AI 怎么选", href: "/wechat-ai-options" },
+    { label: "Grok Bot 开发者接入指南", href: "/developers/grok" },
   ],
   updatedAt: "2026-12-06",
 };

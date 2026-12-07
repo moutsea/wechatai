@@ -123,6 +123,7 @@ describe("published English pages", () => {
 
   it("renders English pricing copy, plans, FAQ, estimator and related links", () => {
     const document = parse("/en/pricing");
+    expect(document.querySelector('.pricing-faq-guide[href="/app/billing"]')).not.toBeNull();
     expect(document.querySelector("h1")?.textContent).toBe(
       "Start free, upgrade to Plus when you need more",
     );
@@ -237,6 +238,7 @@ describe("published English pages", () => {
       "/en/compare/wechatai-vs-commercial-wechat-ai",
       "/en/compare/wechatai-vs-openclaw",
       "/en/compare/wechatai-vs-wechat-official-ai",
+      "/en/developers/grok",
       "/en/developers/hermes",
       "/en/developers/muse",
       "/en/developers/openclaw",
@@ -261,6 +263,7 @@ describe("published English pages", () => {
       "/en/wechat-deepseek",
       "/en/wechat-glm",
       "/en/wechat-gpt",
+      "/en/wechat-grok",
       "/en/wechat-grok-bot",
       "/en/wechat-kimi",
       "/en/wechat-muse",

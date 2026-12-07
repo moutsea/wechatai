@@ -1,6 +1,6 @@
 import accountRoutes from "../migrations/0019_account_backend_routes.sql?raw";
 import { authEmailMigration, verifiedFixtureCookie } from "./auth-fixtures";
-import { env, createExecutionContext } from "cloudflare:test";
+import { env, createExecutionContext, runInDurableObject } from "cloudflare:test";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import migration from "../migrations/0001_auth.sql?raw";
 import referralMigration from "../migrations/0003_referrals.sql?raw";
@@ -101,7 +101,7 @@ describe("application origin validation", () => {
     );
     expect(response.status).toBe(200);
     const { user } = await response.json<{ user: { id: string } }>();
-    return { email, password, cookie: await verifiedFixtureCookie(user.id, password, origin) };
+    return { id: user.id, email, password, cookie: await verifiedFixtureCookie(user.id, password, origin) };
   }
   it.each(localOrigins)("allows email login and authenticated writes from %s", async (origin) => {
     const { email, password } = await signUp(origin);
@@ -178,6 +178,72 @@ describe("application origin validation", () => {
       expect(await save.json()).toMatchObject({ error: "invalid_origin" });
     }
   });
+  it("persists My WeChat on the first English QR request and preserves a renamed link on retry", async ({ onTestFinished }) => {
+    const { id, cookie } = await signUp(env.APP_URL);
+    onTestFinished(() =>
+      runInDurableObject(env.ACCOUNTS.getByName(id), (_, state) => state.storage.deleteAlarm()),
+    );
+    const auth = { ...headers, cookie };
+    vi.mocked(fetch).mockImplementation(async (input) => {
+      expect(new Request(input).url).toContain("get_bot_qrcode");
+      return Response.json({ qrcode: "test-qr", qrcode_img_content: "https://example.test/qr" });
+    });
+    const bind = () => request("/api/wechat/bind", {
+      method: "POST", headers: auth, body: JSON.stringify({ locale: "en" }),
+    });
+    expect((await bind()).status).toBe(200);
+    const dashboard = await request("/api/dashboard", { headers: auth });
+    expect(await dashboard.json()).toMatchObject({
+      connections: [{ id: "default", name: "My WeChat", status: "waiting" }],
+    });
+    const renamed = await request("/api/wechat/links/default", {
+      method: "PATCH", headers: auth, body: JSON.stringify({ name: "我的微信" }),
+    });
+    expect(renamed.status).toBe(200);
+    expect(await (await bind()).json()).toMatchObject({
+      connections: [{ id: "default", name: "我的微信", status: "waiting" }],
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+  it.each([
+    ["en", "Reply only with: Connection successful"],
+    [undefined, "请只回复：连接成功"],
+  ] as const)("sends the requested model test prompt for locale %s", async (locale, prompt) => {
+    const { cookie } = await signUp(env.APP_URL);
+    const auth = { ...headers, cookie };
+    const saved = await request("/api/assistants", {
+      method: "POST", headers: auth, body: JSON.stringify(assistantInput),
+    });
+    expect(saved.status).toBe(200);
+    const { id } = await saved.json<{ id: string }>();
+    let messages: { role: string; content: string }[] = [];
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      if (String(url).includes("cloudflare-dns.com"))
+        return Response.json({ Answer: [{ type: 1, data: "1.1.1.1" }] });
+      messages = JSON.parse(String(init?.body)).messages;
+      return Response.json({ choices: [{ message: { content: "Provider reply · 原文" } }] });
+    });
+    const tested = await request(`/api/models/${id}/test`, {
+      method: "POST", headers: auth, body: locale && JSON.stringify({ locale }),
+    });
+    expect(tested.status).toBe(200);
+    expect(messages.at(-1)).toEqual({ role: "user", content: prompt });
+    expect(await tested.json()).toMatchObject({ text: "Provider reply · 原文", cost: expect.any(Number) });
+    vi.mocked(fetch).mockImplementation(async (url) =>
+      String(url).includes("cloudflare-dns.com")
+        ? Response.json({ Answer: [{ type: 1, data: "1.1.1.1" }] })
+        : Response.json({ choices: [{ message: { content: "Sample model response. ".repeat(80) } }] }),
+    );
+    const clipped = await request(`/api/models/${id}/test`, {
+      method: "POST", headers: auth, body: locale && JSON.stringify({ locale }),
+    });
+    expect(clipped.status).toBe(200);
+    const { text } = await clipped.json<{ text: string }>();
+    expect(text.split("\n\n").at(-1)).toBe(locale
+      ? "The reply reached your output or credits limit and was shortened."
+      : "提示：回复已达到你设置的输出或 credits 上限，已截取可用部分。");
+  });
+
   it("serves authenticated channel/model CRUD and switching without exposing keys", async () => {
     const { cookie } = await signUp(env.APP_URL);
     const write = (path: string, body: unknown, method = "POST", sessionCookie = cookie) =>
@@ -251,7 +317,7 @@ describe("application origin validation", () => {
         ? Response.json({ Answer: [{ type: 1, data: "1.1.1.1" }] })
         : Response.json({ data: [{ id: "alpha" }, { id: "gamma" }] }),
     );
-    const imported = await write(importPath, {});
+    const imported = await write(importPath, { locale: "en" });
     expect(imported.status).toBe(200);
     expect(await imported.json()).toEqual({
       total: 2,
@@ -259,6 +325,12 @@ describe("application origin validation", () => {
       existing: 1,
       invalid: 0,
       limited: 0,
+    });
+    const importedDashboard = await request("/api/dashboard", { headers: { cookie } });
+    expect(await importedDashboard.json()).toMatchObject({
+      assistants: expect.arrayContaining([
+        expect.objectContaining({ model: "gamma", systemPrompt: expect.stringContaining("English") }),
+      ]),
     });
     expect((await write(`/api/models/${a.id}`, {}, "DELETE")).status).toBe(200);
     expect((await write(`/api/channels/${channel.id}`, {}, "DELETE")).status).toBe(200);
@@ -310,7 +382,7 @@ describe("Google and GitHub OAuth", () => {
       const target = `/${locale}/app?source=setup#help`;
       expect(authReturnPath(target)).toBe(target);
       expect(authReturnPath(`/${locale}/app/channels`)).toBe(
-        (locale === "pt" || locale === "ko" || locale === "es") ? `/${locale}/app/channels` : "/app",
+        (locale === "pt" || locale === "ko" || locale === "es" || locale === "en") ? `/${locale}/app/channels` : "/app",
       );
     }
     for (const path of [

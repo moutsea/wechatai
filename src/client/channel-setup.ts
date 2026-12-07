@@ -1,5 +1,6 @@
 import { workspaceCopy as ptCopy } from "../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../shared/i18n/en/copy/workspace";
 import type { Locale } from "../shared/i18n";
 import { formatCopy } from "../shared/i18n/dashboard";
 import { modelImportCopy } from "../shared/i18n/ko/copy/workspace";
@@ -7,11 +8,19 @@ import { api, json } from "./api";
 import { channelNeedsApiKey } from "../shared/channel-providers";
 import type { Channel, ChannelInput, ModelImportResult } from "../shared/types";
 
+export function importChannelModels(request: typeof api, channelId: string, locale: Locale) {
+  return request<ModelImportResult>(
+    `/channels/${channelId}/models/import`,
+    locale === "en" ? json({ locale }) : { method: "POST" },
+  );
+}
+
 export async function saveChannelSetup(
   request: typeof api,
   input: ChannelInput,
   previous: Channel | undefined,
   importModels: boolean,
+  locale: Locale = "zh-CN",
 ): Promise<{ channel: Channel; models?: ModelImportResult; importError?: string }> {
   if (channelNeedsApiKey(previous, input) && !input.apiKey?.trim())
     throw new Error(previous ? "服务地址已更改，请填写对应服务商的 API Key。" : "请输入 API Key");
@@ -23,9 +32,7 @@ export async function saveChannelSetup(
   // save into an error that encourages the user to create the channel twice.
   if (!previous && importModels) {
     try {
-      const models = await request<ModelImportResult>(`/channels/${channel.id}/models/import`, {
-        method: "POST",
-      });
+      const models = await importChannelModels(request, channel.id, locale);
       return { channel, models };
     } catch (error) {
       return { channel, importError: (error as Error).message || "获取可用模型失败" };
@@ -39,11 +46,11 @@ export function modelImportMessage(
   limit: number,
   locale: Locale = "zh-CN",
 ) {
-  const localizedCopy = locale === "es" ? esCopy : ptCopy;
+  const localizedCopy = locale === "en" ? enCopy : locale === "es" ? esCopy : ptCopy;
   const copy =
     locale === "ko"
       ? modelImportCopy
-      : locale === "pt" || locale === "es"
+      : locale === "pt" || locale === "es" || locale === "en"
         ? {
             imported: localizedCopy["已导入 {count} 个模型"],
             noNew: localizedCopy["没有新模型可导入"],
@@ -74,5 +81,5 @@ export function modelImportMessage(
   if (result.incompatible)
     parts.push(formatCopy(copy.incompatible, { count: result.incompatible }));
   if (result.limited) parts.push(formatCopy(copy.limited, { limit, count: result.limited }));
-  return parts.join(locale === "ko" || locale === "pt" || locale === "es" ? "; " : "；");
+  return parts.join(locale === "ko" || locale === "pt" || locale === "es" || locale === "en" ? "; " : "；");
 }

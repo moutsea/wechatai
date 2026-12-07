@@ -2,6 +2,7 @@ import { IMAGE_CREDITS } from "../../credits";
 import { GROK_SETUP_MINUTES, GROK_WAITING_MESSAGE } from "../../grok-bot-defaults";
 import type { SeoPage } from "../../seo-pages";
 import type { TranslationPage } from "../index";
+import { grokWaitingMessageEn } from "./copy/grok-prompts";
 
 const content: SeoPage = {
   path: "/wechat-grok-bot",
@@ -43,7 +44,7 @@ const content: SeoPage = {
 - \`/wx status\` shows the current plugin or model.
 - \`/exit\` leaves the plugin. If a text model is available in Wechatai, the chat switches to that model. If you only connected Grok Bot, no model is selected. Send \`/use grok\` to switch back to the bot or \`@grok task\` to send it a single task.
 
-The default queue notice reads “${GROK_WAITING_MESSAGE}” (“Task queued for Grok Bot. The reply will appear here when it finishes.”). You can edit or disable this notice in plugin settings. After the bot claims and completes the task, its final text and any submitted images return to the original WeChat conversation. Handle any approvals in Grok Bot.`,
+The default queue notice for a configuration created in English is “${grokWaitingMessageEn}” A configuration created in Chinese starts with “${GROK_WAITING_MESSAGE}” You can edit or disable this notice in plugin settings. After the bot claims and completes the task, its final text and any submitted images return to the original WeChat conversation. Handle any approvals in Grok Bot.`,
     },
     {
       id: "no-reply",
@@ -96,6 +97,7 @@ Uploading an image alone incurs no image charge. When \`wechatai_finish\` succes
     { label: "Ways to connect an agent to WeChat", href: "/wechat-agent" },
     { label: "Connect a Muse assistant to WeChat", href: "/wechat-muse" },
     { label: "Compare WeChat AI options", href: "/wechat-ai-options" },
+    { label: "Grok Bot developer guide", href: "/developers/grok" },
   ],
   updatedAt: "2026-12-06",
 };

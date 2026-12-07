@@ -155,18 +155,18 @@ describe("protocol adapters and token accounting", () => {
       expect(requests[0].redirect).toBe("manual");
     },
   );
-  it("points 404 failures to endpoint, protocol and model configuration without exposing upstream data", async () => {
+  it.each([
+    [401, "模型服务返回 401，请检查 Key、模型名称和余额"],
+    [404, "模型服务返回 404，请检查渠道 Base URL、接口协议和模型 ID 是否匹配服务商文档"],
+  ] as const)("returns configuration guidance for HTTP %s without exposing upstream data", async (status, message) => {
     vi.mocked(fetch).mockImplementation(async (url) =>
       String(url).includes("cloudflare-dns.com")
         ? Response.json({ Answer: [{ type: 1, data: "1.1.1.1" }] })
-        : new Response("private-upstream-details", { status: 404 }),
+        : new Response("private-upstream-details", { status }),
     );
     await expect(
       callModel(env, assistant, "test-only-key", [{ role: "user", content: "hi" }]),
-    ).rejects.toMatchObject({
-      code: "model_http_error",
-      message: "模型服务返回 404，请检查渠道 Base URL、接口协议和模型 ID 是否匹配服务商文档",
-    });
+    ).rejects.toMatchObject({ code: "model_http_error", status: 502, message });
   });
   it("falls back to max_tokens only when a compatible provider explicitly rejects the new parameter", async () => {
     const bodies: Record<string, unknown>[] = [];
@@ -546,6 +546,10 @@ describe("account and session isolation", () => {
     const afterReset = (await action(stub, "session.messages", { id })).data;
     expect(afterReset).toHaveLength(2);
     expect(afterReset[0].content).toBe("old message");
+    expect(afterReset[1]).toMatchObject({
+      role: "system",
+      content: "上下文已重置，之前的消息不会再发送给模型。",
+    });
     await action(stub, "session.action", { id, action: "clear" });
     expect((await action(stub, "session.messages", { id })).data).toEqual([]);
   });

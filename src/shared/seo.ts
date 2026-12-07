@@ -55,6 +55,7 @@ export const PUBLIC_PATHS = [
   "/developers/openclaw",
   "/developers/hermes",
   "/developers/muse",
+  "/developers/grok",
   ...Object.values(INFO_PAGES).map((page) => page.path),
 ] as const;
 export const LEGACY_PATHS = ["/guide"] as const;
@@ -108,6 +109,13 @@ const OFFICIAL_PROFILES = ["https://github.com/moutsea/wechatai"];
  * `MUSE_FAQ`，指南 Markdown 也由它生成。
  */
 const DEVELOPER_PAGES = {
+  "/developers/grok": {
+    title: "Grok Bot 微信开发者接入指南：MCP 连接器与 Webhook Routine",
+    name: "Grok Bot 开发者接入指南",
+    description:
+      "为已有 Grok Bot 配置微伴 MCP 连接器，登记 Routine 的 Webhook。获取完整 Routine 指令，核对任务领取、图片上传与结果回传的重试规则。",
+    updatedAt: "2026-12-06",
+  },
   "/developers/plugins": {
     title: "插件协议开发文档：API、JSON Schema 与示例",
     name: "插件协议与开发文档",
@@ -810,10 +818,10 @@ export function getPageSeo(pathname: string, locale: Locale = DEFAULT_LOCALE): P
   if (
     activeLocale !== DEFAULT_LOCALE &&
     (workspacePath === DASHBOARD_PATH ||
-      ((activeLocale === "ko" || activeLocale === "pt" || activeLocale === "es") && workspacePath.startsWith(`${DASHBOARD_PATH}/`)))
+      ((activeLocale === "ko" || activeLocale === "pt" || activeLocale === "es" || activeLocale === "en") && workspacePath.startsWith(`${DASHBOARD_PATH}/`)))
   ) {
     const translation = registeredTranslation(activeLocale, workspacePath)
-      ?? ((activeLocale === "pt" || activeLocale === "es") ? registeredTranslation(activeLocale, DASHBOARD_PATH) : undefined);
+      ?? ((activeLocale === "pt" || activeLocale === "es" || activeLocale === "en") ? registeredTranslation(activeLocale, DASHBOARD_PATH) : undefined);
     if (!translation) return notFoundPageSeo();
     const { htmlLang } = LOCALE_DEFINITIONS[activeLocale];
     return {
