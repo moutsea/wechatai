@@ -236,7 +236,9 @@ import {
   recentAgentDeliveries,
   recordWechatReceipt,
   runnableWechatInbox,
+  splitWechatReply,
   wechatInboxBudget,
+  wechatTopupReminderPrefix,
   wechatReceiptId,
 } from "./wechat-inbox";
 import { uploadWechatImage, sendUploadedWechatImage, type UploadedWechatImage } from "./wechat";
@@ -3513,7 +3515,7 @@ export class PersonalAccount extends DurableObject<Env> {
     this.refreshWallet();
     if (!this.claimTopupReminder()) return text;
     const url = new URL("/app" + TOPUP_PATH, publicSiteUrl(this.env));
-    return `${text}\n\n今日赠额剩余不超过 20%，可等明日刷新或查看加油包：${url}`;
+    return `${text}${wechatTopupReminderPrefix}${url}`;
   }
   // Account-scoped notification, derived from installed connections. Never broadcast
   // an upgrade to users who have no bound OpenClaw connector.
@@ -6787,11 +6789,7 @@ export class PersonalAccount extends DurableObject<Env> {
                 );
               }
               if (!token) throw new AppError("context_missing", "请先在微信发送一条新消息");
-              parts = Array.from(pending.reply).reduce<string[]>((p, ch, index) => {
-                const i = Math.floor(index / 1500);
-                p[i] = (p[i] ?? "") + ch;
-                return p;
-              }, []);
+              parts = splitWechatReply(pending.reply);
               if (attachments.length && pending.part >= parts.length)
                 sendReceipt = await this.deliverAsset(
                   attachments[pending.part - parts.length],
