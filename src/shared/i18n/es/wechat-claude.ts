@@ -51,7 +51,7 @@ const content: SeoPage = {
     {
       question: "¿Cómo vuelvo a otro modelo?",
       answer:
-        "Consulta los números con `/wx channels` y `/wx models`. Usa `/wx channel <n>` y después `/wx model <n>`, sustituyendo n por el número indicado. El historial se conserva, pero tendrás que reenviar el material si cambias de modelo.",
+        "Consulta los canales con `/wx channels` y selecciona uno con `/wx channel <n>`. Luego usa `/wx models` para ver los modelos de ese canal y elige uno con `/wx model <n>`. En cada paso, sustituye n por el número de la lista correspondiente. El historial se conserva, pero tendrás que reenviar el material si cambias de modelo.",
     },
     {
       question: "¿Y si uso un intermediario?",
