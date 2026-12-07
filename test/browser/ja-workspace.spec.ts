@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFile, mkdir } from "node:fs/promises";
 import { extname } from "node:path";
 import type { Snapshot } from "../../src/shared/types";
+import type { CloudAgentTask } from "../../src/shared/cloud-agent";
 import type { AdminAnalytics } from "../../src/shared/analytics";
 import type { RemoteAgentKind } from "../../src/shared/remote-agent";
 import { createFakeApi } from "../support/fake-api";
@@ -36,6 +37,7 @@ async function fixture(
     failure?: string;
     models?: boolean;
     ledger?: boolean;
+    task?: Partial<CloudAgentTask>;
     connectionError?: boolean;
     analytics?: AdminAnalytics;
     remotePlugin?: RemoteAgentKind;
@@ -189,6 +191,7 @@ async function fixture(
           delivery: "sent",
           files: [],
           credits: 12.5,
+          ...options.task,
         },
       });
     if (path === "/api/cloud/storage")
@@ -463,6 +466,25 @@ test("task detail keeps its address and original user content", async ({ page })
     "href",
     "/ja/app/tasks",
   );
+});
+
+test("completed Japanese task explains the charge for truncated output", async ({ page }) => {
+  await fixture(page, {
+    task: {
+      result: "Partial result.",
+      error: "结果超过本次输出或 credits 上限，已截取；按本次输入和截取后结果计费。",
+      credits: 0.005,
+    },
+  });
+  await page.goto(origin + "/ja/app/tasks/task-1");
+  await expect(page.locator(".cloud-task-status")).toHaveText("完了");
+  await expect(page.locator(".cloud-task-result")).toContainText("Partial result.");
+  await expect(page.locator(".cloud-task-meta")).toContainText("精算済み · 0.005クレジット");
+  const notice = page.locator(".cloud-task-error");
+  await expect(notice).toContainText("出力またはクレジットの上限を超えたため、結果を途中で切り詰めました");
+  await expect(notice).toContainText("今回の入力と切り詰め後の出力に基づいて、クレジットを精算しました");
+  await expect(notice).not.toContainText("再試行");
+  await page.screenshot({ path: "internal-docs/ja-workspace-evidence/task-truncated.png" });
 });
 
 test("failed Japanese task retains the model payment remedy and fee notice", async ({ page }) => {
