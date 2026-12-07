@@ -1,3 +1,5 @@
+import { grokRoutineInstructions } from "../../../grok-bot";
+import { grokRoutineInstructionsEn } from "./grok-prompts";
 import { defaultModelPrompt, defaultWechatLinkName } from "./workspace-defaults";
 import { pricingCopy } from "./pricing";
 
@@ -2318,8 +2320,7 @@ const translations = {
   快捷名: "shortcut",
   你: "You",
   OPERATIONS: "OPERATIONS",
-  "收到微伴 Webhook 后，为本次 Routine 运行生成一个新的随机 UUID 作为 claimId，连同 Webhook 的 taskId 调用 wechatai_claim。若未收到领取响应，用原 claimId 重试。claimed 为 false 时停止；为 true 时只执行一次。根据 text 和本次 history 处理请求。重试依赖已截断的要求时先请用户确认，保留 Grok 自身的审批。需要回复图片时，按领取结果中 imageUpload 的说明用 curl 逐张上传，记下返回的 imageId。完成后用领取到的 receipt 和同一 taskId 调用 wechatai_finish，成功时提交 completed，有图片时一并提交 images，最终文字尽量控制在 maxOutputTokens 内。无法完成时提交 failed 并将 text 留空。网络中断只重试同一份回传。工具提示已超时或已结算时停止回传，不重新执行原任务。":
-    "When a Wechatai Webhook arrives, generate a new random UUID as claimId for this Routine run and call wechatai_claim with that claimId and the Webhook's taskId. If the claim response is missing, retry with the original claimId. Stop if claimed is false and execute only once if true. Process text and the history supplied for this run. Ask the user to confirm before retrying instructions that were truncated, and preserve Grok's own approvals. To reply with images, follow imageUpload from the claim result, upload each image with curl, and retain its returned imageId. On completion, call wechatai_finish with the claimed receipt and the same taskId. Submit completed for success, include images when present, and keep final text within maxOutputTokens where possible. If unable to finish, submit failed with empty text. On network interruption, retry only the same result submission. If the tool reports expiry or settlement, stop submitting and do not execute the original task again.",
+  [grokRoutineInstructions]: grokRoutineInstructionsEn,
   "任务已加入 Grok Bot 队列，完成后会在这里回复。":
     "Task queued for Grok Bot. The reply will appear here when complete.",
   "请帮我把你接入微伴（wechatai.app），让我能在微信里把文字任务交给你，你回复的文字和图片会发回微信。按顺序完成以下步骤：":

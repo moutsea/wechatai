@@ -27,9 +27,10 @@ for (const section of [
   }
 }
 const htmlFile = (path) => (path === "/" ? "index.html" : `${path.slice(1)}.html`);
-const museIndexLinks = [
+const agentIndexLinks = [
   "(https://wechatai.app/wechat-muse)",
   "(https://wechatai.app/developers/muse)",
+  "(https://wechatai.app/developers/grok)",
 ];
 const workerDocuments = [
   ["/developers/plugins.md", "text/markdown", "给 AI agent 的起点"],
@@ -37,8 +38,8 @@ const workerDocuments = [
   ["/developers/muse.md", "text/markdown", "# Muse 接入指南"],
   ["/developers/hermes.md", "text/markdown", "# Hermes 接入指南"],
   ["/developers/notifications.md", "text/markdown", "# 消息提醒 HTTP 接入"],
-  ["/llms.txt", "text/plain", "# Wechatai", ...museIndexLinks],
-  ["/llms-full.txt", "text/plain", "# Wechatai", ...museIndexLinks],
+  ["/llms.txt", "text/plain", "# Wechatai", ...agentIndexLinks],
+  ["/llms-full.txt", "text/plain", "# Wechatai", ...agentIndexLinks],
 ];
 // These are dynamic responses. An asset-first navigation otherwise returns the
 // static 404 page even when a direct Worker unit test passes.
@@ -94,6 +95,7 @@ const publicPages = [
   ],
   ["developers/muse.html", "https://wechatai.app/developers/muse", "Muse 接入指南"],
   ["developers/hermes.html", "https://wechatai.app/developers/hermes", "Hermes 接入指南"],
+  ["developers/grok.html", "https://wechatai.app/developers/grok", "<h1>Grok Bot 开发者接入指南</h1>"],
   ["developers/openclaw.html", "https://wechatai.app/developers/openclaw", "OpenClaw 接入指南"],
   ["developers/plugins.html", "https://wechatai.app/developers/plugins", "最小适配示例"],
   ["terms.html", "https://wechatai.app/terms", "服务协议正文"],

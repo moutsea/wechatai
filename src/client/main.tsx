@@ -84,6 +84,11 @@ const publicRoutes: AppRoute[] = [
     preload: OpenClawGuide.preload,
   },
   { path: "/developers/openclaw", element: <OpenClawGuide />, preload: OpenClawGuide.preload },
+  {
+    path: "/developers/grok",
+    element: <OpenClawGuide kind="grok" />,
+    preload: OpenClawGuide.preload,
+  },
   { path: "/developers/plugins", element: <PluginProtocol />, preload: PluginProtocol.preload },
 ];
 const localizedRoutes = [...publicRoutes, notFoundRoute];

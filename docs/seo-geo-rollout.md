@@ -43,6 +43,9 @@
 10. 微信怎么接 Claude API，而不是在本机运行 Claude Code？
 11. 有没有不需要模型 API Key 的个人微信 Webhook 通知方案？
 12. 想在微信里切换不同模型，并保留各自会话，应该选什么方案？
+13. 已有 Grok Bot 怎么接入微信？Routine 领取任务或回传结果时断网，怎样避免重复执行？
+
+Grok Bot 开发者指南发布后 2–4 周，由该页 PR 负责人核对中英 `/developers/grok` 的收录，并在 ChatGPT、Perplexity、Gemini、豆包逐一实问第 13 题。按下方字段记录日期、原始问法、实际引用 URL 和事实偏差，无法访问的引擎标为未测。
 
 核对依据：1、2 看 `/pricing`；3 看 `/docs/getting-started#clawbot-entry`；4 看 `/docs/personal-assistant` 的回复窗口说明；5 看 `/wechat-agent`；6 看 `/wechat-clawbot-models#compatibility`；7 看 `/#try`；8 看 `/privacy`；9 看 `/wechat-deepseek`；10 看 `/wechat-claude`；11 看 `/docs/notifications`；12 看 `/docs/sessions`。答案不必使用本站，但一旦提及微伴，就按这些公开事实核对。
 

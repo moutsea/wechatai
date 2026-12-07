@@ -38,6 +38,18 @@ async function switchLanguage(page: Page, current: string, target: string, desti
   await mounted;
 }
 
+test("opens the Grok Bot guide from developer navigation and switches to Chinese", async ({ page }) => {
+  const mounted = page.waitForRequest("**/api/auth/get-session");
+  await page.goto(`${origin}/en/developers/muse`);
+  await mounted;
+  await page.getByRole("navigation", { name: "Developers", exact: true })
+    .getByRole("link", { name: "Grok Bot setup" }).click();
+  await expect(page).toHaveURL(`${origin}/en/developers/grok`);
+  await expect(page.getByRole("heading", { name: "Grok Bot developer guide", level: 1 })).toBeVisible();
+  await switchLanguage(page, "Language: English", "中文", "/developers/grok");
+  await expect(page.getByRole("heading", { name: "Grok Bot 开发者接入指南", level: 1 })).toBeVisible();
+});
+
 test("switches the plugin protocol between Chinese and English after takeover", async ({ page }) => {
   const path = "/developers/plugins";
   const chinese = page.getByRole("heading", { name: /插件协议/, level: 1 });

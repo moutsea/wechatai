@@ -22,6 +22,7 @@ const freeAllowance = `每天 ${DAILY_CREDIT_DEFAULTS.free} credits、${PLUGIN_L
 const plusAllowance = `每天 ${DAILY_CREDIT_DEFAULTS.plus} credits、${plusPluginLimit}、${WECHAT_LINK_LIMITS.plus} 个微信链接、支持附件`;
 const textCredits = `credits =（输入 token + 输出 token × ${OUTPUT_TOKEN_WEIGHT}）÷ ${TOKENS_PER_CREDIT}`;
 const imageCost = `AI 生图每张 ${IMAGE_CREDITS} credits，描述文字另计`;
+const grokGuideEntry = `- [Grok Bot 开发者接入指南](${SITE_URL}/developers/grok)：配置 MCP 连接器和 Webhook Routine，领取微信任务并回传文字与图片。`;
 
 // The agent indexes are server-only. Keeping them out of plugin-docs.ts avoids
 // pulling every landing page and price table into the public protocol page chunk.
@@ -55,6 +56,7 @@ export const llmsText = `# Wechatai · 微伴
 
 ## 产品与选型页面
 
+${grokGuideEntry}
 - [微信 AI 助手](${SITE_URL}/wechat-ai): 微信 AI 是什么、能做什么、怎么接入。
 - [微信 ClawBot 插件](${SITE_URL}/wechat-clawbot): 插件入口、扫一扫绑定步骤、不回复排查。
 - [ClawBot 支持哪些模型](${SITE_URL}/wechat-clawbot-models): ClawBot 是通道不是模型，支持范围取决于绑定端。
@@ -107,6 +109,7 @@ const llmsPluginSection = llmsText.slice(pluginSectionAt, docsSectionAt);
 const llmsDocsSection = llmsText.slice(docsSectionAt);
 const llmsAllLandingPages = `## 全部产品与选型页面
 
+${grokGuideEntry}
 ${SEO_PAGES.map(
   (page) => `- [${page.title}](${SITE_URL}${page.path})
   - 摘要：${page.description}
