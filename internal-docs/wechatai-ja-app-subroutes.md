@@ -328,3 +328,14 @@ Plus 用户从日语插件页检查服务状态时，原实现直接显示服务
 ### 小薇任务的模型服务失败提示
 
 Worker 将模型服务诊断、平台扣费说明及适用的附件重发指引组合后存入任务的 `error` 字段。日语任务列表和详情现在按这些组成部分翻译，已保存的错误记录也可直接显示。浏览器用例 `failed Japanese task retains the model payment remedy and fee notice` 使用 Worker 生成的 `model_payment` 错误。修前仅显示通用重试提示，修后可看到供应商余额、套餐与额度的检查方法、平台未扣 credits、供应商账单说明及附件重发步骤。见[日语失败任务详情](ja-workspace-evidence/task-payment-failure.png)。
+
+### 普通用户直达管理子标签
+
+公告、服务器和流量统计各自加载数据，以前会在子标签内处理 403，外层管理界面仍可操作。三个标签现在把 403 交给已有的无权限页面处理；公告列表首次加载期间也会禁用创建按钮。三个直达浏览器用例在修前均找不到返回链接，修后均显示日语拒绝提示、撤下管理操作，并能点击返回 `/ja/app`。见[日语无权限页面](ja-workspace-evidence/admin-denied.png)。
+
+### 本轮验证记录
+
+- 对返工前的构建运行 `pnpm test:browser test/browser/ja-workspace.spec.ts -g 'admin user payment totals|failed Japanese task retains|forbidden Japanese admin tab'`，五项均在原问题处失败。使用新构建和同一组断言，五项全部通过。
+- `pnpm check` 退出 0，包含 lint、类型检查、Workers 116 个文件 2606 项、客户端 46 个文件 528 项、构建、125 个公开页面及私有壳的预渲染和 SEO 检查。`pnpm test:openclaw` 27/27 通过。
+- 以单个浏览器工作进程运行本文件列出的日语、韩语、葡语、西语、工作台首页和认证六个浏览器测试文件，141/141 通过，其中日语 48/48。浏览器使用本地 API 替身。
+- 本地构建 Worker 返回 24 个预期 HTTP 响应，11 个 JS/CSS 文件与磁盘 SHA-256 一致，386 个构建文件通过文档隔离扫描。12 个固定日语页与任务详情返回 200、ja-JP、noindex，需求文档及新增截图返回 404，匿名访问 /api/docs 返回 401。见[HTTP 记录](ja-workspace-evidence/http.json)。

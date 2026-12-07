@@ -524,6 +524,22 @@ test("non-admin users get a Japanese denial with a localized return", async ({ p
   ).toHaveAttribute("href", "/ja/app");
 });
 
+for (const tab of ["notices", "server", "analytics"]) {
+  test(`forbidden Japanese admin tab ${tab} returns to the workspace`, async ({ page }) => {
+    await fixture(page);
+    await page.goto(origin + "/ja/app/admin?tab=" + tab);
+    const back = page.getByRole("link", { name: "ワークスペースに戻る", exact: true });
+    await expect(back).toHaveAttribute("href", "/ja/app");
+    await expect(page.getByText("このアカウントには管理権限がありません。")).toBeVisible();
+    await expect(page.locator(".admin-heading")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "お知らせを作成" })).toHaveCount(0);
+    if (tab === "notices")
+      await page.screenshot({ path: "internal-docs/ja-workspace-evidence/admin-denied.png" });
+    await back.click();
+    await expect(page).toHaveURL(origin + "/ja/app");
+  });
+}
+
 test("notice failures are localized and can be retried", async ({ page }) => {
   await fixture(page, { failure: "notices" });
   await page.goto(`${origin}/ja/app/notices`);

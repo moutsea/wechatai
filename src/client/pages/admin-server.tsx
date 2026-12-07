@@ -105,7 +105,7 @@ function Status({
   );
 }
 
-export function AdminServer() {
+export function AdminServer({ onForbidden }: { onForbidden: () => void }) {
   const { locale } = useLocale();
   const pageCopy =
     locale === "ko"
@@ -144,7 +144,11 @@ export function AdminServer() {
         }
       } catch (e) {
         if (!controller.signal.aborted) {
-          denied = e instanceof ApiError && [401, 403].includes(e.status);
+          if (e instanceof ApiError && e.status === 403) {
+            onForbidden();
+            return;
+          }
+          denied = e instanceof ApiError && e.status === 401;
           if (denied) setData(null);
           setError(
             e instanceof ApiError
@@ -169,7 +173,7 @@ export function AdminServer() {
       window.clearInterval(ageTimer);
       document.removeEventListener("visibilitychange", load);
     };
-  }, [refresh, pageCopy, locale]);
+  }, [refresh, pageCopy, locale, onForbidden]);
   const report = data?.report;
   const stale =
     !data ||

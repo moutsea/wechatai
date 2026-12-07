@@ -9,7 +9,7 @@ import { formatCopy } from "../../shared/i18n/dashboard";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ChevronLeft, ChevronRight, Eye, Megaphone, Pencil, Plus, Trash2 } from "lucide-react";
 import { useApp } from "../context";
-import { json } from "../api";
+import { ApiError, json } from "../api";
 import { useNotices } from "../notices";
 import { Modal } from "../ui";
 import { ChatMarkdown } from "../chat-markdown";
@@ -251,7 +251,7 @@ function NoticeEditor({
   );
 }
 
-export function AdminNotices() {
+export function AdminNotices({ onForbidden }: { onForbidden: () => void }) {
   const { locale } = useLocale();
   const pageCopy =
     locale === "ko"
@@ -289,13 +289,15 @@ export function AdminNotices() {
         }
       })
       .catch((e) => {
-        if (!controller.signal.aborted) setError(workspaceError(e, locale));
+        if (controller.signal.aborted) return;
+        if (e instanceof ApiError && e.status === 403) onForbidden();
+        else setError(workspaceError(e, locale));
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [request, page, refresh, locale]);
+  }, [request, page, refresh, locale, onForbidden]);
   const saved = () => {
     setRefresh((v) => v + 1);
     void refreshNotices();
@@ -340,7 +342,7 @@ export function AdminNotices() {
           <h2>{pageCopy["通知管理"]}</h2>
           <p>{pageCopy["发布后，所有用户都能在工作台的小铃铛中查看。"]}</p>
         </div>
-        <button className="button" onClick={() => setEditing("new")}>
+        <button className="button" disabled={loading && !data} onClick={() => setEditing("new")}>
           <Plus size={16} />
           {pageCopy["新建通知"]}
         </button>

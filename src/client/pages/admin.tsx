@@ -659,6 +659,7 @@ export function Admin() {
   const [error, setError] = useState("");
   const [syncError, setSyncError] = useState("");
   const [forbidden, setForbidden] = useState(false);
+  const denyAccess = useCallback(() => setForbidden(true), []);
   const [loading, setLoading] = useState(true);
   const [refresh, setRefresh] = useState(0);
   const [syncing, setSyncing] = useState(false);
@@ -795,7 +796,7 @@ export function Admin() {
       <div className="full-state">
         <ShieldCheck size={34} />
         <h1>{pageCopy["仅管理员可访问"]}</h1>
-        <p>{pageCopy["当前账号没有管理权限。"]}</p>
+        <p role="alert">{pageCopy["当前账号没有管理权限。"]}</p>
         <Link className="button secondary" to={localizedHref(locale, "/app")}>
           {pageCopy["回到工作台"]}
         </Link>
@@ -908,11 +909,11 @@ export function Admin() {
         </div>
       )}
       {tab === "analytics" ? (
-        <AdminAnalytics />
+        <AdminAnalytics onForbidden={denyAccess} />
       ) : tab === "server" ? (
-        <AdminServer />
+        <AdminServer onForbidden={denyAccess} />
       ) : tab === "notices" ? (
-        <AdminNotices />
+        <AdminNotices onForbidden={denyAccess} />
       ) : loading ? (
         <div className="admin-loading" role="status">
           <span className="spinner" />
