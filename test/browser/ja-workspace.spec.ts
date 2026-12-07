@@ -1620,3 +1620,40 @@ test("Japanese session history keeps the reset divider localized after refresh",
   await expect(userMessage).toHaveText("这周有点累，周末想慢下来，但又不想两天什么都没做。");
   await divider.screenshot({ path: "internal-docs/ja-workspace-evidence/session-reset-divider.png" });
 });
+
+test("Japanese reminder save returns to the saved record when schedule sync is pending", async ({ page }) => {
+  const snapshot = await fixture(page, { models: true });
+  const records = createFakeApi();
+  const plugin = await records<NonNullable<Snapshot["plugins"]>[number]>("/plugins", {
+    method: "POST",
+    body: JSON.stringify({ pluginId: "wechatai/personal-assistant", modelId: snapshot.assistants[0].id }),
+  });
+  snapshot.plugins = [plugin];
+  const path = `/plugins/${plugin.id}/records`;
+  let saves = 0;
+  await page.route(`**/api${path}**`, async (route) => {
+    const req = route.request();
+    const apiPath = new URL(req.url()).pathname.slice(4);
+    const result = await records(apiPath, { method: req.method(), body: req.postData() });
+    if (apiPath !== path) return route.fulfill({ json: result });
+    saves++;
+    return route.fulfill({
+      status: 503,
+      json: { error: "reminder_sync_pending", message: "记录已保存，提醒调度正在重试同步，请勿重复创建；可稍后在个人助理中查询状态" },
+    });
+  });
+  await page.goto(`${origin}/ja/app/plugins?plugin=wechatai%2Fpersonal-assistant&config=${plugin.id}`);
+  await page.getByRole("button", { name: /メモ、収支、リマインダーを見る/ }).click();
+  const dialog = page.getByRole("dialog").last();
+  await dialog.getByRole("button", { name: "リマインダー", exact: true }).click();
+  await dialog.getByRole("button", { name: "追加リマインダー" }).click();
+  await dialog.getByPlaceholder("水を飲む、など").fill("水を飲む");
+  const day = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+  await dialog.locator('input[type="datetime-local"]').fill(day + "T13:00");
+  await dialog.getByRole("button", { name: "記録を保存" }).click();
+  await expect(dialog.getByRole("status")).toContainText("変更を保存しました。リマインダーの配信予定を再同期しています。");
+  await expect(dialog.getByRole("button", { name: "記録を保存" })).toHaveCount(0);
+  await expect(dialog.locator(".personal-record-list article")).toHaveText(/水を飲む/);
+  expect(saves).toBe(1);
+  await dialog.screenshot({ path: "internal-docs/ja-workspace-evidence/reminder-saved-pending.png" });
+});

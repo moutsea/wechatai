@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { useApp } from "../context";
 import { Modal } from "../ui";
-import { json } from "../api";
+import { ApiError, json } from "../api";
 import { ChatMarkdown } from "../chat-markdown";
 import { DailyTasksReminder } from "./personal-daily-reminder";
 import { ReminderFailureNotice, reminderStatusesFor } from "./personal-reminder-status";
@@ -158,6 +158,7 @@ function ScopedPersonalRecords({
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const [editing, setEditing] = useState<PersonalRecord | "new" | null>(null),
+    [saveNotice, setSaveNotice] = useState(""),
     [form, setForm] = useState(() => blank("note", plugin.currency)),
     [deleting, setDeleting] = useState<PersonalRecord | null>(null),
     [refresh, setRefresh] = useState(0);
@@ -197,6 +198,7 @@ function ScopedPersonalRecords({
   const update = <K extends keyof PersonalRecordInput>(key: K, value: PersonalRecordInput[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
   const open = (record: PersonalRecord | "new") => {
+    setSaveNotice("");
     setEditing(record);
     setForm(
       record === "new" ? blank(kind, plugin.currency) : personalRecordInputSchema.parse(record),
@@ -222,14 +224,18 @@ function ScopedPersonalRecords({
           revision: editing !== "new" ? editing?.revision : undefined,
         }),
       );
-      setEditing(null);
-      setRefresh((n) => n + 1);
       notify(pageCopy["记录已保存"]);
     } catch (e) {
-      setError(workspaceError(e as Error, locale));
+      if (locale !== "ja" || !(e instanceof ApiError) || e.code !== "reminder_sync_pending") {
+        setError(workspaceError(e, locale));
+        return;
+      }
+      setSaveNotice(workspaceError(e, locale));
     } finally {
       setBusy(false);
     }
+    setEditing(null);
+    setRefresh((n) => n + 1);
   };
   const complete = async (record: PersonalRecord) => {
     setBusy(true);
@@ -407,6 +413,7 @@ function ScopedPersonalRecords({
               className={(kind === "task" ? "note" : kind) === value ? "active" : ""}
               onClick={() => {
                 setKind(value === "note" ? noteKind : value);
+                setSaveNotice("");
                 setOffset(0);
                 setEditing(null);
                 setDeleting(null);
@@ -679,6 +686,7 @@ function ScopedPersonalRecords({
           </form>
         ) : (
           <>
+            {saveNotice && <p role="status" className="form-note">{saveNotice}</p>}
             <div className="personal-toolbar">
               <form
                 onSubmit={(e) => {

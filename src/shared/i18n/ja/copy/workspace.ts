@@ -2344,6 +2344,8 @@ const translations = {
   "error.model_http_error": "モデルサービスへのリクエストに失敗しました。",
   "error.image_upstream": "画像生成サービスへのリクエストに失敗しました。",
   "error.remote_agent_failed": "リモートエージェントがタスクを完了できませんでした。",
+  "error.reminder_sync_pending":
+    "変更を保存しました。リマインダーの配信予定を再同期しています。再登録せず、後ほど一覧で状態を確認してください。",
   "error.request_timeout": "リクエストがタイムアウトしました。",
   "error.image_timeout": "画像生成がタイムアウトしました。",
   "error.empty_reply": "モデルが空の返信を返しました。",
