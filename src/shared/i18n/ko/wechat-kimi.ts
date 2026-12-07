@@ -46,10 +46,11 @@ const content: SeoPage = {
     {
       question: "가져오면 ClawBot도 활성화되나요?",
       answer:
-        "가져오기는 모델 채널만 설정합니다. WeChat에서 플러그인이 보이는지 [연결 조건](/wechat-clawbot)을 확인하세요.",
+        "가져오기는 모델 채널만 설정합니다. WeChat 설정에서 플러그인이 보이는지 확인하세요.",
     },
   ],
   related: [
+    { label: "WeChat ClawBot 연결 조건", href: "/wechat-clawbot" },
     { label: "ClawBot 지원 모델", href: "/wechat-clawbot-models" },
     { label: "WeChat에서 Qwen 사용하기", href: "/wechat-qwen" },
     { label: "WeChat에서 GLM 사용하기", href: "/wechat-glm" },

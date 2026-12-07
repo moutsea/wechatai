@@ -46,10 +46,11 @@ const content: SeoPage = {
     {
       question: "取り込んでも ClawBot が表示されないのはなぜですか？",
       answer:
-        "取り込みはモデル側の設定です。WeChat にプラグインの入口があるか、[利用条件](/wechat-clawbot)を確認してください。",
+        "取り込みはモデル側の設定です。WeChat の設定にプラグインの入口があるか確認してください。",
     },
   ],
   related: [
+    { label: "WeChat ClawBot の利用条件", href: "/wechat-clawbot" },
     { label: "ClawBot で使えるモデル", href: "/wechat-clawbot-models" },
     { label: "WeChat で Qwen を使う", href: "/wechat-qwen" },
     { label: "WeChat で GLM を使う", href: "/wechat-glm" },

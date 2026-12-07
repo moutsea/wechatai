@@ -46,10 +46,11 @@ const content: SeoPage = {
     {
       question: "O KimiSeek ativa o ClawBot?",
       answer:
-        "A importação configura o canal do modelo. Para concluir o vínculo, o plugin precisa estar disponível no WeChat. Confira os [requisitos de acesso](/wechat-clawbot).",
+        "A importação configura o canal do modelo. Para concluir o vínculo, o plugin precisa estar disponível no WeChat.",
     },
   ],
   related: [
+    { label: "Requisitos de acesso ao WeChat ClawBot", href: "/wechat-clawbot" },
     { label: "Modelos disponíveis no ClawBot", href: "/wechat-clawbot-models" },
     { label: "Qwen no WeChat", href: "/wechat-qwen" },
     { label: "GLM no WeChat", href: "/wechat-glm" },

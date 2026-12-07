@@ -46,10 +46,11 @@ const content: SeoPage = {
     {
       question: "¿Qué pasa si no veo ClawBot?",
       answer:
-        "Comprueba los [requisitos de acceso](/wechat-clawbot). La importación de KimiSeek no habilita el complemento en WeChat.",
+        "Comprueba si el complemento está disponible en tu cuenta de WeChat. La importación de KimiSeek no habilita el complemento en WeChat.",
     },
   ],
   related: [
+    { label: "Requisitos de acceso a WeChat ClawBot", href: "/wechat-clawbot" },
     { label: "Modelos disponibles en ClawBot", href: "/wechat-clawbot-models" },
     { label: "Qwen en WeChat", href: "/wechat-qwen" },
     { label: "GLM en WeChat", href: "/wechat-glm" },
