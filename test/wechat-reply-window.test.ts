@@ -2,6 +2,7 @@ import { runInDurableObject } from "cloudflare:test";
 import { describe, expect, it, vi } from "vitest";
 import type { WxMessage } from "../src/server/wechat";
 import { WECHAT_REPLY_WINDOW_MS, WECHAT_WINDOW_NUDGE_MS } from "../src/shared/wechat-readiness";
+import { useManualAlarms } from "./helpers/wechat-delivery";
 import {
   api,
   connect,
@@ -191,12 +192,20 @@ describe("WeChat reply window", () => {
   it("ignores pushes a disabled or over-plan plugin would not send", async () => {
     const sent = wechat();
     const ago = WECHAT_WINDOW_NUDGE_MS + 10 * 60_000;
-    const disabled = await withReminder(ago);
-    const off = await api(disabled.stub, "plugin.save", { ...disabled.plugin, enabled: false });
+    const disabled = await setup("chat-completions", false);
+    const { stub, model } = await setup("chat-completions", true);
+    for (const account of [disabled.stub, stub]) {
+      await runInDurableObject(account, (_, state) => useManualAlarms(state));
+      await connect(account, { lastSeen: Date.now() - ago });
+    }
+    const plugin = await savePlugin(disabled.stub, disabled.model.id, {
+      reminderConnectionId: "default",
+    });
+    await remind(disabled.stub, plugin.id, Date.now() + 2 * 86400000);
+    expect((await disabled.stub.snapshot()).connection.pushWindow).toBeDefined();
+    const off = await api(disabled.stub, "plugin.save", { ...plugin, enabled: false });
     expect(off.ok).toBe(true);
     // On the free plan only the first plugin runs; the assistant and notifier are held.
-    const { stub, model } = await setup("chat-completions", true);
-    await connect(stub, { lastSeen: Date.now() - ago });
     await savePlugin(stub, model.id, { name: "第一个", shortcut: "a1" });
     const assistant = await savePlugin(stub, model.id, {
       reminderConnectionId: "default",
