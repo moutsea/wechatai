@@ -1435,6 +1435,38 @@ test("Japanese billing return waits for the account when the session arrives lat
     .toBeNull();
 });
 
+test("Japanese dashboard preserves names of the selected model and plugin", async ({ page }) => {
+  const snapshot = await fixture(page, { models: true, remotePlugin: "openclaw" });
+  const model = snapshot.assistants[0];
+  model.name = "小薇";
+  snapshot.currentSession = {
+    id: "model-session", title: "仕事", assistantId: model.id, assistantName: model.name,
+    channelId: model.channelId, channelName: model.channelName, model: model.model,
+  };
+  await page.goto(origin + "/ja/app/wechat");
+  await expect(page.locator(".binding-details strong").nth(1)).toHaveText(model.name);
+  await page.goto(origin + "/ja/app");
+  const currentModel = page.locator(".connection-detail strong").nth(1);
+  await expect(currentModel).toHaveText(model.name);
+  await page.reload();
+  await expect(currentModel).toHaveText(model.name);
+  await page.locator(".connection-summary").screenshot({
+    path: "internal-docs/ja-workspace-evidence/current-model-name.png",
+  });
+
+  const plugin = snapshot.plugins![0];
+  plugin.name = "已删除插件";
+  snapshot.currentSession = {
+    id: "plugin-session", title: "仕事", pluginInstanceId: plugin.id, pluginName: plugin.name,
+    assistantId: null, assistantName: plugin.name, channelId: "", channelName: "远程 Agent", model: "",
+  };
+  await page.reload();
+  await expect(currentModel).toHaveText(plugin.name);
+  snapshot.plugins = [];
+  await page.reload();
+  await expect(currentModel).toHaveText("削除済みのプラグイン");
+});
+
 test("Japanese WeChat distinguishes the remote entry label from a channel's own name", async ({ page }) => {
   const snapshot = await fixture(page, { remotePlugin: "openclaw", models: true });
   const plugin = snapshot.plugins![0];

@@ -70,14 +70,14 @@ export function Dashboard() {
   const { currentSession } = data;
   // The snapshot returns these built-in labels as display strings, including on older accounts.
   const entryName = sessionChannelName(locale, currentSession) || copy.notSet;
-  const assistantName =
-    currentSession?.assistantName === source.deletedPlugin
-      ? copy.deletedPlugin
-      : currentSession?.assistantName === source.model
-        ? copy.model
-        : currentSession?.assistantName === source.cloudName
-          ? copy.cloudName
-          : currentSession?.assistantName || copy.notSet;
+  let assistantName = currentSession?.assistantName || copy.notSet;
+  if (currentSession && !currentSession.channelId) {
+    const plugin = data.plugins?.find((p) => p.id === currentSession.pluginInstanceId);
+    if (plugin) assistantName = plugin.name;
+    else if (assistantName === source.deletedPlugin) assistantName = copy.deletedPlugin;
+    else if (assistantName === source.model) assistantName = copy.model;
+    else if (assistantName === source.cloudName) assistantName = copy.cloudName;
+  }
   const setup = dashboardSetupProgress(data);
   const maximum = Math.max(...data.activity.map((a) => a.credits), 1);
   const activity = Array.from({ length: 7 }, (_, i) => {
