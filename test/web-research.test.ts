@@ -4,6 +4,7 @@ import { searchWeb, readWebPage, extractPage } from "../src/server/plugins/web-t
 import { invokeWebResearch } from "../src/server/plugins/web-research";
 import { webResearchInputSchema, type WebResearchPlugin } from "../src/shared/web-research";
 import { assistantSchema } from "../src/server/llm";
+import previews from "./helpers/ds-chat-previews.json";
 import { countTextTokens } from "../src/server/tokenizer";
 import { creditUnits } from "../src/server/wallet";
 import type { Assistant, Protocol } from "../src/shared/types";
@@ -120,7 +121,11 @@ function toolReply(
     usage: { prompt_tokens: 900000, completion_tokens: 900000 },
   };
 }
-function mockLoop(protocol: Protocol = "chat-completions", failure = false) {
+function mockLoop(
+  protocol: Protocol = "chat-completions",
+  failure = false,
+  { answer, title = "官方资料", readFails = false }: { answer?: string; title?: string; readFails?: boolean } = {},
+) {
   const calls: { url: string; init?: RequestInit }[] = [];
   let turn = 0;
   mockFetch((url, init) => {
@@ -130,13 +135,14 @@ function mockLoop(protocol: Protocol = "chat-completions", failure = false) {
         ? new Response("secret-debug-must-not-leak", { status: 401 })
         : Response.json({
             results: [
-              { url: "https://docs.example.com/article", title: "官方资料", content: "搜索摘要" },
+              { url: "https://docs.example.com/article", title, content: "搜索摘要" },
             ],
             usage: { input_tokens: 9999999 },
           });
     if (url.startsWith("https://docs.example.com")) {
       expect(new Headers(init?.headers).get("authorization")).toBeNull();
       expect(new Headers(init?.headers).get("x-api-key")).toBeNull();
+      if (readFails) return new Response(null, { status: 503 });
       return new Response("<main><h1>文章</h1><p>公开资料</p><script>malicious()</script></main>", {
         headers: { "content-type": "text/html" },
       });
@@ -174,7 +180,7 @@ function mockLoop(protocol: Protocol = "chat-completions", failure = false) {
       toolReply(
         protocol,
         step === 2
-          ? "根据资料，这是答案 [1]。伪造 [99] [网站](https://fabricated.example.com)"
+          ? answer ?? "根据资料，这是答案 [1]。伪造 [99] [网站](https://fabricated.example.com)"
           : "正在查找资料",
         step === 0
           ? [{ id: "search_1", name: "web_search", args: { query: "最新资料" } }]
@@ -208,10 +214,10 @@ async function invoke(protocol: Protocol = "chat-completions", overrides = {}) {
     async () => {},
   );
 }
-async function setup(plus = true) {
+async function setup(plus = true, maxOutputTokens = model.maxOutputTokens) {
   const stub = env.ACCOUNTS.getByName(crypto.randomUUID());
   accounts.push(stub);
-  const saved = await api(stub, "assistant.save", { ...model, id: undefined, apiKey: "model-key" });
+  const saved = await api(stub, "assistant.save", { ...model, maxOutputTokens, id: undefined, apiKey: "model-key" });
   expect(saved.ok).toBe(true);
   await api(stub, "wechat.create", { name: "我的微信" });
   if (plus)
@@ -994,6 +1000,26 @@ describe("Plugin configuration, routing and settlement", () => {
     await api(stub, "assistant.activate", { id: modelId });
     expect((await stub.snapshot()).currentSession?.id).toBe(original);
   });
+  it.each(["success", "partial", "limit"] as const)(
+    "returns the Japanese DS Chat preview for %s with the original charge",
+    async (scenario) => {
+      const { stub, input } = await setup(true, scenario === "limit" ? 64 : 1024);
+      const saved = await api(stub, "plugin.save", input);
+      expect(saved.ok).toBe(true);
+      const query = "最新情報を調べて";
+      const answer = scenario === "limit"
+        ? "調査結果です [1]。公式資料を確認しました。公開資料も確認しました。要点を以下にまとめました。"
+        : "調査結果です [1]。";
+      mockLoop("chat-completions", false, { answer, title: "公式資料", readFails: scenario === "partial" });
+      const payload = { id: saved.data.id, query };
+      const original = await api(stub, "plugin.test", payload);
+      expect(original.ok).toBe(true);
+      expect(original.data.text).toContain("来源：");
+      const localized = await api(stub, "plugin.test", { ...payload, locale: "ja" });
+      expect(localized).toEqual({ ok: true, data: previews[scenario] });
+      expect(localized.data.cost).toBe(original.data.cost);
+    },
+  );
   it("rejects conflicting legacy context limits in tests and WeChat, and resumes after repair", async () => {
     const { stub, input, modelId } = await setup();
     const p = await api(stub, "plugin.save", input);

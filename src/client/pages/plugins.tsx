@@ -298,7 +298,10 @@ export function Plugins() {
     setError("");
     setReply(null);
     try {
-      const previewLocale = testing.pluginId === "wechatai/personal-assistant" && locale === "ja" ? locale : undefined;
+      const previewLocale =
+        locale === "ja" && (testing.pluginId === "wechatai/personal-assistant" || testing.pluginId === "wechatai/web-research")
+          ? locale
+          : undefined;
       setReply(await request(`/plugins/${testing.id}/test`, json({ query, locale: previewLocale })));
       await refresh();
     } catch (e) {

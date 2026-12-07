@@ -12,6 +12,7 @@ import { roleVariables } from "../../src/shared/roleplay";
 import type { RemoteAgentKind } from "../../src/shared/remote-agent";
 import { createFakeApi } from "../support/fake-api";
 import { imageLimitDetails } from "../helpers/cloud-image-limit-details";
+import dsChatPreviews from "../helpers/ds-chat-previews.json" with { type: "json" };
 import japaneseImageModel from "../helpers/kimiseek-ja-image-model.json" with { type: "json" };
 import { fileTransferDetails } from "../helpers/cloud-file-transfer-details";
 import { emptyFunnelSummary } from "../../src/shared/funnel-report";
@@ -1804,3 +1805,43 @@ test("Japanese personal assistant sends the preview language and displays the te
   expect(body).toEqual({ query: "メモを作って", locale: "ja" });
   await dialog.screenshot({ path: "internal-docs/ja-workspace-evidence/personal-test-preview.png" });
 });
+
+for (const scenario of ["success", "partial", "limit"] as const) {
+  test(`Japanese DS Chat displays the Worker preview for ${scenario}`, async ({ page }) => {
+    const snapshot = await fixture(page, { models: true });
+    const plugin = await createFakeApi()<NonNullable<Snapshot["plugins"]>[number]>("/plugins", {
+      method: "POST",
+      body: JSON.stringify({
+        pluginId: "wechatai/web-research", name: "DS Chat", shortcut: "research",
+        modelId: snapshot.assistants[0].id, searchProvider: "tavily",
+        searchEndpoint: "https://search.example.com/search",
+      }),
+    });
+    snapshot.plugins = [plugin];
+    const reply = dsChatPreviews[scenario];
+    let payload: unknown;
+    await page.route(`**/api/plugins/${plugin.id}/test`, (route) => {
+      payload = route.request().postDataJSON();
+      return route.fulfill({ json: reply });
+    });
+    await page.goto(`${origin}/ja/app/plugins?plugin=wechatai%2Fweb-research&config=${plugin.id}`);
+    await page.getByRole("button", { name: "設定をテスト", exact: true }).click();
+    const dialog = page.getByRole("dialog").last();
+    await dialog.locator("textarea").fill("最新情報を調べて");
+    await dialog.getByRole("button", { name: "テストを開始" }).click();
+    const result = dialog.locator(".research-test-result");
+    await expect(result).toContainText("調査結果です [1]。");
+    expect(payload).toEqual({ query: "最新情報を調べて", locale: "ja" });
+    await expect(result).toContainText(`今回の使用量 ${reply.cost} credits`);
+    if (scenario === "limit") {
+      await expect(result).toContainText("出力またはクレジットの上限に達したため");
+    } else {
+      await expect(result).toContainText("出典：");
+      await expect(result.getByRole("link", { name: "1. 公式資料" })).toHaveAttribute("href", "https://docs.example.com/article");
+    }
+    if (scenario === "partial") {
+      await expect(result).toContainText("回答は取得できた資料に基づいています。");
+      await dialog.screenshot({ path: "internal-docs/ja-workspace-evidence/ds-chat-preview.png" });
+    }
+  });
+}

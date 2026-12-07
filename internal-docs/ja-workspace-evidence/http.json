@@ -1,5 +1,5 @@
 {
-  "origin": "http://127.0.0.1:37131",
+  "origin": "http://127.0.0.1:57021",
   "runtime": "built Worker and static assets, local-only fixture secrets",
   "responses": [
     {
@@ -284,6 +284,11 @@
       "path": "/internal-docs/ja-workspace-evidence/record-complete-pending.png",
       "status": 404,
       "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/ds-chat-preview.png",
+      "status": 404,
+      "internal_document_absent": true
     }
   ],
   "assets": [
@@ -323,11 +328,11 @@
       "sha256": "b58ae5198c9fdb1d644429019249849dfea5ccd6d55d0879bb26e3c0aa700b68"
     },
     {
-      "path": "/assets/index-wTgQkGV6.js",
+      "path": "/assets/index-S0ryf4iH.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 73064,
-      "sha256": "17f85eae7b95a9e7291bbe2b6086a47c3c4d25c301b33938bb8a3b7d6906959c"
+      "sha256": "f563ca2cfb091b98b2d4e1b79b325f6d841efe77d3fcbb3fd7c4dbfc3894edfa"
     },
     {
       "path": "/assets/menu-BpPqqRpT.js",

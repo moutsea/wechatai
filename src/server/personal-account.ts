@@ -3937,7 +3937,10 @@ export class PersonalAccount extends DurableObject<Env> {
         const query = typeof p.query === "string" ? p.query.trim() : "";
         if (!query || query.length > 2000)
           throw new AppError("invalid_query", "请输入 1–2000 字的测试问题");
-        const previewLocale = plugin.pluginId === "wechatai/personal-assistant" && p.locale === "ja" ? "ja" : undefined;
+        const previewLocale =
+          p.locale === "ja" && (plugin.pluginId === "wechatai/personal-assistant" || plugin.pluginId === "wechatai/web-research")
+            ? "ja"
+            : undefined;
         data = await this.testModel(a, query, Math.min(1024, a.maxOutputTokens), plugin, previewLocale);
       } else if (action === "channel.save") {
         const channel = await this.prepareChannel(
@@ -4906,6 +4909,7 @@ export class PersonalAccount extends DurableObject<Env> {
                   searchKey,
                   checkpoint,
                   toolReplyRetry,
+                  previewLocale,
                 )
               : await invokeLlmChat(
                   this.env,
@@ -5108,9 +5112,11 @@ export class PersonalAccount extends DurableObject<Env> {
               ? "\n\n出力またはクレジットの上限に達したため、結果の一部を省略しました。"
               : "\n\n提示：回复已达到你设置的输出或 credits 上限，已截取可用部分。"
             : "");
-        const preview = previewLocale === "ja"
-          ? "\n\nプレビュー：記録は保存されず、リマインダーも送信されません。"
-          : personalDraft && !s ? "\n\n测试模式：笔记、账目与提醒未保存，也不会发送提醒。" : "";
+        const preview = personalDraft && !s
+          ? previewLocale === "ja"
+            ? "\n\nプレビュー：記録は保存されず、リマインダーも送信されません。"
+            : "\n\n测试模式：笔记、账目与提醒未保存，也不会发送提醒。"
+          : "";
         const reply = { text: result.text + note + preview, cost: units / 1000 };
         if (s) {
           this.sql.exec("UPDATE inbox SET sessionId = ? WHERE id = ?", s.id, id);
