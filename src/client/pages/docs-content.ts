@@ -27,7 +27,9 @@ export const DOC_CONTENT: Record<DocSlug, DocContent> = {
 
 | 配置名称 | 微信快捷名称 | 连接器 | Routine | Webhook key |
 | --- | --- | --- | --- | --- |
-| 我的 Grok Bot | grok | 微伴 | 微伴微信任务 | ［已隐藏］ |`,
+| 我的 Grok Bot | grok | 微伴 | 微伴微信任务 | ［已隐藏］ |
+
+需要查看 Routine 指令、图片上传或回传重试的细节？参阅 [Grok Bot 开发者接入指南](/developers/grok)。`,
       },
       {
         id: "first-task",

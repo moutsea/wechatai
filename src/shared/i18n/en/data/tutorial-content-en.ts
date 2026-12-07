@@ -25,7 +25,9 @@ Availability depends on the deployment. If the card is missing, check whether Gr
 
 | Display name | WeChat shortcut | Connector | Routine | Webhook key |
 | --- | --- | --- | --- | --- |
-| My Grok Bot | grok | 微伴 | 微伴微信任务 | [hidden] |`,
+| My Grok Bot | grok | 微伴 | 微伴微信任务 | [hidden] |
+
+For the full Routine instructions and details on image uploads and retries, see the [Grok Bot developer guide](/en/developers/grok).`,
       },
       {
         id: "first-task",

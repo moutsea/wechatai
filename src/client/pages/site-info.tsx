@@ -15,7 +15,7 @@ import {
   type InfoInline,
 } from "../../shared/i18n/en/site-info";
 import type { ContactCopy, InfoDocumentCopy } from "../../shared/i18n/en/copy/site-info";
-import { localizedHref, useLocale } from "../locale";
+import { localizedPublicHref, useLocale } from "../locale";
 import { SiteFooter } from "../site-footer";
 import { SiteHeader } from "../site-header";
 import { OWN_API_COST_NOTE, CLOUD_AGENT_COST_NOTE } from "../../shared/pricing-copy";
@@ -66,7 +66,7 @@ function InlineText({ parts }: { parts: readonly InfoInline[] }) {
               {part.text}
             </a>
           ) : (
-            <Link to={localizedHref(locale, part.href)}>{part.text}</Link>
+            <Link to={localizedPublicHref(locale, part.href)}>{part.text}</Link>
           )
         ) : (
           part.text
@@ -151,7 +151,7 @@ function EnglishContact({ copy }: { copy: ContactCopy }) {
               </p>
             )}
             {section.link && (
-              <Link className="text-link" to={localizedHref(locale, section.link.href)}>
+              <Link className="text-link" to={localizedPublicHref(locale, section.link.href)}>
                 {section.link.label}
                 <ArrowUpRight size={16} aria-hidden="true" />
               </Link>
@@ -548,7 +548,7 @@ export function SiteInfoPage({ kind }: { kind: InfoPageKind }) {
           aria-label={english ? enSiteInfoLabels.navigation : "支持与政策导航"}
         >
           {Object.entries(INFO_PAGES).map(([navKind, item]) => (
-            <NavLink key={item.path} to={localizedHref(locale, item.path)}>
+            <NavLink key={item.path} to={localizedPublicHref(locale, item.path)}>
               {english ? enSiteInfo[navKind as InfoPageKind].name : item.title}
             </NavLink>
           ))}

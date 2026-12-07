@@ -20,6 +20,7 @@ import { wechatClawbotPage } from "./wechat-clawbot";
 import { wechatDeepseekPage } from "./wechat-deepseek";
 import { wechatGlmPage } from "./wechat-glm";
 import { wechatGptPage } from "./wechat-gpt";
+import { createWechatGrokPage } from "./wechat-grok";
 import { wechatKimiPage } from "./wechat-kimi";
 import { wechatMusePage } from "./wechat-muse";
 import { wechatQwenPage } from "./wechat-qwen";
@@ -39,6 +40,7 @@ export const SEO_CONTENT: readonly SeoPage[] = [
   wechatDeepseekPage,
   wechatClaudePage,
   wechatGptPage,
+  createWechatGrokPage(() => SEO_CONTENT.some((page) => page.path === "/wechat-grok-bot")),
   wechatKimiPage,
   wechatQwenPage,
   wechatGlmPage,

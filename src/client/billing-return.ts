@@ -15,15 +15,15 @@ export function billingPagePosition({
   return pathname + (query ? `?${query}` : "") + hash;
 }
 
-function spanishBillingPosition(path: string) {
+function localizedBillingPosition(path: string) {
   if (authReturnPath(path) !== path) return null;
   const url = new URL(path, "https://wechatai.app");
-  return url.pathname === "/es/app/billing" ? billingPagePosition(url) : null;
+  return (url.pathname === "/es/app/billing" || url.pathname === "/en/app/billing") ? billingPagePosition(url) : null;
 }
 
 export function rememberBillingReturn(email: string, base: string) {
   try {
-    sessionStorage.setItem(storageKey(email), spanishBillingPosition(base) ?? base);
+    sessionStorage.setItem(storageKey(email), localizedBillingPosition(base) ?? base);
   } catch {
     // Match plugin upgrade persistence when browser storage is unavailable.
   }
@@ -33,11 +33,11 @@ export function billingReturnPath(email: string): string | null {
   try {
     const base = sessionStorage.getItem(storageKey(email));
     if (base === "/app") return "/app/billing";
-    const position = base && spanishBillingPosition(base);
+    const position = base && localizedBillingPosition(base);
     if (position) return position;
     const locale = splitLocalePath(base ?? "")?.locale;
     // Accept only exact workspace bases that support localized billing routes.
-    if ((locale === "pt" || locale === "ko" || locale === "es") && base === localizedPath(locale, "/app"))
+    if ((locale === "pt" || locale === "ko" || locale === "es" || locale === "en") && base === localizedPath(locale, "/app"))
       return localizedPath(locale, "/app/billing");
   } catch {
     // The canonical Stripe return remains usable without saved intent.

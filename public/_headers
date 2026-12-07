@@ -41,3 +41,8 @@ https://:version.:subdomain.workers.dev/*
 
 /es/app/*
   X-Robots-Tag: noindex
+
+/en/app
+  X-Robots-Tag: noindex
+/en/app/*
+  X-Robots-Tag: noindex

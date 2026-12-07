@@ -7,7 +7,8 @@ import remarkGfm from "remark-gfm";
 import { SiteHeader } from "../site-header";
 import { SiteFooter } from "../site-footer";
 import { openClawGuide } from "../../shared/openclaw-docs";
-import { localizedHref, useLocale } from "../locale";
+import { grokGuide, grokGuideEn } from "./grok-guide-content";
+import { localizedPublicHref, useLocale } from "../locale";
 import {
   hermesGuideEn,
   museGuideEn,
@@ -15,25 +16,24 @@ import {
 } from "../../shared/i18n/en/data/developer-content-en";
 import "./guide.css";
 
+const guides = {
+  openclaw: { zh: openClawGuide, en: openClawGuideEn },
+  hermes: { zh: hermesGuide, en: hermesGuideEn },
+  muse: { zh: museGuide, en: museGuideEn },
+  grok: { zh: grokGuide, en: grokGuideEn },
+} satisfies Record<RemoteAgentKind, { zh: string; en: string }>;
+
 export function OpenClawGuide({ kind = "openclaw" }: { kind?: RemoteAgentKind }) {
   const { locale } = useLocale();
   const english = locale === "en";
-  const guide = english
-    ? kind === "muse"
-      ? museGuideEn
-      : kind === "hermes"
-        ? hermesGuideEn
-        : openClawGuideEn
-    : kind === "muse"
-      ? museGuide
-      : kind === "hermes"
-        ? hermesGuide
-        : openClawGuide;
+  const guide = guides[kind][english ? "en" : "zh"];
   return (
     <div className="guide-page protocol-page">
       <SiteHeader
         extra={
-          <a href={`/developers/${kind}.md`}>{english ? "Markdown version" : "Markdown 版本"}</a>
+          kind !== "grok" && (
+            <a href={`/developers/${kind}.md`}>{english ? "Markdown version" : "Markdown 版本"}</a>
+          )
         }
       />
       <main className="guide-article">
@@ -41,7 +41,7 @@ export function OpenClawGuide({ kind = "openclaw" }: { kind?: RemoteAgentKind })
           remarkPlugins={[remarkGfm]}
           components={{
             a: ({ href, children }) => {
-              const target = href?.startsWith("/") ? localizedHref(locale, href) : href;
+              const target = href?.startsWith("/") ? localizedPublicHref(locale, href) : href;
               return target && target !== href ? (
                 <Link to={target}>{children}</Link>
               ) : (

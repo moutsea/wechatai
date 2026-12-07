@@ -141,3 +141,20 @@ export async function invokePlugin(
     truncated: finalText !== text,
   };
 }
+
+// Localized preview copy shares the output limit. The ledger uses the original plugin result.
+export function textPluginReply(
+  request: PluginInvocation,
+  outcome: Awaited<ReturnType<typeof invokePlugin>>,
+  preview?: string,
+) {
+  const text = preview === undefined
+    ? outcome.result.content.filter((block) => block.type === "text").map((block) => block.text).join("")
+    : limitTextTokens(preview, pluginOutputBudget(request, outcome.meter.inputTokens));
+  return {
+    ...outcome.meter,
+    text,
+    estimated: false,
+    truncated: preview === undefined ? outcome.truncated : text !== preview,
+  };
+}

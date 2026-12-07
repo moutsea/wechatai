@@ -1,5 +1,6 @@
 import { afterAll, expect, it, vi } from "vitest";
 import { renderPublicPage } from "../src/client/prerender";
+import { workspaceLabel } from "../src/client/workspace-copy";
 import * as pages from "../src/shared/seo-pages";
 import {
   clearRegisteredTranslations,
@@ -30,17 +31,25 @@ it.each([
   expect(Array.from(words).filter((word) => word.isWordLike).length).toBeGreaterThanOrEqual(250);
   expect(article.querySelector("#register table")).toBeTruthy();
   if (locale === "en") {
-    expect(article.querySelector("#add")?.textContent).toContain("Add another configuration");
-    const registration = article.querySelector("#register")?.textContent;
-    expect(registration).toContain("Generate setup instructions");
-    expect(registration).toContain("Copy setup instructions");
-    expect(registration).toContain("生成配置指令");
+    const library = article.querySelector("#add")?.textContent;
+    expect(library).toContain(workspaceLabel("en", "添加另一组配置"));
+    const registration = article.querySelector("#register");
+    const controlLabels = Array.from(
+      registration?.querySelectorAll("ol strong") ?? [],
+      (node) => node.textContent,
+    );
+    expect(controlLabels).toContain(workspaceLabel("en", "生成配置指令"));
+    expect(controlLabels).toContain(workspaceLabel("en", "复制配置指令"));
+    expect(registration?.textContent).toContain("生成配置指令");
     expect(article.querySelector("#first-task figcaption")?.textContent).toContain(
       "configuration created in Chinese",
     );
   }
   expect(article.querySelectorAll("#first-task .docs-plugin-bubble")).toHaveLength(3);
   expect(article.querySelectorAll("#troubleshoot tbody tr")).toHaveLength(5);
+  const developer = prefix + "/developers/grok";
+  expect(article.querySelector(`#register a[href="${developer}"]`)).toBeTruthy();
+  expect(render(developer).querySelector(`main a[href="${path}"]`)).toBeTruthy();
   const landingAvailable = !!render(prefix + landingPath).querySelector("main#seopage-content");
   expect(!!article.querySelector(`a[href="${prefix + landingPath}"]`)).toBe(landingAvailable);
 });
