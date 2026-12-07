@@ -4,6 +4,7 @@ import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/notices-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/notices-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { useEffect, useState } from "react";
 import { CheckCheck, ChevronLeft, ChevronRight, Bell } from "lucide-react";
 import { useApp } from "../context";
@@ -15,7 +16,7 @@ import { ConnectorUpdateCard } from "../connector-update-notice";
 export function Notices() {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
 
   const { request, base } = useApp();
   const { open, busy, readAll, version, readConnectorUpdate } = useNotices();

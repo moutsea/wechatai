@@ -13,6 +13,7 @@ export const tutorialLabels: Record<string, string> = {
   "deepseek-in-wechat": "Usar DeepSeek no WeChat",
   "multiple-openclaw-in-wechat": "Conectar vários OpenClaw",
   "hermes-in-wechat": "Usar Hermes no WeChat",
+  "grok-bot": "Conectar seu Grok Bot",
 };
 
 export const groupLabels = {

@@ -4,6 +4,7 @@ import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/admin-server-pa
 import { copy as koCopy } from "../../shared/i18n/ko/copy/admin-server-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { useEffect, useState, type ReactNode } from "react";
 import {
@@ -77,7 +78,7 @@ function Status({
 }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
 
   const tone = stale ? "unknown" : !reachable || !ok ? "bad" : draining ? "warn" : "good";
   return (
@@ -96,10 +97,10 @@ function Status({
   );
 }
 
-export function AdminServer() {
+export function AdminServer({ onLoadError }: { onLoadError: (error: unknown) => void }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
 
   const [data, setData] = useState<AdminServerStatus | null>(null);
   const [error, setError] = useState("");
@@ -127,6 +128,7 @@ export function AdminServer() {
         }
       } catch (e) {
         if (!controller.signal.aborted) {
+          onLoadError(e);
           denied = e instanceof ApiError && [401, 403].includes(e.status);
           if (denied) setData(null);
           setError(
@@ -152,7 +154,7 @@ export function AdminServer() {
       window.clearInterval(ageTimer);
       document.removeEventListener("visibilitychange", load);
     };
-  }, [refresh, pageCopy, locale]);
+  }, [refresh, pageCopy, locale, onLoadError]);
   const report = data?.report;
   const stale =
     !data ||

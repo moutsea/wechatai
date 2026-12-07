@@ -4,8 +4,10 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { ArrowRight, Check, ChevronDown, Copy, Sprout } from "lucide-react";
 import type { SeoPage } from "../../shared/seo-pages";
+import { articlesFor } from "../../shared/i18n/en/docs";
+import { docPath } from "../../shared/docs";
 import { SiteHeader } from "../site-header";
-import { localizedHref, useLocale } from "../locale";
+import { localizedPublicHref, useLocale } from "../locale";
 import { PricingPage } from "./pricing-page";
 import { SeoRelated } from "./seo-related";
 import { seoPageLabels, type SeoPageLabels } from "./seo-page-labels";
@@ -182,12 +184,19 @@ function SeoFaq({ items, labels }: { items: SeoPage["faq"]; labels: SeoPageLabel
 export function SeoPageView({ page, children }: { page: SeoPage; children?: ReactNode }) {
   const { locale } = useLocale();
   const labels = seoPageLabels(locale);
-  const localizeHref = (href: string) => localizedHref(locale, href);
+  const localizeHref = (href: string) => localizedPublicHref(locale, href);
   if (page.path === "/pricing") return <PricingPage page={page}>{children}</PricingPage>;
   const related = page.related.map((link) => ({
     ...link,
     href: localizeHref(link.href),
   }));
+  const tutorial =
+    (locale === "zh-CN" || locale === "en") &&
+    articlesFor(locale).find((article) => article.landingPath === page.path);
+  if (tutorial) {
+    const href = localizeHref(docPath(tutorial.slug));
+    if (!related.some((link) => link.href === href)) related.push({ href, label: tutorial.title });
+  }
   return (
     <div className="seopage">
       <a className="seopage-skip" href="#seopage-content">

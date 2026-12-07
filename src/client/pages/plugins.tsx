@@ -1,9 +1,10 @@
 import { workspaceCredits, workspaceError, workspaceLabel } from "../workspace-copy";
-import { useLocale } from "../locale";
+import { localizedHref, useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/plugins-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/plugins-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { isCloudAgent, type CloudAgentPlugin } from "../../shared/cloud-agent";
 import { CloudAgentEditor } from "./cloud-agent-editor";
@@ -68,7 +69,7 @@ const initial: WebResearchInput = {
 export function Plugins() {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
 
   const { data, request, refresh, notify } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -284,7 +285,7 @@ export function Plugins() {
     setError("");
     setReply(null);
     try {
-      setReply(await request(`/plugins/${testing.id}/test`, json({ query })));
+      setReply(await request(`/plugins/${testing.id}/test`, json({ query, locale: locale === "en" ? locale : undefined })));
       await refresh();
     } catch (e) {
       setError(workspaceError(e as Error, locale));
@@ -313,7 +314,7 @@ export function Plugins() {
           },
         )}
         action={
-          <Link className="text-link" to="/docs/ds-chat">
+          <Link className="text-link" to={locale === "en" ? localizedHref(locale, "/docs/ds-chat") : "/docs/ds-chat"}>
             {pageCopy["使用指南 "]}
             <ArrowRight size={15} />
           </Link>
@@ -392,17 +393,21 @@ export function Plugins() {
             }}
             onAdd={configure}
             onEdit={open}
-            onTest={(p) => {
+            onTest={(p, showStatus) => {
               if (isRemoteAgent(p)) {
                 setAgentKind(remoteAgentKind(p.pluginId));
                 setClawEditor(p);
                 return;
               }
               if (isCloudAgent(p)) {
+                const report = locale === "en" ? showStatus : notify;
                 setBusy(p.id);
-                void request<{ text: string; cost: number }>(`/plugins/${p.id}/test`, json({}))
-                  .then((result) => notify(result.text))
-                  .catch((e: Error) => notify(workspaceError(e, locale), true))
+                void request<{ text: string; cost: number }>(
+                  `/plugins/${p.id}/test`,
+                  json(locale === "en" ? { locale } : {}),
+                )
+                  .then((result) => report(result.text))
+                  .catch((e: Error) => report(workspaceError(e, locale), true))
                   .finally(() => setBusy(""));
                 return;
               }

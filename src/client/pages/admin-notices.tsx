@@ -4,6 +4,7 @@ import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/admin-notices-p
 import { copy as koCopy } from "../../shared/i18n/ko/copy/admin-notices-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ChevronLeft, ChevronRight, Eye, Megaphone, Pencil, Plus, Trash2 } from "lucide-react";
@@ -31,7 +32,7 @@ function NoticeEditor({
 }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
 
   const { request, notify } = useApp();
   const [initial] = useState<NoticeInput>(() =>
@@ -242,10 +243,10 @@ function NoticeEditor({
   );
 }
 
-export function AdminNotices() {
+export function AdminNotices({ onLoadError }: { onLoadError: (error: unknown) => void }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
 
   const { request, notify } = useApp();
   const { refresh: refreshNotices } = useNotices();
@@ -272,13 +273,15 @@ export function AdminNotices() {
         }
       })
       .catch((e) => {
-        if (!controller.signal.aborted) setError(workspaceError(e, locale));
+        if (controller.signal.aborted) return;
+        onLoadError(e);
+        setError(workspaceError(e, locale));
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [request, page, refresh, locale]);
+  }, [request, page, refresh, locale, onLoadError]);
   const saved = () => {
     setRefresh((v) => v + 1);
     void refreshNotices();

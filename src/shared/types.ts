@@ -60,6 +60,7 @@ export type ChatSession = {
   connectionId?: string;
   assistantId: string | null;
   title: string;
+  autoTitle?: boolean;
   archived: boolean;
   createdAt: number;
   updatedAt: number;
@@ -127,6 +128,7 @@ export type Snapshot = {
     pluginName?: string;
     id: string;
     title: string;
+    autoTitle?: boolean;
     assistantId: string | null;
     assistantName: string;
     channelId: string;

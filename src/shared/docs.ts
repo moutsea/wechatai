@@ -1,4 +1,4 @@
-export const DOCS_INDEX_UPDATED_AT = "2026-11-18";
+export const DOCS_INDEX_UPDATED_AT = "2026-12-06";
 export const DOCS_TITLE = "微信 AI 教程与文档";
 export const DOCS_DESCRIPTION =
   "微伴 Wechatai 使用文档：配置自己的模型 API，通过微信 ClawBot 连接 AI，按需使用联网问答、生图、角色扮演、个人助理、云端助手小薇和消息提醒，并了解会员与 credits 计费。";
@@ -63,6 +63,22 @@ export const DOC_TUTORIALS = [
     image: "/images/plugins/hermes-brand.webp",
     imageAlt: "Hermes 插件",
     outcome: "连接已有的 Hermes，在微信里发消息、收结果。",
+  },
+  {
+    slug: "grok-bot",
+    updatedAt: "2026-12-06",
+    navTitle: "连接自己的 Grok Bot",
+    title: "如何把自己的 Grok Bot 接入微信",
+    description:
+      "从插件库添加 Grok Bot，复制配置指令并完成 Webhook 登记，在微信单聊发送第一条文字任务。通过对话示意区分入队、最终回复与任务关闭，了解何时重发和如何计费。",
+    category: "实操教程",
+    group: "tutorials",
+    requirement: "需要已有的 Grok Bot",
+    minutes: 4,
+    image: "/images/plugins/grok-bot.svg",
+    imageAlt: "Grok Bot 插件",
+    outcome: "用微信快捷名交给 Bot 一条测试任务，在原对话查看结果。",
+    landingPath: "/wechat-grok-bot",
   },
 ] as const;
 
@@ -277,6 +293,8 @@ export interface DocArticle {
   outcome: string;
   image?: string;
   imageAlt?: string;
+  /** Link the tutorial and its product page when both are published in this locale. */
+  landingPath?: string;
 }
 export const DOC_GROUPS = [
   { id: "start", title: "开始使用" },
@@ -322,6 +340,7 @@ export interface DocSection {
     | "tutorial-deepseek-chat"
     | "tutorial-openclaw-chat"
     | "tutorial-hermes-chat"
+    | "tutorial-grok-chat"
     | "attachment-flow"
     | "voice-example"
     | "membership-plans"
