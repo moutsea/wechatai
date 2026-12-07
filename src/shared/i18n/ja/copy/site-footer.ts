@@ -53,4 +53,5 @@ export const tutorialLabels: Record<string, string> = {
   "deepseek-in-wechat": footerCopy.links.deepseek,
   "multiple-openclaw-in-wechat": "複数の OpenClaw を接続",
   "hermes-in-wechat": "WeChat で Hermes を使う",
+  "grok-bot": "Grok Bot を接続する",
 };

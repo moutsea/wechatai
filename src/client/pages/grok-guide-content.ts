@@ -12,6 +12,8 @@ export const grokGuide = `# Grok Bot 开发者接入指南
 
 微信单聊里的文字任务由微伴通过 Webhook 唤醒你已有的 Grok Bot。Routine 用「微伴」MCP 连接器领取任务，再把最终文字和可选图片交回原会话。
 
+第一次配置？[按用户教程连接 Grok Bot 并在微信发起测试](/docs/grok-bot)。
+
 ## 配置连接器和 Routine
 
 1. 在微伴的 Grok Bot 插件配置中复制配置指令，发给你自己的 Bot。指令含有连接凭据，只在与 Bot 的私聊中使用。分享配置示例或排错日志前，删去 MCP token 和 Webhook key。
@@ -37,6 +39,8 @@ ${registration}
 export const grokGuideEn = `# Grok Bot developer guide
 
 Wechatai sends a webhook to your existing Grok Bot when it receives a text task in a linked WeChat chat. The Routine claims the task through the MCP connector and returns the final text and any reply images to the same chat.
+
+Setting up your first bot? [Follow the setup tutorial and send a test task in WeChat](/docs/grok-bot).
 
 ## Configure the connector and Routine
 

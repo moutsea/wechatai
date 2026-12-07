@@ -56,6 +56,7 @@ for (const [path] of workerDocuments) {
 const publicPages = [
   ["index.html", "https://wechatai.app/", "把你的 AI"],
   ["docs.html", "https://wechatai.app/docs", "跟着教程配置"],
+  ["docs/grok-bot.html", "https://wechatai.app/docs/grok-bot", "根据微信提示决定是否重发"],
   ...[
     ["getting-started", "四、启动插件（可选）"],
     ["channels-models", "三、调整回答风格与用量"],
@@ -229,6 +230,7 @@ for (const [file, canonical, text] of publicPages) {
         "OpenClaw微信对话示意",
       ],
       "docs/hermes-in-wechat.html": ["Hermes连接操作示意", "Hermes微信对话示意"],
+      "docs/grok-bot.html": ["Grok Bot微信对话示意"],
     };
     for (const label of tutorialFigures[file] ?? []) {
       assert(
@@ -504,6 +506,7 @@ for (const [slug, marker] of [
   ["deepseek-in-wechat", "Before starting, confirm two things"],
   ["multiple-openclaw-in-wechat", "First decide where the two assistants come from"],
   ["hermes-in-wechat", "Step 1: prepare Hermes"],
+  ["grok-bot", "Decide whether to resend"],
 ]) {
   const file = `en/docs/${slug}.html`;
   const html = await read(file);
