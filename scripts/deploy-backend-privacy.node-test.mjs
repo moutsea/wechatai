@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-test("deployment reports the stage without printing the target or transport output", async () => {
+test("deployment reports safe diagnostics without printing raw SSH or SCP output", async () => {
   const dir = await mkdtemp(join(tmpdir(), "backend-privacy-"));
   try {
     const scripts = join(dir, "scripts");
@@ -43,18 +43,38 @@ test("deployment reports the stage without printing the target or transport outp
           'echo "$CANARY" >&2',
           'case "$*" in *mktemp*) echo /tmp/wechatai-release.ABCDE12345; exit 0;; esac',
           'echo "$CANARY"',
-          'if [ "$FAIL_STAGE" = "$(basename "$0")" ]; then exit 42; fi',
+          'if [ "$FAIL_STAGE" = "$(basename "$0")" ]; then printf "%s\\n" "$FAIL_DETAIL" >&2; exit 42; fi',
         ].join("\n"),
       );
       await chmod(file, 0o700);
     }
     const host = `host-${canary}.invalid`;
     const user = "private_test_user";
-    for (const [args, failStage, expected] of [
-      [["--dry-run"], "", /Upload binary/],
-      [[], "", /Backend release activated/],
-      [[], "scp", /Upload backend artifact failed/],
-      [[], "ssh", /Activate backend release failed/],
+    for (const [args, failStage, detail, expected] of [
+      [["--dry-run"], "", "", /Upload binary/],
+      [[], "", "", /Backend release activated/],
+      [[], "scp", `unexpected connection output for ${user}@${host}`, /No recognized SSH or SCP error/],
+      [
+        [],
+        "scp",
+        `Connection to ${host} timed out during banner exchange`,
+        /SSH banner exchange timed out/,
+      ],
+      [
+        [],
+        "scp",
+        `Connection reset by peer from ${host}\nscp: Connection closed`,
+        /SSH connection reset by peer/,
+      ],
+      [
+        [],
+        "scp",
+        "subsystem request failed on channel 0\nscp: Connection closed",
+        /SSH server rejected the subsystem request/,
+      ],
+      [[], "scp", `scp: write remote "${key}": No space left on device`, /No space left on device/],
+      [[], "scp", `${user}@${host}: Permission denied (publickey).`, /SSH authentication failed/],
+      [[], "ssh", "Host key verification failed.", /SSH host key verification failed/],
     ]) {
       const result = spawnSync(process.execPath, [join(scripts, "deploy-backend.mjs"), ...args], {
         encoding: "utf8",
@@ -63,6 +83,7 @@ test("deployment reports the stage without printing the target or transport outp
           PATH: dir + ":" + process.env.PATH,
           CANARY: canary,
           FAIL_STAGE: failStage,
+          FAIL_DETAIL: detail,
           WECHATAI_BUILD_ARCH: "amd64",
           WECHATAI_VPS_HOST: host,
           WECHATAI_VPS_USER: user,
@@ -72,9 +93,15 @@ test("deployment reports the stage without printing the target or transport outp
       });
       const output = result.stdout + result.stderr;
       assert.equal(result.status, failStage ? 1 : 0);
-      for (const value of [canary, user, host])
+      for (const value of [canary, user, host, key])
         assert.ok(!output.includes(value), "private output escaped");
       assert.match(output, expected);
+      if (failStage === "scp")
+        assert.match(output, /Upload backend artifact failed \(scp exit 42, \d+ ms\)/);
+      if (failStage === "ssh") {
+        assert.match(output, /Activate backend release failed \(ssh exit 42, \d+ ms\)/);
+        assert.match(output, /Clean remote staging directory failed \(ssh exit 42, \d+ ms\)/);
+      }
     }
   } finally {
     await rm(dir, { force: true, recursive: true });

@@ -5,13 +5,43 @@ import { fileURLToPath } from "node:url";
 import { inspectArtifact } from "./backend-artifact.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const transportErrors = [
+  [/timed out during banner exchange/i, "SSH banner exchange timed out"],
+  [/host key verification failed|remote host identification has changed/i, "SSH host key verification failed"],
+  [/permission denied \(publickey|authentication failed/i, "SSH authentication failed"],
+  [/could not resolve hostname|temporary failure in name resolution/i, "SSH hostname lookup failed"],
+  [/subsystem request failed/i, "SSH server rejected the subsystem request"],
+  [/no space left on device/i, "No space left on device"],
+  [/disk quota exceeded/i, "Disk quota exceeded"],
+  [/permission denied/i, "Permission denied"],
+  [/no such file or directory/i, "File or directory not found"],
+  [/connection refused/i, "SSH connection refused"],
+  [/no route to host|network is unreachable/i, "SSH host is unreachable"],
+  [/connection timed out|operation timed out/i, "SSH connection timed out"],
+  [/connection reset by peer/i, "SSH connection reset by peer"],
+  [/broken pipe/i, "SSH connection interrupted (broken pipe)"],
+  [/connection closed/i, "SSH connection closed"],
+];
+
 const run = (stage, command, args, capture = false) => {
+  const started = performance.now();
   const result = spawnSync(command, args, {
-    // Transport errors and remote output can contain hostnames or account data.
-    stdio: ["ignore", capture ? "pipe" : "ignore", "ignore"],
+    // SSH output can contain hostnames, credential paths, or remote account data.
+    // Keep it private and report only fixed diagnostics.
+    stdio: ["ignore", capture ? "pipe" : "ignore", "pipe"],
     encoding: "utf8",
+    env: { ...process.env, LC_ALL: "C" },
   });
-  if (result.error || result.status !== 0) throw new Error(`${stage} failed`);
+  if (result.error || result.status !== 0) {
+    const elapsed = Math.round(performance.now() - started);
+    const exit = result.status === null
+      ? (result.error?.code ?? result.signal ?? "process error")
+      : `exit ${result.status}`;
+    const detail =
+      transportErrors.find(([pattern]) => pattern.test(result.stderr ?? ""))?.[1] ??
+      "No recognized SSH or SCP error";
+    throw new Error(`${stage} failed (${command} ${exit}, ${elapsed} ms): ${detail}`);
+  }
   return result.stdout?.trim();
 };
 
@@ -104,8 +134,8 @@ try {
           target,
           `rm -f ${incoming}/wechatai ${incoming}/manifest.json && rmdir ${incoming}`,
         ]);
-      } catch {
-        console.error("Could not remove remote staging directory; inspect it before retrying");
+      } catch (error) {
+        console.error(`${error.message}. Inspect the staging directory before retrying.`);
       }
     }
   }
