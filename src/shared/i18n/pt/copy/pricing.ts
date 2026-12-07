@@ -50,7 +50,7 @@ export const pricingCopyPt = {
       {
         question: "O que acontece quando os credits acabam?",
         answer: `Aguarde a renovação da cota diária no dia seguinte ou compre um pacote de recarga: ${packs}. As recargas não exigem Plus, e os credits comprados continuam válidos. Comprar uma recarga não desbloqueia recursos exclusivos do Plus.`,
-        guide: { label: "Ir para assinatura e credits", href: "/app/billing" },
+        guide: { label: "Ver pacotes de créditos", href: "/app/billing?offer=credits_5000" },
       },
       {
         question: "O que a Xiaowei AI do Plus pode fazer?",

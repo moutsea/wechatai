@@ -3,6 +3,9 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Dashboard } from "../src/client/pages/dashboard";
+import { lowDailyAllowance, TOPUP_PATH } from "../src/shared/credits";
+import { authReturnPath } from "../src/shared/auth";
+import { pricingPageFor } from "../src/shared/seo-content/pricing";
 import { createFakeApi } from "./support/fake-api";
 import type { ChatSession, Snapshot } from "../src/shared/types";
 import { notificationInputSchema } from "../src/shared/notification";
@@ -52,6 +55,25 @@ async function render() {
   );
 }
 const panel = () => container.querySelector(".recent-panel")!;
+
+it("keeps the public pack destination through login and skips zero daily grants", () => {
+  expect(lowDailyAllowance(0, 0)).toBe(false);
+  for (const locale of ["zh-CN", "en", "ja", "ko", "pt", "es"] as const) {
+    const link = pricingPageFor(locale).faq.find((item) => item.guide?.href === "/app" + TOPUP_PATH);
+    expect(link?.guide?.label).toBeTruthy();
+    expect(authReturnPath(link!.guide!.href)).toBe("/app/billing?offer=credits_5000");
+  }
+});
+
+it("shows the pack link only after the account grants this visit the reminder", async () => {
+  state.data!.plan = "free";
+  state.data!.wallet.daily = 0;
+  state.request.mockResolvedValue({ show: true });
+  await render();
+  await render();
+  expect(state.request).toHaveBeenCalledExactlyOnceWith("/dashboard/topup-reminder", { method: "POST" });
+  expect(container.querySelector(".usage-panel a")?.getAttribute("href")).toBe("/app/billing?offer=credits_5000");
+});
 
 it("keeps the final setup step until the notification's WeChat reply context is available", async () => {
   const data = state.data!;

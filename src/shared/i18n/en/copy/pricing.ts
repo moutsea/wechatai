@@ -49,7 +49,7 @@ export const pricingCopy = {
       {
         question: "What happens when credits run out?",
         answer: `Wait for the daily allowance to reset the next day, or buy a top-up pack: ${packs}. Top-ups do not require Plus, and purchased credits stay valid. Buying a top-up does not unlock Plus-only features.`,
-        guide: { label: "Go to membership and credits", href: "/app/billing" },
+        guide: { label: "View credit packs", href: "/app/billing?offer=credits_5000" },
       },
       {
         question: "What can Plus's Xiaowei AI do?",

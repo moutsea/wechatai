@@ -49,7 +49,7 @@ export const pricingCopy = {
       {
         question: "¿Qué pasa cuando se acaban los créditos?",
         answer: `Espera a que la asignación diaria se restablezca al día siguiente o compra un paquete de recarga: ${packs}. Las recargas no requieren Plus y los créditos comprados no caducan. Comprar una recarga no desbloquea las funciones exclusivas de Plus.`,
-        guide: { label: "Ir a membresía y créditos", href: "/app/billing" },
+        guide: { label: "Ver paquetes de créditos", href: "/app/billing?offer=credits_5000" },
       },
       {
         question: "¿Qué puede hacer Xiaowei IA con Plus?",

@@ -87,6 +87,11 @@ function BillingContent() {
   const { data, request, refresh, notify, base, user } = useApp();
   const [params] = useSearchParams();
   const requestedOffer = BILLING_OFFERS.find((offer) => offer.id === params.get("offer"));
+  const ready = Boolean(data);
+  useEffect(() => {
+    if (ready && requestedOffer?.kind === "credits")
+      document.getElementById("credit-packs")?.scrollIntoView();
+  }, [ready, requestedOffer]);
   const [offers, setOffers] = useState<BillingOffer[]>(
     BILLING_OFFERS.map((o) => ({ ...o, price: o.amount / 100, currency: "cny", enabled: false })),
   );
@@ -514,7 +519,7 @@ function BillingContent() {
             </button>
           </div>
         </article>
-        <article className="plan-card panel">
+        <article className="plan-card panel" id="credit-packs">
           <span className="plan-icon">
             <Coins size={25} />
           </span>

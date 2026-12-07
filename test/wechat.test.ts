@@ -54,6 +54,27 @@ async function connectedAccount() {
   return stub;
 }
 describe("durable WeChat delivery", () => {
+  it("shares a persistent daily claim across concurrent workspace visits", async () => {
+    const id = env.ACCOUNTS.idFromName(crypto.randomUUID());
+    const stub = env.ACCOUNTS.get(id);
+    const claim = async () => JSON.parse(await stub.api("credits.claimReminder")).data.show;
+    expect(await claim()).toBe(false);
+    const setDaily = (units: number) => runInDurableObject(stub, (_, state) => {
+      state.storage.sql.exec("UPDATE credit_buckets SET remaining=? WHERE kind='daily'", units);
+    });
+    await setDaily(20001);
+    expect(await claim()).toBe(false);
+    await setDaily(20000);
+    expect((await Promise.all([claim(), claim()])).sort()).toEqual([false, true]);
+    await setDaily(0);
+    await abortAllDurableObjects();
+    const fresh = env.ACCOUNTS.get(id);
+    expect(JSON.parse(await fresh.api("credits.claimReminder")).data.show).toBe(false);
+    await runInDurableObject(fresh, (_, state) => {
+      state.storage.sql.exec("UPDATE settings SET value=? WHERE key='topupReminderDay'", JSON.stringify("2000-01-01"));
+    });
+    expect(JSON.parse(await fresh.api("credits.claimReminder")).data.show).toBe(true);
+  });
   it("migrates legacy queues and receipts without fabricating acknowledgements", async () => {
     const stub = await connectedAccount();
     await runInDurableObject(stub, async (_instance, state) => {
@@ -187,6 +208,11 @@ describe("durable WeChat delivery", () => {
   it("persists inbox and cursor atomically, isolates sender, replays saved results and retries delivery without billing twice", async () => {
     const stub = await connectedAccount();
     const sends: string[] = [];
+    const bodies: string[] = [];
+    await runInDurableObject(stub, (_, state) => {
+      state.storage.sql.exec("UPDATE credit_buckets SET remaining=20000 WHERE kind='daily'");
+      state.storage.sql.exec("INSERT INTO credit_buckets VALUES('pack','purchase',100000,?)", Date.now() + 86400000);
+    });
     let models = 0;
     let sendCount = 0;
     vi.mocked(fetch).mockImplementation(async (url, init) => {
@@ -225,6 +251,7 @@ describe("durable WeChat delivery", () => {
       if (target.includes("sendmessage")) {
         const body = JSON.parse(String(init?.body));
         sends.push(body.msg.client_id);
+        bodies.push(body.msg.item_list[0].text_item.text);
         sendCount++;
         return sendCount === 1
           ? Response.json({ ret: 1 }, { status: 503 })
@@ -272,6 +299,10 @@ describe("durable WeChat delivery", () => {
     expect(models).toBe(1);
     expect(sends).toHaveLength(2);
     expect(sends[0]).toBe(sends[1]);
+    expect(bodies[0]).toContain("你好，我是你的助手。");
+    expect(bodies[0]).toContain("/app/billing?offer=credits_5000");
+    expect(bodies[1]).toBe(bodies[0]);
+    expect(JSON.parse(await stub.api("credits.claimReminder")).data.show).toBe(false);
     const after = await stub.snapshot();
     expect(after.wallet.balance).toBeCloseTo(before - 0.024);
     expect(after.stats.messages).toBe(2);

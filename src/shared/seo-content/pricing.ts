@@ -44,7 +44,7 @@ export const pricingPage: SeoPage = {
     {
       question: "额度用完了怎么办？",
       answer: `可以等第二天赠额重置，或单独购买加油包：${packs}。加油包无需 Plus，购买的 credits 长期有效；购买加油包不会解锁 Plus 专属功能。`,
-      guide: { label: "前往会员与 credits", href: "/app/billing" },
+      guide: { label: "查看 credits 加油包", href: "/app/billing?offer=credits_5000" },
     },
     {
       question: "Plus 的小薇 AI 能做什么？",

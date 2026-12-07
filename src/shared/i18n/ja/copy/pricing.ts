@@ -53,7 +53,7 @@ export const pricingCopy = {
       {
         question: "クレジットがなくなったらどうなりますか？",
         answer: `翌日の付与を待つか、チャージパックを購入できます：${packs}。チャージパックは Plus がなくても購入でき、購入したクレジットは有効期限なしで利用できます。チャージパックを購入しても Plus 限定機能は解放されません。`,
-        guide: { label: "会員とクレジットを確認する", href: "/app/billing" },
+        guide: { label: "クレジットパックを見る", href: "/app/billing?offer=credits_5000" },
       },
       {
         question: "Plus の小薇（Xiaowei）は何ができますか？",

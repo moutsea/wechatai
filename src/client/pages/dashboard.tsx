@@ -24,11 +24,31 @@ import { dashboardSetupProgress } from "../../shared/onboarding";
 import { trackFunnel } from "../analytics-client";
 import { useLocale } from "../locale";
 import { dashboardCopy, formatCopy } from "../../shared/i18n/dashboard";
+import { lowDailyAllowance, TOPUP_PATH } from "../../shared/credits";
 export function Dashboard() {
   const { data, user, base, request } = useApp();
   const { locale } = useLocale();
   const copy = dashboardCopy[locale].dashboard;
   const source = dashboardCopy["zh-CN"].dashboard;
+  const reminderKey = data && lowDailyAllowance(data.wallet.daily, data.wallet.dailyGrant)
+    ? JSON.stringify([user.email, data.wallet.resetsAt])
+    : null;
+  const claim = useRef<{ key: string; result: Promise<{ show: boolean }> } | null>(null);
+  const [shownFor, setShownFor] = useState<string | null>(null);
+  useEffect(() => {
+    if (!reminderKey) return;
+    let active = true;
+    if (claim.current?.key !== reminderKey) {
+      claim.current = {
+        key: reminderKey,
+        result: request<{ show: boolean }>("/dashboard/topup-reminder", { method: "POST" }),
+      };
+    }
+    void claim.current.result.then(({ show }) => {
+      if (active && show) setShownFor(reminderKey);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [reminderKey, request]);
   const credits = (amount: number) => formatCredits(amount, locale);
   const count = (amount: number) => amount.toLocaleString(locale);
   const models = (amount: number) =>
@@ -444,6 +464,9 @@ export function Dashboard() {
                 </div>
               ))}
             </div>
+            {reminderKey && shownFor === reminderKey && (
+              <p><Link to={base + TOPUP_PATH}>{copy.topupReminder}</Link></p>
+            )}
           </div>
           <div className="gentle-tip">
             <Sparkles size={18} />
