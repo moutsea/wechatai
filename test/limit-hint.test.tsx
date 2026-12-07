@@ -2,11 +2,15 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { LimitHint } from "../src/client/limit-hint";
+import { LocaleProvider } from "../src/client/locale";
+import { BILLING_OFFERS } from "../src/shared/billing-offers";
 
-const render = (code?: string) =>
+const render = (code?: string, path = "/") =>
   renderToStaticMarkup(
-    <MemoryRouter>
-      <LimitHint code={code} />
+    <MemoryRouter initialEntries={[path]}>
+      <LocaleProvider>
+        <LimitHint code={code} />
+      </LocaleProvider>
     </MemoryRouter>,
   );
 
@@ -29,5 +33,11 @@ describe("LimitHint", () => {
     expect(plugin).toContain("插件不限");
     const links = render("connection_limit");
     expect(links).toContain("10 个微信链接");
+  });
+
+  it("identifies the monthly Plus price in yuan on Japanese upgrade hints", () => {
+    const monthly = BILLING_OFFERS.find((offer) => offer.id === "plus_monthly")!;
+    const price = new Intl.NumberFormat("ja-JP", { style: "currency", currency: "CNY" });
+    expect(render("plugin_limit", "/ja/app/plugins")).toContain(price.format(monthly.amount / 100));
   });
 });

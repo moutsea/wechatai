@@ -184,6 +184,7 @@ function BillingContent() {
   if (!data) return null;
   const pluginReturnPath = pluginUpgradeReturnPath(user.email, base);
   const plus = offers.find((o) => o.kind === "plus" && o.interval === interval);
+  const annualCurrency = offers.find((offer) => offer.id === "plus_yearly")?.currency ?? "cny";
   const hasRecurringSubscription =
     subscription &&
     !subscription.cancelAtPeriodEnd &&
@@ -452,9 +453,9 @@ function BillingContent() {
               aria-pressed={interval === "year"}
               onClick={() => setInterval("year")}
             >
-              {locale === "es"
-                ? formatCopy(esCopy["年付 · 省 {value0}"], {
-                    value0: workspaceCurrency(locale, plusYearlySaving, "cny", 2),
+              {locale === "es" || locale === "ja"
+                ? formatCopy(workspaceLabel(locale, "年付 · 省 {value0}"), {
+                    value0: workspaceCurrency(locale, plusYearlySaving, annualCurrency, 2),
                   })
                 : `${pageCopy["年付 · 省 ¥"]}${plusYearlySaving}`}
             </button>
@@ -466,9 +467,10 @@ function BillingContent() {
           <p className="billing-renewal-note">
             {interval === "year"
               ? formatCopy(pageCopy["约 {value0} / 月，按年付费"], {
-                  value0: locale === "es"
-                    ? workspaceCurrency(locale, plusYearlyPerMonth / 100, "cny", 1)
-                    : approxYuan(plusYearlyPerMonth),
+                  value0:
+                    locale === "es" || locale === "ja"
+                      ? workspaceCurrency(locale, plusYearlyPerMonth / 100, annualCurrency, 1)
+                      : approxYuan(plusYearlyPerMonth),
                 })
               : pageCopy["按月付费"]}
             {pageCopy["，单次购买，不自动续费。支持微信支付、支付宝和银行卡。"]}

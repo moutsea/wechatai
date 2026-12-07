@@ -290,3 +290,11 @@ pnpm test:openclaw
 BASE_SHA 为 `f06f0b86b1b6a3adb5a877ee24bf5d5a4de7e0f8`，交付分支为 `feature/9268595d-ja-app-subroutes`。最终 HEAD 在提交完成后登记到本卡计划与开发交接消息，避免在提交内记录自身哈希。独立评审需覆盖该基线至最终 HEAD 的全部文件，按路由/SEO/认证返回、共享界面接入、日语文案和角色模板、客户端与浏览器验证四条链路串行审阅，并核对跨链路的语言保持与数据语义。
 
 暂存后的 `pnpm check:public` 已通过，实际输出为 `Public-source check passed for 1242 indexed files (no secret values printed).`。`git diff --check` 与暂存差异空白检查通过。开 PR 阶段沿用本卡唯一分支和 base main，按当时 OPEN PR 的文件冲突面更新基线与评审结论。
+
+## 独立评审返工（2026-12-07）
+
+### Plus 报价和年付优惠
+
+Free 用户从日语插件页打开 Xiaowei 升级弹窗时，月付和年付原来均用裸 `¥` 显示。年付按钮还把翻译后的前缀与数字拼成了 `年払い · ¥割引30.8`。升级弹窗现在按报价币种显示人民币；账单页把格式化后的金额代入已有的完整日语优惠模板。限额升级提示也使用相同的人民币格式。
+
+回归用例 `Japanese Plus upgrade and annual savings identify CNY` 从公开价格页核对共享报价，再检查升级弹窗与账单页。月价为 9.90 元，年价为 88.00 元，年付节省 30.8 元，折合月均约 7.3 元。`test/limit-hint.test.tsx` 单独覆盖达到套餐限额后显示的月价。

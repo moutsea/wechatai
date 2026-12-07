@@ -659,6 +659,30 @@ test("saved Grok editor uses Japanese connection status on mobile", async ({ pag
   });
 });
 
+test("Japanese Plus upgrade and annual savings identify CNY", async ({ page }) => {
+  const snapshot = await fixture(page, { models: true });
+  snapshot.plan = "free";
+  const plus = BILLING_OFFERS.filter((offer) => offer.kind === "plus");
+  await page.goto(`${origin}/ja/pricing`);
+  for (const offer of plus) {
+    const price = page.locator(`#plan-${offer.interval} .plan-price`);
+    await expect(price.locator("strong")).toHaveText(`¥${offer.amount / 100}`);
+    await expect(price.locator(".plan-price-unit")).toContainText("人民元");
+  }
+
+  await page.goto(`${origin}/ja/app/plugins`);
+  await page.getByRole("button", { name: "Xiaoweiを設定", exact: true }).click();
+  const prices = page.locator(".plugin-upgrade-price strong");
+  const yuan = new Intl.NumberFormat("ja-JP", { style: "currency", currency: "CNY" });
+  await expect.soft(prices).toHaveText(plus.map((offer) => yuan.format(offer.amount / 100)));
+
+  await page.goto(`${origin}/ja/app/billing`);
+  await expect.soft(page.locator(".billing-interval button").last()).toHaveText(
+    /年払い · 元\s*30\.8お得/,
+  );
+  await expect(page.locator(".billing-renewal-note")).toContainText(/月あたり約元\s*7\.3、/);
+});
+
 test("ledger and billing localize the same quantities and currency", async ({ page }) => {
   await fixture(page, { ledger: true });
   await page.goto(`${origin}/ja/app/credits`);

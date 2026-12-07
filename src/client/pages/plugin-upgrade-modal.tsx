@@ -187,7 +187,7 @@ export function PluginUpgradeModal({
                 <h3>{name}</h3>
                 <p className="plugin-upgrade-price">
                   <strong>
-                    {locale === "es"
+                    {locale === "es" || locale === "ja"
                       ? workspaceCurrency(
                           locale,
                           offer?.price ?? preset.amount / 100,

@@ -59,7 +59,10 @@ export function LimitHint({ code }: { code?: string }) {
           {label}
           {pageCopy["已达当前方案上限。"]}
         </strong>
-        Plus {locale === "es" ? workspaceCurrency(locale, plusYuan, "cny") : `¥${plusYuan}`}
+        Plus{" "}
+        {locale === "es" || locale === "ja"
+          ? workspaceCurrency(locale, plusYuan, "cny")
+          : `¥${plusYuan}`}
         {pageCopy[" / 月起：每天"]}{" "}
         {locale === "es"
           ? workspaceCredits(locale, DAILY_CREDIT_DEFAULTS.plus)
