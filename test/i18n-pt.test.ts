@@ -202,6 +202,10 @@ describe("Brazilian Portuguese translations", () => {
     expect(ptPaths).toEqual(
       [
         ...expectedPaths,
+        "/wechat-claude",
+        "/wechat-glm",
+        "/wechat-kimi",
+        "/wechat-qwen",
         "/app",
         ...[
           "admin",
