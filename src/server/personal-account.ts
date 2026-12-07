@@ -128,6 +128,7 @@ import {
 } from "../shared/roleplay";
 import { roleplayPrompt, ROLEPLAY_SUMMARY_PROMPT } from "./plugins/roleplay";
 import { DurableObject } from "cloudflare:workers";
+import { SESSION_CONTEXT_RESET_MESSAGE } from "../shared/types";
 import type {
   Assistant,
   AssistantInput,
@@ -4542,8 +4543,9 @@ export class PersonalAccount extends DurableObject<Env> {
     else if (action === "reset") {
       const r = this.sql
         .exec<{ id: number }>(
-          "INSERT INTO messages (sessionId,role,content,createdAt) VALUES (?, 'system', '上下文已重置，之前的消息不会再发送给模型。', ?) RETURNING id",
+          "INSERT INTO messages (sessionId,role,content,createdAt) VALUES (?, 'system', ?, ?) RETURNING id",
           id,
+          SESSION_CONTEXT_RESET_MESSAGE,
           Date.now(),
         )
         .one();

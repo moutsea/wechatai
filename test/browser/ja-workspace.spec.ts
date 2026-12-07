@@ -37,6 +37,7 @@ async function fixture(
   options: {
     admin?: boolean;
     sessionDelay?: number;
+    sessionHistory?: boolean;
     authenticated?: boolean;
     userContent?: boolean;
     failure?: string;
@@ -177,7 +178,7 @@ async function fixture(
           important: null,
         },
       });
-    if (path === "/api/sessions") return route.fulfill({ json: [] });
+    if (path === "/api/sessions" && !options.sessionHistory) return route.fulfill({ json: [] });
     if (path === "/api/cloud/tasks")
       return route.fulfill({ json: { tasks: [], nextCursor: null } });
     if (path === "/api/cloud/tasks/task-1")
@@ -1547,4 +1548,21 @@ test("new unnamed Japanese conversations localize only the automatic title after
   await page.getByRole("dialog").getByRole("button", { name: "キャンセル" }).click();
   await page.getByRole("textbox", { name: "会話名を検索" }).fill("新しい会話");
   await expect(titles).toHaveText(["新しい会話"]);
+});
+
+test("Japanese session history keeps the reset divider localized after refresh", async ({ page }) => {
+  await fixture(page, { models: true, sessionHistory: true });
+  await page.goto(origin + "/ja/app/sessions?id=s1");
+  const userMessage = page.locator(".chat-message.user .message-content").first();
+  await expect(userMessage).toHaveText("这周有点累，周末想慢下来，但又不想两天什么都没做。");
+  await page.getByRole("button", { name: "会話の操作" }).click();
+  await page.getByRole("button", { name: "コンテキストをリセット", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "確認", exact: true }).click();
+  const divider = page.locator(".context-divider");
+  const resetNotice = "コンテキストをリセットしました。これ以前のメッセージはモデルに送信されません。";
+  await expect(divider).toHaveText(resetNotice);
+  await page.reload();
+  await expect(divider).toHaveText(resetNotice);
+  await expect(userMessage).toHaveText("这周有点累，周末想慢下来，但又不想两天什么都没做。");
+  await divider.screenshot({ path: "internal-docs/ja-workspace-evidence/session-reset-divider.png" });
 });

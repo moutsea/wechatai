@@ -5,7 +5,7 @@ import { workspaceCopy as ptCopy } from "../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../shared/i18n/es/copy/workspace";
 import { workspaceCopy as jaCopy } from "../shared/i18n/ja/copy/workspace";
 import { ChevronDown, MessageCircle, RotateCcw } from "lucide-react";
-import type { ChatMessage } from "../shared/types";
+import { SESSION_CONTEXT_RESET_MESSAGE, type ChatMessage } from "../shared/types";
 import { workspaceCredits } from "./workspace-copy";
 import { ChatMarkdown, CopyMessage } from "./chat-markdown";
 
@@ -46,7 +46,9 @@ export function ChatMessageBubble({
     return (
       <div className="context-divider">
         <RotateCcw size={13} />
-        {message.content}
+        {locale === "ja" && message.content === SESSION_CONTEXT_RESET_MESSAGE
+          ? jaCopy[SESSION_CONTEXT_RESET_MESSAGE]
+          : message.content}
       </div>
     );
   const isUser = message.role === "user";

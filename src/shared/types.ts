@@ -68,6 +68,8 @@ export type ChatSession = {
   resetAt: number;
   messageCount: number;
 };
+// Existing session histories persist this exact text in system rows.
+export const SESSION_CONTEXT_RESET_MESSAGE = "上下文已重置，之前的消息不会再发送给模型。";
 export type ChatMessage = {
   id: number;
   sessionId: string;
