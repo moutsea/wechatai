@@ -140,6 +140,7 @@ CowAgent 的具体接法见 [项目微信文档](https://docs.cowagent.ai/channe
     },
   ],
   related: [
+    { label: "把自己的 Grok Bot 接入微信", href: "/wechat-grok-bot" },
     { label: "微信接入 Muse 托管助理", href: "/wechat-muse" },
     { label: "全部对比", href: "/compare" },
     { label: "微伴 vs 微信官方内置 AI", href: "/compare/wechatai-vs-wechat-official-ai" },
