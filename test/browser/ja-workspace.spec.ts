@@ -1,4 +1,5 @@
 import { cloudAgentFailureMessage, cloudAgentRetryMessage } from "../../src/server/cloud-agent-failure";
+import { upstreamPaymentError } from "../../src/server/upstream-error";
 import { BILLING_OFFERS } from "../../src/shared/billing-offers";
 import { expect, test, type Page } from "@playwright/test";
 import { readFile, mkdir } from "node:fs/promises";
@@ -680,6 +681,35 @@ test("channel configuration and built-in provider labels use Japanese", async ({
   await japaneseUi(page);
   await page.locator("#channel-provider").selectOption("custom");
   await japaneseUi(page);
+});
+
+test("Japanese KimiSeek payment error identifies the uncharged balance and recharge action", async ({ page }) => {
+  const snapshot = await fixture(page, { models: true });
+  const channel = snapshot.channels[0];
+  channel.name = "KimiSeek";
+  channel.integration = "kimiseek";
+  channel.baseUrl = "https://api.kimiseek.app/v1";
+  const error = upstreamPaymentError({ APP_URL: origin } as Env, channel.baseUrl, 402)!;
+  await page.route("**/api/kimiseek/balance", (route) =>
+    route.fulfill({ json: { amount: 0, currency: "CNY", checkedAt: Date.now() } }),
+  );
+  await page.route("**/api/models/*/test", (route) =>
+    route.fulfill({ status: error.status, json: { error: error.code, message: error.message } }),
+  );
+  await page.goto(origin + "/ja/app/channels");
+  const card = page.locator(".channel-card").filter({ hasText: "KimiSeek" });
+  await card.getByTitle("接続をテストします。少量のクレジットを消費します").first().click();
+  const notice = page.locator(".toast.error");
+  await expect(notice).toContainText("KimiSeekのモデル残高が不足");
+  await expect(notice).toContainText("クレジットは消費されていません");
+  await expect(notice).toContainText("別々に管理");
+  await expect(notice).toContainText("付与されたクレジットはモデル料金に充当できません");
+  await expect(notice).toContainText("KimiSeekの「チャージ」");
+  await expect(card.getByRole("button", { name: "チャージ", exact: true })).toBeVisible();
+  await page.screenshot({
+    path: "internal-docs/ja-workspace-evidence/kimiseek-payment.png",
+    animations: "disabled",
+  });
 });
 
 test("Japanese linked KimiSeek balance identifies CNY on the channel card", async ({ page }) => {

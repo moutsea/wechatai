@@ -2311,7 +2311,8 @@ const translations = {
   "error.wechat_channel_incomplete": "WeChatに接続する前にチャンネル設定を完成してください。",
   "error.wechat_model_required": "WeChatに接続する前に利用可能なテキストモデルを設定してください。",
   "error.legacy_unknown": "原因が記録されていない過去の失敗です。",
-  "error.kimiseek_insufficient_balance": "KimiSeekの残高が不足しています。",
+  "error.kimiseek_insufficient_balance":
+    "KimiSeekのモデル残高が不足しています。今回のリクエストでWechataiのクレジットは消費されていません。KimiSeekのモデル残高とWechataiのクレジットは別々に管理され、Wechataiで付与されたクレジットはモデル料金に充当できません。「チャンネルとモデル」でKimiSeekの「チャージ」を選び、入金後に再試行してください。",
   "error.upstream_payment_required": "プロバイダーの残高が不足しているか、支払いが必要です。",
   "error.model_http_error": "モデルサービスへのリクエストに失敗しました。",
   "error.image_upstream": "画像生成サービスへのリクエストに失敗しました。",
