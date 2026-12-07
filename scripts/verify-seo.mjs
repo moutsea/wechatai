@@ -102,6 +102,10 @@ const publicPages = [
 ];
 // Query-driven landing pages. The marker is the rendered H1, which proves the
 // page component ran during prerender instead of falling through to NotFound.
+const grokHeadings = new Map([
+  ["/wechat-grok", "用自己的 xAI API Key 在微信里和 Grok 聊天"],
+  ["/en/wechat-grok", "Chat with Grok in WeChat using your own xAI API key"],
+]);
 const landingPages = [
   ["wechat-ai.html", "https://wechatai.app/wechat-ai", "微信 AI：把你的大模型接进微信聊天"],
   [
@@ -136,6 +140,7 @@ const landingPages = [
   ],
   ["wechat-claude.html", "https://wechatai.app/wechat-claude", "微信接入 Claude：绕开桥接的那条路"],
   ["wechat-gpt.html", "https://wechatai.app/wechat-gpt", "微信接入 GPT：跳过部署这一步"],
+  ["wechat-grok.html", "https://wechatai.app/wechat-grok", grokHeadings.get("/wechat-grok")],
   [
     "wechat-kimi.html",
     "https://wechatai.app/wechat-kimi",
@@ -323,6 +328,27 @@ assert.match(
 );
 
 const englishClawbotModels = await read("en/wechat-clawbot-models.html");
+assert.deepEqual(
+  localePageGroups.find((group) => group[0].path === "/wechat-grok")?.map(({ path }) => path),
+  [...grokHeadings.keys()],
+  "Grok text chat is published in Chinese and English",
+);
+for (const [path, heading] of grokHeadings) {
+  const prefix = path.startsWith("/en/") ? "/en" : "";
+  const models = `${prefix}/wechat-clawbot-models`;
+  const bot = `${prefix}/wechat-grok-bot`;
+  const html = await read(htmlFile(path));
+  const source = await read(htmlFile(models));
+  assert(source.includes(`href="${path}"`), `${models}: links to Grok text chat`);
+  assert(html.includes(`<h1>${heading}</h1>`), `${path}: prerendered Grok heading`);
+  const related = html.match(/<section class="seopage-related"[^>]*>(.*?)<\/section>/s)?.[1] ?? "";
+  assert(related.includes(`href="${models}"`), `${path}: links back to model selection`);
+  const hasBotGuide = localeByPath.has(bot);
+  assert.equal(related.includes(`href="${bot}"`), hasBotGuide, `${path}: published Bot guide`);
+  if (!hasBotGuide) {
+    assert(related.includes('href="/app/plugins"'), `${path}: plugin library fallback`);
+  }
+}
 const featureTestStep = englishClawbotModels.match(
   /<li><strong>Test other features as needed<\/strong>:[\s\S]*?<\/li>/,
 )?.[0] ?? "";
@@ -840,6 +866,12 @@ if (process.argv[2]) {
     const response = await fetch(new URL(path, origin), { redirect: "manual" });
     assert.equal(response.status, 200, `${path}: status`);
     const html = await response.text();
+    if (grokHeadings.has(path)) {
+      assert(
+        html.includes(`<h1>${grokHeadings.get(path)}</h1>`),
+        `${path}: HTTP response serves the Grok page`,
+      );
+    }
     const expectedLocale = localeByPath.get(new URL(path, origin).pathname);
     const htmlLang = dashboardLocales.get(path) ?? (
       path.startsWith("/ko/app/tasks/")
