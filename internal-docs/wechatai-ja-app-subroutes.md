@@ -324,3 +324,7 @@ Plus 用户从日语插件页检查服务状态时，原实现直接显示服务
 ### 管理员查看付款总额
 
 管理员直达 `/ja/app/admin?tab=users` 时，订单查询只汇总已付人民币订单，并以元返回 `paidAmount`。旧的管理页格式器给 9.90 元加上裸 `¥`。日语管理页现复用账单的 CNY 格式器，用户列表、收入概览及趋势均保留两位小数。浏览器用例 `admin user payment totals identify CNY in Japanese` 使用同一笔 9.90 元的测试数据，修前找不到人民币金额单元格，修后找到了。见[日语付款总额](ja-workspace-evidence/admin-payment.png)。
+
+### 小薇任务的模型服务失败提示
+
+Worker 将模型服务诊断、平台扣费说明及适用的附件重发指引组合后存入任务的 `error` 字段。日语任务列表和详情现在按这些组成部分翻译，已保存的错误记录也可直接显示。浏览器用例 `failed Japanese task retains the model payment remedy and fee notice` 使用 Worker 生成的 `model_payment` 错误。修前仅显示通用重试提示，修后可看到供应商余额、套餐与额度的检查方法、平台未扣 credits、供应商账单说明及附件重发步骤。见[日语失败任务详情](ja-workspace-evidence/task-payment-failure.png)。

@@ -1,3 +1,4 @@
+import { cloudAgentFailureMessage, cloudAgentRetryMessage } from "../../src/server/cloud-agent-failure";
 import { BILLING_OFFERS } from "../../src/shared/billing-offers";
 import { expect, test, type Page } from "@playwright/test";
 import { readFile, mkdir } from "node:fs/promises";
@@ -462,6 +463,38 @@ test("task detail keeps its address and original user content", async ({ page })
     "href",
     "/ja/app/tasks",
   );
+});
+
+test("failed Japanese task retains the model payment remedy and fee notice", async ({ page }) => {
+  await fixture(page);
+  const error = cloudAgentRetryMessage(cloudAgentFailureMessage("model_payment"), {
+    hasAttachments: true,
+  });
+  await page.route("**/api/cloud/tasks/task-1", (route) =>
+    route.fulfill({
+      json: {
+        id: "task-1",
+        status: "failed",
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+        prompt: "用户原始中文任务",
+        pluginInstanceId: "fixture-plugin",
+        pluginName: "Xiaowei",
+        sessionId: "session-1",
+        sessionTitle: "Test",
+        delivery: "sent",
+        error,
+      },
+    }),
+  );
+  await page.goto(origin + "/ja/app/tasks/task-1");
+  const guidance = page.locator(".cloud-task-error");
+  await expect(guidance).toContainText("残高、プラン、利用可能な枠");
+  await expect(guidance).toContainText("クレジットは消費されていません");
+  await expect(guidance).toContainText("プロバイダーの請求");
+  await expect(guidance).toContainText("添付ファイルを再送");
+  await expect(page.getByText("用户原始中文任务", { exact: true })).toBeVisible();
+  await page.screenshot({ path: "internal-docs/ja-workspace-evidence/task-payment-failure.png" });
 });
 
 test("administrator notices preserve the original title and body", async ({ page }) => {

@@ -33,12 +33,26 @@ import { ChatMarkdown, CopyMessage } from "../chat-markdown";
 import "./cloud-tasks.css";
 import {
   CLOUD_AGENT_STORAGE_BYTES,
+  CLOUD_AGENT_FAILURE_BILLING_NOTE,
   CLOUD_AGENT_FILE_LIMITS_NOTE,
   type CloudAgentStorageUsage,
   type CloudAgentTask,
   type CloudAgentTaskPage,
   type CloudAgentTaskStatus,
 } from "../../shared/cloud-agent";
+
+// Saved task errors contain the Worker diagnosis, billing note and optional recovery paragraphs.
+function japaneseTaskError(error: string) {
+  if (!error.includes(CLOUD_AGENT_FAILURE_BILLING_NOTE)) return workspaceError(error, "ja");
+  return error
+    .split(/\n+/)
+    .map((paragraph) => {
+      if (!paragraph.endsWith(CLOUD_AGENT_FAILURE_BILLING_NOTE)) return workspaceError(paragraph, "ja");
+      const diagnosis = paragraph.slice(0, -CLOUD_AGENT_FAILURE_BILLING_NOTE.length);
+      return workspaceError(diagnosis, "ja") + jaCopy[CLOUD_AGENT_FAILURE_BILLING_NOTE];
+    })
+    .join("\n\n");
+}
 
 const active = (status: CloudAgentTaskStatus) =>
   ["submitting", "queued", "running", "awaiting_approval", "finalizing"].includes(status);
@@ -600,7 +614,7 @@ export function CloudTasks() {
                   {task.error && (
                     <p className="form-error cloud-task-error">
                       <TriangleAlert size={16} />
-                      {workspaceError(task.error, locale)}
+                      {locale === "ja" ? japaneseTaskError(task.error) : workspaceError(task.error, locale)}
                     </p>
                   )}
                   <div className="cloud-task-footer">
