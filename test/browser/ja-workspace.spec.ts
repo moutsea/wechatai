@@ -1161,6 +1161,24 @@ test("model names that match product labels retain their original text", async (
   ).toHaveCount(1);
 });
 
+test("new channel setup and later catalog refresh both request Japanese model defaults", async ({ page }) => {
+  await fixture(page);
+  await page.goto(origin + "/ja/app/channels?new=1");
+  await page.locator("#channel-provider").selectOption("openai");
+  await page.locator("#channel-api-key").fill("fixture-key");
+  const nextImport = () => page.waitForRequest((r) => r.url().endsWith("/models/import"));
+  const [initial] = await Promise.all([
+    nextImport(),
+    page.getByRole("button", { name: "保存してモデルを取得", exact: true }).click(),
+  ]);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const [refresh] = await Promise.all([
+    nextImport(),
+    page.getByRole("button", { name: /の利用可能なモデルを取得$/ }).click(),
+  ]);
+  for (const request of [initial, refresh]) expect(request.postDataJSON()).toEqual({ locale: "ja" });
+});
+
 test("connection and post-save model import failures use Japanese", async ({ page }) => {
   await fixture(page, { connectionError: true, failure: "models/import" });
   await page.goto(`${origin}/ja/app/wechat`);

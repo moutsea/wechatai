@@ -8,11 +8,19 @@ import { api, json } from "./api";
 import { channelNeedsApiKey } from "../shared/channel-providers";
 import type { Channel, ChannelInput, ModelImportResult } from "../shared/types";
 
+export function requestModelImport(request: typeof api, channelId: string, locale: Locale) {
+  return request<ModelImportResult>(
+    `/channels/${channelId}/models/import`,
+    locale === "ja" ? json({ locale }) : { method: "POST" },
+  );
+}
+
 export async function saveChannelSetup(
   request: typeof api,
   input: ChannelInput,
   previous: Channel | undefined,
   importModels: boolean,
+  locale: Locale = "zh-CN",
 ): Promise<{ channel: Channel; models?: ModelImportResult; importError?: string }> {
   if (channelNeedsApiKey(previous, input) && !input.apiKey?.trim())
     throw new Error(previous ? "服务地址已更改，请填写对应服务商的 API Key。" : "请输入 API Key");
@@ -24,9 +32,7 @@ export async function saveChannelSetup(
   // save into an error that encourages the user to create the channel twice.
   if (!previous && importModels) {
     try {
-      const models = await request<ModelImportResult>(`/channels/${channel.id}/models/import`, {
-        method: "POST",
-      });
+      const models = await requestModelImport(request, channel.id, locale);
       return { channel, models };
     } catch (error) {
       return { channel, importError: (error as Error).message || "获取可用模型失败" };

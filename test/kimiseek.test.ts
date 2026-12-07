@@ -4,6 +4,7 @@ import { env, runInDurableObject, createExecutionContext } from "cloudflare:test
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createHmac } from "node:crypto";
 import { secret } from "../src/server/config";
+import { buildRequest } from "../src/server/llm";
 import { kimiseekEmailError } from "../src/shared/kimiseek-errors";
 import { callKimiseek, type KimiseekFlow } from "../src/server/kimiseek";
 import { integrationNonce, kimiseekRequest, type KimiseekResponse } from "../src/server/kimiseek";
@@ -95,6 +96,12 @@ describe("KimiSeek import", () => {
     expect(before.channels[0]).toMatchObject({ integration: "kimiseek", hasKey: true });
     expect(before.assistants.map((a) => a.kind)).toEqual(["text", "image"]);
     expect(before.currentSession?.model).toBe("qwen3.8-max");
+    const model = before.assistants[0];
+    expect(model.systemPrompt).toContain(locale === "ja" ? "日本語で回答" : "中文回答");
+    expect(buildRequest(model, [], 64).body).toMatchObject({
+      messages: [{ role: "system", content: model.systemPrompt }],
+    });
+    expect(before.assistants[1].systemPrompt).toContain("中文回答");
     expect(before.assistants[0].contextTokens).toBe(262144);
     expect(before.assistants[0].maxOutputTokens).toBe(8192);
     expect(JSON.stringify(before)).not.toMatch(/ks-test-secret|encryptedKey|keyContext/);
@@ -103,7 +110,6 @@ describe("KimiSeek import", () => {
       ...before.channels[0],
       description: "自分のチャンネル",
     })).ok).toBe(true);
-    const model = before.assistants[0];
     await api(account, "model.save", {
       ...model,
       systemPrompt: "用户的提示词",
@@ -113,6 +119,7 @@ describe("KimiSeek import", () => {
     const again = await callKimiseek<KimiseekFlow>(account, {
       action: "start",
       operation: "connect",
+      locale,
     });
     await callKimiseek(account, { action: "claim", id: again.id });
     await callKimiseek(account, { action: "complete", id: again.id, result });

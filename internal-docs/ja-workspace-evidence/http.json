@@ -1,5 +1,5 @@
 {
-  "origin": "http://127.0.0.1:51519",
+  "origin": "http://127.0.0.1:39919",
   "runtime": "built Worker and static assets, local-only fixture secrets",
   "responses": [
     {
@@ -214,6 +214,11 @@
       "path": "/internal-docs/ja-workspace-evidence/kimiseek-service-unavailable.png",
       "status": 404,
       "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/imported-model-prompt.png",
+      "status": 404,
+      "internal_document_absent": true
     }
   ],
   "assets": [
@@ -246,11 +251,11 @@
       "sha256": "37bd1a6fbc6fd40eb0d016a62be6c32f3494e6b6f409f2642e4d4e599948c2f1"
     },
     {
-      "path": "/assets/index-CgDTvUur.js",
+      "path": "/assets/index-CY7QvWbN.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 73065,
-      "sha256": "eadac3c14038171b7e0c987b54e87059b81f25d9d1dddb7b808828d860474751"
+      "sha256": "4fad99c4637f800c53dc15b8db16500ecf3c3a8e290180a2307437d1c24d5790"
     },
     {
       "path": "/assets/index-CvLrmKHs.css",

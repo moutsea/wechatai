@@ -1022,7 +1022,10 @@ app.delete(
 app.post("/api/channels/:id/activate", invoke("channel.activate", activationPayload));
 app.post(
   "/api/channels/:id/models/import",
-  invoke("channel.importModels", (c) => ({ id: c.req.param("id") })),
+  invoke("channel.importModels", async (c) => ({
+    id: c.req.param("id"),
+    locale: (await c.req.json<{ locale?: unknown }>().catch(() => null))?.locale,
+  })),
 );
 app.post(
   "/api/channels/:id/models",

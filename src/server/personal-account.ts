@@ -1,4 +1,5 @@
 import { dashboardCopy as jaDashboard } from "../shared/i18n/ja/copy/dashboard";
+import { defaultModelSystemPrompt as jaModelPrompt } from "../shared/i18n/ja/copy/workspace";
 import { dashboardCopy as zhDashboard } from "../shared/i18n/zh-CN/copy/dashboard";
 import { failModelTest, reserveModelTest } from "./model-test-admission";
 import { accountForReferral } from "./account-route";
@@ -2202,7 +2203,12 @@ export class PersonalAccount extends DurableObject<Env> {
       ];
       const imported =
         flow.operation === "connect"
-          ? this.importCatalog(channel!, models, (result.models?.length ?? 0) - models.length)
+          ? this.importCatalog(
+              channel!,
+              models,
+              (result.models?.length ?? 0) - models.length,
+              flow.locale,
+            )
           : null;
       const message = imported
         ? `已关联 KimiSeek，导入 ${imported.imported} 个模型${imported.existing ? `，${imported.existing} 个已存在` : ""}${imported.limited ? `，${imported.limited} 个因数量上限未导入` : ""}`
@@ -3958,7 +3964,7 @@ export class PersonalAccount extends DurableObject<Env> {
           typeof p.connectionId === "string" ? p.connectionId : this.selectedLink(),
         );
       } else if (action === "channel.importModels") {
-        data = await this.importModels(String(p.id));
+        data = await this.importModels(String(p.id), p.locale === "ja" ? "ja" : undefined);
       } else if (action === "model.save") {
         data = this.ctx.storage.transactionSync(() =>
           this.saveModel(typeof p.id === "string" ? p.id : undefined, modelSchema.parse(p)),
@@ -4231,7 +4237,7 @@ export class PersonalAccount extends DurableObject<Env> {
       return this.saveModel(id, modelSchema.parse({ ...input, channelId: channel.id }));
     });
   }
-  private async importModels(id: string): Promise<ModelImportResult> {
+  private async importModels(id: string, locale?: "ja"): Promise<ModelImportResult> {
     this.busy();
     const channel = this.channel(id);
     const key = await decrypt(
@@ -4245,13 +4251,14 @@ export class PersonalAccount extends DurableObject<Env> {
     if (JSON.stringify(this.channel(id)) !== JSON.stringify(channel))
       throw new AppError("channel_changed", "渠道已被更新，请重新获取模型", 409);
     return this.ctx.storage.transactionSync(() =>
-      this.importCatalog(channel, catalog.models, catalog.invalid),
+      this.importCatalog(channel, catalog.models, catalog.invalid, locale),
     );
   }
   private importCatalog(
     channel: StoredChannel,
     catalog: AvailableModel[],
     invalid: number,
+    locale?: "ja",
   ): ModelImportResult {
     const id = channel.id;
     const compatible = catalog.filter(
@@ -4290,6 +4297,7 @@ export class PersonalAccount extends DurableObject<Env> {
           model: model.id,
           name: model.name,
           kind: model.kind,
+          systemPrompt: locale === "ja" && model.kind === "text" ? jaModelPrompt : undefined,
           color: channel.color,
           // Small-context models must retain space for input after import.
           maxOutputTokens: Math.min(

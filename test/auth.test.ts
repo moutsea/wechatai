@@ -7,6 +7,9 @@ import referralMigration from "../migrations/0003_referrals.sql?raw";
 import worker from "../src/server/index";
 import { trustedAppOrigins } from "../src/server/config";
 import { authReturnPath } from "../src/shared/auth";
+import { channelProvider } from "../src/shared/channel-providers";
+import { buildRequest } from "../src/server/llm";
+import type { Snapshot } from "../src/shared/types";
 const oauthEnv = {
   ...env,
   GOOGLE_CLIENT_ID: "google-local-test",
@@ -178,6 +181,39 @@ describe("application origin validation", () => {
       expect(await save.json()).toMatchObject({ error: "invalid_origin" });
     }
   });
+  it.each([["ja", "日本語で回答"], [undefined, "中文回答"]] as const)(
+    "uses the catalog import locale %s for the new text model",
+    async (locale, language) => {
+      const { cookie } = await signUp(env.APP_URL);
+      const sessionHeaders = { ...headers, cookie };
+      const { name, protocol, baseUrl } = channelProvider("openai")!;
+      const created = await request("/api/channels", {
+        method: "POST",
+        headers: sessionHeaders,
+        body: JSON.stringify({ name, protocol, baseUrl, apiKey: "test-only-provider-key" }),
+      });
+      expect(created.status).toBe(200);
+      const { id } = await created.json<{ id: string }>();
+      vi.mocked(fetch).mockImplementation(async (url) =>
+        String(url).includes("cloudflare-dns.com")
+          ? Response.json({ Answer: [{ type: 1, data: "1.1.1.1" }] })
+          : Response.json({ data: [{ id: "gpt-4o" }] }),
+      );
+      const imported = await request(`/api/channels/${id}/models/import`, {
+        method: "POST",
+        headers: sessionHeaders,
+        body: locale ? JSON.stringify({ locale }) : undefined,
+      });
+      expect(await imported.json()).toMatchObject({ imported: 1 });
+      const dashboard = await request("/api/dashboard", { headers: sessionHeaders });
+      const { assistants, currentSession } = await dashboard.json<Snapshot>();
+      const [model] = assistants;
+      expect(currentSession?.assistantId).toBe(model.id);
+      expect(model.systemPrompt).toContain(language);
+      expect(buildRequest(model, [], 64).body).toMatchObject({ instructions: model.systemPrompt });
+    },
+  );
+
   it("serves authenticated channel/model CRUD and switching without exposing keys", async () => {
     const { cookie } = await signUp(env.APP_URL);
     const write = (path: string, body: unknown, method = "POST", sessionCookie = cookie) =>

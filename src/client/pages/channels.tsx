@@ -23,7 +23,7 @@ import { useApp } from "../context";
 import { Modal, PageHead, Empty } from "../ui";
 import { ChannelIcon } from "../channel-icon";
 import { ChannelConnectionFields } from "../channel-connection-fields";
-import { saveChannelSetup, modelImportMessage } from "../channel-setup";
+import { saveChannelSetup, modelImportMessage, requestModelImport } from "../channel-setup";
 import { trackChannelModelImport, trackFunnel } from "../analytics-client";
 import {
   DEFAULT_CHANNEL_PROVIDER,
@@ -39,7 +39,6 @@ import {
   type Channel,
   type ChannelInput,
   type ModelInput,
-  type ModelImportResult,
 } from "../../shared/types";
 import {
   DEFAULT_CONTEXT_TOKENS,
@@ -176,6 +175,7 @@ export function Channels() {
         },
         channelEditor && channelEditor !== "new" ? channelEditor : undefined,
         providerId !== "custom",
+        locale,
       );
       // 保存配置和成功导入模型是两件事；无效 Key 也可能保存成功。
       trackFunnel("channel_saved", { provider: providerId, created: channelEditor === "new" });
@@ -244,9 +244,7 @@ export function Channels() {
       [channel.id]: { text: pageCopy["正在获取上游模型…"], failed: false },
     }));
     try {
-      const result = await request<ModelImportResult>(`/channels/${channel.id}/models/import`, {
-        method: "POST",
-      }).catch((error: unknown) => {
+      const result = await requestModelImport(request, channel.id, locale).catch((error: unknown) => {
         trackFunnel("channel_test_failed", { provider: detectChannelProvider(channel) });
         throw error;
       });

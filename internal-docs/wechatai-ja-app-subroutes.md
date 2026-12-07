@@ -472,3 +472,9 @@ Worker 在确认停止、取消文件接收、需要补充信息或输出超限�
 ### 本轮验收证据
 
 三项修复各自包含回归用例。本地替身提供微信、模型、支付、KimiSeek 和邮件服务。Worker 用例核对持久化的任务状态、使用流水及渠道数据；浏览器使用实际构建资产，另有五项检查直接消费本轮 Worker 产出的数据或回调正文。构建后的本地 Worker 实测 37 个 HTTP 响应和 11 个客户端资产，扫描 386 个构建文件。日语子页和详情壳返回 200、`ja-JP` 和 `noindex`；新增三张内部截图直连均返回 404，匿名访问 `/api/docs` 返回 401。记录见 [HTTP 响应与资产哈希](ja-workspace-evidence/http.json)。
+
+## 第九轮返工（2026-12-07）
+
+日语渠道页一键导入 KimiSeek，或保存普通渠道并获取模型时，目录导入会为新建文本模型写入与手动添加相同的日语系统提示。普通渠道首次导入及随后点击「利用可能なモデルを取得」均在 `POST /api/channels/:id/models/import` 的可选 JSON 请求体中传入 `{"locale":"ja"}`。KimiSeek 通过已保存的 `flow.locale` 选用同一提示。无请求体时继续使用原默认值，重复导入保留已有模型的自定义提示。
+
+修前，两条日语 Worker 用例都读到「请用清晰简洁的中文回答」，浏览器捕获到空的目录导入请求体。修后，本地 Worker 保存的 KimiSeek `qwen3.8-max` 和 OpenAI `gpt-4o` 均使用日语指令。在 Chromium 刷新工作台并打开这两个模型，编辑框内容逐字等于各自 Chat Completions 请求的 `system` 消息或 Responses 请求的 `instructions`。模型目录和外部服务使用本地替身。[模型编辑框截图](ja-workspace-evidence/imported-model-prompt.png)
