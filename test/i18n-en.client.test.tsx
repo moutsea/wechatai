@@ -262,6 +262,7 @@ describe("published English pages", () => {
       "/en/wechat-deepseek",
       "/en/wechat-glm",
       "/en/wechat-gpt",
+      "/en/wechat-grok",
       "/en/wechat-kimi",
       "/en/wechat-muse",
       "/en/wechat-qwen",

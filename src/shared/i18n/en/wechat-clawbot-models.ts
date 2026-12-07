@@ -162,12 +162,13 @@ Wechatai's ordinary model chat and the optional [Xiaowei](/docs/cloud-agent) bot
     { label: "Channels and model configuration (docs)", href: "/docs/channels-models" },
     { label: "Using DeepSeek in WeChat", href: "/wechat-deepseek" },
     { label: "Using Claude in WeChat", href: "/wechat-claude" },
+    { label: "Use Grok in WeChat with your own xAI key", href: "/wechat-grok" },
     { label: "Using Kimi in WeChat", href: "/wechat-kimi" },
     { label: "Using Qwen in WeChat", href: "/wechat-qwen" },
     { label: "Using GLM in WeChat", href: "/wechat-glm" },
     { label: "Pricing and free quota", href: "/pricing" },
   ],
-  updatedAt: "2026-11-18",
+  updatedAt: "2026-12-07",
 };
 
 export default [
@@ -175,7 +176,7 @@ export default [
     path: "/wechat-clawbot-models",
     title: "Which Models Does WeChat ClawBot Support? | Wechatai",
     description: content.description,
-    updatedAt: "2026-11-20",
+    updatedAt: content.updatedAt,
     content,
   },
 ] satisfies readonly TranslationPage[];
