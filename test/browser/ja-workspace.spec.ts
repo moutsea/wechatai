@@ -970,6 +970,24 @@ test("Japanese Plus upgrade and annual savings identify CNY", async ({ page }) =
   await expect(page.locator(".billing-renewal-note")).toContainText(/月あたり約元\s*7\.3、/);
 });
 
+test("Japanese image billing rules distinguish result images from uploads and previews", async ({ page }) => {
+  await fixture(page);
+  await page.goto(origin + "/ja/app/credits");
+  await page.getByText("クレジットの計算方法", { exact: true }).click();
+  const rule = page.locator(".credit-rules p").filter({
+    has: page.getByRole("link", { name: "料金ガイドを見る" }),
+  });
+  await expect(rule).toContainText("AI画像生成やXiaoweiが返す画像は1枚につき5クレジット");
+  await expect(rule).toContainText("プロンプトと返信のテキストは別途計算");
+  await expect(rule).toContainText("アップロード、プレビュー、同じ結果画像の再配信には画像料金がかかりません");
+  await expect(rule).toContainText("モデルAPIの料金はプロバイダーが別途請求");
+  await expect(page.locator(".credit-rules small")).toContainText("返された画像1枚につき5クレジット");
+  await page.locator(".credit-rules").screenshot({
+    path: "internal-docs/ja-workspace-evidence/image-billing-rules.png",
+    animations: "disabled",
+  });
+});
+
 test("ledger and billing localize the same quantities and currency", async ({ page }) => {
   await fixture(page, { ledger: true });
   await page.goto(`${origin}/ja/app/credits`);
