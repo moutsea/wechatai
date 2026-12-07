@@ -74,3 +74,32 @@ export function personalReceipt(draft: PersonalDraft, failures: string[] = []) {
     );
   return sections.join("\n\n");
 }
+
+// Describe staged operations using the draft, without treating a test as a completed write.
+export function japanesePersonalPreview(draft: PersonalDraft, failureCount: number) {
+  const kinds = { note: "メモ", entry: "収支記録", task: "やること", reminder: "リマインダー" };
+  const sections: string[] = [];
+  for (const { before, after } of draft.changes.values()) {
+    const record = after ?? before;
+    if (!record) {
+      sections.push("新規記録の追加を取り消す");
+      continue;
+    }
+    const action = before ? (after ? "更新" : "削除") : "追加";
+    const lines = [`${kinds[record.kind]}の${action}：${plain(record.title)}`];
+    if (after?.kind === "entry")
+      lines.push(`${after.direction === "income" ? "収入" : "支出"}：${after.amount} ${after.currency}（${after.date}）`);
+    if (after?.kind === "task") lines.push(`状態：${after.completed ? "完了" : "未完了"}`);
+    if (after?.kind === "reminder") {
+      if (!after.reminderEnabled) lines.push("通知を無効にする");
+      else if (after.remindAt) {
+        const next = draft.reminderStatus(after).nextAt ?? Date.parse(after.remindAt);
+        const repeat = { daily: "毎日", weekly: "毎週", none: "1回のみ" };
+        lines.push(`通知予定：${beijingTime(next, "ja-JP")}（北京時間）、${repeat[after.repeat]}`);
+      }
+    }
+    sections.push(lines.join("\n\n"));
+  }
+  if (failureCount) sections.push(`${failureCount}件の操作を実行できませんでした。入力内容を確認してください。`);
+  return sections.length ? sections.join("\n\n") : undefined;
+}

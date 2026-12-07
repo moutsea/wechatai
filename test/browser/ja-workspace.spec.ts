@@ -1711,3 +1711,25 @@ test("Japanese daily reminder can be disabled after its first save awaits schedu
   await expect(checkbox).not.toBeChecked();
   await form.screenshot({ path: "internal-docs/ja-workspace-evidence/daily-reminder-disabled.png" });
 });
+
+test("Japanese personal assistant sends the preview language and displays the test receipt", async ({ page }) => {
+  const snapshot = await fixture(page, { models: true });
+  const plugin = await createFakeApi()<NonNullable<Snapshot["plugins"]>[number]>("/plugins", {
+    method: "POST",
+    body: JSON.stringify({ pluginId: "wechatai/personal-assistant", modelId: snapshot.assistants[0].id }),
+  });
+  snapshot.plugins = [plugin];
+  let body: unknown;
+  await page.route(`**/api/plugins/${plugin.id}/test`, (route) => {
+    body = route.request().postDataJSON();
+    return route.fulfill({ json: { text: "メモの追加：摄影展\n\nプレビュー：記録は保存されず、リマインダーも送信されません。", cost: 0.25 } });
+  });
+  await page.goto(`${origin}/ja/app/plugins?plugin=wechatai%2Fpersonal-assistant&config=${plugin.id}`);
+  await page.getByRole("button", { name: "設定をテスト", exact: true }).click();
+  const dialog = page.getByRole("dialog").last();
+  await dialog.locator("textarea").fill("メモを作って");
+  await dialog.locator('form .modal-actions .button').click();
+  await expect(dialog.locator(".research-test-result")).toContainText("プレビュー：記録は保存されず");
+  expect(body).toEqual({ query: "メモを作って", locale: "ja" });
+  await dialog.screenshot({ path: "internal-docs/ja-workspace-evidence/personal-test-preview.png" });
+});

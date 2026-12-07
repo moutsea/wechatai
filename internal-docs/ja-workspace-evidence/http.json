@@ -1,5 +1,5 @@
 {
-  "origin": "http://127.0.0.1:58545",
+  "origin": "http://127.0.0.1:38331",
   "runtime": "built Worker and static assets, local-only fixture secrets",
   "responses": [
     {
@@ -264,6 +264,16 @@
       "path": "/internal-docs/ja-workspace-evidence/wechat-deleted-plugin.png",
       "status": 404,
       "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/daily-reminder-disabled.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/personal-test-preview.png",
+      "status": 404,
+      "internal_document_absent": true
     }
   ],
   "assets": [
@@ -296,11 +306,11 @@
       "sha256": "046f265c8779d033a06e2b22fa64e85cf35e1d5dc3f1b014b017624172a326e6"
     },
     {
-      "path": "/assets/index-BuGJOOHM.js",
+      "path": "/assets/index-BD-m99g-.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 73064,
-      "sha256": "a81c7330fef0e15cc535613e5de1f6945d341081487da90d2f84b64748ffaf44"
+      "sha256": "1854b8d9b78d351f5d1504a03b3e944f4ac776019913722b26cdf6563b5846eb"
     },
     {
       "path": "/assets/index-CvLrmKHs.css",

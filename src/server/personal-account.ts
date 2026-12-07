@@ -3937,7 +3937,8 @@ export class PersonalAccount extends DurableObject<Env> {
         const query = typeof p.query === "string" ? p.query.trim() : "";
         if (!query || query.length > 2000)
           throw new AppError("invalid_query", "请输入 1–2000 字的测试问题");
-        data = await this.testModel(a, query, Math.min(1024, a.maxOutputTokens), plugin);
+        const previewLocale = plugin.pluginId === "wechatai/personal-assistant" && p.locale === "ja" ? "ja" : undefined;
+        data = await this.testModel(a, query, Math.min(1024, a.maxOutputTokens), plugin, previewLocale);
       } else if (action === "channel.save") {
         const channel = await this.prepareChannel(
           typeof p.id === "string" ? p.id : undefined,
@@ -4602,6 +4603,7 @@ export class PersonalAccount extends DurableObject<Env> {
     query: string,
     output: number,
     plugin?: StoredPlugin,
+    previewLocale?: "ja",
   ) {
     this.busy();
     const id = "test:" + crypto.randomUUID();
@@ -4620,6 +4622,7 @@ export class PersonalAccount extends DurableObject<Env> {
         output,
         now + duration,
         plugin?.id,
+        { previewLocale },
       );
     } catch (error) {
       if (
@@ -4640,9 +4643,12 @@ export class PersonalAccount extends DurableObject<Env> {
     outputLimit = a.maxOutputTokens,
     deadline = Date.now() + MODEL_TURN_TIMEOUT_MS,
     pluginInstanceId: string | null | undefined = s?.pluginInstanceId,
-    attachmentBatch?: { connectionId: string; token: string },
-    onImagePending?: (text: string) => Promise<void>,
-    recovery?: PersonalRun,
+    { attachmentBatch, onImagePending, recovery, previewLocale }: {
+      attachmentBatch?: { connectionId: string; token: string };
+      onImagePending?: (text: string) => Promise<void>;
+      recovery?: PersonalRun;
+      previewLocale?: "ja";
+    } = {},
   ) {
     const existing = this.sql
       .exec<{ status: string; response: string }>(
@@ -4883,6 +4889,7 @@ export class PersonalAccount extends DurableObject<Env> {
                     }
                   : undefined,
                 toolReplyRetry,
+                previewLocale,
               )
             : plugin?.pluginId === "wechatai/web-research" && !internal
               ? await invokeWebResearch(
@@ -5097,10 +5104,13 @@ export class PersonalAccount extends DurableObject<Env> {
         const note =
           (omitted ? "\n\n提示：部分较早的上下文本次未能带入，原始聊天记录仍然保留。" : "") +
           (result.truncated
-            ? "\n\n提示：回复已达到你设置的输出或 credits 上限，已截取可用部分。"
+            ? previewLocale === "ja"
+              ? "\n\n出力またはクレジットの上限に達したため、結果の一部を省略しました。"
+              : "\n\n提示：回复已达到你设置的输出或 credits 上限，已截取可用部分。"
             : "");
-        const preview =
-          personalDraft && !s ? "\n\n测试模式：笔记、账目与提醒未保存，也不会发送提醒。" : "";
+        const preview = previewLocale === "ja"
+          ? "\n\nプレビュー：記録は保存されず、リマインダーも送信されません。"
+          : personalDraft && !s ? "\n\n测试模式：笔记、账目与提醒未保存，也不会发送提醒。" : "";
         const reply = { text: result.text + note + preview, cost: units / 1000 };
         if (s) {
           this.sql.exec("UPDATE inbox SET sessionId = ? WHERE id = ?", s.id, id);
@@ -5604,9 +5614,7 @@ export class PersonalAccount extends DurableObject<Env> {
           saved.outputLimit,
           Math.min(deadline, saved.deadline),
           saved.pluginId,
-          saved.attachmentBatch,
-          undefined,
-          saved,
+          { attachmentBatch: saved.attachmentBatch, recovery: saved },
         )
       ).text;
     } catch (error) {
@@ -6074,8 +6082,7 @@ export class PersonalAccount extends DurableObject<Env> {
           model.maxOutputTokens,
           deadline,
           once.pluginId,
-          undefined,
-          onImagePending,
+          { onImagePending },
         )
       ).text;
     }
@@ -6213,8 +6220,7 @@ export class PersonalAccount extends DurableObject<Env> {
         a.maxOutputTokens,
         deadline,
         once ? once.pluginId : s.pluginInstanceId,
-        pending ? { connectionId, token: pending.token } : undefined,
-        onImagePending,
+        { attachmentBatch: pending ? { connectionId, token: pending.token } : undefined, onImagePending },
       )
     ).text;
   }

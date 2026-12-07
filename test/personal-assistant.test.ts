@@ -1296,6 +1296,30 @@ describe("personal assistant execution", () => {
     expect((await list(stub, p.id)).data.total).toBe(0);
     expect((await stub.snapshot()).wallet.balance).toBe(before);
   });
+  it("shows the Japanese test receipt for draft changes and preserves a plain model reply", async () => {
+    const { stub, model } = await setup();
+    const plugin = await savePlugin(stub, model.id);
+    const query = { id: plugin.id, locale: "ja", query: "メモを作って" };
+    const modelText = "模型自由回答：摄影展。";
+    modelNetwork("chat-completions", [
+      response("chat-completions", "", [{ id: "c", name: "personal_create", args: note }]),
+      response("chat-completions", "已保存笔记"),
+      response("chat-completions", modelText),
+      response("chat-completions", "", [{ id: "c", name: "personal_create", args: note }]),
+      response("chat-completions", "已保存笔记"),
+    ]);
+    const preview = await api(stub, "plugin.test", query);
+    expect(preview.ok).toBe(true);
+    expect(preview.data.text).toContain("メモの追加：摄影展");
+    expect(preview.data.text).toContain("プレビュー：記録は保存されず、リマインダーも送信されません。");
+    expect(preview.data.text).not.toMatch(/已保存笔记|测试模式/);
+    expect((await list(stub, plugin.id)).data.total).toBe(0);
+    const plain = await api(stub, "plugin.test", { ...query, query: "こんにちは" });
+    expect(plain.data.text).toBe(modelText + "\n\nプレビュー：記録は保存されず、リマインダーも送信されません。");
+    const original = await api(stub, "plugin.test", { id: plugin.id, query: query.query });
+    expect(original.data.text).toContain("测试模式");
+    expect(preview.data.cost).toBe(original.data.cost);
+  });
   it("does not save records in the web test; reports that it is a preview", async () => {
     const { stub, model } = await setup();
     const p = await savePlugin(stub, model.id);

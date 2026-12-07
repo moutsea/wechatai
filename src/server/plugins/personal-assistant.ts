@@ -22,7 +22,8 @@ import {
 } from "../llm-tools";
 import { invokePlugin, pluginOutputBudget } from "./gateway";
 import { personalContext } from "./personal-context";
-import { personalReceipt } from "./personal-receipt";
+import { limitTextTokens } from "../tokenizer";
+import { japanesePersonalPreview, personalReceipt } from "./personal-receipt";
 import {
   recordUpdateSchema,
   type PersonalDraft,
@@ -89,6 +90,7 @@ export async function invokePersonalAssistant(
   checkpoint: () => Promise<void>,
   journal?: PersonalAssistantJournal,
   toolReplyRetry: ToolReplyRetryState = { used: false },
+  previewLocale?: "ja",
 ) {
   // The advertised default and the applied default must agree with this user's config.
   const createSchema = personalRecordFields.extend({
@@ -125,6 +127,8 @@ export async function invokePersonalAssistant(
       creditUnits: creditCap,
     },
   };
+  let previewReceipt: string | undefined;
+  let previewTruncated = false;
   const outcome = await invokePlugin(request, async (invocation) => {
     const max = pluginOutputBudget(invocation);
     if (max < 1) throw new AppError("budget_too_small", "单轮 credits 上限不足以生成回复", 422);
@@ -150,14 +154,22 @@ export async function invokePersonalAssistant(
         failures: [...failures],
         ...extra,
       });
-    const completed = (text: string) => ({
-      protocolVersion: PLUGIN_PROTOCOL_VERSION,
-      runId,
-      status: "completed" as const,
-      content: [
-        { type: "text" as const, text: personalReceipt(draft, [...failures.values()]) ?? text },
-      ],
-    });
+    const completed = (text: string) => {
+      if (previewLocale === "ja") {
+        const preview = japanesePersonalPreview(draft, failures.size);
+        if (preview) {
+          // Localize the web receipt within the same output limit. Meter the original result once.
+          previewReceipt = limitTextTokens(preview, max);
+          previewTruncated = previewReceipt !== preview;
+        }
+      }
+      return {
+        protocolVersion: PLUGIN_PROTOCOL_VERSION,
+        runId,
+        status: "completed" as const,
+        content: [{ type: "text" as const, text: personalReceipt(draft, [...failures.values()]) ?? text }],
+      };
+    };
     if (saved?.finalText !== undefined) return completed(saved.finalText);
     // Save the base revision even if the first model request is interrupted.
     persist({ pendingReply });
@@ -317,11 +329,11 @@ export async function invokePersonalAssistant(
   });
   return {
     ...outcome.meter,
-    text: outcome.result.content
+    text: previewReceipt ?? outcome.result.content
       .filter((b) => b.type === "text")
       .map((b) => b.text)
       .join(""),
     estimated: false,
-    truncated: outcome.truncated,
+    truncated: outcome.truncated || previewTruncated,
   };
 }
