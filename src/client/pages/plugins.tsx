@@ -776,7 +776,9 @@ export function Plugins() {
                       ? pageCopy["例如：一只橘猫坐在窗边读书，温暖阳光，水彩风格"]
                       : testing.pluginId === "wechatai/roleplay"
                         ? pageCopy["例如：你好，今天我们去哪里？"]
-                        : pageCopy["例如：查一下 DeepSeek Harness 的功能，并附上来源"]
+                        : testing.pluginId === "wechatai/personal-assistant"
+                          ? pageCopy["记一下，下周想读一本新书"]
+                          : pageCopy["例如：查一下 DeepSeek Harness 的功能，并附上来源"]
                   }
                 />
               </label>
@@ -801,7 +803,9 @@ export function Plugins() {
                 {busy
                   ? testing.pluginId === "wechatai/image-generation"
                     ? pageCopy["正在生成图片，请稍候…"]
-                    : pageCopy["正在搜索与整理，请稍候…"]
+                    : testing.pluginId === "wechatai/web-research"
+                      ? pageCopy["正在搜索与整理，请稍候…"]
+                      : pageCopy["正在处理…"]
                   : pageCopy["开始测试"]}
                 <FlaskConical size={16} />
               </button>

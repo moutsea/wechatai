@@ -600,3 +600,11 @@ Chromium 回归在修前读到中文，修后通过。另在本地 Worker 启用
 在日语渠道页点击文本模型的测试按钮时，旧页面发送空请求体，正常确认语和超出 64 个平台输出 token 的提示都以中文显示。现在日语请求携带 `locale: "ja"`，Worker 在生成回执时将模型按要求返回的固定确认语显示为「接続に成功しました」，并复用插件预览已有的日语截断说明。模型仍收到同一个用于计量的探测问题。自由回复中出现「连接成功」时按原文显示。
 
 使用已登录的本地 Worker 账户和模型替身核对评审样本，再将实际响应交回 Chromium。正常确认消耗 0.014 credits，截断样本消耗 0.113 credits。两组日语与旧客户端空请求体的持久化计量逐字段相同，截断前保留的模型正文也相同。[正常确认](ja-workspace-evidence/channel-test-confirmation.png) · [截断提示](ja-workspace-evidence/channel-test-limit.png)
+
+### 个人助理与角色扮演的测试提示
+
+个人助理弹窗原先建议查询 DeepSeek 并列出来源；提交后，个人助理和角色扮演都提示正在搜索。共享弹窗现在按插件能力选文案。个人助理复用笔记示例，两个插件等待模型回执时均显示「処理中…」。DS Chat 继续显示正在搜索与整理，生图继续显示正在生成图片。[个人助理示例](ja-workspace-evidence/personal-test-example.png) · [个人助理处理中](ja-workspace-evidence/personal-test-pending.png) · [角色扮演处理中](ja-workspace-evidence/roleplay-test-pending.png)
+
+本地 Worker 使用模型替身实测笔记示例，回执显示「メモの追加：読書」，随后查询笔记为 0 条。角色测试仅调用模型。Chromium 逐项核对按键发出的请求和实际回执，并在请求进行中验证四类插件的状态文字。
+
+修前固定确认和截断两项 Worker 断言以及四项浏览器用例失败；含确认字样的自由回复保持原文。修后 `pnpm check` 通过，含 lint、类型检查、2,627 项 Worker 测试、528 项客户端测试、构建和 SEO。OpenClaw 27 项、七套 Chromium 183 项均通过。实际资产预览核对 59 个 HTTP 响应、11 个 JS/CSS 哈希，扫描了 386 个构建文件。[实际 HTTP 与资产记录](ja-workspace-evidence/http.json)

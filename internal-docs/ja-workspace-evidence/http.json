@@ -1,5 +1,5 @@
 {
-  "origin": "http://127.0.0.1:60469",
+  "origin": "http://127.0.0.1:38561",
   "runtime": "built Worker and static assets, local-only fixture secrets",
   "responses": [
     {
@@ -299,15 +299,40 @@
       "path": "/internal-docs/ja-workspace-evidence/image-preview.png",
       "status": 404,
       "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/channel-test-confirmation.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/channel-test-limit.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/personal-test-example.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/personal-test-pending.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/roleplay-test-pending.png",
+      "status": 404,
+      "internal_document_absent": true
     }
   ],
   "assets": [
     {
-      "path": "/assets/arrow-up-right-CX6a2mDF.js",
+      "path": "/assets/arrow-up-right-CtB6n2xW.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 5458,
-      "sha256": "1a74334c659ca7a892448ba2a75b31bf1f81716dbed15edaac1d8dbf55d20698"
+      "sha256": "c9735cdd0c6226c40df392522005d0e2a56696e3dcb03858eea62638ae945aa1"
     },
     {
       "path": "/assets/auth-CaBoElAR.js",
@@ -317,25 +342,25 @@
       "sha256": "dc15d8e4d1026d596cd6f866a49b93a531e7c7c4895114d24d1395115038c4ca"
     },
     {
-      "path": "/assets/chevron-down-BSzU2jkX.js",
+      "path": "/assets/chevron-down-CY02n0Bd.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 166,
-      "sha256": "d577a44552b2ed3f3f14942aea2d9171c18604fe4293ef59f04eb99782525fa7"
+      "sha256": "a93d52f06cbc846a3bf7d64db02bd0b229af55f4d4a6ee9130c8cfdd73e57c1c"
     },
     {
-      "path": "/assets/i18n-7R9s87ht.js",
+      "path": "/assets/i18n-jre5jcGK.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
-      "bytes": 2230234,
-      "sha256": "046f265c8779d033a06e2b22fa64e85cf35e1d5dc3f1b014b017624172a326e6"
+      "bytes": 2230467,
+      "sha256": "21ec68ea3d47714f8c6e616fe16584b7590247f402ee2a7ee457258c7e72844a"
     },
     {
-      "path": "/assets/index-3MUwDBBP.js",
+      "path": "/assets/index-Cs5ISdS3.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 73064,
-      "sha256": "38be373a31e540fa39ccf8167ef82afd34a8b06555cfe47984d4c251227cda3c"
+      "sha256": "90b104f72a712d2e73bfd58ddb77dc3bdded37f1ad816723a4b009d2517a253c"
     },
     {
       "path": "/assets/index-CvLrmKHs.css",
@@ -345,11 +370,11 @@
       "sha256": "b58ae5198c9fdb1d644429019249849dfea5ccd6d55d0879bb26e3c0aa700b68"
     },
     {
-      "path": "/assets/menu-BpPqqRpT.js",
+      "path": "/assets/menu-CrDqUqdo.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 227,
-      "sha256": "93335a8191caa16bce1babd651f05d64f8cfd4f7f1f61560885940f68af45e88"
+      "sha256": "27cbd28290dfcb1f33c66a37e8fc0aaf39e94b69ad301f0e7fffdcdc33206d57"
     },
     {
       "path": "/assets/react-BD0cjBZO.js",
@@ -359,11 +384,11 @@
       "sha256": "06f82e24623e229b93a4d49663e241971334d0b0b3ded588c45574276dbcac8c"
     },
     {
-      "path": "/assets/refresh-cw-ZKo4Zogw.js",
+      "path": "/assets/refresh-cw-BLr1ZftX.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 359,
-      "sha256": "d1d0f412c7200022b3cb606aab6ce43f3c6ea77f4fad9667edbab056dc6c65f9"
+      "sha256": "2cb540e0a3fd5e65ec23806eb9b511e9142efb0d94ee5a0ac28c1659bb6128f3"
     },
     {
       "path": "/assets/rolldown-runtime-hePW80VL.js",
@@ -373,11 +398,11 @@
       "sha256": "580ad8c58061a4dde99bde0a56905e382f0568516ee2f5b84dbfb52085709021"
     },
     {
-      "path": "/assets/ui-CPI60ZJ4.js",
+      "path": "/assets/ui-CC7ppzAO.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 5786,
-      "sha256": "72432701d8a1962e4522bba448ab2bf4ef1ce0950ec8b122986197e77204eb2d"
+      "sha256": "81f27fed51afb5a51980f5a5b112f643816cf4bf37ce93534961612e83dfa0e1"
     }
   ]
 }

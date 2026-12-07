@@ -1813,16 +1813,20 @@ test("Japanese personal assistant sends the preview language and displays the te
   });
   snapshot.plugins = [plugin];
   let body: unknown;
-  await page.route(`**/api/plugins/${plugin.id}/test`, (route) => {
+  const dialog = page.getByRole("dialog").last();
+  let busyLabel = "";
+  await page.route(`**/api/plugins/${plugin.id}/test`, async (route) => {
+    busyLabel = await dialog.locator("form .modal-actions button:disabled").innerText();
     body = route.request().postDataJSON();
     return route.fulfill({ json: { text: "メモの追加：摄影展\n\nプレビュー：記録は保存されず、リマインダーも送信されません。", cost: 0.25 } });
   });
   await page.goto(`${origin}/ja/app/plugins?plugin=wechatai%2Fpersonal-assistant&config=${plugin.id}`);
   await page.getByRole("button", { name: "設定をテスト", exact: true }).click();
-  const dialog = page.getByRole("dialog").last();
   await dialog.locator("textarea").fill("メモを作って");
   await dialog.locator('form .modal-actions .button').click();
   await expect(dialog.locator(".research-test-result")).toContainText("プレビュー：記録は保存されず");
+  await expect.soft(dialog.locator("textarea")).toHaveAttribute("placeholder", "メモして、来週新しい本を読みたい");
+  expect(busyLabel).toBe("処理中…");
   expect(body).toEqual({ query: "メモを作って", locale: "ja" });
   await dialog.screenshot({ path: "internal-docs/ja-workspace-evidence/personal-test-preview.png" });
 });
@@ -1837,16 +1841,19 @@ test("Japanese roleplay sends the preview language and displays the truncation n
   const query = "森を案内して";
   const notice = "出力またはクレジットの上限に達したため、結果の一部を省略しました。";
   let payload: unknown;
-  await page.route(`**/api/plugins/${plugin.id}/test`, (route) => {
+  const dialog = page.getByRole("dialog").last();
+  let busyLabel = "";
+  await page.route(`**/api/plugins/${plugin.id}/test`, async (route) => {
+    busyLabel = await dialog.locator("form .modal-actions button:disabled").innerText();
     payload = route.request().postDataJSON();
     return route.fulfill({ json: { text: "森の分かれ道で\n\n" + notice, cost: 0.132 } });
   });
   await page.goto(`${origin}/ja/app/plugins?plugin=wechatai%2Froleplay&config=${plugin.id}`);
   await page.getByRole("button", { name: "設定をテスト", exact: true }).click();
-  const dialog = page.getByRole("dialog").last();
   await dialog.locator("textarea").fill(query);
   await dialog.getByRole("button", { name: "テストを開始" }).click();
   await expect(dialog.locator(".research-test-result")).toContainText(notice);
+  expect(busyLabel).toBe("処理中…");
   expect(payload).toEqual({ query, locale: "ja" });
 });
 
