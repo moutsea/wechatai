@@ -500,6 +500,23 @@ test("notice failures are localized and can be retried", async ({ page }) => {
   await expect(page.locator(".notices-page [role=alert]")).toBeVisible();
 });
 
+test("Japanese channel shows how to fix a model protocol mismatch", async ({ page }) => {
+  const snapshot = await fixture(page, { models: true });
+  const model = snapshot.assistants[0];
+  const channel = snapshot.channels.find((item) => item.id === model.channelId)!;
+  channel.protocol = "chat-completions";
+  model.protocol = channel.protocol;
+  model.model = "o3-pro";
+  await page.goto(`${origin}/ja/app/channels`);
+  const warning = page
+    .locator(".channel-model-row")
+    .filter({ hasText: "o3-pro" })
+    .locator(".form-error");
+  await expect(warning).toHaveText(
+    "このOpenAIモデルはResponsesだけに対応しています。チャンネルの「カスタムAPI」でプロトコルを変更するか、対応するチャンネルを作成してモデルを追加してください。",
+  );
+});
+
 test("channel configuration and built-in provider labels use Japanese", async ({ page }) => {
   await fixture(page);
   await page.goto(`${origin}/ja/app/channels`);

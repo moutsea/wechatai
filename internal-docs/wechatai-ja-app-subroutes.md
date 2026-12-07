@@ -298,3 +298,7 @@ BASE_SHA 为 `f06f0b86b1b6a3adb5a877ee24bf5d5a4de7e0f8`，交付分支为 `featu
 Free 用户从日语插件页打开 Xiaowei 升级弹窗时，月付和年付原来均用裸 `¥` 显示。年付按钮还把翻译后的前缀与数字拼成了 `年払い · ¥割引30.8`。升级弹窗现在按报价币种显示人民币；账单页把格式化后的金额代入已有的完整日语优惠模板。限额升级提示也使用相同的人民币格式。
 
 回归用例 `Japanese Plus upgrade and annual savings identify CNY` 从公开价格页核对共享报价，再检查升级弹窗与账单页。月价为 9.90 元，年价为 88.00 元，年付节省 30.8 元，折合月均约 7.3 元。`test/limit-hint.test.tsx` 单独覆盖达到套餐限额后显示的月价。
+
+### 官方 OpenAI 渠道的协议修复提示
+
+在日语渠道页查看使用 Chat Completions 的官方 OpenAI 渠道时，`o3-pro` 的模型行原样显示中文修复说明。模型行现在将兼容性检查给出的产品提示交给已有工作台字典，日语说明指出应切换至 Responses，并给出编辑当前渠道或新建渠道的操作。浏览器用例 `Japanese channel shows how to fix a model protocol mismatch` 在同一模型行上验证了修前的中文与修后的完整日语指引。
