@@ -2134,7 +2134,7 @@ test("serves the Japanese landing pages with localized chrome and Chinese guide 
   await expect(page.locator(".seopage-skip")).toHaveText("本文へスキップ");
   await expect(page.locator('.seopage-breadcrumb a[href="/ja"]')).toHaveText("ホーム");
   await expect(page.locator(".seopage-faq h2")).toHaveText("よくある質問");
-  await expect(page.locator(".seopage-related a[href='/wechat-claude']")).toContainText(
+  await expect(page.locator(".seopage-related a[href='/ja/wechat-claude']")).toContainText(
     "WeChat で Claude を使う",
   );
   expect(withoutSwitcherLabels(await page.locator("body").innerText())).not.toMatch(
