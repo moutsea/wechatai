@@ -1,5 +1,6 @@
 import { ArrowRight, Check, ChevronDown, Copy, Plus, Terminal } from "lucide-react";
 import { pluginIconSource } from "../../shared/plugin-visuals";
+import { GROK_WAITING_MESSAGE } from "../../shared/grok-bot";
 import { useLocale } from "../locale";
 
 export function DocAgentPairing({ kind }: { kind: "openclaw" | "hermes" }) {
@@ -153,6 +154,18 @@ type Conversation = {
 
 function conversations(en: boolean): Record<string, Conversation> {
   return {
+    grok: {
+      name: "Grok Bot",
+      image: pluginIconSource("wechatai/grok") ?? "",
+      messages: [
+        ["user", en ? "@grok Reply with hello" : "@grok 回复一句你好"],
+        ["assistant", GROK_WAITING_MESSAGE],
+        ["assistant", en ? "Hello!" : "你好！"],
+      ],
+      caption: en
+        ? "This example uses a configuration created in Chinese. The second bubble confirms that the task is queued. “Hello!” is the bot’s final reply."
+        : "示意中第二条是微伴的默认入队提示，最后的「你好！」是 Grok Bot 的最终回复。",
+    },
     deepseek: {
       name: "DeepSeek",
       image: "/images/channels/deepseek.png",
