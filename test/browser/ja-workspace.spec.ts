@@ -527,6 +527,45 @@ test("channel configuration and built-in provider labels use Japanese", async ({
   await japaneseUi(page);
 });
 
+test("admin user payment totals identify CNY in Japanese", async ({ page }) => {
+  await fixture(page, { admin: true });
+  await page.route("**/api/admin/users?*", (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            id: "buyer",
+            name: "Buyer",
+            email: "buyer@example.test",
+            createdAt: Date.now(),
+            isAdmin: 0,
+            syncedAt: null,
+            planUntil: null,
+            links: null,
+            connected: null,
+            requests: null,
+            failedRequests: null,
+            lastFailureAt: null,
+            lastFailureCode: null,
+            lastFailureStatus: null,
+            credits: null,
+            lastActiveAt: null,
+            paidAmount: 9.9,
+          },
+        ],
+        page: 1,
+        total: 1,
+        totalPages: 1,
+      },
+    }),
+  );
+  await page.goto(origin + "/ja/app/admin?tab=users");
+  const row = page.getByRole("row").filter({ hasText: "buyer@example.test" });
+  const cny = new Intl.NumberFormat("ja-JP", { style: "currency", currency: "CNY" });
+  await expect(row.getByRole("cell", { name: cny.format(9.9), exact: true })).toBeVisible();
+  await page.screenshot({ path: "internal-docs/ja-workspace-evidence/admin-payment.png" });
+});
+
 test("admin overview, tabs and notice editor use Japanese", async ({ page }) => {
   await fixture(page, { admin: true });
   await page.goto(`${origin}/ja/app/admin`);

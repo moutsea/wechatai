@@ -1,4 +1,5 @@
-import { workspaceError, workspaceLabel } from "../workspace-copy";
+import type { Locale } from "../../shared/i18n";
+import { workspaceCurrency, workspaceError, workspaceLabel } from "../workspace-copy";
 import { localizedHref } from "../locale";
 import { useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/admin-page";
@@ -62,8 +63,10 @@ const compact = (n: number, locale = "zh-CN") =>
     notation: "compact",
     maximumFractionDigits: 1,
   }).format(n);
-const money = (n: number) =>
-  `¥${new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2, minimumFractionDigits: 2 }).format(n)}`;
+const money = (n: number, locale: Locale) =>
+  locale === "ja"
+    ? workspaceCurrency(locale, n, "CNY")
+    : `¥${new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2, minimumFractionDigits: 2 }).format(n)}`;
 const date = (n: number | null, time = true) =>
   n
     ? new Intl.DateTimeFormat("zh-CN", {
@@ -91,7 +94,7 @@ function Trends({ daily }: { daily: AdminDay[] }) {
   const metrics = [
     { key: "requests", name: pageCopy["成功调用"], format: number },
     { key: "failedRequests", name: pageCopy["失败调用"], format: number },
-    { key: "revenue", name: pageCopy["收入"], format: money },
+    { key: "revenue", name: pageCopy["收入"], format: (value: number) => money(value, locale) },
     { key: "newUsers", name: pageCopy["新增用户"], format: number },
     { key: "credits", name: pageCopy["Credits 消耗"], format: formatCredits },
   ] as const;
@@ -176,7 +179,7 @@ function Trends({ daily }: { daily: AdminDay[] }) {
                   <td>{number(d.requests)}</td>
                   <td>{number(d.failedRequests)}</td>
                   <td>{formatCredits(d.credits)}</td>
-                  <td>{money(d.revenue)}</td>
+                  <td>{money(d.revenue, locale)}</td>
                 </tr>
               ))}
             </tbody>
@@ -218,7 +221,7 @@ function Overview({ data }: { data: AdminOverview }) {
     },
     {
       label: pageCopy["累计收入"],
-      value: money(s.revenue),
+      value: money(s.revenue, locale),
       detail: formatCopy(pageCopy["{value0} 笔已付款订单"], { value0: number(s.paidOrders) }),
       icon: Wallet,
     },
@@ -257,7 +260,7 @@ function Overview({ data }: { data: AdminOverview }) {
           [pageCopy["成功调用"], number(today.requests)],
           [pageCopy["失败调用"], number(today.failedRequests)],
           [pageCopy["Credits 消耗"], formatCredits(today.credits)],
-          [pageCopy["收入"], money(today.revenue)],
+          [pageCopy["收入"], money(today.revenue, locale)],
         ].map(([label, val]) => (
           <div key={label}>
             <span>{label}</span>
@@ -333,11 +336,11 @@ function Overview({ data }: { data: AdminOverview }) {
                 <ArrowDownLeft size={15} />
                 {pageCopy["会员收入"]}
               </dt>
-              <dd>{money(s.membershipRevenue)}</dd>
+              <dd>{money(s.membershipRevenue, locale)}</dd>
             </div>
             <div>
               <dt>{pageCopy["Credits 购买收入"]}</dt>
-              <dd>{money(s.creditsRevenue)}</dd>
+              <dd>{money(s.creditsRevenue, locale)}</dd>
             </div>
             <div>
               <dt>{pageCopy["付费用户"]}</dt>
@@ -348,7 +351,7 @@ function Overview({ data }: { data: AdminOverview }) {
             </div>
             <div>
               <dt>{pageCopy["平均订单金额"]}</dt>
-              <dd>{money(s.paidOrders ? s.revenue / s.paidOrders : 0)}</dd>
+              <dd>{money(s.paidOrders ? s.revenue / s.paidOrders : 0, locale)}</dd>
             </div>
             <div>
               <dt>
@@ -1054,7 +1057,7 @@ export function Admin() {
                         )}
                       </td>
                       <td>{u.credits === null ? pendingStats : formatCredits(u.credits)}</td>
-                      <td>{money(u.paidAmount)}</td>
+                      <td>{money(u.paidAmount, locale)}</td>
                       <td>
                         {u.syncedAt
                           ? u.lastActiveAt
