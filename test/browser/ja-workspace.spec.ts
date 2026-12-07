@@ -535,6 +535,32 @@ for (const outcome of [
     guidance: ["生成ファイルの受信をキャンセルしました", "プロバイダーの請求"],
   },
   {
+    name: "model refusal",
+    status: "failed",
+    result: "I cannot complete this request.",
+    error: "小薇未能完成本次请求，本次未扣 credits。请调整请求后重试。",
+    guidance: ["モデルが回答を拒否", "依頼内容を変更して再試行"],
+  },
+  {
+    name: "partial work",
+    status: "failed",
+    result: "First part of the result.",
+    error: "任务只完成了部分工作，本次未扣 credits。",
+    guidance: ["タスクの一部のみ完了しました"],
+  },
+  {
+    name: "platform input limit",
+    status: "failed",
+    error: "输入超过本次平台上限，本次未扣 credits。请缩短内容后重新发送。",
+    guidance: ["入力がプラットフォームの上限を超えました", "内容を短くして再送"],
+  },
+  {
+    name: "platform input limit before submission",
+    status: "failed",
+    error: "任务未提交。\n\n输入超过本次平台上限，本次未扣 credits。请缩短内容后重新发送。",
+    guidance: ["タスクは送信されませんでした", "入力がプラットフォームの上限を超えました", "内容を短くして再送"],
+  },
+  {
     name: "clarification",
     status: "failed",
     result: clarificationQuestion,
@@ -570,6 +596,8 @@ for (const outcome of [
     await expect(notice).not.toContainText("操作を完了できませんでした");
     await expect(page.locator(".cloud-task-meta")).toContainText("課金履歴なし");
     if (result) await expect(page.locator(".cloud-task-result")).toHaveText(result);
+    if (outcome.name === "platform input limit")
+      await page.screenshot({ path: "internal-docs/ja-workspace-evidence/task-input-limit.png" });
     if (outcome.name === "user stop")
       await page.screenshot({ path: "internal-docs/ja-workspace-evidence/task-stopped.png" });
   });
