@@ -168,7 +168,8 @@ function ScrollReset({ initialDocument }: { initialDocument?: DocumentState }) {
           return;
         }
       }
-      window.scrollTo(0, 0);
+      // The destination may already have positioned a section as its data loaded.
+      if (!document.querySelector("[data-route-scroll-target]")) window.scrollTo(0, 0);
     });
     return () => cancelAnimationFrame(frame);
   }, [pathname, hash, key, initialDocument]);

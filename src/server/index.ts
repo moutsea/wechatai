@@ -900,6 +900,7 @@ app.get("/api/assets/:id", async (c) =>
   (await accountForUser(c.env, c.var.user.id)).imageAsset(c.req.param("id")),
 );
 app.get("/api/dashboard", invoke("snapshot"));
+app.post("/api/dashboard/topup-reminder", invoke("credits.claimReminder"));
 app.post("/api/onboarding/dismiss", invoke("onboarding.dismiss"));
 app.get("/api/plugins", invoke("plugin.list"));
 app.post(

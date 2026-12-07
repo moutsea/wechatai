@@ -127,6 +127,25 @@ describe("application origin validation", () => {
     expect(await save.json()).toMatchObject({ name: assistantInput.name, hasKey: true });
     expect(fetch).not.toHaveBeenCalled();
   });
+  it("keeps dashboard reads passive and requires login to claim the daily reminder", async () => {
+    const path = "/api/dashboard/topup-reminder";
+    const { id, cookie } = await signUp(env.APP_URL);
+    const auth = { ...headers, cookie };
+    const dashboard = () => request("/api/dashboard", { headers: auth });
+    expect((await dashboard()).status).toBe(200);
+    await runInDurableObject(env.ACCOUNTS.getByName(id), (_, state) => {
+      state.storage.sql.exec("UPDATE credit_buckets SET remaining=0 WHERE kind='daily'");
+    });
+    const snapshot = await dashboard();
+    expect(snapshot.status).toBe(200);
+    expect(await snapshot.json()).toMatchObject({ wallet: { daily: 0 } });
+    expect((await request(path, { method: "POST", headers })).status).toBe(401);
+    for (const show of [true, false]) {
+      const response = await request(path, { method: "POST", headers: auth });
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ show });
+    }
+  });
   it("rejects unrelated, missing, wrong-port, and wrong-protocol origins on auth and app writes", async () => {
     const { cookie } = await signUp(env.APP_URL);
     for (const origin of [

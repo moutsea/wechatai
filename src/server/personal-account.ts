@@ -28,7 +28,7 @@ import {
   type CloudAgentStatus,
 } from "../shared/cloud-agent";
 import { admitCloudAgentTask } from "./cloud-agent-admission";
-import { DAILY_CREDIT_DEFAULTS } from "../shared/credits";
+import { DAILY_CREDIT_DEFAULTS, lowDailyAllowance, TOPUP_PATH } from "../shared/credits";
 import {
   PLUGIN_LIMITS,
   availablePluginIds,
@@ -236,7 +236,9 @@ import {
   recentAgentDeliveries,
   recordWechatReceipt,
   runnableWechatInbox,
+  splitWechatReply,
   wechatInboxBudget,
+  wechatTopupReminderPrefix,
   wechatReceiptId,
 } from "./wechat-inbox";
 import { uploadWechatImage, sendUploadedWechatImage, type UploadedWechatImage } from "./wechat";
@@ -438,8 +440,9 @@ export class PersonalAccount extends DurableObject<Env> {
     });
     this.wallet = new Wallet(ctx.storage);
     this.cloud = new CloudAgentStore(ctx.storage);
-    this.cloudDelivery = new CloudAgentDelivery(ctx.storage, (task) =>
-      this.cloudDeliveryStale(task),
+    this.cloudDelivery = new CloudAgentDelivery(ctx.storage,
+      (task) => this.cloudDeliveryStale(task),
+      (text) => this.withTopupReminder(text),
     );
     this.cloudRuntime = new CloudAgentRuntime(env, this.cloud, ctx.id.toString(), {
       stopReason: (task) => this.cloudStopReason(task),
@@ -573,7 +576,7 @@ export class PersonalAccount extends DurableObject<Env> {
                 ...(plugin.pluginId === "wechatai/grok" ? { grokName: plugin.name } : {}),
               } satisfies RemoteReplySource,
             }),
-            text,
+            failed || proactive ? text : this.withTopupReminder(text),
             Date.now(),
             route.sessionId,
             route.connectionId,
@@ -3498,6 +3501,22 @@ export class PersonalAccount extends DurableObject<Env> {
     this.wallet.reap();
     this.wallet.daily(this.dailyGrants()[this.plan()]);
   }
+  private claimTopupReminder() {
+    const { day } = dayWindow();
+    if (this.getSetting("topupReminderDay", "") === day) return false;
+    const remaining = this.wallet.buckets()
+      .filter((bucket) => bucket.kind === "daily")
+      .reduce((sum, bucket) => sum + bucket.remaining, 0);
+    if (!lowDailyAllowance(remaining, this.dailyGrants()[this.plan()] * 1000)) return false;
+    this.setSetting("topupReminderDay", day);
+    return true;
+  }
+  private withTopupReminder(text: string) {
+    this.refreshWallet();
+    if (!this.claimTopupReminder()) return text;
+    const url = new URL("/app" + TOPUP_PATH, publicSiteUrl(this.env));
+    return `${text}${wechatTopupReminderPrefix}${url}`;
+  }
   // Account-scoped notification, derived from installed connections. Never broadcast
   // an upgrade to users who have no bound OpenClaw connector.
   connectorUpdateNotice(): ConnectorUpdateNotice | null {
@@ -3681,6 +3700,8 @@ export class PersonalAccount extends DurableObject<Env> {
       if (remoteAction && this.plugin(String(p.id)).pluginId !== `wechatai/${remoteKind}`)
         throw new AppError("plugin_type", "插件类型不匹配", 403);
       if (action === "snapshot") data = this.snapshot();
+      else if (action === "credits.claimReminder")
+        data = { show: this.ctx.storage.transactionSync(() => this.claimTopupReminder()) };
       else if (action === "onboarding.dismiss") {
         const dismissedAt = this.getSetting("dashboardOnboardingDismissedAt", 0) || Date.now();
         this.setSetting("dashboardOnboardingDismissedAt", dismissedAt);
@@ -6644,12 +6665,26 @@ export class PersonalAccount extends DurableObject<Env> {
               !this.linkReceivable(connectionId)
             )
               return;
-            if (reply.trim())
-              this.sql.exec(
-                "UPDATE inbox SET reply = ?, state = 'reply' WHERE id = ?",
-                reply,
-                pending.id,
-              );
+            if (reply.trim()) {
+              this.ctx.storage.transactionSync(() => {
+                if (!this.sql.exec("SELECT 1 FROM inbox WHERE id=? AND state='pending'", pending.id).toArray().length)
+                  return;
+                if (pending.reply) reply = pending.reply;
+                else if (!code || code === "insufficient_credits") {
+                  // Command acknowledgements have no session run; image runs send no text.
+                  const eligible = code === "insufficient_credits" || this.sql.exec(
+                    "SELECT 1 FROM runs WHERE id=? AND sessionId IS NOT NULL AND status='complete' AND COALESCE(json_array_length(response,'$.images'),0)=0",
+                    pending.id,
+                  ).toArray().length;
+                  if (eligible) reply = this.withTopupReminder(reply);
+                }
+                this.sql.exec(
+                  "UPDATE inbox SET reply = ?, state = 'reply' WHERE id = ?",
+                  reply,
+                  pending.id,
+                );
+              });
+            }
             else
               // A disabled OpenClaw acknowledgement still queues the job, but must
               // neither send the generic fallback nor qualify as a delivered answer.
@@ -6754,11 +6789,7 @@ export class PersonalAccount extends DurableObject<Env> {
                 );
               }
               if (!token) throw new AppError("context_missing", "请先在微信发送一条新消息");
-              parts = Array.from(pending.reply).reduce<string[]>((p, ch, index) => {
-                const i = Math.floor(index / 1500);
-                p[i] = (p[i] ?? "") + ch;
-                return p;
-              }, []);
+              parts = splitWechatReply(pending.reply);
               if (attachments.length && pending.part >= parts.length)
                 sendReceipt = await this.deliverAsset(
                   attachments[pending.part - parts.length],

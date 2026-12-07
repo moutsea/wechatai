@@ -4,7 +4,7 @@
  * still come from the billing, credit, link and plugin modules.
  */
 import { BILLING_OFFERS } from "../../../billing-offers";
-import { DAILY_CREDIT_DEFAULTS } from "../../../credits";
+import { DAILY_CREDIT_DEFAULTS, TOPUP_PATH } from "../../../credits";
 import { approxYuan } from "../../../pricing-copy";
 import { PLUGIN_LIMITS } from "../../../plugin-access";
 import { WECHAT_LINK_LIMITS } from "../../../wechat-links";
@@ -50,7 +50,7 @@ export const pricingCopyPt = {
       {
         question: "O que acontece quando os credits acabam?",
         answer: `Aguarde a renovação da cota diária no dia seguinte ou compre um pacote de recarga: ${packs}. As recargas não exigem Plus, e os credits comprados continuam válidos. Comprar uma recarga não desbloqueia recursos exclusivos do Plus.`,
-        guide: { label: "Ir para assinatura e credits", href: "/app/billing" },
+        guide: { label: "Ver pacotes de créditos", href: "/app" + TOPUP_PATH },
       },
       {
         question: "O que a Xiaowei AI do Plus pode fazer?",

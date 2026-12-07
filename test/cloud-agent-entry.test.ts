@@ -687,6 +687,7 @@ describe("cloud Agent user entry", () => {
       let uploadKey = "",
         encrypted: Uint8Array | undefined;
       const sentFiles: { id: string; item: WxItem }[] = [];
+      const sentText: string[] = [];
       const assertions: unknown[] = [];
       const network = () =>
         vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
@@ -725,6 +726,8 @@ describe("cloud Agent user entry", () => {
               const body = await request.json<{
                 msg: { client_id: string; item_list: WxItem[] };
               }>();
+              if (body.msg.item_list[0].type === 1)
+                sentText.push(body.msg.item_list[0].text_item?.text ?? "");
               if (body.msg.item_list[0].type === 4) {
                 sentFiles.push({ id: body.msg.client_id, item: body.msg.item_list[0] });
                 if (sendFails) return Response.json({ ret: 1 }, { status: 503 });
@@ -764,6 +767,7 @@ describe("cloud Agent user entry", () => {
           () => undefined,
         );
         expect(JSON.parse(raw!).message).toContain("这是需要转成 PDF 的完整中文正文。");
+        state.storage.sql.exec("UPDATE credit_buckets SET remaining=10000 WHERE kind='daily'");
         store.patch(task, {
           state: "accepted",
           jobId: "job-one",
@@ -789,6 +793,12 @@ describe("cloud Agent user entry", () => {
       for (let i = 0; i < 3 && !sentFiles.length; i++) await wake(stub);
       expect(await tasks(stub)).toMatchObject([{ state: "completed", settled: 1, delivered: 0 }]);
       expect(sentFiles.length).toBeGreaterThan(0);
+      expect(sentText.join("\n")).toContain("已生成 1 个文件");
+      expect(sentText.some((text) => text.includes("/app/billing?offer=credits_5000"))).toBe(!fileOnly);
+      expect(await api(stub, "credits.claimReminder")).toMatchObject({
+        ok: true,
+        data: { show: fileOnly },
+      });
       const downloadCount = downloads;
       const files = (await tasks(stub))[0].outputFiles!;
       expect(files).toHaveLength(1);

@@ -88,6 +88,11 @@ function BillingContent() {
   const { data, request, refresh, notify, base, user } = useApp();
   const [params] = useSearchParams();
   const requestedOffer = BILLING_OFFERS.find((offer) => offer.id === params.get("offer"));
+  const showCreditPacks = Boolean(data) && !location.hash && requestedOffer?.kind === "credits";
+  useEffect(() => {
+    if (showCreditPacks)
+      document.getElementById("credit-packs")?.scrollIntoView();
+  }, [showCreditPacks, location.key]);
   const [offers, setOffers] = useState<BillingOffer[]>(
     BILLING_OFFERS.map((o) => ({ ...o, price: o.amount / 100, currency: "cny", enabled: false })),
   );
@@ -515,7 +520,7 @@ function BillingContent() {
             </button>
           </div>
         </article>
-        <article className="plan-card panel">
+        <article className="plan-card panel" id="credit-packs" data-route-scroll-target={showCreditPacks || undefined}>
           <span className="plan-icon">
             <Coins size={25} />
           </span>
