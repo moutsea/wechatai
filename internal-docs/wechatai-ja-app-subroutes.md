@@ -518,3 +518,7 @@ Chromium 回归在修前读到中文，修后通过。另在本地 Worker 启用
 ### 首页的当前模型名称
 
 在日语渠道页将普通模型命名为「小薇」并启用后，账户快照和微信页都显示原名，旧首页却显示「Xiaowei」。首页现在依据快照里的渠道 ID 和插件实例 ID 判断名称来源。当前模型及已保存插件使用它们的名称，已删除插件等系统占位仍使用界面译文。[日语首页的当前模型](ja-workspace-evidence/current-model-name.png)
+
+### 留空时保存的渠道名称
+
+日语渠道编辑器选择 SiliconFlow 后，清空可选的渠道名称，输入框会显示「SiliconFlow」。保存时现在复用同一个服务商译名。旧构建提交「硅基流动」；修后回归同时核对提交的名称和刷新后的渠道卡。[刷新后的渠道卡](ja-workspace-evidence/provider-default-name.png)

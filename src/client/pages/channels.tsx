@@ -171,7 +171,7 @@ export function Channels() {
         request,
         {
           ...channelForm,
-          name: channelForm.name.trim() || channelProvider(providerId)?.name || "",
+          name: channelForm.name.trim() || workspaceLabel(locale, channelProvider(providerId)?.name ?? ""),
         },
         channelEditor && channelEditor !== "new" ? channelEditor : undefined,
         providerId !== "custom",

@@ -1163,6 +1163,28 @@ test("model names that match product labels retain their original text", async (
   ).toHaveCount(1);
 });
 
+test("Japanese channel save uses the displayed provider name when the optional name is empty", async ({ page }) => {
+  await fixture(page);
+  await page.goto(origin + "/ja/app/channels?new=1");
+  await page.locator("#channel-provider").selectOption("siliconflow");
+  await page.locator(".provider-advanced summary").click();
+  const name = page.getByLabel("チャンネル名", { exact: true });
+  await expect(name).toHaveValue("SiliconFlow");
+  await name.fill("");
+  await expect(name).toHaveAttribute("placeholder", "SiliconFlow");
+  await page.locator("#channel-api-key").fill("fixture-only");
+  const [saved] = await Promise.all([
+    page.waitForRequest((r) => r.method() === "POST" && new URL(r.url()).pathname === "/api/channels"),
+    page.getByRole("button", { name: "保存してモデルを取得", exact: true }).click(),
+  ]);
+  expect(saved.postDataJSON().name).toBe("SiliconFlow");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.reload();
+  const card = page.locator(".channel-card").first();
+  await expect(card.getByRole("heading")).toHaveText("SiliconFlow");
+  await card.screenshot({ path: "internal-docs/ja-workspace-evidence/provider-default-name.png" });
+});
+
 test("new channel setup and later catalog refresh both request Japanese model defaults", async ({ page }) => {
   await fixture(page);
   await page.goto(origin + "/ja/app/channels?new=1");
