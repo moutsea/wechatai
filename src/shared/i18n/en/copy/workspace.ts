@@ -1343,7 +1343,7 @@ const translations = {
   " 当前每账号同时 {value0} 个任务，每日最多 {value1} 次，{value2} 分钟后请求停止。":
     " Currently, each account supports {value0} concurrent tasks and up to {value1} tasks daily, with a stop requested after {value2} minutes.",
   "执行次数与时限以保存后的插件状态为准。":
-    "Check the saved plugin's status for execution and time limits.",
+    " Check the saved plugin's status for execution and time limits.",
   "任务内容会发送至微伴运营方的 AGT 服务及你选择的模型供应商；所选模型的渠道配置与密钥会加密同步至 AGT 用于执行。删除微伴任务记录不会同步删除 AGT 模型渠道、历史或记忆，请勿提交不希望发送的敏感信息。":
     "Task content is sent to the operator's AGT service and your selected model provider. The model's channel settings and key are encrypted and synced to AGT for execution. Deleting Wechatai task history does not delete AGT model channels, history, or memories. Avoid submitting sensitive information you do not want sent.",
   "所选模型不可用，请重新选择文本模型。":
@@ -2250,7 +2250,7 @@ const translations = {
   "使用自备模型、搜索或生图 API 时，费用另付服务商，不包含在微伴会员或 credits 内。":
     "You pay your provider separately for your own model, search, or image API. These costs are excluded from Wechatai membership and credits.",
   "费用说明.cloud":
-    "Xiaowei is available to Plus members when the operator enables the service and uses your configured text model. Model API costs are paid separately to your provider. Platform credits count task input and final reply text, plus {credits} credits per returned image. Other files incur no extra charge. Execution limits apply separately.",
+    " Xiaowei is available to Plus members when the operator enables the service. It uses your configured text model. Model API costs are paid separately to your provider. Platform credits count task input and final reply text, plus {credits} credits per returned image. Other files incur no extra charge. Execution limits apply separately. ",
   "费用说明.images":
     "AI-generated images and images returned by Xiaowei cost {credits} credits each, with prompt and reply text charged separately. Uploads, previews, and resends incur no generated-image charge. Your provider charges model API costs separately.",
   "已成功转发，等待回复...": "Forwarded successfully. Waiting for a reply...",

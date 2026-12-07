@@ -135,7 +135,10 @@ export function Credits() {
             </p>
             <p>
               {workspaceLabel(locale, IMAGE_CREDIT_COST_NOTE)}{" "}
-              <Link to={locale === "en" ? localizedHref(locale, "/docs/credits#metering") : "/docs/credits#metering"}>{pageCopy["查看计费教程"]}</Link>。
+              <Link to={locale === "en" ? localizedHref(locale, "/docs/credits#metering") : "/docs/credits#metering"}>
+                {pageCopy["查看计费教程"]}
+              </Link>
+              {locale === "en" ? "." : "。"}
             </p>
             <p>
               {

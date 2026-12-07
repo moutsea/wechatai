@@ -1137,6 +1137,10 @@ test("Check service status requests English and shows the latest cloud usage", a
   await expect(result).toContainText("3 of 30 tasks used today. 1 of 2 running.");
   await result.click({ trial: true });
   await result.screenshot({ path: "test-results/en-workspace/cloud-service-status-en.png" });
+  await page.getByRole("button", { name: "Edit configuration" }).click();
+  await expect(page.getByRole("dialog").getByText(/Xiaowei is available to Plus members/)).toContainText(
+    "Execution limits apply separately. Internal model and tool usage",
+  );
 });
 
 test("saved Grok editor uses English connection status on mobile", async ({ page }) => {
@@ -1171,6 +1175,12 @@ test("ledger and billing localize the same quantities and currency", async ({ pa
   );
   await expect(page.getByText("Actual usage 0.548 credits", { exact: true })).toBeVisible();
   expect(localized.map((row) => row.amount)).toEqual(["-0.548", "+1,000"]);
+  const rules = page.locator(".credit-rules");
+  await rules.locator("summary").click();
+  await expect(rules).toContainText("View billing guide.");
+  await expect(rules.locator("small")).toContainText(
+    "Execution limits apply separately. Cloud tasks are charged",
+  );
   await page.goto(`${origin}/app/credits`);
   await expect(page.locator(".ledger-row")).toHaveCount(2);
   const defaultRows = await page.locator(".ledger-row").evaluateAll((rows) =>
@@ -1196,6 +1206,9 @@ test("ledger and billing localize the same quantities and currency", async ({ pa
   await expect(planPrices).toContainText(prices("en-US")[0]);
   await expect(page.locator(".plan-price").nth(2)).toContainText(prices("en-US")[1]);
   await expect(page.locator(".credit-pack-options")).toContainText("5,000 credits");
+  await expect(page.locator(".billing-footnote")).toContainText(
+    "membership and credits. Xiaowei is available to Plus members when the operator enables the service. It uses your configured text model.",
+  );
   await page.goto(`${origin}/app/billing`);
   await expect(page.locator(".billing-page")).toBeVisible();
   await expect(planPrices).toContainText(prices("zh-CN")[0]);
