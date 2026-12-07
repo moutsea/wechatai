@@ -1,5 +1,5 @@
 {
-  "origin": "http://127.0.0.1:51607",
+  "origin": "http://127.0.0.1:58545",
   "runtime": "built Worker and static assets, local-only fixture secrets",
   "responses": [
     {
@@ -254,15 +254,25 @@
       "path": "/internal-docs/ja-workspace-evidence/provider-default-name.png",
       "status": 404,
       "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/reminder-saved-pending.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/wechat-deleted-plugin.png",
+      "status": 404,
+      "internal_document_absent": true
     }
   ],
   "assets": [
     {
-      "path": "/assets/arrow-up-right-D9RGe4M6.js",
+      "path": "/assets/arrow-up-right-CX6a2mDF.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 5458,
-      "sha256": "da5448bfb6e93a2181bec6949ecf3d1b3fc22c5ae2cc73cadc258b90d8b7b706"
+      "sha256": "1a74334c659ca7a892448ba2a75b31bf1f81716dbed15edaac1d8dbf55d20698"
     },
     {
       "path": "/assets/auth-CaBoElAR.js",
@@ -272,18 +282,25 @@
       "sha256": "dc15d8e4d1026d596cd6f866a49b93a531e7c7c4895114d24d1395115038c4ca"
     },
     {
-      "path": "/assets/chevron-down-CP29ingw.js",
+      "path": "/assets/chevron-down-BSzU2jkX.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 166,
-      "sha256": "a0785ea9126499d52053bb6ad94817c6b641e39efd39a45ed648622ef93ab969"
+      "sha256": "d577a44552b2ed3f3f14942aea2d9171c18604fe4293ef59f04eb99782525fa7"
     },
     {
-      "path": "/assets/i18n-CW02PVxV.js",
+      "path": "/assets/i18n-7R9s87ht.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
-      "bytes": 2229673,
-      "sha256": "43efd7a0405a2bce493d0112db04964444f542ac19b6f34835e6161c6b980397"
+      "bytes": 2230234,
+      "sha256": "046f265c8779d033a06e2b22fa64e85cf35e1d5dc3f1b014b017624172a326e6"
+    },
+    {
+      "path": "/assets/index-BuGJOOHM.js",
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "bytes": 73064,
+      "sha256": "a81c7330fef0e15cc535613e5de1f6945d341081487da90d2f84b64748ffaf44"
     },
     {
       "path": "/assets/index-CvLrmKHs.css",
@@ -293,18 +310,11 @@
       "sha256": "b58ae5198c9fdb1d644429019249849dfea5ccd6d55d0879bb26e3c0aa700b68"
     },
     {
-      "path": "/assets/index-DYaWjBrU.js",
-      "status": 200,
-      "content_type": "text/javascript; charset=utf-8",
-      "bytes": 73069,
-      "sha256": "5ecd83ce332a3f62dff78f0bcaccd3b1d3b23db80cea5f2bb1e4cac666da4127"
-    },
-    {
-      "path": "/assets/menu-CEyvFCK7.js",
+      "path": "/assets/menu-BpPqqRpT.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 227,
-      "sha256": "d17c35bc1425856d6799ddef7c43130ecba032672532b5d7475b291bd7d6b218"
+      "sha256": "93335a8191caa16bce1babd651f05d64f8cfd4f7f1f61560885940f68af45e88"
     },
     {
       "path": "/assets/react-BD0cjBZO.js",
@@ -314,11 +324,11 @@
       "sha256": "06f82e24623e229b93a4d49663e241971334d0b0b3ded588c45574276dbcac8c"
     },
     {
-      "path": "/assets/refresh-cw-Dg615khk.js",
+      "path": "/assets/refresh-cw-ZKo4Zogw.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 359,
-      "sha256": "89a1263a6985c1f063018ac576955f1a3dffd83226109b8559b5729b1cf980a7"
+      "sha256": "d1d0f412c7200022b3cb606aab6ce43f3c6ea77f4fad9667edbab056dc6c65f9"
     },
     {
       "path": "/assets/rolldown-runtime-hePW80VL.js",
@@ -328,11 +338,11 @@
       "sha256": "580ad8c58061a4dde99bde0a56905e382f0568516ee2f5b84dbfb52085709021"
     },
     {
-      "path": "/assets/ui-D2MJdZcE.js",
+      "path": "/assets/ui-CPI60ZJ4.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 5786,
-      "sha256": "f54fe879ca1da52188c16831ec7c4c9b05404f01196472930adf5fcf57374755"
+      "sha256": "72432701d8a1962e4522bba448ab2bf4ef1ce0950ec8b122986197e77204eb2d"
     }
   ]
 }

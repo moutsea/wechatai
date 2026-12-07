@@ -23,7 +23,7 @@ import { DashboardOnboarding } from "./dashboard-onboarding";
 import { dashboardSetupProgress } from "../../shared/onboarding";
 import { trackFunnel } from "../analytics-client";
 import { useLocale } from "../locale";
-import { dashboardCopy, formatCopy, hasDefaultSessionTitle, sessionChannelName } from "../../shared/i18n/dashboard";
+import { dashboardCopy, formatCopy, hasDefaultSessionTitle, sessionAssistantName, sessionChannelName } from "../../shared/i18n/dashboard";
 export function Dashboard() {
   const { data, user, base, request } = useApp();
   const { locale } = useLocale();
@@ -70,14 +70,7 @@ export function Dashboard() {
   const { currentSession } = data;
   // The snapshot returns these built-in labels as display strings, including on older accounts.
   const entryName = sessionChannelName(locale, currentSession) || copy.notSet;
-  let assistantName = currentSession?.assistantName || copy.notSet;
-  if (currentSession && !currentSession.channelId) {
-    const plugin = data.plugins?.find((p) => p.id === currentSession.pluginInstanceId);
-    if (plugin) assistantName = plugin.name;
-    else if (assistantName === source.deletedPlugin) assistantName = copy.deletedPlugin;
-    else if (assistantName === source.model) assistantName = copy.model;
-    else if (assistantName === source.cloudName) assistantName = copy.cloudName;
-  }
+  const assistantName = sessionAssistantName(locale, data) || copy.notSet;
   const setup = dashboardSetupProgress(data);
   const maximum = Math.max(...data.activity.map((a) => a.credits), 1);
   const activity = Array.from({ length: 7 }, (_, i) => {

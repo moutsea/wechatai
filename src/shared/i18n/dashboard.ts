@@ -29,3 +29,17 @@ export function sessionChannelName(locale: Locale, session: Snapshot["currentSes
     return dashboardCopy[locale].dashboard.executionModelUnavailable;
   return session.channelName;
 }
+
+export function sessionAssistantName(
+  locale: Locale,
+  { currentSession: session, plugins }: Pick<Snapshot, "currentSession" | "plugins">,
+) {
+  if (!session || session.channelId) return session?.assistantName;
+  const plugin = plugins?.find((p) => p.id === session.pluginInstanceId);
+  if (plugin) return plugin.name;
+  const copy = dashboardCopy[locale].dashboard;
+  if (session.assistantName === zh.dashboard.deletedPlugin) return copy.deletedPlugin;
+  if (session.assistantName === zh.dashboard.model) return copy.model;
+  if (session.assistantName === zh.dashboard.cloudName) return copy.cloudName;
+  return session.assistantName;
+}

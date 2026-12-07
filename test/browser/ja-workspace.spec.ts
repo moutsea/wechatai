@@ -1457,7 +1457,7 @@ test("Japanese billing return waits for the account when the session arrives lat
     .toBeNull();
 });
 
-test("Japanese dashboard preserves names of the selected model and plugin", async ({ page }) => {
+test("Japanese dashboard and WeChat preserve configured names and identify a deleted plugin", async ({ page }) => {
   const snapshot = await fixture(page, { models: true, remotePlugin: "openclaw" });
   const model = snapshot.assistants[0];
   model.name = "小薇";
@@ -1484,8 +1484,17 @@ test("Japanese dashboard preserves names of the selected model and plugin", asyn
   };
   await page.reload();
   await expect(currentModel).toHaveText(plugin.name);
+  await page.goto(origin + "/ja/app/wechat");
+  const currentService = page.locator(".binding-details strong").nth(1);
+  await expect(currentService).toHaveText(plugin.name);
+
   snapshot.plugins = [];
   await page.reload();
+  await expect(currentService).toHaveText("削除済みのプラグイン");
+  await page.locator(".binding-details").screenshot({
+    path: "internal-docs/ja-workspace-evidence/wechat-deleted-plugin.png",
+  });
+  await page.goto(origin + "/ja/app");
   await expect(currentModel).toHaveText("削除済みのプラグイン");
 });
 
