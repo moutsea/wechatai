@@ -170,6 +170,9 @@ for (const locale of locales) {
       await expect(steps.nth(index)).toContainText(label);
       await expect(steps.nth(index).locator("small")).toHaveText(dashboard.stepPending);
     }
+    const ai = locale === "es" || locale === "pt" ? "IA" : "AI";
+    await expect(steps.nth(2)).toContainText(ai);
+    expect(dashboard.firstReplyNotice).toContain(ai);
     await expect(page.getByRole("heading", { name: dashboard.firstSessionTitle })).toBeVisible();
     await expect(page.getByRole("status", { name: membership.label })).toBeVisible();
     await expect(page.locator(".topbar .site-language button")).toBeVisible();

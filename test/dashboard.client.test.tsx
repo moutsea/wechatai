@@ -84,6 +84,7 @@ it("shows each recorded milestone independently and keeps completed steps availa
   await render();
   const links = Array.from(container.querySelectorAll<HTMLAnchorElement>(".onboarding-strip a"));
   const states = () => links.map((link) => link.querySelector("small")?.textContent);
+  expect(links[2].textContent).toContain("在微信提问并收到首个 AI 回答");
   expect(links.map((link) => link.getAttribute("href"))).toEqual([
     "/app/channels?new=1",
     "/app/wechat",
@@ -117,13 +118,13 @@ it("shows the first-reply notice only on the winning visit, even if polling fini
   data.firstReplyNoticePending = false;
   await open();
   await act(async () => finish({ show: true }));
-  expect(container.querySelector('[role="status"]')?.textContent).toBe("你已收到第一条微信回复。");
+  expect(container.querySelector('[role="status"]')?.textContent).toBe("你已在微信收到首个 AI 回答。");
   // Revisit with an earlier snapshot, as another tab could do.
   await act(async () => root.render(null));
   data.firstReplyNoticePending = true;
   state.request.mockResolvedValue({ show: false });
   await open();
-  expect(container.textContent).not.toContain("你已收到第一条微信回复。");
+  expect(container.textContent).not.toContain("你已在微信收到首个 AI 回答。");
 });
 
 it("shows loading, distinguishes failure, and retries successfully", async () => {
