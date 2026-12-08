@@ -802,6 +802,24 @@ for (const reply of [
   });
 }
 
+test("Japanese model test explains billing for an ordinary provider 402", async ({ page }) => {
+  const { assistants } = await fixture(page, { models: true });
+  const model = assistants[0];
+  const error = upstreamPaymentError({ APP_URL: origin } as Env, model.baseUrl, 402)!;
+  expect(error.code).toBe("upstream_payment_required");
+  await page.route(`**/api/models/${model.id}/test`, (route) =>
+    route.fulfill({ status: error.status, json: { error: error.code, message: error.message } }),
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(origin + "/ja/app/channels");
+  await page.getByRole("button", { name: `モデル「${model.name}」をテスト` }).click();
+  const alert = page.getByRole("alert");
+  await expect(alert).toContainText("プロバイダー側で残高と請求状況を確認してください");
+  await expect(alert).toContainText("モデルの利用料はWechataiのクレジットとは別に請求されます");
+  await expect(alert).toContainText("今回のリクエストでWechataiのクレジットは消費されていません");
+  await alert.screenshot({ path: "internal-docs/ja-workspace-evidence/model-test-provider-402.png" });
+});
+
 test("Japanese model test explains a provider 401 and the cooldown on retry", async ({ page }) => {
   const { assistants } = await fixture(page, { models: true });
   const model = assistants[0];
