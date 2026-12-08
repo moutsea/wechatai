@@ -698,3 +698,7 @@ Plus 用户保存首个文本模型后，账户已有当前会话，微信链接
 ### 普通模型供应商要求付费
 
 在日语渠道页点击模型测试，普通供应商返回 HTTP 402 时，通知会请用户前往该供应商核对余额和账单，并说明模型服务单独计费、本次未消耗 Wechatai credits。日语词典按 Worker 的 `upstream_payment_required` 错误码提供说明。[模型测试扣费提示](ja-workspace-evidence/model-test-provider-402.png)
+
+### 小薇配置弹窗中的服务状态
+
+在 390 像素宽的配置弹窗点击「サービス状態を確認」，当日用量和运行数显示在当前配置的状态栏。日语分支复用弹窗已有的 `showStatus` 回调，使用 Worker 回执中的四个数值。手机用例在打开的弹窗内核对 7 / 30 和 1 / 2，并检查该结果能接收点击。[手机配置弹窗](ja-workspace-evidence/cloud-service-status-390.png)

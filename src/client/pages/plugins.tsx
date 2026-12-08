@@ -414,7 +414,7 @@ export function Plugins() {
                 return;
               }
               if (isCloudAgent(p)) {
-                const report = locale === "en" ? showStatus : notify;
+                const report = locale === "en" || locale === "ja" ? showStatus : notify;
                 setBusy(p.id);
                 void request<{
                   text: string;
