@@ -593,6 +593,30 @@ for (const receipt of [
     notice: "現在クラウドアカウントを作成できないため、タスクは送信されず、クレジットは消費されていません。しばらくしてから再試行してください。失敗が続く場合は運営者に連絡してください。",
   },
   {
+    name: "a model channel registration refusal",
+    task: {
+      status: "failed",
+      error: "所选模型暂时无法接入云端，任务未提交，未扣 credits。请检查模型渠道配置；若持续失败，请联系运营方检查模型渠道权限与容量。",
+    },
+    status: "失敗",
+    notice: "選択したモデルをクラウドに接続できなかったため、タスクは送信されず、クレジットは消費されていません。モデルのチャンネル設定を確認してください。失敗が続く場合は、チャンネルの権限と容量を確認するよう運営者に依頼してください。",
+  },
+  {
+    name: "an incomplete result after content filtering",
+    task: {
+      status: "failed",
+      error: "云端未返回完整结果，本次未扣 credits。可缩小任务范围或调整请求后重试。",
+    },
+    status: "失敗",
+    notice: "クラウドから完全な結果が返らなかったため、今回のタスクでクレジットは消費されていません。タスクの範囲を絞るか、依頼内容を調整してから再試行してください。",
+  },
+  {
+    name: "an empty model result",
+    task: { status: "failed", error: "云端任务没有返回可用结果，本次未扣 credits。" },
+    status: "失敗",
+    notice: "クラウドタスクから利用可能な結果が返らなかったため、今回のタスクでクレジットは消費されていません。",
+  },
+  {
     name: "a stop before submission",
     task: { status: "cancelled", error: "用户请求停止云端任务。\n\n任务未提交，未扣 credits。" },
     status: "停止済み",

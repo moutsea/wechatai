@@ -768,3 +768,11 @@ Worker 已将首次提交的两种失败原因分别保存。日语任务详情�
 上游首次提交返回 HTTP 400 后，原任务可能已被接收。后台用 GET 核对原任务，尚未确认时会把详情原因更新为「云端提交响应异常。」。日语详情现在提示等待原任务状态确定、请勿重发。手机回归覆盖核对后直达详情和刷新。[390px 提交核对回执](ja-workspace-evidence/task-submit-http400.png)
 
 首次开通云端账户遇到 HTTP 429 时，Worker 只尝试开户，任务未提交，钱包余额和流水均未变。日语详情说明开户暂不可用、未提交、未消耗 credits，并提示稍后重试，持续失败时联系运营方。手机回归覆盖同一回执的直达和刷新。[390px 开户失败回执](ja-workspace-evidence/task-account-not-provisioned.png)
+
+## 第三十轮返工
+
+日语任务详情按 Worker 保存的失败原因显示对应说明。三条手机回归均覆盖直接打开原任务和刷新页面。
+
+- 模型因内容过滤而提前结束时，详情说明结果不完整、本次未扣 credits，并提示缩小任务范围或调整请求。[结果不完整](ja-workspace-evidence/task-incomplete-result.png)
+- 模型只返回空白时，详情说明没有可用结果、本次未扣 credits。[空结果](ja-workspace-evidence/task-empty-result.png)
+- 自带模型首次注册渠道收到 HTTP 403 时，详情说明任务未提交、本次未扣 credits，并提示检查渠道配置。若持续失败，可联系运营方核对渠道权限与容量。[渠道注册被拒](ja-workspace-evidence/task-model-channel-refused.png)
