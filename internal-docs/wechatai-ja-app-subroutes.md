@@ -722,3 +722,13 @@ Plus 用户保存首个文本模型后，账户已有当前会话，微信链接
 ### 同一渠道中已登记的模型 ID
 
 在渠道页用不同显示名添加相同模型 ID 时，Worker 返回 HTTP 400 和 `model_exists`。日语表单会指出该 ID 已在本渠道登记，可直接选择或编辑已有模型。浏览器用例从提示返回渠道卡，打开已有模型并核对其 ID。[模型 ID 冲突提示](ja-workspace-evidence/duplicate-model.png)
+
+### 微信二维码再次生成的等待时间
+
+首次取码后立即点击「QRコードを再生成」，Worker 返回 HTTP 429 和 `qr_cooldown`。日语提示会明确等待时间从上次申请起算，满 30 秒可再次生成。[二维码等待提示](ja-workspace-evidence/qr-cooldown.png)
+
+### 验证记录
+
+在上一提交 `ac44949` 的客户端产物上运行本轮三条 Chromium 用例，均捕获到通用重试或重新保存提示。补齐日语词典后，同一组用例 3/3 通过，覆盖任务详情刷新、从重复 ID 提示回到原模型，以及首次取码后重新生成。
+
+`pnpm check` 通过 lint、类型检查、2,658 项 Worker 测试、562 项客户端测试、构建和 SEO；OpenClaw 27 项通过。本地 Worker 资产预览核对 77 个 HTTP 响应、11 个资源哈希及 419 个构建文件，三个新增截图路径均返回 404。[资产核验记录](ja-workspace-evidence/http.json)

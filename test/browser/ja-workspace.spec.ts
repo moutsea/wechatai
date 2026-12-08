@@ -1808,7 +1808,7 @@ test("Japanese WeChat distinguishes the remote entry label from a channel's own 
   await expect(page.locator(".connection-detail strong").first()).toHaveText("远程 Agent");
 });
 
-test("first Japanese QR request uses the page locale and shows the saved link after refresh", async ({ page }) => {
+test("first Japanese QR request keeps its localized link after refresh and explains the regeneration cooldown", async ({ page }) => {
   const snapshot = await fixture(page);
   await page.route("**/api/wechat/bind", (route) => {
     const id = snapshot.selectedConnectionId;
@@ -1835,6 +1835,16 @@ test("first Japanese QR request uses the page locale and shows the saved link af
   await page.locator(".wechat-link-toolbar").screenshot({
     path: "internal-docs/ja-workspace-evidence/first-wechat-qr.png", animations: "disabled",
   });
+  await page.route(`**/api/wechat/links/${snapshot.selectedConnectionId}/rebind`, (route) =>
+    route.fulfill({
+      status: 429,
+      json: { error: "qr_cooldown", message: "二维码刚刚申请过，请稍等 30 秒再重新获取。" },
+    }),
+  );
+  await page.getByRole("button", { name: "QRコードを再生成", exact: true }).click();
+  const notice = page.locator(".toast.error");
+  await expect(notice).toContainText("QRコードを再生成するには、前回の取得から30秒待ってください。");
+  await notice.screenshot({ path: "internal-docs/ja-workspace-evidence/qr-cooldown.png" });
 });
 
 test("Japanese loading and history confirmation use existing workspace actions", async ({

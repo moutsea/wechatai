@@ -2094,6 +2094,7 @@ const translations = {
   "error.cloud_model_required": "Xiaoweiで使用するテキストモデルを設定してください。",
   "error.membership_expired": "メンバーシップの有効期限が切れました。プランを確認してください。",
   "error.plugin_disabled": "プラグインは無効です。設定を確認してください。",
+  "error.qr_cooldown": "QRコードを再生成するには、前回の取得から30秒待ってください。",
   "error.wechat_expired": "WeChat接続の有効期限が切れました。再接続してください。",
   "error.forbidden": "この操作を行う権限がありません。",
   "error.unauthorized": "ログインの有効期限が切れました。再度ログインしてください。",
