@@ -575,6 +575,15 @@ for (const receipt of [
     notice: "クラウドへの送信リクエストが競合しました。同じタスクを再送しないでください。",
   },
   {
+    name: "HTTP 400 during reconciliation",
+    task: {
+      status: "submitting", stopping: true, unconfirmed: true,
+      error: "云端提交响应异常。",
+    },
+    status: "送信中 · 停止を確認中",
+    notice: "クラウドへの送信時に正常な応答を受信できませんでした。元のタスクの状態が確定するまでは、再送せずにお待ちください。",
+  },
+  {
     name: "a stop before submission",
     task: { status: "cancelled", error: "用户请求停止云端任务。\n\n任务未提交，未扣 credits。" },
     status: "停止済み",
