@@ -99,6 +99,13 @@ for (const locale of locales) {
     await dialog.getByRole("button", { name: onboarding.later }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page.locator(".dashboard h1")).toContainText("Alex");
+    const steps = page.locator(".onboarding-strip a");
+    await expect(steps).toHaveCount(3);
+    const labels = [dashboard.setupModelTest, dashboard.setupWechat, dashboard.setupFirstReply];
+    for (const [index, label] of labels.entries()) {
+      await expect(steps.nth(index)).toContainText(label);
+      await expect(steps.nth(index).locator("small")).toHaveText(dashboard.stepPending);
+    }
     await expect(page.getByRole("heading", { name: dashboard.firstSessionTitle })).toBeVisible();
     await expect(page.getByRole("status", { name: membership.label })).toBeVisible();
     await expect(page.locator(".topbar .site-language button")).toBeVisible();
@@ -106,6 +113,33 @@ for (const locale of locales) {
     if (locale !== "ja") await expect(page.locator("body")).not.toContainText(/\p{Script=Han}/u);
   });
 }
+
+test("keeps completed steps on a mobile dashboard after showing the first reply once", async ({ page }) => {
+  const snapshot = await createFakeApi()<Snapshot>("/dashboard");
+  snapshot.plan = "free";
+  snapshot.onboardingDismissedAt = 1;
+  snapshot.activation = { firstModelTestAt: null, firstWechatConnectedAt: 1, firstWechatReplyAt: 2 };
+  snapshot.firstReplyNoticePending = true;
+  await page.route("**/api/dashboard", (route) => route.fulfill({ json: snapshot }));
+  await page.route("**/api/dashboard/first-reply-notice", (route) => {
+    const show = snapshot.firstReplyNoticePending;
+    snapshot.firstReplyNoticePending = false;
+    return route.fulfill({ json: { show } });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(origin + DASHBOARD_PATH);
+  const copy = dashboardCopy["zh-CN"].dashboard;
+  const notice = page.getByRole("status").filter({ hasText: copy.firstReplyNotice });
+  const strip = page.locator(".onboarding-strip");
+  await expect(notice).toBeVisible();
+  const states = [copy.stepPending, copy.stepComplete, copy.stepComplete];
+  await expect(strip.locator("small")).toHaveText(states);
+  await notice.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "test-results/onboarding-checklist/mobile-first-reply.png" });
+  await page.reload();
+  await expect(strip.locator("small")).toHaveText(states);
+  await expect(notice).toHaveCount(0);
+});
 
 test("switching languages keeps the open onboarding step, query, and fragment", async ({
   page,

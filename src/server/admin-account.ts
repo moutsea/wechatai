@@ -1,7 +1,18 @@
 import type { AdminAccountStats, AdminUsage } from "../shared/admin";
+import type { ActivationMilestones } from "../shared/types";
 import { dayWindow } from "./wallet";
 import { readAccountRetention } from "./account-retention";
 import { wechatLinkKey, WECHAT_LINK_LIMITS } from "../shared/wechat-links";
+
+export function readActivationMilestones(
+  setting: <T>(key: string, fallback: T) => T,
+): ActivationMilestones {
+  return {
+    firstModelTestAt: setting<number | null>("firstModelTestAt", null),
+    firstWechatConnectedAt: setting<number | null>("firstWechatConnectedAt", null),
+    firstWechatReplyAt: setting<number | null>("firstWechatReplyAt", null),
+  };
+}
 
 // Internal RPC only. Return aggregates, never messages, record titles, API keys or plugin config.
 // Reading statistics must not grant daily credits, schedule alarms, or change chat state.
@@ -104,9 +115,7 @@ export function readAdminAccountStats(
       ? {}
       : { retention: readAccountRetention(sql, registeredAt, now, collectionStart) }),
     activation: {
-      firstModelTestAt: setting<number | null>("firstModelTestAt", null),
-      firstWechatConnectedAt: setting<number | null>("firstWechatConnectedAt", null),
-      firstWechatReplyAt: setting<number | null>("firstWechatReplyAt", null),
+      ...readActivationMilestones(setting),
       lastWechatReplyAt: setting<number | null>("lastWechatReplyAt", null),
       deliveredWechatReplies: setting("deliveredWechatReplies", 0),
     },

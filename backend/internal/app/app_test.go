@@ -380,6 +380,37 @@ func TestMembershipReadsOneSnapshotDuringConcurrentGifts(t *testing.T) {
 	}
 }
 
+func checkNoticeClaim(t *testing.T, a *app.App, id accounts.ID, action string, want bool) {
+	t.Helper()
+	r := call(t, a, id, rpc.User, "target-user", "api", []any{action}, 1, true)
+	var result struct{ Data string }
+	var response struct {
+		OK   bool
+		Data struct{ Show *bool }
+	}
+	if r.Code != http.StatusOK || json.Unmarshal(r.Body.Bytes(), &result) != nil ||
+		json.Unmarshal([]byte(result.Data), &response) != nil || !response.OK ||
+		response.Data.Show == nil || *response.Data.Show != want {
+		t.Fatalf("%s (want show=%t): %d %s", action, want, r.Code, r.Body.String())
+	}
+}
+
+func TestFirstReplyNoticeClaimsImportedPendingSettingOnce(t *testing.T) {
+	a, id := setup(t)
+	h, err := a.Accounts.Acquire(t.Context(), id, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer h.Close()
+	const action = "onboarding.claimFirstReply"
+	checkNoticeClaim(t, a, id, action, false)
+	if _, err := h.DB.ExecContext(t.Context(), "INSERT INTO settings(key,value) VALUES ('firstReplyNoticePending','true')"); err != nil {
+		t.Fatal(err)
+	}
+	checkNoticeClaim(t, a, id, action, true)
+	checkNoticeClaim(t, a, id, action, false)
+}
+
 func TestTopupReminderUsesDailyCreditsAndResetsAtBeijingMidnight(t *testing.T) {
 	a, id := setup(t)
 	h, err := a.Accounts.Acquire(t.Context(), id, false)
@@ -389,16 +420,7 @@ func TestTopupReminderUsesDailyCreditsAndResetsAtBeijingMidnight(t *testing.T) {
 	defer h.Close()
 	claim := func(want bool) {
 		t.Helper()
-		r := call(t, a, id, rpc.User, "target-user", "api", []any{"credits.claimReminder"}, 1, true)
-		var result struct{ Data string }
-		var action struct {
-			OK   bool
-			Data struct{ Show bool }
-		}
-		if r.Code != http.StatusOK || json.Unmarshal(r.Body.Bytes(), &result) != nil ||
-			json.Unmarshal([]byte(result.Data), &action) != nil || !action.OK || action.Data.Show != want {
-			t.Fatalf("claim (want show=%t): %d %s", want, r.Code, r.Body.String())
-		}
+		checkNoticeClaim(t, a, id, "credits.claimReminder", want)
 	}
 	setDaily := func(remaining int64) {
 		t.Helper()
