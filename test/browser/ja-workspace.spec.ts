@@ -574,6 +574,12 @@ for (const receipt of [
     status: "送信中 · 停止を確認中",
     notice: "クラウドへの送信リクエストが競合しました。同じタスクを再送しないでください。",
   },
+  {
+    name: "a stop before submission",
+    task: { status: "cancelled", error: "用户请求停止云端任务。\n\n任务未提交，未扣 credits。" },
+    status: "停止済み",
+    notice: "ユーザーが停止を要求しました。 タスクは送信されず、クレジットは消費されていません。",
+  },
 ] as const) {
   test(`Japanese task receipt for ${receipt.name} on direct access and refresh`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });

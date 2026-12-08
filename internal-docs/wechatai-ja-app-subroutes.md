@@ -760,3 +760,5 @@ Worker 已将首次提交的两种失败原因分别保存。日语任务详情�
 ## 第二十八轮返工
 
 上游首次提交返回 409 时，Worker 保留原任务并核对云端记录。日语详情提示「元のタスクを確認しています。再送せずにお待ちください。」。后续核对仍未找到原任务时，Worker 会改用较短的冲突原因，页面也保留勿重发的指引。[390px 提交冲突回执](ja-workspace-evidence/task-submit-conflict.png)
+
+用户在首次向上游提交前停止任务，详情显示「停止済み」，并说明任务未提交且未消耗 credits。回归测试覆盖手机直达与刷新。[390px 提交前停止回执](ja-workspace-evidence/task-stop-before-submit.png)
