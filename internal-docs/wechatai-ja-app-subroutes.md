@@ -626,3 +626,13 @@ PR #72 创建后，GitHub 报告任务分支与 `main` 存在冲突。任务分�
 ### KimiSeek 导入时的渠道数上限
 
 免费账户已使用 3 个渠道时，新增渠道弹窗的一键导入会收到 `403 channel_limit`。弹窗和通知均显示日语渠道上限提示，说明可删除不用的渠道或调整方案。[渠道满额提示](ja-workspace-evidence/import-channel-limit.png)
+
+### 原生命令的会话分隔行
+
+微信端 OpenClaw 执行 `/new` 或 `/reset` 后，平台会在原会话写入一条系统分隔行。日语会话页在打开和刷新时都用日语显示命令与保留历史记录的说明。相同字面的用户消息和助手回复仍按原文显示。[手机会话记录](ja-workspace-evidence/native-command-history.png)
+
+### 本轮验证
+
+在整合提交 `d928a1ee` 的独立副本运行新增断言，日语充值回调的 Worker 用例和 4 项浏览器用例均复现评审问题。修后这 5 项通过。完整 `pnpm check` 通过，含 lint、类型检查、2,658 项 Worker 测试、562 项客户端测试、构建及 SEO。OpenClaw 27 项通过，八套 Chromium 共 293 项通过，其中日语 93 项、英语 105 项。
+
+另用本地 Worker 实测 8 项并在 Chromium 回放 10 项，包含认证后的充值失败、过期、渠道满额，以及已持久化的命令分隔行。充值失败和过期前后，同一账户的渠道、模型、方案、钱包和账本逐字段一致。外部模型和 KimiSeek 使用本地替身。实际构建核验了 62 个 HTTP 响应、11 个 JS/CSS 哈希和 419 个构建文件。[HTTP 与资产记录](ja-workspace-evidence/http.json)

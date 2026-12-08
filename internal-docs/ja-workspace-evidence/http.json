@@ -1,5 +1,5 @@
 {
-  "origin": "http://127.0.0.1:47933",
+  "origin": "http://127.0.0.1:60069",
   "runtime": "built Worker and static assets, local-only fixture secrets",
   "responses": [
     {
@@ -324,15 +324,30 @@
       "path": "/internal-docs/ja-workspace-evidence/roleplay-test-pending.png",
       "status": 404,
       "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/recharge-retry.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/import-channel-limit.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/native-command-history.png",
+      "status": 404,
+      "internal_document_absent": true
     }
   ],
   "assets": [
     {
-      "path": "/assets/arrow-up-right-TQZulUIz.js",
+      "path": "/assets/arrow-up-right-NwkaOAT2.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 5542,
-      "sha256": "e18176f24c2703dad3098ed5f81bf9e7d82ef9badc14b66815980f825b4e3e14"
+      "sha256": "ff32a6f4b39ae7f2dea194fe1b81aaa8e810ff5c71eaaee5b6dc7dda85748ec7"
     },
     {
       "path": "/assets/auth-CaBoElAR.js",
@@ -342,25 +357,25 @@
       "sha256": "dc15d8e4d1026d596cd6f866a49b93a531e7c7c4895114d24d1395115038c4ca"
     },
     {
-      "path": "/assets/chevron-down-BV4D_62J.js",
+      "path": "/assets/chevron-down-D_41iPNH.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 166,
-      "sha256": "71c0e1ee57f526ef3a6584ebe45cb4f7e98c1f97d83f99bca90851b3db4e9331"
+      "sha256": "9f40e27921dfb930b9672601a4fc31b20e14c2341a0866470e4d12e2df237afa"
     },
     {
-      "path": "/assets/i18n-C01YoDMk.js",
+      "path": "/assets/i18n-oNLk0SLQ.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
-      "bytes": 2507169,
-      "sha256": "a3c25be42aeb76eed096c0455cf4d8e5c84981946e2af9d461ed0c6840f25eec"
+      "bytes": 2507606,
+      "sha256": "1da21dfb86e44ab5eecdd50a59ff7b03c818cdb9a2801d34ad4b949272a19836"
     },
     {
-      "path": "/assets/index-DH1e_zOZ.js",
+      "path": "/assets/index-CENbqZbK.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 73834,
-      "sha256": "0a1bc0fb421905c7a5252f8849b20c6ab3cfe56471905dc0c8f5a729da8b6513"
+      "sha256": "f046beff6f9821e6dbfed7bbf935bce75fe5167396358b219d8b7bd16f18fc30"
     },
     {
       "path": "/assets/index-gai41ZYl.css",
@@ -370,11 +385,11 @@
       "sha256": "12fd645cd841574c927dbad79456370f772acb2fd4bb4738e0ff0979a365d05c"
     },
     {
-      "path": "/assets/menu-DwhrKJEn.js",
+      "path": "/assets/menu-DMGRNCrI.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 227,
-      "sha256": "f58150712696c149d6388a05f74c5a6d1d56e27bc9b230244c6f6100ba534a99"
+      "sha256": "bbc5bdf17d7ee43033b8cea360de336a60400ee71c5c8357369c89b41253d5e1"
     },
     {
       "path": "/assets/react-BD0cjBZO.js",
@@ -384,11 +399,11 @@
       "sha256": "06f82e24623e229b93a4d49663e241971334d0b0b3ded588c45574276dbcac8c"
     },
     {
-      "path": "/assets/refresh-cw-CGy8Trm8.js",
+      "path": "/assets/refresh-cw-2g9c27T5.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 359,
-      "sha256": "338765089bc4ce7cdc71e4ee5758b8212262e61593ece5fdd8d5ad33d9f02211"
+      "sha256": "677eba143909300e15cf3cce154b353ec915417d64c5ee98530a454d39289351"
     },
     {
       "path": "/assets/rolldown-runtime-hePW80VL.js",
@@ -398,11 +413,11 @@
       "sha256": "580ad8c58061a4dde99bde0a56905e382f0568516ee2f5b84dbfb52085709021"
     },
     {
-      "path": "/assets/ui-CvIQR_YA.js",
+      "path": "/assets/ui-DV5-Cdw1.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 6092,
-      "sha256": "07de3375d13ac2a4b30c773d033f35b5c24123745b85c1fc57172dd773b45e73"
+      "sha256": "a3ef7fe9518c60e0626729638399c22a382839b284979032df8baf54f4db9261"
     }
   ]
 }

@@ -6,7 +6,7 @@ import { workspaceCopy as esCopy } from "../shared/i18n/es/copy/workspace";
 import { workspaceCopy as jaCopy } from "../shared/i18n/ja/copy/workspace";
 import { workspaceCopy as enCopy } from "../shared/i18n/en/copy/workspace";
 import { ChevronDown, MessageCircle, RotateCcw } from "lucide-react";
-import { SESSION_CONTEXT_RESET_MESSAGE, type ChatMessage } from "../shared/types";
+import type { ChatMessage } from "../shared/types";
 import { formatCopy } from "../shared/i18n/dashboard";
 import { workspaceCredits, workspaceLabel } from "./workspace-copy";
 import { ChatMarkdown, CopyMessage } from "./chat-markdown";
@@ -46,10 +46,10 @@ export function ChatMessageBubble({
 
   if (message.role === "system") {
     let text = message.content;
-    if (locale === "en") {
+    if (locale === "ja" || locale === "en") {
       const native = /^(.+) 原生命令 \/(new|reset) 已返回；微伴历史记录保留。$/.exec(text);
       text = native
-        ? formatCopy(enCopy["{agent} 原生命令 /{command} 已返回；微伴历史记录保留。"], {
+        ? formatCopy(workspaceLabel(locale, "{agent} 原生命令 /{command} 已返回；微伴历史记录保留。"), {
             agent: native[1],
             command: native[2],
           })
@@ -58,9 +58,7 @@ export function ChatMessageBubble({
     return (
       <div className="context-divider">
         <RotateCcw size={13} />
-        {locale === "ja" && message.content === SESSION_CONTEXT_RESET_MESSAGE
-          ? jaCopy[SESSION_CONTEXT_RESET_MESSAGE]
-          : text}
+        {text}
       </div>
     );
   }

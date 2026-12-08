@@ -1689,6 +1689,34 @@ test("new unnamed Japanese conversations localize only the automatic title after
   await expect(titles).toHaveText(["新しい会話"]);
 });
 
+test("Japanese native command history localizes system rows and preserves message bodies", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await fixture(page, { models: true, sessionHistory: true });
+  const original = "OpenClaw 原生命令 /new 已返回；微伴历史记录保留。";
+  const messages = [
+    { role: "user", content: original },
+    { role: "assistant", content: original },
+    { role: "system", content: original },
+    { role: "system", content: "OpenClaw 原生命令 /reset 已返回；微伴历史记录保留。" },
+  ].map((message, index) => ({
+    ...message, id: index + 1, sessionId: "s1", createdAt: Date.now() + index,
+    inputTokens: 0, outputTokens: 0, cost: 0, model: "", estimated: false,
+  }));
+  await page.route("**/api/sessions/s1/messages", (route) => route.fulfill({ json: messages }));
+  await page.goto(origin + "/ja/app/sessions?id=s1");
+  const dividers = page.locator(".context-divider");
+  const expected = ["new", "reset"].map(
+    (command) => `OpenClaw が /${command} に応答しました。Wechataiの会話履歴は保持されています。`,
+  );
+  await expect(dividers).toHaveText(expected);
+  await page.reload();
+  await expect(dividers).toHaveText(expected);
+  await expect(page.locator(".chat-message .message-content")).toHaveText([original, original]);
+  await page.locator(".session-messages").screenshot({
+    path: "internal-docs/ja-workspace-evidence/native-command-history.png",
+  });
+});
+
 test("Japanese session history keeps the reset divider localized after refresh", async ({ page }) => {
   await fixture(page, { models: true, sessionHistory: true });
   await page.goto(origin + "/ja/app/sessions?id=s1");
