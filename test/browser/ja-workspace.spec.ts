@@ -555,6 +555,38 @@ test("Japanese task detail asks the user to wait when the submission response is
   });
 });
 
+for (const receipt of [
+  {
+    name: "submission conflict",
+    task: {
+      status: "submitting", stopping: true, unconfirmed: true,
+      error: "云端请求冲突，正在核对原任务；不会重新提交。",
+    },
+    status: "送信中 · 停止を確認中",
+    notice: "クラウドへの送信リクエストが競合しました。元のタスクを確認しています。再送せずにお待ちください。",
+  },
+  {
+    name: "submission conflict during reconciliation",
+    task: {
+      status: "submitting", stopping: true, unconfirmed: true,
+      error: "云端请求发生冲突。",
+    },
+    status: "送信中 · 停止を確認中",
+    notice: "クラウドへの送信リクエストが競合しました。同じタスクを再送しないでください。",
+  },
+] as const) {
+  test(`Japanese task receipt for ${receipt.name} on direct access and refresh`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await fixture(page, { task: { ...receipt.task, delivery: "pending", result: "", credits: undefined } });
+    await page.goto(origin + "/ja/app/tasks/task-1");
+    for (const action of ["direct", "refresh"]) {
+      if (action === "refresh") await page.reload();
+      await expect(page.locator(".cloud-task-status")).toHaveText(receipt.status);
+      await expect.soft(page.locator(".cloud-task-error"), action).toHaveText(receipt.notice);
+    }
+  });
+}
+
 test("Japanese file transfer in progress explains automatic retry and cancellation after refresh", async ({ page }) => {
   await fixture(page, { task: { ...fileTransferDetails.retrying, credits: undefined, result: "" } });
   await page.goto(origin + "/ja/app/tasks/task-1");
