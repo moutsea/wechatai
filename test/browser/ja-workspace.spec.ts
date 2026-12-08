@@ -843,6 +843,26 @@ test("Japanese model test explains a provider 401 and the cooldown on retry", as
   }
 });
 
+test("Japanese model test explains how to correct an upstream 404", async ({ page }) => {
+  const { assistants } = await fixture(page, { models: true });
+  const model = assistants[0];
+  await page.route(`**/api/models/${model.id}/test`, (route) =>
+    route.fulfill({
+      status: 502,
+      json: {
+        error: "model_http_error",
+        message: "模型服务返回 404，请检查渠道 Base URL、接口协议和模型 ID 是否匹配服务商文档",
+      },
+    }),
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(origin + "/ja/app/channels");
+  await page.getByRole("button", { name: `モデル「${model.name}」をテスト` }).click();
+  const alert = page.getByRole("alert");
+  await expect(alert).toContainText(/HTTP 404.*Base URL.*APIプロトコル.*モデルID.*プロバイダーのドキュメント/);
+  await alert.screenshot({ path: "internal-docs/ja-workspace-evidence/model-test-404.png" });
+});
+
 for (const kind of ["model", "channel"] as const) {
   test(`Japanese deletion warning preserves personal assistant settings and records for ${kind}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
