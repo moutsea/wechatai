@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Route } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { extname } from "node:path";
 import { DASHBOARD_PATH, LOCALE_DEFINITIONS, localizedPath } from "../../src/shared/i18n";
@@ -12,7 +12,7 @@ const locales = ["en", "ja", "ko", "es", "pt"] as const;
 const chineseUi =
   /微伴|工作台|新手引导|选择用途|准备服务|连接微信|添加渠道|微信待连接|新的对话|我的微信|已删除插件/;
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ context }) => {
   const snapshot = await createFakeApi()<Snapshot>("/dashboard");
   Object.assign(snapshot, {
     channels: [],
@@ -28,7 +28,7 @@ test.beforeEach(async ({ page }) => {
   snapshot.connection = { status: "disconnected" };
   snapshot.wallet.dailyGrant = 100;
   snapshot.cloudAgent.ready = true;
-  await page.route("**/*", async (route) => {
+  await context.route("**/*", async (route) => {
     const { pathname } = new URL(route.request().url());
     if (pathname === "/api/dashboard") return route.fulfill({ json: snapshot });
     if (pathname === "/api/auth/get-session") {
@@ -64,6 +64,70 @@ test.beforeEach(async ({ page }) => {
       return route.fulfill({ status: 404 });
     }
   });
+});
+
+test("returning to a dashboard tab after switching accounts discards the previous progress", async ({
+  context,
+  page,
+}) => {
+  const snapshot = await createFakeApi()<Snapshot>("/dashboard");
+  snapshot.onboardingDismissedAt = 1;
+  const alexSnapshot = {
+    ...snapshot,
+    activation: { firstModelTestAt: null, firstWechatConnectedAt: 1, firstWechatReplyAt: 2 },
+    firstReplyNoticePending: true,
+  };
+  const alex = { id: "a", name: "Alex", email: "alex@example.test" };
+  const bea = { id: "b", name: "Bea", email: "bea@example.test" };
+  let user: typeof alex | null = alex;
+  await context.route("**/api/auth/get-session*", (route) =>
+    route.fulfill({ json: user && { user, session: { id: user.id, userId: user.id, token: user.id } } }),
+  );
+  await context.route("**/api/auth/sign-out", (route) => {
+    user = null;
+    return route.fulfill({ json: { success: true } });
+  });
+  await context.route("**/api/auth/sign-in/email", (route) => {
+    expect(route.request().postDataJSON().email).toBe(bea.email);
+    user = bea;
+    return route.fulfill({ json: { token: bea.id, user } });
+  });
+  let pendingSnapshot: Route | undefined;
+  let bClaims = 0;
+  await context.route("**/api/dashboard", (route) => {
+    if (!user) return route.fulfill({ status: 401, json: { error: "unauthorized" } });
+    if (user === bea && route.request().frame().page() === page) {
+      pendingSnapshot = route;
+      return;
+    }
+    return route.fulfill({ json: user === alex ? alexSnapshot : snapshot });
+  });
+  await context.route("**/api/dashboard/first-reply-notice", (route) => {
+    if (user === bea) bClaims++;
+    return route.fulfill({ json: { show: false } });
+  });
+  const states = page.locator(".onboarding-strip small");
+  await page.goto(origin + "/app");
+  await expect(states).toHaveText(["待完成", "已完成", "已完成"]);
+  const other = await context.newPage();
+  await other.goto(origin + "/app");
+  await other.locator("button.user-row").click();
+  await other.getByRole("button", { name: "退出登录" }).click();
+  await other.waitForURL(origin + "/");
+  await other.goto(origin + "/login");
+  await other.locator("input[type=email]").fill(bea.email);
+  await other.locator("input[type=password]").fill("fixture-password");
+  await other.getByRole("button", { name: "登录工作台" }).click();
+  await expect(other.locator(".dashboard h1")).toContainText(bea.name);
+  await page.bringToFront();
+  // Headless Chromium keeps both pages visible. Notify the real auth client's tab-resume listener.
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect.poll(() => Boolean(pendingSnapshot)).toBe(true);
+  await expect(states).toHaveCount(0);
+  await pendingSnapshot!.fulfill({ json: snapshot });
+  await expect(page.locator(".dashboard h1")).toContainText(bea.name);
+  await expect(states).toHaveText(["待完成", "待完成", "待完成"]);
+  expect(bClaims).toBe(0);
 });
 
 for (const locale of locales) {

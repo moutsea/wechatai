@@ -238,10 +238,9 @@ export function Dashboard() {
       </div>
       {data.activation && (
         <ActivationChecklist
-          key={user.email}
           milestones={data.activation}
           hasChannels={data.channels.length > 0}
-          noticePending={Boolean(user.email && data.firstReplyNoticePending)}
+          noticePending={Boolean(data.firstReplyNoticePending)}
         />
       )}
       <div className="dashboard-columns">
