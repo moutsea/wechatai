@@ -545,6 +545,18 @@ test("Japanese file transfer in progress explains automatic retry and cancellati
 const clarificationQuestion = "请提供需要汇总的日期范围。";
 for (const outcome of [
   {
+    name: "busy submission",
+    status: "failed",
+    error: "云端服务繁忙，任务未接收，未扣 credits，请稍后重试。",
+    guidance: ["混み合っているため、タスクは受け付けられませんでした", "しばらくしてから再試行"],
+  },
+  {
+    name: "refused submission",
+    status: "failed",
+    error: "云端服务拒绝了任务，未扣 credits。请稍后重试；若持续失败，请联系运营方。",
+    guidance: ["タスクの受け付けを拒否", "しばらくしてから再試行", "失敗が続く場合は運営者に連絡"],
+  },
+  {
     name: "user stop",
     status: "cancelled",
     error: "用户请求停止云端任务。\n\n云端任务已停止，本次未扣 credits。",
@@ -644,6 +656,8 @@ for (const outcome of [
     await expect(notice).not.toContainText("操作を完了できませんでした");
     await expect(page.locator(".cloud-task-meta")).toContainText("課金履歴なし");
     if (result) await expect(page.locator(".cloud-task-result")).toHaveText(result);
+    if (outcome.name === "refused submission")
+      await notice.screenshot({ path: "internal-docs/ja-workspace-evidence/task-submit-refused.png" });
     if (outcome.name === "invalid generated files")
       await notice.screenshot({ path: "internal-docs/ja-workspace-evidence/task-file-limit.png" });
     if (outcome.name === "platform input limit")
