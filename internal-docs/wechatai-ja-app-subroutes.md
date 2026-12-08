@@ -646,3 +646,13 @@ PR #72 创建后，GitHub 报告任务分支与 `main` 存在冲突。任务分�
 ### 删除模型或整个渠道
 
 两个确认框均说明哪些数据会被永久删除。使用受影响模型的个人助理配置和记录会保留，继续生成回答前需要重选回答模型。其他依赖被删模型的插件配置及相关会话消息会被清除。只删除模型时，渠道和其他模型会保留。[删除模型](ja-workspace-evidence/delete-model.png) · [删除渠道](ja-workspace-evidence/delete-channel.png)
+
+### 首次模型会话的微信连接
+
+Plus 账户保存首个文本模型时，即使尚未绑定微信也会自动创建会话。对找不到关联连接的会话，日语列表与详情现在显示「未連携（WeChat）」。已关联时仍显示用户保存的连接名称。[手机刷新后的会话详情](ja-workspace-evidence/first-session-connection.png)
+
+### 本轮验证
+
+在上一轮提交 `6ead707b` 的构建上，四个新增 Chromium 用例分别复现了续费提示、模型与渠道的两个删除确认框，以及首次会话的连接状态问题。修后四项通过。390px 下，刷新详情后可直接读到「未連携」，连接有名称时列表和详情均显示原名。
+
+完整 `pnpm check` 通过，含 lint、类型检查、2,658 项 Worker 测试、562 项客户端测试、构建与 SEO。OpenClaw 27 项、八套 Chromium 的 297 项具名用例均通过，其中日语 97 项、英语 105 项。构建后的本地 Worker 实测 66 个 HTTP 响应、11 个 JS/CSS 资源哈希，419 个构建文件通过内部文档隔离检查。[HTTP 与资产记录](ja-workspace-evidence/http.json)

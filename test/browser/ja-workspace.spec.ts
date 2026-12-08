@@ -1695,6 +1695,37 @@ test("Japanese loading and history confirmation use existing workspace actions",
   await expect(page).toHaveURL(`${origin}/ja/app/sessions`);
 });
 
+test("Japanese first model session shows its WeChat connection status in the list and after refresh", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const snapshot = await fixture(page, { models: true });
+  const now = Date.now();
+  const session = {
+    id: "first-session", connectionId: "default", assistantId: snapshot.assistants[0].id,
+    title: "新的对话", autoTitle: true, archived: false, messageCount: 0,
+    createdAt: now, updatedAt: now, resetAt: 0,
+  };
+  await page.route("**/api/sessions", (route) => route.fulfill({ json: [session] }));
+  await page.route("**/api/sessions/first-session/messages", (route) => route.fulfill({ json: [] }));
+  await page.goto(origin + "/ja/app/sessions");
+  const row = page.locator(".session-item");
+  const status = "未連携（WeChat）";
+  await expect(row).toContainText(status);
+  await row.click();
+  const heading = page.locator(".session-heading");
+  await expect(heading).toContainText(status);
+  await page.reload();
+  await expect(heading).toContainText(status);
+  await page.locator(".session-detail-head").screenshot({ path: "internal-docs/ja-workspace-evidence/first-session-connection.png" });
+
+  snapshot.connections = [{
+    id: session.connectionId, name: "仕事用WeChat", status: "connected",
+    createdAt: now, paused: false, currentSessionId: session.id,
+  }];
+  await page.reload();
+  await expect(heading).toContainText("仕事用WeChat");
+  await expect(row).toContainText("仕事用WeChat");
+});
+
 test("new unnamed Japanese conversations localize only the automatic title after refresh", async ({ page }) => {
   const snapshot = await fixture(page, { models: true });
   const assistantId = snapshot.assistants[0].id;

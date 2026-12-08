@@ -1,5 +1,5 @@
 {
-  "origin": "http://127.0.0.1:60069",
+  "origin": "http://127.0.0.1:47231",
   "runtime": "built Worker and static assets, local-only fixture secrets",
   "responses": [
     {
@@ -339,15 +339,35 @@
       "path": "/internal-docs/ja-workspace-evidence/native-command-history.png",
       "status": 404,
       "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/payment-processing.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/delete-model.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/delete-channel.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/first-session-connection.png",
+      "status": 404,
+      "internal_document_absent": true
     }
   ],
   "assets": [
     {
-      "path": "/assets/arrow-up-right-NwkaOAT2.js",
+      "path": "/assets/arrow-up-right-CDyi5KEY.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 5542,
-      "sha256": "ff32a6f4b39ae7f2dea194fe1b81aaa8e810ff5c71eaaee5b6dc7dda85748ec7"
+      "sha256": "2095e637fbeee7ce1362949e77f90a053ff68c9a98bc852afa94ac73f99018b7"
     },
     {
       "path": "/assets/auth-CaBoElAR.js",
@@ -357,25 +377,25 @@
       "sha256": "dc15d8e4d1026d596cd6f866a49b93a531e7c7c4895114d24d1395115038c4ca"
     },
     {
-      "path": "/assets/chevron-down-D_41iPNH.js",
+      "path": "/assets/chevron-down-DDJshwUR.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 166,
-      "sha256": "9f40e27921dfb930b9672601a4fc31b20e14c2341a0866470e4d12e2df237afa"
+      "sha256": "e08fe49d5fd51a0ac3cd8f86af985910d8e958861b95c349a92051cf2831219a"
     },
     {
-      "path": "/assets/i18n-oNLk0SLQ.js",
+      "path": "/assets/i18n-CmzkmPiz.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
-      "bytes": 2507606,
-      "sha256": "1da21dfb86e44ab5eecdd50a59ff7b03c818cdb9a2801d34ad4b949272a19836"
+      "bytes": 2507950,
+      "sha256": "84e748ae779ea95a025333bf0923df75771ba790a2b2da1045d0c38421f54768"
     },
     {
-      "path": "/assets/index-CENbqZbK.js",
+      "path": "/assets/index-CUomHAaB.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 73834,
-      "sha256": "f046beff6f9821e6dbfed7bbf935bce75fe5167396358b219d8b7bd16f18fc30"
+      "sha256": "deb878f9b3dc0694862e1cd6059faa144518d236ea6de8dada4c7c3f28894ca5"
     },
     {
       "path": "/assets/index-gai41ZYl.css",
@@ -385,11 +405,11 @@
       "sha256": "12fd645cd841574c927dbad79456370f772acb2fd4bb4738e0ff0979a365d05c"
     },
     {
-      "path": "/assets/menu-DMGRNCrI.js",
+      "path": "/assets/menu-D9FZO608.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 227,
-      "sha256": "bbc5bdf17d7ee43033b8cea360de336a60400ee71c5c8357369c89b41253d5e1"
+      "sha256": "ccf8dcbb089cc3d645c03cb23245f8f837f962fb0819202a0b415a4e976cb384"
     },
     {
       "path": "/assets/react-BD0cjBZO.js",
@@ -399,11 +419,11 @@
       "sha256": "06f82e24623e229b93a4d49663e241971334d0b0b3ded588c45574276dbcac8c"
     },
     {
-      "path": "/assets/refresh-cw-2g9c27T5.js",
+      "path": "/assets/refresh-cw-ByKa3mP9.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 359,
-      "sha256": "677eba143909300e15cf3cce154b353ec915417d64c5ee98530a454d39289351"
+      "sha256": "554eefc9046f71347ff45b4227cab41e1068c54b2d0150fd22fe2cf901573f3b"
     },
     {
       "path": "/assets/rolldown-runtime-hePW80VL.js",
@@ -413,11 +433,11 @@
       "sha256": "580ad8c58061a4dde99bde0a56905e382f0568516ee2f5b84dbfb52085709021"
     },
     {
-      "path": "/assets/ui-DV5-Cdw1.js",
+      "path": "/assets/ui-8oeER_Cb.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 6092,
-      "sha256": "a3ef7fe9518c60e0626729638399c22a382839b284979032df8baf54f4db9261"
+      "sha256": "88801c46784b57379df62696d192f346d3ceb341f3112b8132671313455a7d1e"
     }
   ]
 }
