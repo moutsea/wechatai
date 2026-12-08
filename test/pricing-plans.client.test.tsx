@@ -153,24 +153,32 @@ it("compares the enforced plan limits and Plus access in matching rows", async (
       (e) => e.textContent,
     );
   expect(values("free")).toEqual([
-    String(DAILY_CREDIT_DEFAULTS.free),
+    "不支持",
     `${WECHAT_LINK_LIMITS.free} 个`,
     `${PLUGIN_LIMITS.free} 个`,
     "不支持",
     "不支持",
-    "不支持",
+    `${DAILY_CREDIT_DEFAULTS.free} credits`,
   ]);
   const plusValues = [
-    String(DAILY_CREDIT_DEFAULTS.plus),
+    "支持",
     `${WECHAT_LINK_LIMITS.plus} 个`,
     "不限",
     "支持",
     "支持",
-    "支持",
+    `${DAILY_CREDIT_DEFAULTS.plus} credits`,
   ];
   expect(values("month")).toEqual(plusValues);
   expect(values("year")).toEqual(plusValues);
   const rows = [...container.querySelectorAll(".plans-comparison tbody tr")];
+  expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual([
+    "小薇 AI 云端助手",
+    "微信连接",
+    "插件配置",
+    "图片与文件输入",
+    "网页查看聊天记录",
+    "每日赠额",
+  ]);
   expect(rows.map((row) => row.querySelector("td:last-child")?.textContent)).toEqual(plusValues);
   expect(rows.map((row) => row.querySelector("td")?.textContent)).toEqual(values("free"));
   for (const plan of ["free", "month", "year"]) {
