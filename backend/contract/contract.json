@@ -38,6 +38,7 @@
     "cloud.storage",
     "cloud.task",
     "cloud.tasks",
+    "credits.claimReminder",
     "model.save",
     "notification.revoke",
     "notification.status",

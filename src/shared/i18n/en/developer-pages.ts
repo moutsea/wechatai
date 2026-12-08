@@ -2,11 +2,18 @@ import type { TranslationPage } from "../index";
 import { MUSE_FAQ_EN } from "./data/developer-content-en";
 
 /**
- * English metadata for the four developer HTML pages. The bodies are hand-written
+ * English metadata for the developer HTML pages. The bodies are hand-written
  * components, so these entries carry no `content` and only publish the URL.
  * The SEO layer imports this same table to keep page metadata and JSON-LD aligned.
  */
 export const DEVELOPER_PAGES_EN = {
+  "/developers/grok": {
+    title: "Grok Bot WeChat integration with MCP and a webhook Routine | Wechatai",
+    name: "Grok Bot developer guide",
+    description:
+      "Connect an existing Grok Bot to WeChat. Configure the MCP connector, register a webhook Routine, and claim tasks, upload reply images and retry result delivery.",
+    updatedAt: "2026-12-06",
+  },
   "/developers/plugins": {
     title: "Plugin protocol developer docs: API, JSON Schema and examples | Wechatai",
     name: "Plugin protocol and developer docs",

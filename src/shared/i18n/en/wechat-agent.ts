@@ -11,7 +11,7 @@ const content: SeoPage = {
   h1: "Connect an agent to WeChat, not just a model",
   lede: "A model waits for your question; an agent does the work. Once it is connected to WeChat, the difference comes down to one thing: when the task finishes, it messages you first.",
   answer:
-    "Wechatai can connect an existing hosted Muse assistant, or OpenClaw or Hermes running on your own device. The agent manages its own models, tools, and memory, so you do not configure another model in Wechatai. Bind through the WeChat ClawBot QR code first, then pair the agent using its guide; scanning does not automatically switch the current chat entry.",
+    "Wechatai can connect your Grok Bot, a hosted Muse assistant, or OpenClaw or Hermes running on your own device. The agent manages its own models, tools, and memory, so you do not configure another model in Wechatai. Bind through the WeChat ClawBot QR code first, then pair the agent using its guide; scanning does not automatically switch the current chat entry.",
   primaryKeyword: "connect an agent to WeChat",
   secondaryKeywords: [
     "WeChat AI agent",
@@ -55,8 +55,10 @@ So the question is not "how good are its answers" but **whether you have tasks t
     },
     {
       id: "paths",
-      title: "Choose a hosted Muse environment or your own device",
+      title: "Choose the connection for your agent",
       body: `**Existing hosted Muse assistant:** Add Muse on the Wechatai plugins page, send the connection command to your Muse main chat, and let Muse install and enable the hook in its hosted environment. Do not run it in a local terminal, and do not enter a model key in Wechatai. See the [Muse guide](/developers/muse).
+
+**Existing Grok Bot:** Send the plugin setup instructions to your bot. It registers its webhook routine through the Wechatai remote MCP connector. A text task from WeChat triggers the routine, and the completed reply returns to that chat. See [Connect Grok Bot to WeChat](/wechat-grok-bot).
 
 **OpenClaw and Hermes:** You install and run these. Wechatai forwards WeChat messages and does not host either agent in the cloud. Choose the runtime device by how you use it:
 
@@ -92,8 +94,8 @@ OpenClaw and Hermes need "receive scheduled tasks and background result pushes" 
       body: `Connecting several agents is common: one for work, one for personal life, one for crawlers. Wechatai gives each agent a different shortcut name and separates calls with patch-style syntax:
 
 - \`/use shortcut\` switches the current agent; later messages go to it.
-- \`@shortcut task\` calls it once without switching the current plugin.
-- \`/exit\` returns to ordinary model chat.
+- \`@shortcut task\` calls the agent once without making it the default plugin. If there is no active chat, Wechatai opens one with an available text model. That model handles your next ordinary message. If no text model is available and no plugin is selected, your next ordinary message prompts you to choose a model or plugin.
+- \`/exit\` leaves the plugin. If a text model is available, you return to ordinary model chat. Otherwise, no model is selected.
 - \`/wx status\` shows which plugin is current.
 
 Free can bind 1 WeChat link and Plus up to 10, which is enough to keep a work account and a personal account separate. For detailed multi-agent setup, see [using multiple OpenClaw instances in WeChat](/docs/multiple-openclaw-in-wechat).`,
@@ -103,7 +105,7 @@ Free can bind 1 WeChat link and Plus up to 10, which is enough to keep a work ac
       title: "Fees: who pays for the agent's internal calls",
       body: `This is the most misunderstood part, so state it plainly:
 
-- **Wechatai credits** cover only the text sent into the plugin and the final reply; proactive pushes are charged on output only. No matter how many times the agent calls a model internally, Wechatai does not meter it again.
+- **Wechatai credits** cover the text sent into the plugin and the final reply. Wechatai also charges for each accepted image in a Grok Bot reply. For plugins that support proactive pushes, pushes are charged on output only. No matter how many times the agent calls a model internally, Wechatai does not meter it again.
 - **Model and hosting costs.** With self-hosted OpenClaw, local inference incurs no model API fee, but you still pay for the device or hosting, electricity, and maintenance. If the agent uses a cloud API, model calls are billed separately at the provider's rates. One task can make dozens of model calls.
 - **The input and output limits in plugin settings** control the text entering and returning on the WeChat side, not the model usage inside the agent.
 
@@ -124,7 +126,7 @@ When comparing costs, count the device and upkeep, any cloud API fees, and Wecha
     {
       question: "Can an agent message me proactively?",
       answer:
-        "Yes. Create a scheduled or long-running task on the agent side and tell it to send the result to the current conversation, and confirm that receive scheduled tasks and background result pushes is enabled in plugin settings. Results still arrive after you switch to another plugin.",
+        "OpenClaw and Hermes support proactive pushes. Create a scheduled or long-running task on the agent side and tell it to send the result to the current conversation, and confirm that receive scheduled tasks and background result pushes is enabled in plugin settings. Results still arrive after you switch to another plugin.",
     },
     {
       question: "Can I connect several agents at once?",
@@ -134,10 +136,11 @@ When comparing costs, count the device and upkeep, any cloud API fees, and Wecha
     {
       question: "Does an agent's internal model usage deduct credits again?",
       answer:
-        "No. Wechatai credits cover only the text sent into the plugin and the final reply; proactive pushes are charged on output only. With self-hosted OpenClaw, local inference incurs no model API fee, but device or hosting and maintenance costs still apply. If the agent uses a cloud API, model calls are billed separately at the provider's rates.",
+        "No. Wechatai credits cover the text sent into the plugin and the final reply. Wechatai also charges for each accepted image in a Grok Bot reply. For plugins that support proactive pushes, pushes are charged on output only. With self-hosted OpenClaw, local inference incurs no model API fee, but device or hosting and maintenance costs still apply. If the agent uses a cloud API, model calls are billed separately at the provider's rates.",
     },
   ],
   related: [
+    { label: "Connect your own Grok Bot to WeChat", href: "/wechat-grok-bot" },
     { label: "Muse hosted assistant guide", href: "/developers/muse" },
     { label: "Connect Muse to WeChat", href: "/wechat-muse" },
     { label: "OpenClaw guide", href: "/developers/openclaw" },
@@ -147,7 +150,7 @@ When comparing costs, count the device and upkeep, any cloud API fees, and Wecha
     { label: "Compare the ways to use AI in WeChat", href: "/wechat-ai-options" },
     { label: "Plugin protocol and developer docs", href: "/developers/plugins" },
   ],
-  updatedAt: "2026-11-19",
+  updatedAt: "2026-12-06",
 };
 
 export default [
@@ -155,7 +158,7 @@ export default [
     path: "/wechat-agent",
     title: "Connect an Agent to WeChat | Wechatai",
     description: content.description,
-    updatedAt: "2026-11-20",
+    updatedAt: content.updatedAt,
     content,
   },
 ] satisfies readonly TranslationPage[];

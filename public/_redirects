@@ -52,3 +52,18 @@
 /es/app/admin /es/app/admin 200
 /es/app/tasks/* /es/app/tasks 200
 /es/app/* /es/app 200
+
+# English workspace shells and dynamic task details.
+/en/app/channels /en/app/channels 200
+/en/app/assistants /en/app/assistants 200
+/en/app/plugins /en/app/plugins 200
+/en/app/tasks /en/app/tasks 200
+/en/app/wechat /en/app/wechat 200
+/en/app/sessions /en/app/sessions 200
+/en/app/billing /en/app/billing 200
+/en/app/credits /en/app/credits 200
+/en/app/invite /en/app/invite 200
+/en/app/notices /en/app/notices 200
+/en/app/admin /en/app/admin 200
+/en/app/tasks/* /en/app/tasks 200
+/en/app/* /en/app 200

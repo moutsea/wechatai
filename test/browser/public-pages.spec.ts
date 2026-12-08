@@ -75,6 +75,26 @@ const appMounted = (page: Page, url: string) =>
       new URL(request.url()).pathname === "/api/auth/get-session" && request.frame().url() === url,
   );
 
+for (const [path, section] of [
+  ["/wechat-ai-options", "#four"],
+  ["/wechat-ai-options", "#choose"],
+  ["/", ".landing-faq"],
+  ["/wechat-ai-ban-risk", ".seopage-related"],
+]) {
+  test(`opens the WeChat bot guide from ${path} ${section}`, async ({ page }) => {
+    const mounted = appMounted(page, `${origin}${path}`);
+    await page.goto(`${origin}${path}`);
+    await mounted;
+    const region = page.locator(section);
+    if (path === "/") {
+      await region.getByText("微信机器人怎么选接入路线？", { exact: true }).click();
+    }
+    await region.locator('a[href="/wechat-bot"]').click();
+    await expect(page).toHaveURL(`${origin}/wechat-bot`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("微信机器人怎么弄：先选对路线");
+  });
+}
+
 /** Switcher endonyms (中文, 日本語) are page chrome, not page copy. */
 function withoutSwitcherLabels(text: string) {
   return text.replaceAll("中文", "").replaceAll("日本語", "");
@@ -1724,6 +1744,8 @@ test("keeps one mobile Plus card with the selected price and purchase link", asy
 for (const [path, interval] of [
   ["/pricing", "month"],
   ["/pricing", "year"],
+  ["/en/pricing", "month"],
+  ["/en/pricing", "year"],
   ["/ja/pricing", "year"],
   ["/ko/pricing", "month"],
   ["/ko/pricing", "year"],
@@ -2176,7 +2198,7 @@ test("serves the Japanese landing pages with localized chrome and Chinese guide 
   await expect(page.locator(".seopage-skip")).toHaveText("本文へスキップ");
   await expect(page.locator('.seopage-breadcrumb a[href="/ja"]')).toHaveText("ホーム");
   await expect(page.locator(".seopage-faq h2")).toHaveText("よくある質問");
-  await expect(page.locator(".seopage-related a[href='/wechat-claude']")).toContainText(
+  await expect(page.locator(".seopage-related a[href='/ja/wechat-claude']")).toContainText(
     "WeChat で Claude を使う",
   );
   expect(withoutSwitcherLabels(await page.locator("body").innerText())).not.toMatch(

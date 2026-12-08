@@ -16,7 +16,7 @@ import { pricingCopyFor } from "../../shared/i18n/copy";
 import { PLUGIN_LIMITS } from "../../shared/plugin-access";
 import { WECHAT_LINK_LIMITS } from "../../shared/wechat-links";
 import type { Locale } from "../../shared/i18n";
-import { localizedHref, useLocale } from "../locale";
+import { localizedPublicHref, useLocale } from "../locale";
 import "./pricing-plans.css";
 
 const monthly = BILLING_OFFERS.find((offer) => offer.id === "plus_monthly")!;
@@ -131,7 +131,7 @@ function PlanFeatures({ plus }: { plus: boolean }) {
           <li key={feature.label}>
             <span>
               {feature.href ? (
-                <Link to={localizedHref(locale, feature.href)}>{feature.label}</Link>
+                <Link to={localizedPublicHref(locale, feature.href)}>{feature.label}</Link>
               ) : (
                 feature.label
               )}
@@ -168,7 +168,7 @@ export function PricingPlans() {
         json({ offerId: offer.id, locale: locale === "es" ? locale : undefined }),
       );
       if (locale === "es" && session)
-        rememberBillingReturn(session.user.email, localizedHref(locale, "/app/billing"));
+        rememberBillingReturn(session.user.email, localizedPublicHref(locale, "/app/billing"));
       window.location.assign(result.url);
     } catch (e) {
       const code = e instanceof ApiError ? e.code : undefined;
@@ -210,7 +210,7 @@ export function PricingPlans() {
             <p className="plan-note">{copy.free.note}</p>
           </header>
           {isPending ? null : session ? (
-            <Link className="button secondary plan-cta" to={localizedHref(locale, "/app")}>
+            <Link className="button secondary plan-cta" to={localizedPublicHref(locale, "/app")}>
               {copy.free.workspace}
               <ArrowRight size={17} aria-hidden="true" />
             </Link>
@@ -279,7 +279,7 @@ export function PricingPlans() {
                 <Link
                   className="button plan-cta"
                   to={`${planError?.loginRequired ? "/login" : "/register"}?returnTo=${encodeURIComponent(
-                    `${localizedHref(locale, "/pricing")}?interval=${offer.interval}#plan-${offer.interval}`,
+                    `${localizedPublicHref(locale, "/pricing")}?interval=${offer.interval}#plan-${offer.interval}`,
                   )}`}
                 >
                   {planError?.loginRequired && errorCopy
@@ -316,7 +316,7 @@ export function PricingPlans() {
               <tr key={feature.label}>
                 <th scope="row">
                   {feature.href ? (
-                    <Link to={localizedHref(locale, feature.href)}>{feature.label}</Link>
+                    <Link to={localizedPublicHref(locale, feature.href)}>{feature.label}</Link>
                   ) : (
                     feature.label
                   )}

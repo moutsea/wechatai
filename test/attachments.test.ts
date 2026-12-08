@@ -257,6 +257,11 @@ describe("pending attachment lifecycle", () => {
       const model = (await s.snapshot()).currentSession!.assistantId;
       const created = await api(s, "session.create", { assistantId: model, title });
       expect(created.ok).toBe(true);
+      const expected = { title: title || "新的对话", autoTitle: !title };
+      expect((await s.snapshot()).currentSession).toMatchObject(expected);
+      expect((await api(s, "session.list")).data).toContainEqual(
+        expect.objectContaining({ id: created.data.id, ...expected }),
+      );
       await send(s, "首条消息的标题");
       expect((await s.snapshot()).currentSession?.title).toBe(title || "首条消息的标题");
       await api(s, "session.action", { id: created.data.id, action: "clear" });

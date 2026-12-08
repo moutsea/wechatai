@@ -254,13 +254,17 @@ describe("published Korean pages", () => {
     expect(hanResidue(document)).toEqual([]);
   });
 
-  it("publishes only the five registered Korean URLs and 404s the rest", () => {
+  it("publishes only the registered Korean URLs and 404s the rest", () => {
     expect(publishedLocalizedPaths().filter((path) => path.startsWith("/ko")).sort()).toEqual([
       "/ko",
       "/ko/pricing",
       "/ko/wechat-ai",
       "/ko/wechat-bot",
+      "/ko/wechat-claude",
       "/ko/wechat-deepseek",
+      "/ko/wechat-glm",
+      "/ko/wechat-kimi",
+      "/ko/wechat-qwen",
     ]);
     const sitemap = renderSitemap();
     for (const path of [
@@ -276,9 +280,9 @@ describe("published Korean pages", () => {
       );
     }
     expect(sitemap).not.toContain("https://wechatai.app/ko/docs");
-    expect(sitemap).not.toContain("https://wechatai.app/ko/wechat-claude");
+    expect(sitemap).not.toContain("https://wechatai.app/ko/wechat-gpt");
 
-    for (const path of ["/ko/docs", "/ko/wechat-claude"]) {
+    for (const path of ["/ko/docs", "/ko/wechat-gpt"]) {
       const seo = getPageSeo(path);
       expect(seo.indexable, path).toBe(false);
       expect(seo.canonical, path).toBeUndefined();

@@ -7,7 +7,7 @@ import { pricingCopyFor } from "../../shared/i18n/copy";
 import { CostEstimator } from "../cost-estimator";
 import { SiteHeader } from "../site-header";
 import { SiteFooter } from "../site-footer";
-import { localizedHref, useLocale } from "../locale";
+import { localizedPublicHref, useLocale } from "../locale";
 import { PricingPlans } from "./pricing-plans";
 import { SeoRelated } from "./seo-related";
 
@@ -42,7 +42,7 @@ export function PricingPage({ page, children }: { page: SeoPage; children?: Reac
       <SiteHeader active="/pricing" />
       <main id="pricing-content">
         <nav className="pricing-breadcrumb" aria-label={copy.breadcrumbLabel}>
-          <Link to={localizedHref(locale, "/")}>{copy.home}</Link>
+          <Link to={localizedPublicHref(locale, "/")}>{copy.home}</Link>
           <span aria-hidden="true">/</span>
           <span>{copy.breadcrumbCurrent}</span>
         </nav>
@@ -63,7 +63,7 @@ export function PricingPage({ page, children }: { page: SeoPage; children?: Reac
               <div className="pricing-faq-answer">
                 <p>{item.answer}</p>
                 {item.guide && (
-                  <Link className="pricing-faq-guide" to={localizedHref(locale, item.guide.href)}>
+                  <Link className="pricing-faq-guide" to={localizedPublicHref(locale, item.guide.href)}>
                     {item.guide.label}
                     <ArrowRight size={15} aria-hidden="true" />
                   </Link>

@@ -42,6 +42,11 @@ import {
 } from "./account-route";
 import { Hono } from "hono";
 import { html } from "hono/html";
+import {
+  dashboardCopy as englishDashboard,
+  kimiseekTopUpFailed,
+  kimiseekUnavailableCallback,
+} from "../shared/i18n/en/copy/dashboard";
 import { kimiseekEmailError } from "../shared/kimiseek-errors";
 import {
   receiverAuthorized,
@@ -708,13 +713,14 @@ app.post("/api/admin/sync", async (c) => {
   return c.json(await syncAdminStats(c.env, body.cursor, c.var.adminGrant));
 });
 app.post("/api/kimiseek/start", async (c) => {
-  const body = await c.req.json<{ operation?: string }>();
+  const body = await c.req.json<{ operation?: string; locale?: unknown }>();
   if (body.operation !== "connect" && body.operation !== "recharge")
     throw new AppError("invalid_operation", "不支持的关联操作");
   const account = await accountForUser(c.env, c.var.user.id, true);
   const flow = await callKimiseek<KimiseekFlow>(account, {
     action: "start",
     operation: body.operation,
+    locale: body.locale === "en" ? "en" : undefined,
   });
   setCookie(c, "wx_kimiseek_flow", flow.id, {
     httpOnly: true,
@@ -748,16 +754,20 @@ app.get("/api/kimiseek/callback", async (c) => {
   const id = c.req.query("flow") || "";
   const state = c.req.query("state") || "";
   const challenge = c.req.query("challenge") || "";
-  if (
-    !validIntegrationNonce(id) ||
-    !validIntegrationNonce(state) ||
-    !validIntegrationNonce(challenge) ||
-    getCookie(c, "wx_kimiseek_flow") !== id
-  )
-    return c.text("关联请求已失效，请回微伴重新点击一键导入。", 400);
+  const invalidFlow = "关联请求已失效，请回微伴重新点击一键导入。";
+  if (!validIntegrationNonce(id)) return c.text(invalidFlow, 400);
   const account = await accountForUser(c.env, c.var.user.id);
+  // A rejected callback may read its own flow's language, but cannot claim or complete it.
+  const expiredMessage = async (fallback: string) => {
+    const saved = await callKimiseek<KimiseekFlow>(account, { action: "status", id }).catch(() => null);
+    if (saved?.locale !== "en") return fallback;
+    return saved.operation === "recharge" ? kimiseekTopUpFailed : englishDashboard.onboarding.kimiseekTimeout;
+  };
+  if (!validIntegrationNonce(state) || !validIntegrationNonce(challenge) || getCookie(c, "wx_kimiseek_flow") !== id)
+    return c.text(await expiredMessage(invalidFlow), 400);
+  let flow: KimiseekFlow | undefined;
   try {
-    const flow = await callKimiseek<KimiseekFlow>(account, { action: "claim", id });
+    flow = await callKimiseek<KimiseekFlow>(account, { action: "claim", id });
     const result = await kimiseekRequest(c.env, c.var.user, flow.operation, {
       id,
       state,
@@ -771,17 +781,29 @@ app.get("/api/kimiseek/callback", async (c) => {
     return c.redirect(target.toString(), 303);
   } catch (e) {
     const message = e instanceof AppError ? e.message : "关联未完成，请返回微伴重新尝试";
-    const policy = kimiseekEmailError(e instanceof AppError ? e.code : undefined);
+    if (!flow && e instanceof AppError && e.code === "flow_expired")
+      return c.text(await expiredMessage(`${message}。你可以关闭此页面，回微伴重新操作。`), 400);
+    const locale = flow?.locale;
+    const policy = kimiseekEmailError(e instanceof AppError ? e.code : undefined, locale);
     await callKimiseek(account, { action: "fail", id, message, errorCode: policy?.code });
-    if (policy) {
-      deleteCookie(c, "wx_kimiseek_flow", { path: "/api/kimiseek" });
+    if (policy || locale === "en") {
+      if (policy) deleteCookie(c, "wx_kimiseek_flow", { path: "/api/kimiseek" });
+      const detail =
+        policy?.message ??
+        (flow?.operation === "recharge"
+          ? kimiseekTopUpFailed
+          : e instanceof AppError && e.code === "kimiseek_unavailable"
+            ? kimiseekUnavailableCallback
+            : englishDashboard.onboarding.kimiseekFailed);
+      const heading =
+        locale !== "en" ? "KimiSeek 关联未完成" : policy ? `KimiSeek · ${policy.label}` : "KimiSeek";
       return c.html(
         html`<!doctype html>
-          <html lang="zh-CN">
+          <html lang="${locale ?? "zh-CN"}">
             <head>
               <meta charset="utf-8" />
               <meta name="viewport" content="width=device-width,initial-scale=1" />
-              <title>完成邮箱设置 · 微伴</title>
+              <title>${locale === "en" ? `${policy?.label ?? "KimiSeek"} · Wechatai` : "完成邮箱设置 · 微伴"}</title>
               <style>
                 body {
                   margin: 0;
@@ -818,14 +840,14 @@ app.get("/api/kimiseek/callback", async (c) => {
             </head>
             <body>
               <main>
-                <h1>KimiSeek 关联未完成</h1>
-                <p>${message}</p>
-                <a href="${policy.href}">${policy.label}</a><br />
-                <a href="/app/channels?new=1">返回渠道与模型</a>
+                <h1>${heading}</h1>
+                <p>${detail}</p>
+                ${policy && html`<a href="${policy.href}">${policy.label}</a><br />
+                  <a href="${policy.channelsHref}">${locale === "en" ? englishDashboard.shell.channels : "返回渠道与模型"}</a>`}
               </main>
             </body>
           </html>`,
-        403,
+        policy ? 403 : 400,
       );
     }
     return c.text(`${message}。你可以关闭此页面，回微伴重新操作。`, 400);
@@ -853,6 +875,11 @@ function invoke(
         );
   };
 }
+// Older workspace clients send these POST requests without a body.
+async function workspaceLocalePayload(c: import("hono").Context<App>) {
+  const body = await c.req.json<{ locale?: unknown }>().catch(() => null);
+  return body?.locale === "en" ? { locale: "en" } : {};
+}
 // A client can name its visible link explicitly so two open tabs cannot switch
 // the other tab's conversation. Empty bodies remain compatible with old clients.
 async function activationPayload(c: import("hono").Context<App>) {
@@ -873,6 +900,7 @@ app.get("/api/assets/:id", async (c) =>
   (await accountForUser(c.env, c.var.user.id)).imageAsset(c.req.param("id")),
 );
 app.get("/api/dashboard", invoke("snapshot"));
+app.post("/api/dashboard/topup-reminder", invoke("credits.claimReminder"));
 app.post("/api/onboarding/dismiss", invoke("onboarding.dismiss"));
 app.get("/api/plugins", invoke("plugin.list"));
 app.post(
@@ -1006,7 +1034,10 @@ app.delete(
 app.post("/api/channels/:id/activate", invoke("channel.activate", activationPayload));
 app.post(
   "/api/channels/:id/models/import",
-  invoke("channel.importModels", (c) => ({ id: c.req.param("id") })),
+  invoke("channel.importModels", async (c) => ({
+    id: c.req.param("id"),
+    ...(await workspaceLocalePayload(c)),
+  })),
 );
 app.post(
   "/api/channels/:id/models",
@@ -1026,7 +1057,7 @@ app.delete(
 );
 app.post(
   "/api/models/:id/test",
-  invoke("assistant.test", (c) => ({ id: c.req.param("id") })),
+  invoke("assistant.test", async (c) => ({ id: c.req.param("id"), ...(await workspaceLocalePayload(c)) })),
 );
 app.post("/api/models/:id/activate", invoke("assistant.activate", activationPayload));
 app.post(
@@ -1112,7 +1143,7 @@ app.post(
   "/api/wechat/links/:id/verify",
   invoke("wechat.verify", async (c) => ({ ...(await c.req.json()), id: c.req.param("id") })),
 );
-app.post("/api/wechat/bind", invoke("wechat.bind"));
+app.post("/api/wechat/bind", invoke("wechat.bind", workspaceLocalePayload));
 app.post(
   "/api/wechat/verify",
   invoke("wechat.verify", (c) => c.req.json()),

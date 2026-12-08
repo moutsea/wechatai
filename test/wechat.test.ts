@@ -5,6 +5,7 @@ import {
   runDurableObjectAlarm,
 } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { deliverQueuedReplies } from "./helpers/wechat-delivery";
 import { encrypt } from "../src/server/security";
 import { initWechatInbox } from "../src/server/wechat-inbox";
 const input = {
@@ -24,9 +25,9 @@ beforeEach(() =>
   ),
 );
 afterEach(() => vi.unstubAllGlobals());
-async function connectedAccount() {
+async function connectedAccount(maxOutputTokens = input.maxOutputTokens) {
   const stub = env.ACCOUNTS.getByName(crypto.randomUUID());
-  await stub.api("assistant.save", input);
+  await stub.api("assistant.save", { ...input, maxOutputTokens });
   await runInDurableObject(stub, async (_instance, state) => {
     const credentials = await encrypt(
       env,
@@ -54,6 +55,27 @@ async function connectedAccount() {
   return stub;
 }
 describe("durable WeChat delivery", () => {
+  it("shares a persistent daily claim across concurrent workspace visits", async () => {
+    const id = env.ACCOUNTS.idFromName(crypto.randomUUID());
+    const stub = env.ACCOUNTS.get(id);
+    const claim = async () => JSON.parse(await stub.api("credits.claimReminder")).data.show;
+    expect(await claim()).toBe(false);
+    const setDaily = (units: number) => runInDurableObject(stub, (_, state) => {
+      state.storage.sql.exec("UPDATE credit_buckets SET remaining=? WHERE kind='daily'", units);
+    });
+    await setDaily(20001);
+    expect(await claim()).toBe(false);
+    await setDaily(20000);
+    expect((await Promise.all([claim(), claim()])).sort()).toEqual([false, true]);
+    await setDaily(0);
+    await abortAllDurableObjects();
+    const fresh = env.ACCOUNTS.get(id);
+    expect(JSON.parse(await fresh.api("credits.claimReminder")).data.show).toBe(false);
+    await runInDurableObject(fresh, (_, state) => {
+      state.storage.sql.exec("UPDATE settings SET value=? WHERE key='topupReminderDay'", JSON.stringify("2000-01-01"));
+    });
+    expect(JSON.parse(await fresh.api("credits.claimReminder")).data.show).toBe(true);
+  });
   it("migrates legacy queues and receipts without fabricating acknowledgements", async () => {
     const stub = await connectedAccount();
     await runInDurableObject(stub, async (_instance, state) => {
@@ -184,9 +206,29 @@ describe("durable WeChat delivery", () => {
     });
     expect(sends).toBe(2);
   });
+  it("keeps the daily reminder available after a WeChat command error", async () => {
+    const stub = await connectedAccount();
+    await runInDurableObject(stub, (_, state) => {
+      state.storage.sql.exec("UPDATE credit_buckets SET remaining=20000 WHERE kind='daily'");
+    });
+    const attempts = await deliverQueuedReplies(stub, 1, false, {
+      viaAlarm: true,
+      incoming: [{
+        message_id: 1, message_type: 1, from_user_id: "owner", context_token: "context",
+        item_list: [{ type: 1, text_item: { text: "/wx model 999" } }],
+      }],
+    });
+    expect(attempts.map(({ text }) => text)).toEqual(["模型编号无效，请发送 /wx models 查看当前渠道的模型。"]);
+    expect(JSON.parse(await stub.api("credits.claimReminder")).data.show).toBe(true);
+  });
   it("persists inbox and cursor atomically, isolates sender, replays saved results and retries delivery without billing twice", async () => {
     const stub = await connectedAccount();
     const sends: string[] = [];
+    const bodies: string[] = [];
+    await runInDurableObject(stub, (_, state) => {
+      state.storage.sql.exec("UPDATE credit_buckets SET remaining=20000 WHERE kind='daily'");
+      state.storage.sql.exec("INSERT INTO credit_buckets VALUES('pack','purchase',100000,?)", Date.now() + 86400000);
+    });
     let models = 0;
     let sendCount = 0;
     vi.mocked(fetch).mockImplementation(async (url, init) => {
@@ -225,6 +267,7 @@ describe("durable WeChat delivery", () => {
       if (target.includes("sendmessage")) {
         const body = JSON.parse(String(init?.body));
         sends.push(body.msg.client_id);
+        bodies.push(body.msg.item_list[0].text_item.text);
         sendCount++;
         return sendCount === 1
           ? Response.json({ ret: 1 }, { status: 503 })
@@ -272,6 +315,10 @@ describe("durable WeChat delivery", () => {
     expect(models).toBe(1);
     expect(sends).toHaveLength(2);
     expect(sends[0]).toBe(sends[1]);
+    expect(bodies[0]).toContain("你好，我是你的助手。");
+    expect(bodies[0]).toContain("/app/billing?offer=credits_5000");
+    expect(bodies[1]).toBe(bodies[0]);
+    expect(JSON.parse(await stub.api("credits.claimReminder")).data.show).toBe(false);
     const after = await stub.snapshot();
     expect(after.wallet.balance).toBeCloseTo(before - 0.024);
     expect(after.stats.messages).toBe(2);
@@ -295,6 +342,53 @@ describe("durable WeChat delivery", () => {
       });
       await state.storage.deleteAlarm();
     });
+  });
+  it("keeps the top-up link in one message when a long reply crosses the WeChat text limit", async () => {
+    const stub = await connectedAccount(2048);
+    await runInDurableObject(stub, (_, state) => {
+      state.storage.sql.exec("UPDATE credit_buckets SET remaining=20000 WHERE kind='daily'");
+    });
+    // At this length the fixed 1,500-character boundary falls inside the URL.
+    const answer = "好".repeat(1466);
+    const sends: { id: string; text: string }[] = [];
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      const request = new Request(url, init);
+      const endpoint = new URL(request.url);
+      if (endpoint.pathname.endsWith("getupdates"))
+        return Response.json({ ret: 0, msgs: [{
+          message_id: 1,
+          message_type: 1,
+          from_user_id: "owner",
+          context_token: "reply-context",
+          item_list: [{ type: 1, text_item: { text: "请详细回答" } }],
+        }] });
+      if (endpoint.hostname === "cloudflare-dns.com")
+        return Response.json({ Answer: [{ type: 1, data: "1.1.1.1" }] });
+      if (endpoint.pathname.endsWith("/responses"))
+        return Response.json({
+          output: [{ type: "message", content: [{ type: "output_text", text: answer }] }],
+          usage: { input_tokens: 1000, output_tokens: 1500 },
+        });
+      if (endpoint.pathname.endsWith("sendmessage")) {
+        const { msg } = await request.json<{
+          msg: { client_id: string; item_list: { text_item: { text: string } }[] };
+        }>();
+        sends.push({ id: msg.client_id, text: msg.item_list[0].text_item.text });
+        return sends.length === 1
+          ? Response.json({ ret: 1 }, { status: 503 })
+          : Response.json({ ret: 0, message_id: String(sends.length) });
+      }
+      throw new Error(`Unexpected test endpoint ${endpoint.pathname}`);
+    });
+    for (let i = 0; i < 5 && sends.length < 3; i++) await runDurableObjectAlarm(stub);
+    await runInDurableObject(stub, (_, state) => state.storage.deleteAlarm());
+    expect(sends).toHaveLength(3);
+    expect(sends[1]).toEqual(sends[0]);
+    expect(sends[0].text).toBe(answer);
+    expect(sends[2].id).toBe(sends[0].id.replace(/:0$/, ":1"));
+    const offer = new URL("/app/billing?offer=credits_5000", env.PUBLIC_SITE_URL || env.APP_URL);
+    expect(sends[2].text).toBe(`今日赠额剩余不超过 20%，可等明日刷新或查看加油包：${offer.href}`);
+    expect((await stub.snapshot()).ledger.filter(row => row.kind === "usage")).toHaveLength(1);
   });
   it("records each text part without resending an ambiguous response", async () => {
     const stub = await connectedAccount();

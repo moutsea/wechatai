@@ -5,7 +5,7 @@ import remarkGfm from "remark-gfm";
 import { ArrowUpRight, Check, Code2, Copy, FileJson, FileText, Terminal } from "lucide-react";
 import { Brand } from "../ui";
 import { SiteHeader } from "../site-header";
-import { localizedHref, useLocale } from "../locale";
+import { localizedPublicHref, useLocale } from "../locale";
 import { PLUGIN_PROTOCOL_VERSION } from "../../shared/plugins";
 import {
   PLUGIN_API_PATH,
@@ -253,7 +253,7 @@ export function PluginProtocol() {
           <strong>{copy.availabilityTitle}</strong>
           <p>
             {copy.availabilityBefore}
-            <Link to={localizedHref(locale, "/developers/muse")}>{copy.museLink}</Link>
+            <Link to={localizedPublicHref(locale, "/developers/muse")}>{copy.museLink}</Link>
             {copy.availabilityAfter}
           </p>
         </div>
@@ -291,7 +291,7 @@ export function PluginProtocol() {
                   skipHtml
                   components={{
                     a: ({ href, children }) => {
-                      const target = href?.startsWith("/") ? localizedHref(locale, href) : href;
+                      const target = href?.startsWith("/") ? localizedPublicHref(locale, href) : href;
                       return target && target !== href ? (
                         <Link to={target}>{children}</Link>
                       ) : (
@@ -316,7 +316,7 @@ export function PluginProtocol() {
       <footer className="guide-footer">
         <Brand />
         <span>{copy.footerDisclaimer}</span>
-        <Link to={localizedHref(locale, "/docs")}>
+        <Link to={localizedPublicHref(locale, "/docs")}>
           {`${copy.footerDocs} `}
           <ArrowUpRight size={14} />
         </Link>

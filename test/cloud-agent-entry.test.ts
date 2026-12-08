@@ -687,6 +687,7 @@ describe("cloud Agent user entry", () => {
       let uploadKey = "",
         encrypted: Uint8Array | undefined;
       const sentFiles: { id: string; item: WxItem }[] = [];
+      const sentText: string[] = [];
       const assertions: unknown[] = [];
       const network = () =>
         vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
@@ -725,6 +726,8 @@ describe("cloud Agent user entry", () => {
               const body = await request.json<{
                 msg: { client_id: string; item_list: WxItem[] };
               }>();
+              if (body.msg.item_list[0].type === 1)
+                sentText.push(body.msg.item_list[0].text_item?.text ?? "");
               if (body.msg.item_list[0].type === 4) {
                 sentFiles.push({ id: body.msg.client_id, item: body.msg.item_list[0] });
                 if (sendFails) return Response.json({ ret: 1 }, { status: 503 });
@@ -764,6 +767,7 @@ describe("cloud Agent user entry", () => {
           () => undefined,
         );
         expect(JSON.parse(raw!).message).toContain("这是需要转成 PDF 的完整中文正文。");
+        state.storage.sql.exec("UPDATE credit_buckets SET remaining=10000 WHERE kind='daily'");
         store.patch(task, {
           state: "accepted",
           jobId: "job-one",
@@ -789,6 +793,12 @@ describe("cloud Agent user entry", () => {
       for (let i = 0; i < 3 && !sentFiles.length; i++) await wake(stub);
       expect(await tasks(stub)).toMatchObject([{ state: "completed", settled: 1, delivered: 0 }]);
       expect(sentFiles.length).toBeGreaterThan(0);
+      expect(sentText.join("\n")).toContain("已生成 1 个文件");
+      expect(sentText.some((text) => text.includes("/app/billing?offer=credits_5000"))).toBe(!fileOnly);
+      expect(await api(stub, "credits.claimReminder")).toMatchObject({
+        ok: true,
+        data: { show: fileOnly },
+      });
       const downloadCount = downloads;
       const files = (await tasks(stub))[0].outputFiles!;
       expect(files).toHaveLength(1);
@@ -1259,10 +1269,17 @@ describe("cloud Agent user entry", () => {
 
   it("explains missing default model setup without admitting or charging a task", async () => {
     const stub = await setup();
-    expect((await save(stub, { modelId: "" })).ok).toBe(true);
+    const saved = await save(stub, { modelId: "" });
+    expect(saved.ok).toBe(true);
+    await send(stub, "/use 云");
     const model = (await stub.snapshot()).assistants[0];
     expect((await api(stub, "assistant.delete", { id: model.id })).ok).toBe(true);
     const before = await stub.snapshot();
+    expect(before.currentSession).toMatchObject({
+      pluginInstanceId: saved.data.id,
+      channelId: "",
+      channelName: "执行模型不可用",
+    });
     await expect(send(stub, "@云 整理计划")).rejects.toMatchObject({
       code: "cloud_model_required",
       message: expect.stringContaining("默认文本模型"),
@@ -1599,6 +1616,11 @@ describe("cloud Agent user entry", () => {
     const checked = await api(stub, "plugin.test", { id: p.id });
     expect(checked).toMatchObject({ ok: true, data: { cost: 0 } });
     expect(checked.data.text).toContain("请在微信发送任务验证实际运行");
+    const english = await api(stub, "plugin.test", { id: p.id, locale: "en" });
+    expect(english).toMatchObject({ ok: true, data: { cost: 0 } });
+    expect(english.data.text).toContain(`${p.status!.usedToday} of ${p.status!.dailyLimit} tasks used today`);
+    expect(english.data.text).toContain(`${p.status!.active} of ${p.status!.maxActive} running`);
+    expect(english.data.text).toContain("Send a task in WeChat");
     expect(fetch).not.toHaveBeenCalled();
     expect(await tasks(stub)).toEqual([]);
     expect((await stub.snapshot()).ledger.filter((row) => row.kind === "usage")).toEqual([]);

@@ -2,6 +2,11 @@ import { expect, it, vi } from "vitest";
 import type { BILLING_OFFERS as BillingOffers } from "../src/shared/billing-offers";
 import { llmsFullText, llmsText } from "../src/shared/llms-docs";
 
+it.each([llmsText, llmsFullText])("lists the Grok Bot tutorial once in the user guides", (text) => {
+  const guides = text.split("## 使用指南\n")[1];
+  expect(guides.match(/\(https:\/\/wechatai\.app\/docs\/grok-bot\)/g)).toHaveLength(1);
+});
+
 vi.mock("../src/shared/billing-offers", async (importOriginal) => {
   const { BILLING_OFFERS } = await importOriginal<{ BILLING_OFFERS: typeof BillingOffers }>();
   return {

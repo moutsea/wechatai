@@ -84,6 +84,11 @@ const publicRoutes: AppRoute[] = [
     preload: OpenClawGuide.preload,
   },
   { path: "/developers/openclaw", element: <OpenClawGuide />, preload: OpenClawGuide.preload },
+  {
+    path: "/developers/grok",
+    element: <OpenClawGuide kind="grok" />,
+    preload: OpenClawGuide.preload,
+  },
   { path: "/developers/plugins", element: <PluginProtocol />, preload: PluginProtocol.preload },
 ];
 const localizedRoutes = [...publicRoutes, notFoundRoute];
@@ -112,7 +117,7 @@ function appRouteTarget(pathname: string) {
   const split = splitLocalePath(pathname);
   if (!split) return { routes, pathname };
   if (
-    (split.locale === "ko" || split.locale === "pt" || split.locale === "es") &&
+    (split.locale === "ko" || split.locale === "pt" || split.locale === "es" || split.locale === "en") &&
     (split.path === DASHBOARD_PATH || split.path.startsWith(`${DASHBOARD_PATH}/`))
   )
     return { routes: localizedWorkspaceRoutes, pathname };
@@ -163,7 +168,8 @@ function ScrollReset({ initialDocument }: { initialDocument?: DocumentState }) {
           return;
         }
       }
-      window.scrollTo(0, 0);
+      // The destination may already have positioned a section as its data loaded.
+      if (!document.querySelector("[data-route-scroll-target]")) window.scrollTo(0, 0);
     });
     return () => cancelAnimationFrame(frame);
   }, [pathname, hash, key, initialDocument]);

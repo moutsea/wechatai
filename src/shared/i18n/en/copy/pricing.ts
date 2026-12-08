@@ -4,7 +4,7 @@
  * from the existing billing, credit, link and plugin modules.
  */
 import { BILLING_OFFERS } from "../../../billing-offers";
-import { DAILY_CREDIT_DEFAULTS } from "../../../credits";
+import { DAILY_CREDIT_DEFAULTS, TOPUP_PATH } from "../../../credits";
 import { approxYuan } from "../../../pricing-copy";
 import { PLUGIN_LIMITS } from "../../../plugin-access";
 import { WECHAT_LINK_LIMITS } from "../../../wechat-links";
@@ -51,7 +51,7 @@ export const pricingCopy = {
       {
         question: "What happens when credits run out?",
         answer: `Wait for the daily allowance to reset the next day, or buy a top-up pack: ${packs}. Top-ups do not require Plus, and purchased credits stay valid. Buying a top-up does not unlock Plus-only features.`,
-        guide: { label: "Go to membership and credits", href: "/app/billing" },
+        guide: { label: "View credit packs", href: "/app" + TOPUP_PATH },
       },
       {
         question: "What can Plus's Xiaowei AI do?",
