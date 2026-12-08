@@ -557,6 +557,12 @@ for (const outcome of [
     guidance: ["生成ファイルの受信をキャンセルしました", "プロバイダーの請求"],
   },
   {
+    name: "invalid generated files",
+    status: "failed",
+    error: "云端返回的文件信息无效或超过限制，本次未扣 credits。请减少文件数量或调整要求后重试；已发生的模型 API 费用以服务商账单为准。",
+    guidance: ["ファイル情報が無効か、上限を超えています", "ファイル数を減らすか、依頼内容を変更", "プロバイダーの請求"],
+  },
+  {
     name: "missing generated file",
     ...fileTransferDetails.missing,
     guidance: ["生成ファイルが見つかりません", "ファイル処理タスクを再送", "プロバイダーの請求"],
@@ -638,6 +644,8 @@ for (const outcome of [
     await expect(notice).not.toContainText("操作を完了できませんでした");
     await expect(page.locator(".cloud-task-meta")).toContainText("課金履歴なし");
     if (result) await expect(page.locator(".cloud-task-result")).toHaveText(result);
+    if (outcome.name === "invalid generated files")
+      await notice.screenshot({ path: "internal-docs/ja-workspace-evidence/task-file-limit.png" });
     if (outcome.name === "platform input limit")
       await page.screenshot({ path: "internal-docs/ja-workspace-evidence/task-input-limit.png" });
     if (outcome.name === "result image credit limit")
