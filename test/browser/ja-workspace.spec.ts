@@ -1368,6 +1368,25 @@ test("Japanese channel import explains an invalid API key after saving and on re
   await result.screenshot({ path: "internal-docs/ja-workspace-evidence/catalog-key.png" });
 });
 
+test("Japanese catalog import points to manual entry when the provider has no model list", async ({ page }) => {
+  const { channels } = await fixture(page, { models: true });
+  const channel = channels[0];
+  await page.route(`**/api/channels/${channel.id}/models/import`, (route) =>
+    route.fulfill({
+      status: 502,
+      json: { error: "models_unsupported", message: "上游未提供模型列表接口，请手动添加模型" },
+    }),
+  );
+  await page.goto(origin + "/ja/app/channels");
+  const card = page.getByRole("article", { name: channel.name + "チャンネル", exact: true });
+  await card.getByRole("button", { name: `${channel.name}の利用可能なモデルを取得` }).click();
+  const result = card.locator(".channel-import-result.is-error");
+  await expect(result).toHaveText("このプロバイダーはモデル一覧を提供していません。「モデルを追加」からモデルIDを手動で入力してください。");
+  await result.screenshot({ path: "internal-docs/ja-workspace-evidence/catalog-manual-entry.png" });
+  await card.getByRole("button", { name: `${channel.name}にモデルを追加` }).click();
+  await expect(page.getByRole("dialog").getByLabel("モデルID", { exact: true })).toBeVisible();
+});
+
 test("Japanese manual model creation explains the per-channel model limit", async ({ page }) => {
   const snapshot = await fixture(page, { models: true });
   const channel = snapshot.channels[0];

@@ -2075,6 +2075,8 @@ const translations = {
   插件数量: "プラグイン数",
   微信链接数量: "WeChat接続数",
   "操作未完成，请重试": "操作を完了できませんでした。再試行してください",
+  "error.models_unsupported":
+    "このプロバイダーはモデル一覧を提供していません。「モデルを追加」からモデルIDを手動で入力してください。",
   "error.models_unauthorized":
     "このチャンネルのAPIキーが有効で、モデル一覧の読み取り権限があることを確認してください。",
   "error.channel_limit":
