@@ -528,6 +528,33 @@ test("failed Japanese task retains the model payment remedy and fee notice", asy
   await page.screenshot({ path: "internal-docs/ja-workspace-evidence/task-payment-failure.png" });
 });
 
+test("Japanese task detail asks the user to wait when the submission response is unconfirmed", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await fixture(page, {
+    task: {
+      status: "submitting",
+      unconfirmed: true,
+      delivery: "pending",
+      credits: undefined,
+      result: "",
+      error: "提交结果尚未确认，正在恢复原任务。",
+    },
+  });
+  const url = origin + "/ja/app/tasks/task-1?source=history#result";
+  await page.goto(url);
+  for (const action of ["direct", "refresh"]) {
+    if (action === "refresh") await page.reload();
+    await expect(page).toHaveURL(url);
+    await expect(page.locator(".cloud-task-status")).toHaveText("送信中");
+    await expect.soft(page.locator(".cloud-task-error"), action).toHaveText(
+      "送信結果はまだ確認できていません。元のタスクを復旧しています。再送せずにお待ちください。",
+    );
+  }
+  await page.locator(".cloud-task").screenshot({
+    path: "internal-docs/ja-workspace-evidence/task-submission-recovery.png",
+  });
+});
+
 test("Japanese file transfer in progress explains automatic retry and cancellation after refresh", async ({ page }) => {
   await fixture(page, { task: { ...fileTransferDetails.retrying, credits: undefined, result: "" } });
   await page.goto(origin + "/ja/app/tasks/task-1");
