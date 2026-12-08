@@ -1345,6 +1345,31 @@ test("Japanese channel import explains an invalid API key after saving and on re
   await result.screenshot({ path: "internal-docs/ja-workspace-evidence/catalog-key.png" });
 });
 
+test("Japanese manual model creation explains the per-channel model limit", async ({ page }) => {
+  const snapshot = await fixture(page, { models: true });
+  const channel = snapshot.channels[0];
+  const template = snapshot.assistants[0];
+  snapshot.assistants = Array.from({ length: snapshot.limits.modelsPerChannel }, (_, i) => ({
+    ...template, channelId: channel.id, channelName: channel.name,
+    id: "model-" + i, name: "Model " + i, model: "model-" + i,
+  }));
+  await page.route(`**/api/channels/${channel.id}/models`, (route) =>
+    route.fulfill({
+      status: 403,
+      json: { error: "model_limit", message: "已达到该渠道的模型数量上限" },
+    }),
+  );
+  await page.goto(origin + "/ja/app/channels");
+  await page.getByRole("button", { name: `${channel.name}にモデルを追加`, exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("表示名", { exact: true }).fill("My model");
+  await dialog.getByLabel("モデルID", { exact: true }).fill("manual-text");
+  await dialog.getByRole("button", { name: "モデルを保存", exact: true }).click();
+  const alert = dialog.getByRole("alert");
+  await expect(alert).toHaveText("このチャンネルに登録できるモデル数の上限に達しました。登録済みのモデルを確認するか、別のチャンネルにモデルを追加してください。");
+  await alert.screenshot({ path: "internal-docs/ja-workspace-evidence/model-limit.png" });
+});
+
 test("connection and post-save model import failures use Japanese", async ({ page }) => {
   await fixture(page, { connectionError: true, failure: "models/import" });
   await page.goto(`${origin}/ja/app/wechat`);
