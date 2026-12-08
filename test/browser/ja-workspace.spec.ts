@@ -584,6 +584,15 @@ for (const receipt of [
     notice: "クラウドへの送信時に正常な応答を受信できませんでした。元のタスクの状態が確定するまでは、再送せずにお待ちください。",
   },
   {
+    name: "first-time cloud account provisioning refusal",
+    task: {
+      status: "failed",
+      error: "云端账号暂时无法开通，任务未提交，未扣 credits。请稍后重试；若持续失败，请联系运营方。",
+    },
+    status: "失敗",
+    notice: "現在クラウドアカウントを作成できないため、タスクは送信されず、クレジットは消費されていません。しばらくしてから再試行してください。失敗が続く場合は運営者に連絡してください。",
+  },
+  {
     name: "a stop before submission",
     task: { status: "cancelled", error: "用户请求停止云端任务。\n\n任务未提交，未扣 credits。" },
     status: "停止済み",
