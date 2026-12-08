@@ -152,7 +152,8 @@ function connectErrorMessage(error: ConnectError, locale: keyof typeof dashboard
   const copy = dashboardCopy[locale].onboarding;
   if (error.code === "EMAIL_VERIFICATION_REQUIRED") return copy.kimiseekVerify;
   if (error.code === "EMAIL_DOMAIN_BLOCKED") return copy.kimiseekDomain;
-  if (locale === "en" && error.code === "channel_limit") return enCopy["error.channel_limit"];
+  if (error.code === "channel_limit" && (locale === "ja" || locale === "en"))
+    return (locale === "ja" ? jaCopy : enCopy)["error.channel_limit"];
   if (error.operation === "recharge") {
     if (locale === "ja") return jaTopUpFailed;
     if (locale === "en") return kimiseekTopUpFailed;

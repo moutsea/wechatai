@@ -2069,7 +2069,8 @@ const translations = {
   插件数量: "プラグイン数",
   微信链接数量: "WeChat接続数",
   "操作未完成，请重试": "操作を完了できませんでした。再試行してください",
-  "error.channel_limit": "チャンネル数がプランの上限に達しました。",
+  "error.channel_limit":
+    "チャンネル数がプランの上限に達しました。使っていないチャンネルを削除するか、プランを見直してください。",
   "error.plugin_limit": "プラグイン数がプランの上限に達しました。",
   "error.connection_limit": "WeChat接続数がプランの上限に達しました。",
   "error.insufficient_credits": "クレジットが不足しています。残高を確認してください。",

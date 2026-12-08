@@ -622,3 +622,7 @@ PR #72 创建后，GitHub 报告任务分支与 `main` 存在冲突。任务分�
 ### KimiSeek 充值失败与过期
 
 已关联的渠道启动充值时，请求携带 `operation=recharge`。日语工作台和回调窗口现在都按这个操作提示充值手续未完成，并指向「チャンネルとモデル」的「チャージ」。本地 Worker 在上游 503 和回调 Cookie 过期时均显示该提示。浏览器在轮询收到服务不可用或流程过期的状态后，再点「チャージ」仍发起日语充值请求。[手机充值重试提示](ja-workspace-evidence/recharge-retry.png)
+
+### KimiSeek 导入时的渠道数上限
+
+免费账户已使用 3 个渠道时，新增渠道弹窗的一键导入会收到 `403 channel_limit`。弹窗和通知均显示日语渠道上限提示，说明可删除不用的渠道或调整方案。[渠道满额提示](ja-workspace-evidence/import-channel-limit.png)

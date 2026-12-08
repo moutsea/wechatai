@@ -726,6 +726,27 @@ test("channel configuration and built-in provider labels use Japanese", async ({
   await japaneseUi(page);
 });
 
+test("Japanese KimiSeek import explains the channel limit and recovery", async ({ page }) => {
+  const snapshot = await fixture(page, { models: true });
+  snapshot.plan = "free";
+  snapshot.limits.channels = 3;
+  expect(snapshot.channels).toHaveLength(3);
+  await page.route("**/api/kimiseek/start", (route) => {
+    expect(route.request().postDataJSON()).toEqual({ operation: "connect", locale: "ja" });
+    return route.fulfill({
+      status: 403,
+      json: { error: "channel_limit", message: "已达到当前会员的渠道数量上限" },
+    });
+  });
+  await page.goto(origin + "/ja/app/channels?new=1");
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "KimiSeekから簡単インポート" }).click();
+  const guidance = "チャンネル数がプランの上限に達しました。使っていないチャンネルを削除するか、プランを見直してください。";
+  await expect(dialog.getByRole("alert")).toHaveText(guidance);
+  await expect(page.locator(".toast.error")).toContainText(guidance);
+  await dialog.screenshot({ path: "internal-docs/ja-workspace-evidence/import-channel-limit.png" });
+});
+
 test("Japanese KimiSeek email verification returns to the Japanese channel editor", async ({ page }) => {
   await fixture(page);
   await page.route("**/api/kimiseek/start", (route) =>
