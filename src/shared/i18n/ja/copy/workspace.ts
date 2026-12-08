@@ -1,4 +1,5 @@
 import { SESSION_CONTEXT_RESET_MESSAGE } from "../../../types";
+import { pricingCopy } from "./pricing";
 
 export const defaultModelSystemPrompt =
   "あなたは親切で信頼できるアシスタントです。明瞭で簡潔な日本語で回答してください。";
@@ -2325,6 +2326,7 @@ const translations = {
   "error.request_failed":
     "リクエストを完了できませんでした。設定と接続を確認して再試行してください。",
   "error.not_found": "指定した項目が見つかりません。更新して再試行してください。",
+  "error.payment_processing": pricingCopy.plans.checkoutErrors.payment_processing,
   "error.invalid_input": "入力内容を確認して保存し直してください。",
   "error.plus_required": "この機能にはPlusが必要です。メンバーシップを確認または更新してください。",
   "error.cloud_agent_unavailable":
