@@ -209,6 +209,7 @@ export function Sessions() {
     );
   };
   const session = sessions.find((s) => s.id === selected);
+  const sessionConnection = data.connections.find((link) => link.id === (session?.connectionId ?? "default"));
   const role = data.plugins?.find(
     (p) => p.id === session?.pluginInstanceId && p.pluginId === "wechatai/roleplay",
   );
@@ -482,8 +483,7 @@ export function Sessions() {
                     {session.archived && <span className="tag">{pageCopy["已归档"]}</span>}
                   </h2>
                   <p>
-                    {data.connections.find((l) => l.id === (session.connectionId ?? "default"))
-                      ?.name ?? pageCopy["已删除链接"]}{" "}
+                    {sessionConnection?.name ?? pageCopy["已删除链接"]}{" "}
                     · {pluginName(session) ? `${pluginName(session)} · ` : ""}
                     {assistant ? (
                       <>
@@ -497,12 +497,12 @@ export function Sessions() {
                   </p>
                 </div>
                 <div className="session-head-actions">
-                  {data.connections.some((l) => l.currentSessionId === session.id) ? (
+                  {sessionConnection?.currentSessionId === session.id ? (
                     <span className="tag green">
                       <span className="tiny-dot" />
                       {pageCopy["微信当前会话"]}
                     </span>
-                  ) : (
+                  ) : (session.archived || sessionConnection) && (
                     <button
                       className="button secondary small"
                       disabled={busy}

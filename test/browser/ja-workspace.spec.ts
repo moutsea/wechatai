@@ -1753,6 +1753,12 @@ test("Japanese first model session shows its WeChat connection status in the lis
     title: "新的对话", autoTitle: true, archived: false, messageCount: 0,
     createdAt: now, updatedAt: now, resetAt: 0,
   };
+  const model = snapshot.assistants[0];
+  const currentSession = {
+    ...session, assistantName: model.name, channelId: model.channelId,
+    channelName: model.channelName, model: model.model,
+  };
+  snapshot.currentSession = currentSession;
   await page.route("**/api/sessions", (route) => route.fulfill({ json: [session] }));
   await page.route("**/api/sessions/first-session/messages", (route) => route.fulfill({ json: [] }));
   await page.goto(origin + "/ja/app/sessions");
@@ -1764,6 +1770,8 @@ test("Japanese first model session shows its WeChat connection status in the lis
   await expect(heading).toContainText(status);
   await page.reload();
   await expect(heading).toContainText(status);
+  const switchButton = page.getByRole("button", { name: "WeChatでこの会話に切り替え", exact: true });
+  await expect(switchButton).toHaveCount(0);
   await page.locator(".session-detail-head").screenshot({ path: "internal-docs/ja-workspace-evidence/first-session-connection.png" });
 
   snapshot.connections = [{
@@ -1773,6 +1781,21 @@ test("Japanese first model session shows its WeChat connection status in the lis
   await page.reload();
   await expect(heading).toContainText("仕事用WeChat");
   await expect(row).toContainText("仕事用WeChat");
+  await expect(page.locator(".session-head-actions")).toContainText("WeChatの現在の会話");
+  await expect(switchButton).toHaveCount(0);
+
+  snapshot.connections[0].currentSessionId = "";
+  snapshot.currentSession = null;
+  await page.route("**/api/sessions/first-session", (route) => {
+    expect(route.request().postDataJSON().action).toBe("switch");
+    snapshot.connections[0].currentSessionId = session.id;
+    snapshot.currentSession = currentSession;
+    return route.fulfill({ json: session });
+  });
+  await page.reload();
+  await switchButton.click();
+  await expect(page.locator(".session-head-actions")).toContainText("WeChatの現在の会話");
+  await expect(switchButton).toHaveCount(0);
 });
 
 test("new unnamed Japanese conversations localize only the automatic title after refresh", async ({ page }) => {
