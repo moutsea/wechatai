@@ -162,7 +162,7 @@ export function AppProvider({
         request,
         refresh,
         isAdmin,
-        base: locale === "ko" || locale === "pt" || locale === "es" || locale === "ja" ? localizedPath(locale, "/app") : "/app",
+        base: locale === "ko" || locale === "pt" || locale === "es" || (locale === "ja" || locale === "en") ? localizedPath(locale, "/app") : "/app",
         user,
         notify,
       }}

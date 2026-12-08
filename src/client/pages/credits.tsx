@@ -1,9 +1,10 @@
 import { ledgerNote, workspaceCredits, workspaceLabel } from "../workspace-copy";
-import { useLocale } from "../locale";
+import { localizedHref, useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/credits-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/credits-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { Link } from "react-router-dom";
@@ -27,7 +28,7 @@ export function Credits() {
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const { data, base } = useApp();
   if (!data) return null;
@@ -94,7 +95,7 @@ export function Credits() {
                 )[l.kind] || l.kind}
               </span>
               <time dateTime={new Date(l.createdAt).toISOString()}>
-                {new Date(l.createdAt).toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : "zh-CN", {
+                {new Date(l.createdAt).toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : locale === "en" ? "en-US" : "zh-CN", {
                   month: "2-digit",
                   day: "2-digit",
                   hour: "2-digit",
@@ -143,7 +144,10 @@ export function Credits() {
             </p>
             <p>
               {workspaceLabel(locale, IMAGE_CREDIT_COST_NOTE)}{" "}
-              <Link to="/docs/credits#metering">{pageCopy["查看计费教程"]}</Link>。
+              <Link to={locale === "en" ? localizedHref(locale, "/docs/credits#metering") : "/docs/credits#metering"}>
+                {pageCopy["查看计费教程"]}
+              </Link>
+              {locale === "en" ? "." : "。"}
             </p>
             <p>
               {

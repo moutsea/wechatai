@@ -164,7 +164,7 @@ test("localizes KimiSeek errors and import results without losing recovery links
   await expect(dialog.getByRole("alert")).toContainText(onboarding.kimiseekDomain);
   await expect(dialog.getByRole("link", { name: onboarding.manualSetup })).toHaveAttribute(
     "href",
-    "/docs/model-providers#kimiseek",
+    "/en/docs/model-providers#kimiseek",
   );
 
   failure = false;

@@ -3,6 +3,7 @@ import { copy as sourceCopy } from "../shared/i18n/zh-CN/copy/model-endpoint-pre
 import { copy as koCopy } from "../shared/i18n/ko/copy/model-endpoint-preview-page";
 import { workspaceCopy as ptCopy } from "../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../shared/i18n/en/copy/workspace";
 import { workspaceCopy as jaCopy } from "../shared/i18n/ja/copy/workspace";
 import { modelEndpoint } from "../shared/model-endpoint";
 import type { Protocol } from "../shared/types";
@@ -24,7 +25,7 @@ export function ModelEndpointPreview({
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   let endpoint = "";
   try {

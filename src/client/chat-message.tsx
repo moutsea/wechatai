@@ -4,9 +4,11 @@ import { copy as koCopy } from "../shared/i18n/ko/copy/chat-message-page";
 import { workspaceCopy as ptCopy } from "../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../shared/i18n/es/copy/workspace";
 import { workspaceCopy as jaCopy } from "../shared/i18n/ja/copy/workspace";
+import { workspaceCopy as enCopy } from "../shared/i18n/en/copy/workspace";
 import { ChevronDown, MessageCircle, RotateCcw } from "lucide-react";
 import { SESSION_CONTEXT_RESET_MESSAGE, type ChatMessage } from "../shared/types";
-import { workspaceCredits } from "./workspace-copy";
+import { formatCopy } from "../shared/i18n/dashboard";
+import { workspaceCredits, workspaceLabel } from "./workspace-copy";
 import { ChatMarkdown, CopyMessage } from "./chat-markdown";
 
 export function ModelAvatar({ src }: { src?: string }) {
@@ -40,17 +42,28 @@ export function ChatMessageBubble({
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
-  if (message.role === "system")
+  if (message.role === "system") {
+    let text = message.content;
+    if (locale === "en") {
+      const native = /^(.+) 原生命令 \/(new|reset) 已返回；微伴历史记录保留。$/.exec(text);
+      text = native
+        ? formatCopy(enCopy["{agent} 原生命令 /{command} 已返回；微伴历史记录保留。"], {
+            agent: native[1],
+            command: native[2],
+          })
+        : workspaceLabel(locale, text);
+    }
     return (
       <div className="context-divider">
         <RotateCcw size={13} />
         {locale === "ja" && message.content === SESSION_CONTEXT_RESET_MESSAGE
           ? jaCopy[SESSION_CONTEXT_RESET_MESSAGE]
-          : message.content}
+          : text}
       </div>
     );
+  }
   const isUser = message.role === "user";
   return (
     <article
@@ -71,9 +84,9 @@ export function ChatMessageBubble({
           </span>
           <time
             dateTime={new Date(message.createdAt).toISOString()}
-            title={new Date(message.createdAt).toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : "zh-CN")}
+            title={new Date(message.createdAt).toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : locale === "en" ? "en-US" : "zh-CN")}
           >
-            {new Date(message.createdAt).toLocaleTimeString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : "zh-CN", {
+            {new Date(message.createdAt).toLocaleTimeString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : locale === "en" ? "en-US" : "zh-CN", {
               hour: "2-digit",
               minute: "2-digit",
             })}

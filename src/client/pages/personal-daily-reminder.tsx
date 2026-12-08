@@ -4,6 +4,7 @@ import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/personal-daily-
 import { copy as koCopy } from "../../shared/i18n/ko/copy/personal-daily-reminder-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { useEffect, useState, type FormEvent } from "react";
@@ -47,7 +48,7 @@ export function DailyTasksReminder({
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const { request, notify } = useApp();
   const [record, setRecord] = useState<PersonalRecord | null>(null);
@@ -107,17 +108,17 @@ export function DailyTasksReminder({
         `/plugins/${plugin.id}/records`,
         json({
           connectionId,
-          record: enabled
-            ? {
-                kind: "reminder",
-                reminderType: "daily_tasks",
-                title: pageCopy["今日待办"],
-                date: beijingDate(),
-                repeat: "daily",
-                reminderEnabled: true,
-                remindAt: nextDailyReminderAt(time),
-              }
-            : { reminderEnabled: false },
+          record: {
+            ...(!record && {
+              kind: "reminder",
+              reminderType: "daily_tasks",
+              title: pageCopy["今日待办"],
+              date: beijingDate(),
+              repeat: "daily",
+            }),
+            reminderEnabled: enabled,
+            remindAt: enabled ? nextDailyReminderAt(time) : undefined,
+          },
           recordId: record?.id,
           revision: record?.revision,
         }),

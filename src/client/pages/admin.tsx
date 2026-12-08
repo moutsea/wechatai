@@ -6,6 +6,7 @@ import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/admin-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/admin-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { AdminNotices } from "./admin-notices";
@@ -59,7 +60,7 @@ import "./admin.css";
 const number = (n: number) =>
   new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 0 }).format(n);
 const compact = (n: number, locale = "zh-CN") =>
-  new Intl.NumberFormat(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : "zh-CN", {
+  new Intl.NumberFormat(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : locale === "en" ? "en-US" : "zh-CN", {
     notation: "compact",
     maximumFractionDigits: 1,
   }).format(n);
@@ -89,7 +90,7 @@ function Trends({ daily }: { daily: AdminDay[] }) {
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const metrics = [
     { key: "requests", name: pageCopy["成功调用"], format: number },
@@ -201,7 +202,7 @@ function Overview({ data }: { data: AdminOverview }) {
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const s = data.summary;
   const today = data.daily.at(-1)!;
@@ -433,7 +434,7 @@ function GiftMembership({
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const { data } = useAuth();
   const storageKey = `wechatai:plus-gift:${data?.user.id}:${user.id}`;
@@ -636,7 +637,7 @@ export function Admin() {
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const [params, setParams] = useSearchParams();
   const tab =
@@ -659,7 +660,9 @@ export function Admin() {
   const [error, setError] = useState("");
   const [syncError, setSyncError] = useState("");
   const [forbidden, setForbidden] = useState(false);
-  const denyAccess = useCallback(() => setForbidden(true), []);
+  const onTabLoadError = useCallback((error: unknown) => {
+    if (error instanceof ApiError && error.status === 403) setForbidden(true);
+  }, []);
   const [loading, setLoading] = useState(true);
   const [refresh, setRefresh] = useState(0);
   const [syncing, setSyncing] = useState(false);
@@ -909,11 +912,11 @@ export function Admin() {
         </div>
       )}
       {tab === "analytics" ? (
-        <AdminAnalytics onForbidden={denyAccess} />
+        <AdminAnalytics onLoadError={onTabLoadError} />
       ) : tab === "server" ? (
-        <AdminServer onForbidden={denyAccess} />
+        <AdminServer onLoadError={onTabLoadError} />
       ) : tab === "notices" ? (
-        <AdminNotices onForbidden={denyAccess} />
+        <AdminNotices onLoadError={onTabLoadError} />
       ) : loading ? (
         <div className="admin-loading" role="status">
           <span className="spinner" />

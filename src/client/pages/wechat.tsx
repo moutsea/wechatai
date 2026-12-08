@@ -1,11 +1,12 @@
-import { workspaceError, workspaceSessionTitle } from "../workspace-copy";
-import { useLocale } from "../locale";
+import { workspaceError } from "../workspace-copy";
+import { localizedHref, useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/wechat-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/wechat-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
-import { formatCopy, sessionAssistantName, sessionChannelName } from "../../shared/i18n/dashboard";
+import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
+import { sessionAssistantName, sessionChannelName, formatCopy, localizedSessionTitle } from "../../shared/i18n/dashboard";
 import { ConnectionPrivacy } from "../connection-privacy";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -56,7 +57,7 @@ function VerifyCodeForm({
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const [code, setCode] = useState("");
   const [sending, setSending] = useState(false);
@@ -114,7 +115,7 @@ function PushWindowNote({ push }: { push: NonNullable<Connection["pushWindow"]> 
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const closed = push.until <= Date.now();
   if (push.blockedAt || closed)
@@ -133,7 +134,7 @@ function PushWindowNote({ push }: { push: NonNullable<Connection["pushWindow"]> 
         {pageCopy[" 即可恢复，不消耗 credits；24 小时内未送达的提醒和通知会继续补发。"]}
       </div>
     );
-  const until = new Date(push.until).toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : "zh-CN", {
+  const until = new Date(push.until).toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : locale === "en" ? "en-US" : "zh-CN", {
     month: "numeric",
     day: "numeric",
     hour: "2-digit",
@@ -163,7 +164,7 @@ export function Wechat() {
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const { data, base, request, refresh, notify } = useApp();
   const [busy, setBusy] = useState(false);
@@ -212,9 +213,9 @@ export function Wechat() {
     (!data.assistants.some(isChatModel) || data.currentSession?.pluginInstanceId === cloud.id);
   const pluginMode = cloudMode || remoteMode || notificationMode;
   const channelName =
-    locale === "ja" ? sessionChannelName(locale, data.currentSession) : data.currentSession?.channelName;
+    (locale === "ja" || locale === "en") ? sessionChannelName(locale, data.currentSession) : data.currentSession?.channelName;
   const assistantName =
-    locale === "ja" ? sessionAssistantName(locale, data) : data.currentSession?.assistantName;
+    (locale === "ja" || locale === "en") ? sessionAssistantName(locale, data) : data.currentSession?.assistantName;
   const cloudSetupIssue =
     setupIssue &&
     ["cloud_plus_required", "cloud_agent_unavailable", "plugin_disabled"].includes(setupIssue.code);
@@ -230,7 +231,7 @@ export function Wechat() {
       else
         await request(
           selected || type === "rebind" ? `/wechat/links/${id}/${type}` : `/wechat/${type}`,
-          type === "bind" && !selected && locale === "ja" ? json({ locale }) : { method: "POST" },
+          !selected && type === "bind" && (locale === "en" || locale === "ja") ? json({ locale }) : { method: "POST" },
         );
       await refresh();
       setLimitCode(undefined);
@@ -476,7 +477,7 @@ export function Wechat() {
           )}
           {connection.error && (
             <div className="form-error">
-              {(locale === "pt" || locale === "es" || locale === "ja") ? workspaceError(connection.error, locale) : connection.error}
+              {(locale === "pt" || locale === "es" || (locale === "ja" || locale === "en")) ? workspaceError(connection.error, locale) : connection.error}
             </div>
           )}
           {connected && connection.pushWindow && <PushWindowNote push={connection.pushWindow} />}
@@ -489,7 +490,7 @@ export function Wechat() {
               }{" "}
               <code>/wx help</code>
               {pageCopy[" 不消耗 credits。"]}
-              <Link className="text-link" to={COMMANDS_GUIDE_PATH}>
+              <Link className="text-link" to={localizedHref(locale, COMMANDS_GUIDE_PATH)}>
                 {pageCopy["查看微信命令速查 "]}
                 <ArrowUpRight size={14} />
               </Link>
@@ -533,7 +534,9 @@ export function Wechat() {
             <div>
               <span>{pageCopy["当前会话"]}</span>
               <strong>
-                {data.currentSession ? workspaceSessionTitle(locale, data.currentSession) : pageCopy["还没有会话"]}
+                {data.currentSession && (locale === "en" || locale === "ja")
+                  ? localizedSessionTitle(locale, data.currentSession)
+                  : data.currentSession?.title || pageCopy["还没有会话"]}
               </strong>
             </div>
             <div>

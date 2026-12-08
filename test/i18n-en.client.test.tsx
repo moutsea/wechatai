@@ -117,12 +117,15 @@ describe("published English pages", () => {
 
   it("preserves the Chinese homepage hero sentence boundary", () => {
     expect(parse("/").querySelector(".landing-copy > p")?.textContent).toBe(
-      "微伴将模型与 Agent 接入微信，支持聊天、生图，以及云端助手小薇的文件与任务处理。 DeepSeek、Claude、GPT、Muse、Hermes、OpenClaw，一个账号按需连接。",
+      "微伴将模型与 Agent 接入微信，支持聊天、生图，以及云端助手小薇的文件与任务处理。 DeepSeek、Claude、GPT、Muse、Hermes、OpenClaw，一个账号按需连接。 接入自己的 Grok Bot",
     );
   });
 
   it("renders English pricing copy, plans, FAQ, estimator and related links", () => {
     const document = parse("/en/pricing");
+    expect(
+      document.querySelector('.pricing-faq-guide[href="/app/billing?offer=credits_5000"]')?.textContent,
+    ).toContain("View credit packs");
     expect(document.querySelector("h1")?.textContent).toBe(
       "Start free, upgrade to Plus when you need more",
     );
@@ -237,6 +240,7 @@ describe("published English pages", () => {
       "/en/compare/wechatai-vs-commercial-wechat-ai",
       "/en/compare/wechatai-vs-openclaw",
       "/en/compare/wechatai-vs-wechat-official-ai",
+      "/en/developers/grok",
       "/en/developers/hermes",
       "/en/developers/muse",
       "/en/developers/openclaw",
@@ -262,6 +266,7 @@ describe("published English pages", () => {
       "/en/wechat-glm",
       "/en/wechat-gpt",
       "/en/wechat-grok",
+      "/en/wechat-grok-bot",
       "/en/wechat-kimi",
       "/en/wechat-muse",
       "/en/wechat-qwen",
@@ -269,22 +274,38 @@ describe("published English pages", () => {
       "/ja/pricing",
       "/ja/wechat-ai",
       "/ja/wechat-bot",
+      "/ja/wechat-claude",
       "/ja/wechat-deepseek",
+      "/ja/wechat-glm",
+      "/ja/wechat-kimi",
+      "/ja/wechat-qwen",
       "/ko",
       "/ko/pricing",
       "/ko/wechat-ai",
       "/ko/wechat-bot",
+      "/ko/wechat-claude",
       "/ko/wechat-deepseek",
+      "/ko/wechat-glm",
+      "/ko/wechat-kimi",
+      "/ko/wechat-qwen",
       "/es",
       "/es/pricing",
       "/es/wechat-ai",
       "/es/wechat-bot",
+      "/es/wechat-claude",
       "/es/wechat-deepseek",
+      "/es/wechat-glm",
+      "/es/wechat-kimi",
+      "/es/wechat-qwen",
       "/pt",
       "/pt/pricing",
       "/pt/wechat-ai",
       "/pt/wechat-bot",
+      "/pt/wechat-claude",
       "/pt/wechat-deepseek",
+      "/pt/wechat-glm",
+      "/pt/wechat-kimi",
+      "/pt/wechat-qwen",
     ].sort();
     expect(publishedLocalizedPaths().sort()).toEqual(expected);
     const sitemap = renderSitemap();

@@ -1,9 +1,10 @@
 import { workspaceError } from "../workspace-copy";
-import { useLocale } from "../locale";
+import { localizedHref, useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/notification-editor-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/notification-editor-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { pluginAvailable } from "../../shared/plugin-access";
@@ -39,7 +40,7 @@ export function NotificationEditor({
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const { data, request, refresh, notify, base } = useApp();
   const [form, setForm] = useState<NotificationInput>(
@@ -179,7 +180,7 @@ export function NotificationAccess({ plugin }: { plugin: NotificationPlugin }) {
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const stateLabels = {
     pending: pageCopy["等待发送"],
@@ -371,7 +372,7 @@ export function NotificationAccess({ plugin }: { plugin: NotificationPlugin }) {
       <div className="claw-command-panel">
         <div className="claw-command-heading">
           <strong>{pageCopy["HTTP 推送接口"]}</strong>
-          <Link to="/docs/notifications" target="_blank">
+          <Link to={locale === "en" ? localizedHref(locale, "/docs/notifications") : "/docs/notifications"} target="_blank">
             {pageCopy["查看接入文档"]}
           </Link>
         </div>
@@ -413,7 +414,7 @@ export function NotificationAccess({ plugin }: { plugin: NotificationPlugin }) {
               <span>{stateLabels[d.state]}</span>
             </div>
             <small>
-              {new Date(d.createdAt).toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : "zh-CN")}
+              {new Date(d.createdAt).toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : locale === "en" ? "en-US" : "zh-CN")}
               {pageCopy[" · 尝试 "]}
               {d.attempts}
               {pageCopy[" 次"]}

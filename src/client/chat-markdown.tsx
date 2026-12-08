@@ -3,6 +3,7 @@ import { copy as sourceCopy } from "../shared/i18n/zh-CN/copy/chat-markdown-page
 import { copy as koCopy } from "../shared/i18n/ko/copy/chat-markdown-page";
 import { workspaceCopy as ptCopy } from "../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../shared/i18n/en/copy/workspace";
 import { workspaceCopy as jaCopy } from "../shared/i18n/ja/copy/workspace";
 import { formatCopy } from "../shared/i18n/dashboard";
 import { Children, isValidElement, memo, useEffect, useState, type ReactNode } from "react";
@@ -22,7 +23,7 @@ export function CopyMessage({ text, label }: { text: string; label?: string }) {
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   label ??= pageCopy["复制回答"];
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
@@ -78,7 +79,7 @@ function CodeBlock({ children }: { children?: ReactNode }) {
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const child = Children.toArray(children)[0];
   const className = isValidElement<{ className?: string }>(child) ? child.props.className : "";
@@ -108,7 +109,7 @@ function MarkdownImage({ src, alt }: { src?: string; alt?: string }) {
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -160,7 +161,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   return (
     <div className="chat-markdown">

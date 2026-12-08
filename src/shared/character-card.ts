@@ -14,7 +14,7 @@ const integer = (v: unknown, fallback: number) =>
 // Files stay in the browser. Only bounded text settings are submitted to the API.
 export function readCharacterCard(
   bytes: Uint8Array,
-  defaults: Pick<RoleplayInput, "modelId" | "shortcut"> & { userName?: string },
+  defaults: Pick<RoleplayInput, "modelId" | "shortcut"> & Partial<Pick<RoleplayInput, "userName">>,
 ) {
   if (bytes.length > 5 * 1024 * 1024) throw new Error("角色卡文件不能超过 5 MB");
   let json: string;
@@ -116,7 +116,8 @@ export function readCharacterCard(
     loreTokenBudget: Math.max(0, Math.min(4000, integer(book.token_budget, 1000))),
     sourceCard: JSON.stringify(source),
   });
-  if (!result.success) throw new Error(`角色卡内容超出限制：${z.prettifyError(result.error)}`);
+  if (!result.success)
+    throw new Error(`角色卡内容超出限制：${z.prettifyError(result.error)}`, { cause: result.error });
   return { input: result.data, warnings: [...warnings] };
 }
 

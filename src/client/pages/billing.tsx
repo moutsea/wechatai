@@ -9,6 +9,7 @@ import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/billing-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/billing-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { useEffect, useState } from "react";
@@ -91,11 +92,16 @@ function BillingContent() {
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const { data, request, refresh, notify, base, user } = useApp();
   const [params] = useSearchParams();
   const requestedOffer = BILLING_OFFERS.find((offer) => offer.id === params.get("offer"));
+  const showCreditPacks = Boolean(data) && !location.hash && requestedOffer?.kind === "credits";
+  useEffect(() => {
+    if (showCreditPacks)
+      document.getElementById("credit-packs")?.scrollIntoView();
+  }, [showCreditPacks, location.key]);
   const [offers, setOffers] = useState<BillingOffer[]>(
     BILLING_OFFERS.map((o) => ({ ...o, price: o.amount / 100, currency: "cny", enabled: false })),
   );
@@ -217,7 +223,7 @@ function BillingContent() {
         throw new Error(pageCopy["支付链接无效"]);
       rememberBillingReturn(
         user.email,
-        locale === "es" || locale === "ja" ? location.pathname + location.search + location.hash : base,
+        locale === "es" || locale === "en" || locale === "ja" ? location.pathname + location.search + location.hash : base,
       );
       window.location.assign(r.url);
     } catch (e) {
@@ -305,13 +311,13 @@ function BillingContent() {
                 ? pageCopy["续费未完成，请管理订阅更新支付方式"]
                 : pageCopy["自动续费中"]}{" "}
           {pageCopy["· 当前周期至 "]}
-          {new Date(subscription.periodEnd).toLocaleDateString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : "zh-CN")}
+          {new Date(subscription.periodEnd).toLocaleDateString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : locale === "en" ? "en-US" : "zh-CN")}
         </p>
       )}
       {data.plan === "plus" && (
         <p className="billing-subscription-note">
           {pageCopy["Plus 有效期至"]}{" "}
-          {new Date(data.planUntil).toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : "zh-CN", {
+          {new Date(data.planUntil).toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : locale === "en" ? "en-US" : "zh-CN", {
             timeZone: "Asia/Shanghai",
             hour12: false,
           })}
@@ -453,7 +459,7 @@ function BillingContent() {
               aria-pressed={interval === "year"}
               onClick={() => setInterval("year")}
             >
-              {locale === "es" || locale === "ja"
+              {locale === "es" || locale === "en" || locale === "ja"
                 ? formatCopy(workspaceLabel(locale, "年付 · 省 {value0}"), {
                     value0: workspaceCurrency(locale, plusYearlySaving, annualCurrency, 2),
                   })
@@ -468,7 +474,7 @@ function BillingContent() {
             {interval === "year"
               ? formatCopy(pageCopy["约 {value0} / 月，按年付费"], {
                   value0:
-                    locale === "es" || locale === "ja"
+                    locale === "es" || locale === "en" || locale === "ja"
                       ? workspaceCurrency(locale, plusYearlyPerMonth / 100, annualCurrency, 1)
                       : approxYuan(plusYearlyPerMonth),
                 })
@@ -525,7 +531,7 @@ function BillingContent() {
             </button>
           </div>
         </article>
-        <article className="plan-card panel">
+        <article className="plan-card panel" id="credit-packs" data-route-scroll-target={showCreditPacks || undefined}>
           <span className="plan-icon">
             <Coins size={25} />
           </span>

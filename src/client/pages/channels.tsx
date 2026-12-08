@@ -4,6 +4,7 @@ import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/channels-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/channels-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { useEffect, useState, type FormEvent } from "react";
@@ -23,7 +24,7 @@ import { useApp } from "../context";
 import { Modal, PageHead, Empty } from "../ui";
 import { ChannelIcon } from "../channel-icon";
 import { ChannelConnectionFields } from "../channel-connection-fields";
-import { saveChannelSetup, modelImportMessage, requestModelImport } from "../channel-setup";
+import { importChannelModels, saveChannelSetup, modelImportMessage } from "../channel-setup";
 import { trackChannelModelImport, trackFunnel } from "../analytics-client";
 import {
   DEFAULT_CHANNEL_PROVIDER,
@@ -90,11 +91,11 @@ export function Channels() {
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const { data, base, request, refresh, notify } = useApp();
   const initialModel =
-    locale === "ko" || locale === "pt" || locale === "es" || locale === "ja"
+    locale !== "zh-CN"
       ? {
           ...newModel,
           systemPrompt: pageCopy["你是一个友好、可靠的助手。请用清晰简洁的中文回答。"],
@@ -244,7 +245,7 @@ export function Channels() {
       [channel.id]: { text: pageCopy["正在获取上游模型…"], failed: false },
     }));
     try {
-      const result = await requestModelImport(request, channel.id, locale).catch((error: unknown) => {
+      const result = await importChannelModels(request, channel.id, locale).catch((error: unknown) => {
         trackFunnel("channel_test_failed", { provider: detectChannelProvider(channel) });
         throw error;
       });
@@ -277,7 +278,7 @@ export function Channels() {
         `/${kind === "channel" ? "channels" : "models"}/${id}${action === "delete" ? "" : `/${action}`}`,
         action === "activate"
           ? json({ connectionId: data.selectedConnectionId })
-          : action === "test" && locale === "ja"
+          : action === "test" && (locale === "ja" || locale === "en")
             ? json({ locale })
             : { method: action === "delete" ? "DELETE" : "POST" },
       );
@@ -437,9 +438,7 @@ export function Channels() {
                                     <strong title={label}>{label}</strong>
                                     {label !== a.model && <small title={a.model}>{a.model}</small>}
                                     {protocolIssue && (
-                                      <small className="form-error">
-                                        {workspaceLabel(locale, protocolIssue)}
-                                      </small>
+                                      <span className="form-error">{workspaceLabel(locale, protocolIssue)}</span>
                                     )}
                                     {shortcutConflicts.has(a.shortcut.toLowerCase()) && (
                                       <button
@@ -865,7 +864,7 @@ export function Channels() {
                 </div>
                 <small>
                   {pageCopy["有效输入上限 "]}
-                  {effectiveInput.toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : "zh-CN")}{" "}
+                  {effectiveInput.toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : locale === "en" ? "en-US" : "zh-CN")}{" "}
                   {
                     pageCopy[
                       "tokens，已为回复和安全余量预留空间。 按输入、输出上限估算，一次回答约"

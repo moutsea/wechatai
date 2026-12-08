@@ -507,12 +507,16 @@ describe("AI image plugin", () => {
     expect(n.requests).toHaveLength(1);
     expect(n.chatRequests).toHaveLength(1);
   });
-  it("lets Free users generate and view their own images", async () => {
+  it.each([
+    [undefined, "AI 生成图片"],
+    ["en", "AI-generated image"],
+  ] as const)("returns an accessible image preview in %s for Free users", async (locale, label) => {
     const n = network();
     const { s, p } = await setup(false);
     expect(p.ok).toBe(true);
-    const result = await api(s, "plugin.test", { id: p.data.id, query: "cat" });
+    const result = await api(s, "plugin.test", { id: p.data.id, query: "cat", locale });
     expect(result.ok, JSON.stringify(result)).toBe(true);
+    expect(result.data.text).toBe(`![${label}](/api/assets/${result.data.images[0]})`);
     expect(n.requests).toHaveLength(1);
     expect(result.data.images).toHaveLength(1);
     expect((await s.imageAsset(result.data.images[0])).status).toBe(200);

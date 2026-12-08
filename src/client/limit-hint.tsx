@@ -4,6 +4,7 @@ import { copy as sourceCopy } from "../shared/i18n/zh-CN/copy/limit-hint-page";
 import { copy as koCopy } from "../shared/i18n/ko/copy/limit-hint-page";
 import { workspaceCopy as ptCopy } from "../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../shared/i18n/en/copy/workspace";
 import { workspaceCopy as jaCopy } from "../shared/i18n/ja/copy/workspace";
 import { formatCopy } from "../shared/i18n/dashboard";
 import { Link } from "react-router-dom";
@@ -35,7 +36,7 @@ export function LimitHint({ code }: { code?: string }) {
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const LIMIT_LABELS: Record<string, string> = {
     channel_limit: pageCopy["渠道数量"],
@@ -60,7 +61,7 @@ export function LimitHint({ code }: { code?: string }) {
           {pageCopy["已达当前方案上限。"]}
         </strong>
         Plus{" "}
-        {locale === "es" || locale === "ja"
+        {locale === "es" || locale === "en" || locale === "ja"
           ? workspaceCurrency(locale, plusYuan, "cny")
           : `¥${plusYuan}`}
         {pageCopy[" / 月起：每天"]}{" "}

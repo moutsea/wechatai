@@ -18,7 +18,7 @@ export function billingPagePosition({
 function localizedBillingPosition(path: string) {
   if (authReturnPath(path) !== path) return null;
   const url = new URL(path, "https://wechatai.app");
-  return (url.pathname === "/es/app/billing" || url.pathname === "/ja/app/billing") ? billingPagePosition(url) : null;
+  return (url.pathname === "/es/app/billing" || url.pathname === "/ja/app/billing" || url.pathname === "/en/app/billing") ? billingPagePosition(url) : null;
 }
 
 export function rememberBillingReturn(email: string, base: string) {
@@ -37,7 +37,7 @@ export function billingReturnPath(email: string): string | null {
     if (position) return position;
     const locale = splitLocalePath(base ?? "")?.locale;
     // Accept only exact workspace bases that support localized billing routes.
-    if ((locale === "pt" || locale === "ko" || locale === "es" || locale === "ja") && base === localizedPath(locale, "/app"))
+    if ((locale === "pt" || locale === "ko" || locale === "es" || (locale === "ja" || locale === "en")) && base === localizedPath(locale, "/app"))
       return localizedPath(locale, "/app/billing");
   } catch {
     // The canonical Stripe return remains usable without saved intent.

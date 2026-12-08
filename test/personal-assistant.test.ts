@@ -518,15 +518,19 @@ describe("personal assistant records", () => {
       expect(store.recordState("a")).toEqual(receipt);
     });
   });
-  it("preserves records and configuration after deleting the answer model", async () => {
-    const { stub, model } = await setup();
-    const p = await savePlugin(stub, model.id);
-    await save(stub, p.id, note);
-    expect((await api(stub, "assistant.delete", { id: model.id })).ok).toBe(true);
-    expect((await stub.snapshot()).plugins?.find((v) => v.id === p.id)?.hasKey).toBe(false);
-    expect((await list(stub, p.id)).data.total).toBe(1);
-    expect((await save(stub, p.id, entry)).ok).toBe(true);
-  });
+  it.each(["assistant.delete", "channel.delete"] as const)(
+    "preserves personal assistant records and configuration after %s",
+    async (action) => {
+      const { stub, model } = await setup();
+      const p = await savePlugin(stub, model.id);
+      await save(stub, p.id, note);
+      const id = action === "channel.delete" ? model.channelId : model.id;
+      expect((await api(stub, action, { id })).ok).toBe(true);
+      expect((await stub.snapshot()).plugins?.find((v) => v.id === p.id)?.hasKey).toBe(false);
+      expect((await list(stub, p.id)).data.total).toBe(1);
+      expect((await save(stub, p.id, entry)).ok).toBe(true);
+    },
+  );
   it("retains excess plugin records after downgrade while blocking its writes and calls", async () => {
     const { stub, model } = await setup();
     expect(
@@ -1330,6 +1334,40 @@ describe("personal assistant execution", () => {
     const r = await api(stub, "plugin.test", { id: p.id, query: "记一下摄影展" });
     expect(r.ok, JSON.stringify(r)).toBe(true);
     expect(r.data.text).toContain("未保存");
+    expect((await list(stub, p.id)).data.total).toBe(0);
+    await runInDurableObject(stub, (_, state) => {
+      expect(new PersonalRecordsStore(state.storage.sql).recordState(p.id)).toEqual({
+        revision: 0,
+        changes: [],
+      });
+    });
+  });
+
+  it("charges the same amount for both languages of a personal preview", async () => {
+    const { stub, model } = await setup();
+    const p = await savePlugin(stub, model.id);
+    const charges: number[] = [];
+    for (const [locale, receipt] of [
+      [undefined, "已保存笔记\n\n- 笔记：Friday groceries\n\n测试模式：笔记、账目与提醒未保存，也不会发送提醒。"],
+      ["en", "Would create note: Friday groceries\n\nTest mode: Notes, transactions, and reminders were not saved. No reminders will be sent."],
+    ] as const) {
+      const before = (await stub.snapshot()).wallet.balance;
+      modelNetwork("chat-completions", [
+        response("chat-completions", "", [
+          { id: "c", name: "personal_create", args: { ...note, title: "Friday groceries" } },
+        ]),
+        response("chat-completions", "Saved!"),
+      ]);
+      const r = await api(stub, "plugin.test", {
+        id: p.id, query: "Create a note called Friday groceries.", locale,
+      });
+      expect(r.ok, JSON.stringify(r)).toBe(true);
+      expect(r.data.text).toBe(receipt);
+      expect(r.data.cost).toBeGreaterThan(0);
+      expect(before - (await stub.snapshot()).wallet.balance).toBeCloseTo(r.data.cost, 3);
+      charges.push(r.data.cost);
+    }
+    expect(charges[1]).toBe(charges[0]);
     expect((await list(stub, p.id)).data.total).toBe(0);
     await runInDurableObject(stub, (_, state) => {
       expect(new PersonalRecordsStore(state.storage.sql).recordState(p.id)).toEqual({

@@ -13,7 +13,7 @@ afterEach(() => {
   sessionStorage.clear();
 });
 
-it.each(["/app", "/pt/app", "/ko/app", "/es/app"])("restores an exact %s billing destination", (base) => {
+it.each(["/app", "/pt/app", "/ko/app", "/es/app", "/en/app", "/ja/app"])("restores an exact %s billing destination", (base) => {
   rememberBillingReturn(email, base);
   expect(billingReturnPath(email)).toBe(`${base}/billing`);
   // Reads are repeatable while routing, including React StrictMode renders.
@@ -51,7 +51,7 @@ it("rejects tampered storage, external destinations and unsupported workspace ro
     "/pt/app/%2e%2e",
     "/pt/app/..%5c..",
     "/pt/app/plugins",
-    "/en/app",
+    "/fr/app",
     "{}",
   ]) {
     sessionStorage.setItem(`wechatai:billing-return:${email}`, base);

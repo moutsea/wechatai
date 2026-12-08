@@ -4,12 +4,13 @@ import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/admin-notices-p
 import { copy as koCopy } from "../../shared/i18n/ko/copy/admin-notices-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ChevronLeft, ChevronRight, Eye, Megaphone, Pencil, Plus, Trash2 } from "lucide-react";
 import { useApp } from "../context";
-import { ApiError, json } from "../api";
+import { json } from "../api";
 import { useNotices } from "../notices";
 import { Modal } from "../ui";
 import { ChatMarkdown } from "../chat-markdown";
@@ -40,7 +41,7 @@ function NoticeEditor({
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const { request, notify } = useApp();
   const [initial] = useState<NoticeInput>(() =>
@@ -251,7 +252,7 @@ function NoticeEditor({
   );
 }
 
-export function AdminNotices({ onForbidden }: { onForbidden: () => void }) {
+export function AdminNotices({ onLoadError }: { onLoadError: (error: unknown) => void }) {
   const { locale } = useLocale();
   const pageCopy =
     locale === "ko"
@@ -262,7 +263,7 @@ export function AdminNotices({ onForbidden }: { onForbidden: () => void }) {
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const { request, notify } = useApp();
   const { refresh: refreshNotices } = useNotices();
@@ -290,14 +291,14 @@ export function AdminNotices({ onForbidden }: { onForbidden: () => void }) {
       })
       .catch((e) => {
         if (controller.signal.aborted) return;
-        if (e instanceof ApiError && e.status === 403) onForbidden();
-        else setError(workspaceError(e, locale));
+        onLoadError(e);
+        setError(workspaceError(e, locale));
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [request, page, refresh, locale, onForbidden]);
+  }, [request, page, refresh, locale, onLoadError]);
   const saved = () => {
     setRefresh((v) => v + 1);
     void refreshNotices();

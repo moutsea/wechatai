@@ -1,9 +1,10 @@
 import { workspaceCredits, workspaceError, workspaceLabel } from "../workspace-copy";
-import { useLocale } from "../locale";
+import { localizedHref, useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/plugins-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/plugins-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import {
@@ -82,7 +83,7 @@ export function Plugins() {
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const { data, request, refresh, notify } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -298,7 +299,7 @@ export function Plugins() {
     setError("");
     setReply(null);
     try {
-      setReply(await request(`/plugins/${testing.id}/test`, json({ query, locale: locale === "ja" ? locale : undefined })));
+      setReply(await request(`/plugins/${testing.id}/test`, json({ query, locale: (locale === "ja" || locale === "en") ? locale : undefined })));
       await refresh();
     } catch (e) {
       setError(workspaceError(e as Error, locale));
@@ -327,7 +328,7 @@ export function Plugins() {
           },
         )}
         action={
-          <Link className="text-link" to="/docs/ds-chat">
+          <Link className="text-link" to={locale === "en" ? localizedHref(locale, "/docs/ds-chat") : "/docs/ds-chat"}>
             {pageCopy["使用指南 "]}
             <ArrowRight size={15} />
           </Link>
@@ -406,26 +407,27 @@ export function Plugins() {
             }}
             onAdd={configure}
             onEdit={open}
-            onTest={(p) => {
+            onTest={(p, showStatus) => {
               if (isRemoteAgent(p)) {
                 setAgentKind(remoteAgentKind(p.pluginId));
                 setClawEditor(p);
                 return;
               }
               if (isCloudAgent(p)) {
+                const report = locale === "en" ? showStatus : notify;
                 setBusy(p.id);
                 void request<{
                   text: string;
                   usage?: Pick<CloudAgentStatus, "usedToday" | "dailyLimit" | "active" | "maxActive">;
-                }>(`/plugins/${p.id}/test`, json({}))
+                }>(`/plugins/${p.id}/test`, json(locale === "en" ? { locale } : {}))
                   .then(({ usage, text }) =>
-                    notify(
+                    report(
                       locale === "ja" && usage
                         ? formatCopy(jaCopy[CLOUD_AGENT_STATUS_MESSAGE], usage)
                         : text,
                     ),
                   )
-                  .catch((e: Error) => notify(workspaceError(e, locale), true))
+                  .catch((e: Error) => report(workspaceError(e, locale), true))
                   .finally(() => setBusy(""));
                 return;
               }

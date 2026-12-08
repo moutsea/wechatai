@@ -4,6 +4,7 @@ import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/admin-server-pa
 import { copy as koCopy } from "../../shared/i18n/ko/copy/admin-server-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { useEffect, useState, type ReactNode } from "react";
@@ -86,7 +87,7 @@ function Status({
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const tone = stale ? "unknown" : !reachable || !ok ? "bad" : draining ? "warn" : "good";
   return (
@@ -105,7 +106,7 @@ function Status({
   );
 }
 
-export function AdminServer({ onForbidden }: { onForbidden: () => void }) {
+export function AdminServer({ onLoadError }: { onLoadError: (error: unknown) => void }) {
   const { locale } = useLocale();
   const pageCopy =
     locale === "ko"
@@ -116,7 +117,7 @@ export function AdminServer({ onForbidden }: { onForbidden: () => void }) {
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const [data, setData] = useState<AdminServerStatus | null>(null);
   const [error, setError] = useState("");
@@ -144,11 +145,8 @@ export function AdminServer({ onForbidden }: { onForbidden: () => void }) {
         }
       } catch (e) {
         if (!controller.signal.aborted) {
-          if (e instanceof ApiError && e.status === 403) {
-            onForbidden();
-            return;
-          }
-          denied = e instanceof ApiError && e.status === 401;
+          onLoadError(e);
+          denied = e instanceof ApiError && [401, 403].includes(e.status);
           if (denied) setData(null);
           setError(
             e instanceof ApiError
@@ -173,7 +171,7 @@ export function AdminServer({ onForbidden }: { onForbidden: () => void }) {
       window.clearInterval(ageTimer);
       document.removeEventListener("visibilitychange", load);
     };
-  }, [refresh, pageCopy, locale, onForbidden]);
+  }, [refresh, pageCopy, locale, onLoadError]);
   const report = data?.report;
   const stale =
     !data ||

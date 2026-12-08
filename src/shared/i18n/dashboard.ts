@@ -12,6 +12,10 @@ export const dashboardCopy = { "zh-CN": zh, en, es, ja, ko, pt } satisfies Recor
   typeof zh
 >;
 
+export function localizedSessionTitle(locale: Locale, session: Pick<ChatSession, "title" | "autoTitle">) {
+  return hasDefaultSessionTitle(session) ? dashboardCopy[locale].dashboard.newConversation : session.title;
+}
+
 export function formatCopy(template: string, values: Record<string, string | number> = {}) {
   return template.replace(/\{(\w+)\}/g, (token, key: string) => String(values[key] ?? token));
 }

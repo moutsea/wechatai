@@ -59,7 +59,13 @@ export function localizedHref(locale: Locale, href: string) {
   if (locale === DEFAULT_LOCALE) return href;
   const [, path, suffix] = /^([^?#]*)(.*)$/.exec(href)!;
   const base = path || "/";
-  const localizedWorkspace = (locale === "pt" || locale === "es" || locale === "ja") && (base === "/app" || base.startsWith("/app/"));
+  const localizedWorkspace = (locale === "pt" || locale === "es" || (locale === "ja" || locale === "en")) && (base === "/app" || base.startsWith("/app/"));
   if (!localizedWorkspace && !hasRegisteredTranslation(locale, base)) return href;
   return `${localizedPath(locale, base)}${suffix}`;
+}
+
+// English public pages link directly to the original workspace children.
+export function localizedPublicHref(locale: Locale, href: string) {
+  if (locale === "en" && normalizePath(href).startsWith("/app/")) return href;
+  return localizedHref(locale, href);
 }

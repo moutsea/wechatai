@@ -2,6 +2,7 @@ import { ExecutionPending, executionNow, executionSignal } from "../execution-co
 import { z } from "zod";
 import { PLUGIN_PROTOCOL_VERSION, type PluginInvocation } from "../../shared/plugins";
 import { webResearchManifest, type WebResearchPlugin } from "../../shared/web-research";
+import { partialResearchNotice, researchSourcesHeading } from "../../shared/i18n/en/copy/workspace-defaults";
 import { modelInputBudget } from "../../shared/context";
 import type { Assistant } from "../../shared/types";
 import { AppError } from "../config";
@@ -20,7 +21,7 @@ import {
 } from "../llm-tools";
 import { inputTokens } from "../context";
 import { countTextTokens, limitTextTokens } from "../tokenizer";
-import { invokePlugin, pluginOutputBudget } from "./gateway";
+import { invokePlugin, pluginOutputBudget, textPluginReply } from "./gateway";
 import { publicPageUrl, readWebPage, searchWeb, type WebSource } from "./web-tools";
 
 const actionSchema = z.discriminatedUnion("action", [
@@ -84,7 +85,7 @@ export async function invokeWebResearch(
   searchKey: string,
   checkpoint: () => Promise<void>,
   toolReplyRetry: ToolReplyRetryState = { used: false },
-  previewLocale?: "ja",
+  previewLocale?: "ja" | "en",
 ) {
   const request: PluginInvocation = {
     protocolVersion: PLUGIN_PROTOCOL_VERSION,
@@ -111,6 +112,7 @@ export async function invokeWebResearch(
     },
   };
   let preview: { answerLength: number; sections: string[]; maxOutput: number } | undefined;
+  let englishPreview: string | undefined;
   const outcome = await invokePlugin(request, async (invocation) => {
     const maxOutput = pluginOutputBudget(invocation);
     if (maxOutput < 1)
@@ -441,6 +443,9 @@ export async function invokeWebResearch(
         ],
       };
     }
+    if (previewLocale === "en") {
+      englishPreview = [answer, ...(errors.length ? [partialResearchNotice] : []), researchSourcesHeading + "\n" + links.join("\n\n")].join("\n\n");
+    }
     return {
       protocolVersion: PLUGIN_PROTOCOL_VERSION,
       runId,
@@ -453,6 +458,7 @@ export async function invokeWebResearch(
       ],
     };
   });
+  if (englishPreview !== undefined) return textPluginReply(request, outcome, englishPreview);
   let text = outcome.result.content.filter((b) => b.type === "text").map((b) => b.text).join("");
   let truncated = outcome.truncated;
   // The gateway meters the original reply once. Replace only its platform footer,

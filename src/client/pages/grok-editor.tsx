@@ -9,6 +9,7 @@ import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/grok-editor-pag
 import { copy as koCopy } from "../../shared/i18n/ko/copy/grok-editor-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -68,7 +69,7 @@ export function GrokEditor({
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const { data, request, refresh, notify } = useApp();
   const [saved, setSaved] = useState(plugin === "new" ? null : plugin);

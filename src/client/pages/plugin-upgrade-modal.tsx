@@ -9,6 +9,7 @@ import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/plugin-upgrade-
 import { copy as koCopy } from "../../shared/i18n/ko/copy/plugin-upgrade-modal-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { pricingCopyPt } from "../../shared/i18n/pt/copy/pricing";
 import { pricingCopy as pricingCopyEs } from "../../shared/i18n/es/copy/pricing";
@@ -46,7 +47,7 @@ export function PluginUpgradeModal({
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const { data, request, base, user } = useApp();
   const [catalog, setCatalog] = useState<BillingCatalog | null>(null);
@@ -108,7 +109,7 @@ export function PluginUpgradeModal({
       rememberPluginUpgrade(user.email, target);
       rememberBillingReturn(
         user.email,
-        (locale === "es" || locale === "ja")
+        (locale === "es" || (locale === "ja" || locale === "en"))
           ? `${base}/billing${window.location.search}${window.location.hash}`
           : base,
       );
@@ -187,7 +188,7 @@ export function PluginUpgradeModal({
                 <h3>{name}</h3>
                 <p className="plugin-upgrade-price">
                   <strong>
-                    {locale === "es" || locale === "ja"
+                    {locale === "es" || locale === "en" || locale === "ja"
                       ? workspaceCurrency(
                           locale,
                           offer?.price ?? preset.amount / 100,

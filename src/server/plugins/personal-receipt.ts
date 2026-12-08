@@ -1,4 +1,9 @@
 import { beijingTime, type PersonalRecord } from "../../shared/personal-assistant";
+import {
+  personalPreviewChange,
+  personalPreviewCancelled,
+  personalPreviewFailure,
+} from "../../shared/i18n/en/copy/personal-preview";
 import type { PersonalDraft } from "../personal-records";
 
 // Operation confirmations are application output, not a model's interpretation of
@@ -41,7 +46,11 @@ function recordDetails(
   return lines;
 }
 
-export function personalReceipt(draft: PersonalDraft, failures: string[] = []) {
+export function personalReceipt(
+  draft: PersonalDraft,
+  failures: string[] = [],
+  previewLocale?: "en",
+) {
   if (!draft.changes.size && !failures.length) return undefined;
   const sections: string[] = [];
   let cancelled = 0;
@@ -49,9 +58,15 @@ export function personalReceipt(draft: PersonalDraft, failures: string[] = []) {
     if (!after) {
       if (before)
         sections.push(
-          `已删除${kindName[before.kind]}\n\n- ${plain(before.title)}${before.kind === "reminder" ? "\n- 对应提醒已取消" : ""}`,
+          previewLocale === "en"
+            ? personalPreviewChange(before, plain(before.title), "delete")
+            : `已删除${kindName[before.kind]}\n\n- ${plain(before.title)}${before.kind === "reminder" ? "\n- 对应提醒已取消" : ""}`,
         );
       else cancelled++;
+      continue;
+    }
+    if (previewLocale === "en") {
+      sections.push(personalPreviewChange(after, plain(after.title), before ? "update" : "create"));
       continue;
     }
     const delivery = draft.reminderStatus(after);
@@ -67,10 +82,17 @@ export function personalReceipt(draft: PersonalDraft, failures: string[] = []) {
             : `${before ? "已更新" : "已保存"}${kindName[after.kind]}`;
     sections.push(`${heading}\n\n${recordDetails(after, delivery).join("\n")}`);
   }
-  if (cancelled) sections.push(`本轮有 ${cancelled} 条新建记录已取消，未保留。`);
+  if (cancelled)
+    sections.push(
+      previewLocale === "en"
+        ? personalPreviewCancelled(cancelled)
+        : `本轮有 ${cancelled} 条新建记录已取消，未保留。`,
+    );
   if (failures.length)
     sections.push(
-      `${draft.changes.size ? "另有操作未完成" : "本轮操作未完成、未保存记录"}，请补充说明后重试：\n${[...new Set(failures)].map((e) => `- ${plain(e).slice(0, 200)}`).join("\n")}`,
+      previewLocale === "en"
+        ? personalPreviewFailure(failures.length)
+        : `${draft.changes.size ? "另有操作未完成" : "本轮操作未完成、未保存记录"}，请补充说明后重试：\n${[...new Set(failures)].map((e) => `- ${plain(e).slice(0, 200)}`).join("\n")}`,
     );
   return sections.join("\n\n");
 }

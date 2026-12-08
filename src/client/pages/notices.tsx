@@ -4,6 +4,7 @@ import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/notices-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/notices-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { useEffect, useState } from "react";
 import { CheckCheck, ChevronLeft, ChevronRight, Bell } from "lucide-react";
@@ -24,7 +25,7 @@ export function Notices() {
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const { request, base } = useApp();
   const { open, busy, readAll, version, readConnectorUpdate } = useNotices();

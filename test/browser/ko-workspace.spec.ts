@@ -356,6 +356,16 @@ test("mobile sidebar retains the active Korean route", async ({ page }) => {
   }
 });
 
+test("opens the credit pack selector from the mobile dashboard reminder", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const snapshot = await fixture(page);
+  snapshot.wallet.daily = 0;
+  await page.route("**/api/dashboard/topup-reminder", (route) => route.fulfill({ json: { show: true } }));
+  await page.goto(origin + "/ko/app");
+  await page.locator(".usage-panel a").click();
+  await expect(page.locator("#credit-packs")).toBeInViewport();
+});
+
 test("keeps query and fragment when switching the billing language", async ({ page }) => {
   await fixture(page);
   await page.goto(origin + "/ko/app/billing?offer=plus_yearly#plans");

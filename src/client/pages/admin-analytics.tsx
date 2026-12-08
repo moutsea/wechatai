@@ -4,6 +4,7 @@ import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/admin-analytics
 import { copy as koCopy } from "../../shared/i18n/ko/copy/admin-analytics-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { useEffect, useState } from "react";
@@ -31,7 +32,7 @@ function TrafficTrend({ traffic }: { traffic: TrafficSummary }) {
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const [metric, setMetric] = useState<"pv" | "uv">("pv");
   const [selected, setSelected] = useState<string | null>(null);
@@ -144,7 +145,7 @@ function FunnelPanel({ funnel }: { funnel: FunnelSummary }) {
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const max = Math.max(1, ...funnel.steps.map((step) => step.visitorDays));
   const hasData = [...funnel.steps, ...funnel.side].some((step) => step.events > 0);
@@ -220,7 +221,7 @@ export function AnalyticsReport({ data }: { data: AnalyticsData }) {
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const { traffic, conversions, funnel } = data;
   const depth = new Map(traffic.sourceDepth.map((source) => [source.label, source]));
@@ -477,7 +478,7 @@ export function AnalyticsResult({ state, retry }: { state: AnalyticsState; retry
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   if (state.status === "loading")
     return (
@@ -498,7 +499,13 @@ export function AnalyticsResult({ state, retry }: { state: AnalyticsState; retry
   return <AnalyticsReport data={state.data} />;
 }
 
-function AnalyticsPeriod({ days, onForbidden }: { days: number; onForbidden: () => void }) {
+function AnalyticsPeriod({
+  days,
+  onLoadError,
+}: {
+  days: number;
+  onLoadError: (error: unknown) => void;
+}) {
   const { locale } = useLocale();
   const pageCopy =
     locale === "ko"
@@ -509,7 +516,7 @@ function AnalyticsPeriod({ days, onForbidden }: { days: number; onForbidden: () 
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const [state, setState] = useState<AnalyticsState>({ status: "loading" });
   const [refresh, setRefresh] = useState(0);
@@ -529,15 +536,15 @@ function AnalyticsPeriod({ days, onForbidden }: { days: number; onForbidden: () 
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
-        if (error instanceof ApiError && error.status === 403) {
-          onForbidden();
-          return;
-        }
+        onLoadError(error);
         setState({
           status: "error",
-          message: error instanceof ApiError && error.status === 401
-            ? pageCopy["登录已失效，请重新登录后查看。"]
-            : pageCopy["流量统计加载失败，请重试。"],
+          message:
+            error instanceof ApiError && error.status === 403
+              ? pageCopy["当前账号没有管理权限。"]
+              : error instanceof ApiError && error.status === 401
+                ? pageCopy["登录已失效，请重新登录后查看。"]
+                : pageCopy["流量统计加载失败，请重试。"],
         });
       })
       .finally(() => window.clearTimeout(timeout));
@@ -545,7 +552,7 @@ function AnalyticsPeriod({ days, onForbidden }: { days: number; onForbidden: () 
       window.clearTimeout(timeout);
       controller.abort();
     };
-  }, [days, refresh, pageCopy, onForbidden]);
+  }, [days, refresh, pageCopy, onLoadError]);
   return (
     <>
       <div className="analytics-refresh">
@@ -564,7 +571,7 @@ function AnalyticsPeriod({ days, onForbidden }: { days: number; onForbidden: () 
   );
 }
 
-export function AdminAnalytics({ onForbidden }: { onForbidden: () => void }) {
+export function AdminAnalytics({ onLoadError }: { onLoadError: (error: unknown) => void }) {
   const { locale } = useLocale();
   const pageCopy =
     locale === "ko"
@@ -575,7 +582,7 @@ export function AdminAnalytics({ onForbidden }: { onForbidden: () => void }) {
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const [params, setParams] = useSearchParams();
   const requested = Number(params.get("analyticsDays"));
@@ -609,7 +616,7 @@ export function AdminAnalytics({ onForbidden }: { onForbidden: () => void }) {
         </label>
       </div>
       {/* 切换区间立即销毁旧状态，迟到响应不能覆盖新报表。 */}
-      <AnalyticsPeriod key={days} days={days} onForbidden={onForbidden} />
+      <AnalyticsPeriod key={days} days={days} onLoadError={onLoadError} />
     </div>
   );
 }

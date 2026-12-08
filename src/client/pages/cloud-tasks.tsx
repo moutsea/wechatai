@@ -1,9 +1,10 @@
 import { workspaceError, workspaceLabel } from "../workspace-copy";
-import { useLocale } from "../locale";
+import { localizedHref, useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/cloud-tasks-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/cloud-tasks-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { formatCredits } from "../../shared/types";
@@ -100,7 +101,7 @@ function TaskResult({ id, content }: { id: string; content: string }) {
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   return (
     <>
@@ -109,6 +110,50 @@ function TaskResult({ id, content }: { id: string; content: string }) {
       </div>
       <CopyMessage text={content} label={pageCopy["复制结果"]} />
     </>
+  );
+}
+
+const stopAcknowledgements = new Map([
+  [
+    "已请求停止云端任务，等待确认。已发生的外部操作无法撤销。",
+    enCopy["已请求停止，等待云端确认。已发生的外部操作无法撤销，费用以最终结算为准。"],
+  ],
+  [
+    "正在取消生成文件的接收，本次不扣 credits。",
+    enCopy["正在取消文件接收，本次不扣 credits。已发生的模型 API 费用以服务商账单为准。"],
+  ],
+]);
+
+const unbilledTaskNote = "本次未扣 credits；已发生的模型 API 费用以服务商账单为准。";
+
+function TaskFeedback({ task }: { task: CloudAgentTask }) {
+  const { locale } = useLocale();
+  if (!task.error) return null;
+  if (locale === "en" && task.stopping) {
+    const notice = stopAcknowledgements.get(task.error);
+    if (notice) return <p className="cloud-task-notice">{notice}</p>;
+  }
+  // Stored failures can include a stop reason, the billing sentence and attachment instructions.
+  const text =
+    locale === "en"
+      ? task.error
+          .split("\n\n")
+          .map((paragraph) => {
+            if (paragraph.endsWith(unbilledTaskNote) && !Object.hasOwn(enCopy, paragraph)) {
+              const reason = paragraph.slice(0, -unbilledTaskNote.length);
+              return `${workspaceError(reason, locale)} ${enCopy[unbilledTaskNote]}`;
+            }
+            return workspaceError(paragraph, locale);
+          })
+          .join(" ")
+      : locale === "ja" ? japaneseTaskError(task.error) : workspaceError(task.error, locale);
+  if (locale === "en" && (task.status === "completed" || task.status === "cancelled"))
+    return <p className="cloud-task-notice">{text}</p>;
+  return (
+    <p className="form-error cloud-task-error">
+      <TriangleAlert size={16} />
+      {text}
+    </p>
   );
 }
 
@@ -123,7 +168,7 @@ function TaskStatus({ task }: { task: CloudAgentTask }) {
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const labels: Record<CloudAgentTaskStatus, string> = {
     submitting: pageCopy["提交中"],
@@ -173,7 +218,7 @@ function CloudStorage({ tasks }: { tasks: CloudAgentTask[] }) {
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const { request } = useApp();
   const [usage, setUsage] = useState<CloudAgentStorageUsage | null>(null);
@@ -229,7 +274,7 @@ function CloudStorage({ tasks }: { tasks: CloudAgentTask[] }) {
         <p className="cloud-storage-capacity">
           <strong>
             {((usage?.maxTotalBytes ?? CLOUD_AGENT_STORAGE_BYTES) / (1024 * 1024)).toLocaleString(
-              locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : "zh-CN",
+              locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : locale === "en" ? "en-US" : "zh-CN",
             )}
           </strong>
           <span>{pageCopy["MiB 总容量"]}</span>
@@ -306,7 +351,7 @@ export function CloudTasks() {
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
   const deliveryLabels: Record<CloudAgentTask["delivery"], string> = {
     pending: pageCopy["等待发送微信"],
     sent: pageCopy["微信接口已接收"],
@@ -613,18 +658,13 @@ export function CloudTasks() {
                       </p>
                     </section>
                   ) : null}
-                  {task.error && (
-                    <p className="form-error cloud-task-error">
-                      <TriangleAlert size={16} />
-                      {locale === "ja" ? japaneseTaskError(task.error) : workspaceError(task.error, locale)}
-                    </p>
-                  )}
+                  <TaskFeedback task={task} />
                   <div className="cloud-task-footer">
                     <div className="cloud-task-meta">
                       <time
                         dateTime={new Date(task.createdAt).toISOString()}
                         title={new Date(task.createdAt).toLocaleString(
-                          locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : "zh-CN",
+                          locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : locale === "en" ? "en-US" : "zh-CN",
                         )}
                       >
                         <Clock3 size={13} />
@@ -709,7 +749,7 @@ export function CloudTasks() {
                       to={
                         data.cloudAgent.ready
                           ? `${base}/${data.plan === "plus" ? "plugins" : "billing"}`
-                          : "/docs/cloud-agent"
+                          : locale === "en" ? localizedHref(locale, "/docs/cloud-agent") : "/docs/cloud-agent"
                       }
                     >
                       {!data.cloudAgent.ready
@@ -755,7 +795,7 @@ export function CloudTasks() {
                 ]
               }
             </p>
-            <Link className="text-link" to="/docs/cloud-agent">
+            <Link className="text-link" to={locale === "en" ? localizedHref(locale, "/docs/cloud-agent") : "/docs/cloud-agent"}>
               {pageCopy["查看使用指南 "]}
               <ArrowUpRight size={14} />
             </Link>

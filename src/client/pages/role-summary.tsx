@@ -4,6 +4,7 @@ import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/role-summary-pa
 import { copy as koCopy } from "../../shared/i18n/ko/copy/role-summary-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { useEffect, useState } from "react";
 import { useApp } from "../context";
@@ -29,7 +30,7 @@ export function RoleSummary({ sessionId, onClose }: { sessionId: string; onClose
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const { request, notify } = useApp();
   const [summary, setSummary] = useState<Summary | null>(null);

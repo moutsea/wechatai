@@ -42,6 +42,11 @@ import {
 } from "./account-route";
 import { Hono } from "hono";
 import { html } from "hono/html";
+import {
+  dashboardCopy as englishDashboard,
+  kimiseekTopUpFailed,
+  kimiseekUnavailableCallback,
+} from "../shared/i18n/en/copy/dashboard";
 import { kimiseekEmailError } from "../shared/kimiseek-errors";
 import {
   receiverAuthorized,
@@ -716,7 +721,7 @@ app.post("/api/kimiseek/start", async (c) => {
   const flow = await callKimiseek<KimiseekFlow>(account, {
     action: "start",
     operation: body.operation,
-    locale: body.locale === "ja" ? "ja" : undefined,
+    locale: body.locale === "en" || body.locale === "ja" ? body.locale : undefined,
   });
   setCookie(c, "wx_kimiseek_flow", flow.id, {
     httpOnly: true,
@@ -750,18 +755,18 @@ app.get("/api/kimiseek/callback", async (c) => {
   const id = c.req.query("flow") || "";
   const state = c.req.query("state") || "";
   const challenge = c.req.query("challenge") || "";
-  const expiredMessage = "关联请求已失效，请回微伴重新点击一键导入。";
-  if (!validIntegrationNonce(id) || !validIntegrationNonce(state) || !validIntegrationNonce(challenge))
-    return c.text(expiredMessage, 400);
-  const expiredCallback = async (fallback: string) => {
-    // Only read the signed-in account's flow to recover the language after its cookie expires.
-    const saved = await accountForUser(c.env, c.var.user.id)
-      .then((account) => callKimiseek<KimiseekFlow>(account, { action: "status", id }))
-      .catch(() => undefined);
-    return c.text(saved?.locale === "ja" ? kimiseekCallbackFailure("关联请求已失效", "ja") : fallback, 400);
-  };
-  if (getCookie(c, "wx_kimiseek_flow") !== id) return expiredCallback(expiredMessage);
+  const invalidFlow = "关联请求已失效，请回微伴重新点击一键导入。";
+  if (!validIntegrationNonce(id)) return c.text(invalidFlow, 400);
   const account = await accountForUser(c.env, c.var.user.id);
+  // A rejected callback may read its own flow's language, but cannot claim or complete it.
+  const expiredMessage = async (fallback: string) => {
+    const saved = await callKimiseek<KimiseekFlow>(account, { action: "status", id }).catch(() => null);
+    if (saved?.locale === "ja") return kimiseekCallbackFailure("关联请求已失效", "ja");
+    if (saved?.locale !== "en") return fallback;
+    return saved.operation === "recharge" ? kimiseekTopUpFailed : englishDashboard.onboarding.kimiseekTimeout;
+  };
+  if (!validIntegrationNonce(state) || !validIntegrationNonce(challenge) || getCookie(c, "wx_kimiseek_flow") !== id)
+    return c.text(await expiredMessage(invalidFlow), 400);
   let flow: KimiseekFlow | undefined;
   try {
     flow = await callKimiseek<KimiseekFlow>(account, { action: "claim", id });
@@ -779,31 +784,28 @@ app.get("/api/kimiseek/callback", async (c) => {
   } catch (e) {
     const message = e instanceof AppError ? e.message : "关联未完成，请返回微伴重新尝试";
     if (!flow && e instanceof AppError && e.code === "flow_expired")
-      return expiredCallback(kimiseekCallbackFailure(message));
-    const policy = kimiseekEmailError(e instanceof AppError ? e.code : undefined, flow?.locale);
+      return c.text(await expiredMessage(`${message}。你可以关闭此页面，回微伴重新操作。`), 400);
+    const locale = flow?.locale;
+    const policy = kimiseekEmailError(e instanceof AppError ? e.code : undefined, locale);
     await callKimiseek(account, { action: "fail", id, message, errorCode: policy?.code });
-    if (policy) {
-      deleteCookie(c, "wx_kimiseek_flow", { path: "/api/kimiseek" });
-      const popup = flow?.locale === "ja"
-        ? {
-            lang: "ja-JP",
-            title: "メールアドレスの設定 · Wechatai",
-            heading: "KimiSeekとの連携が完了していません",
-            back: "チャンネルとモデルに戻る",
-          }
-        : {
-            lang: "zh-CN",
-            title: "完成邮箱设置 · 微伴",
-            heading: "KimiSeek 关联未完成",
-            back: "返回渠道与模型",
-          };
+    if (policy || locale === "en") {
+      if (policy) deleteCookie(c, "wx_kimiseek_flow", { path: "/api/kimiseek" });
+      const detail =
+        policy?.message ??
+        (flow?.operation === "recharge"
+          ? kimiseekTopUpFailed
+          : e instanceof AppError && e.code === "kimiseek_unavailable"
+            ? kimiseekUnavailableCallback
+            : englishDashboard.onboarding.kimiseekFailed);
+      const heading =
+        locale === "ja" ? "KimiSeekとの連携が完了していません" : locale !== "en" ? "KimiSeek 关联未完成" : policy ? `KimiSeek · ${policy.label}` : "KimiSeek";
       return c.html(
         html`<!doctype html>
-          <html lang="${popup.lang}">
+          <html lang="${locale === "ja" ? "ja-JP" : locale ?? "zh-CN"}">
             <head>
               <meta charset="utf-8" />
               <meta name="viewport" content="width=device-width,initial-scale=1" />
-              <title>${popup.title}</title>
+              <title>${locale === "en" ? `${policy?.label ?? "KimiSeek"} · Wechatai` : locale === "ja" ? "メールアドレスの設定 · Wechatai" : "完成邮箱设置 · 微伴"}</title>
               <style>
                 body {
                   margin: 0;
@@ -840,14 +842,14 @@ app.get("/api/kimiseek/callback", async (c) => {
             </head>
             <body>
               <main>
-                <h1>${popup.heading}</h1>
-                <p>${policy.message}</p>
-                <a href="${policy.href}">${policy.label}</a><br />
-                <a href="${policy.channelsHref}">${popup.back}</a>
+                <h1>${heading}</h1>
+                <p>${detail}</p>
+                ${policy && html`<a href="${policy.href}">${policy.label}</a><br />
+                  <a href="${policy.channelsHref}">${locale === "en" ? englishDashboard.shell.channels : locale === "ja" ? "チャンネルとモデルに戻る" : "返回渠道与模型"}</a>`}
               </main>
             </body>
           </html>`,
-        403,
+        policy ? 403 : 400,
       );
     }
     return c.text(kimiseekCallbackFailure(message, flow?.locale), 400);
@@ -875,11 +877,10 @@ function invoke(
         );
   };
 }
-async function idAndLocale(c: import("hono").Context<App>) {
-  return {
-    id: c.req.param("id"),
-    locale: (await c.req.json<{ locale?: unknown }>().catch(() => null))?.locale,
-  };
+// Older workspace clients send these POST requests without a body.
+async function workspaceLocalePayload(c: import("hono").Context<App>) {
+  const body = await c.req.json<{ locale?: unknown }>().catch(() => null);
+  return body?.locale === "en" || body?.locale === "ja" ? { locale: body.locale } : {};
 }
 // A client can name its visible link explicitly so two open tabs cannot switch
 // the other tab's conversation. Empty bodies remain compatible with old clients.
@@ -901,6 +902,7 @@ app.get("/api/assets/:id", async (c) =>
   (await accountForUser(c.env, c.var.user.id)).imageAsset(c.req.param("id")),
 );
 app.get("/api/dashboard", invoke("snapshot"));
+app.post("/api/dashboard/topup-reminder", invoke("credits.claimReminder"));
 app.post("/api/onboarding/dismiss", invoke("onboarding.dismiss"));
 app.get("/api/plugins", invoke("plugin.list"));
 app.post(
@@ -1034,7 +1036,10 @@ app.delete(
 app.post("/api/channels/:id/activate", invoke("channel.activate", activationPayload));
 app.post(
   "/api/channels/:id/models/import",
-  invoke("channel.importModels", idAndLocale),
+  invoke("channel.importModels", async (c) => ({
+    id: c.req.param("id"),
+    ...(await workspaceLocalePayload(c)),
+  })),
 );
 app.post(
   "/api/channels/:id/models",
@@ -1054,7 +1059,7 @@ app.delete(
 );
 app.post(
   "/api/models/:id/test",
-  invoke("assistant.test", idAndLocale),
+  invoke("assistant.test", async (c) => ({ id: c.req.param("id"), ...(await workspaceLocalePayload(c)) })),
 );
 app.post("/api/models/:id/activate", invoke("assistant.activate", activationPayload));
 app.post(
@@ -1071,7 +1076,7 @@ app.delete(
 );
 app.post(
   "/api/assistants/:id/test",
-  invoke("assistant.test", idAndLocale),
+  invoke("assistant.test", async (c) => ({ id: c.req.param("id"), ...(await workspaceLocalePayload(c)) })),
 );
 app.post("/api/assistants/:id/activate", invoke("assistant.activate", activationPayload));
 app.get("/api/cloud/storage", invoke("cloud.storage"));
@@ -1140,12 +1145,7 @@ app.post(
   "/api/wechat/links/:id/verify",
   invoke("wechat.verify", async (c) => ({ ...(await c.req.json()), id: c.req.param("id") })),
 );
-app.post(
-  "/api/wechat/bind",
-  invoke("wechat.bind", async (c) => ({
-    locale: (await c.req.json<{ locale?: unknown }>().catch(() => null))?.locale,
-  })),
-);
+app.post("/api/wechat/bind", invoke("wechat.bind", workspaceLocalePayload));
 app.post(
   "/api/wechat/verify",
   invoke("wechat.verify", (c) => c.req.json()),

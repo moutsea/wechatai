@@ -1,6 +1,16 @@
 import { dashboardCopy as jaDashboard } from "../shared/i18n/ja/copy/dashboard";
 import { defaultModelSystemPrompt as jaModelPrompt } from "../shared/i18n/ja/copy/workspace";
-import { dashboardCopy as zhDashboard } from "../shared/i18n/zh-CN/copy/dashboard";
+import { cloudServiceStatusText } from "../shared/i18n/en/copy/cloud-agent";
+import { dashboardCopy as englishDashboard } from "../shared/i18n/en/copy/dashboard";
+import { dashboardCopy as chineseDashboard } from "../shared/i18n/zh-CN/copy/dashboard";
+import {
+  defaultModelPrompt as englishModelPrompt,
+  defaultWechatLinkName as englishWechatLinkName,
+  modelTestPrompt as englishModelTestPrompt,
+  generatedImageAlt,
+  personalPreviewNotice,
+  truncatedReplyNotice,
+} from "../shared/i18n/en/copy/workspace-defaults";
 import { failModelTest, reserveModelTest } from "./model-test-admission";
 import { accountForReferral } from "./account-route";
 import {
@@ -22,7 +32,7 @@ import {
 } from "../shared/cloud-agent";
 import { formatCopy, hasDefaultSessionTitle } from "../shared/i18n/dashboard";
 import { admitCloudAgentTask } from "./cloud-agent-admission";
-import { DAILY_CREDIT_DEFAULTS } from "../shared/credits";
+import { DAILY_CREDIT_DEFAULTS, lowDailyAllowance, TOPUP_PATH } from "../shared/credits";
 import {
   PLUGIN_LIMITS,
   availablePluginIds,
@@ -231,7 +241,9 @@ import {
   recentAgentDeliveries,
   recordWechatReceipt,
   runnableWechatInbox,
+  splitWechatReply,
   wechatInboxBudget,
+  wechatTopupReminderPrefix,
   wechatReceiptId,
 } from "./wechat-inbox";
 import { uploadWechatImage, sendUploadedWechatImage, type UploadedWechatImage } from "./wechat";
@@ -433,8 +445,9 @@ export class PersonalAccount extends DurableObject<Env> {
     });
     this.wallet = new Wallet(ctx.storage);
     this.cloud = new CloudAgentStore(ctx.storage);
-    this.cloudDelivery = new CloudAgentDelivery(ctx.storage, (task) =>
-      this.cloudDeliveryStale(task),
+    this.cloudDelivery = new CloudAgentDelivery(ctx.storage,
+      (task) => this.cloudDeliveryStale(task),
+      (text) => this.withTopupReminder(text),
     );
     this.cloudRuntime = new CloudAgentRuntime(env, this.cloud, ctx.id.toString(), {
       stopReason: (task) => this.cloudStopReason(task),
@@ -568,7 +581,7 @@ export class PersonalAccount extends DurableObject<Env> {
                 ...(plugin.pluginId === "wechatai/grok" ? { grokName: plugin.name } : {}),
               } satisfies RemoteReplySource,
             }),
-            text,
+            failed || proactive ? text : this.withTopupReminder(text),
             Date.now(),
             route.sessionId,
             route.connectionId,
@@ -2174,10 +2187,10 @@ export class PersonalAccount extends DurableObject<Env> {
     const previous = channel;
     if (flow.operation === "connect") {
       if (!result.apiKey) throw new AppError("key_missing", "KimiSeek 未返回可用密钥", 502);
+      const copy = flow.locale === "en" ? englishDashboard : flow.locale === "ja" ? jaDashboard : chineseDashboard;
       channel = await this.prepareChannel(channel?.id, {
         name: channel?.name ?? "KimiSeek",
-        description: channel?.description ??
-          (flow.locale === "ja" ? jaDashboard : zhDashboard).dashboard.kimiseekChannelDescription,
+        description: channel?.description ?? copy.dashboard.kimiseekChannelDescription,
         protocol: "chat-completions",
         baseUrl: kimiseekConfig(this.env).apiUrl,
         color: channel?.color ?? "sage",
@@ -3497,6 +3510,22 @@ export class PersonalAccount extends DurableObject<Env> {
     this.wallet.reap();
     this.wallet.daily(this.dailyGrants()[this.plan()]);
   }
+  private claimTopupReminder() {
+    const { day } = dayWindow();
+    if (this.getSetting("topupReminderDay", "") === day) return false;
+    const remaining = this.wallet.buckets()
+      .filter((bucket) => bucket.kind === "daily")
+      .reduce((sum, bucket) => sum + bucket.remaining, 0);
+    if (!lowDailyAllowance(remaining, this.dailyGrants()[this.plan()] * 1000)) return false;
+    this.setSetting("topupReminderDay", day);
+    return true;
+  }
+  private withTopupReminder(text: string) {
+    this.refreshWallet();
+    if (!this.claimTopupReminder()) return text;
+    const url = new URL("/app" + TOPUP_PATH, publicSiteUrl(this.env));
+    return `${text}${wechatTopupReminderPrefix}${url}`;
+  }
   // Account-scoped notification, derived from installed connections. Never broadcast
   // an upgrade to users who have no bound OpenClaw connector.
   connectorUpdateNotice(): ConnectorUpdateNotice | null {
@@ -3597,9 +3626,9 @@ export class PersonalAccount extends DurableObject<Env> {
               cloudModel?.channelName ??
               active?.channelName ??
               (isCloudAgent(currentPlugin)
-                ? zhDashboard.dashboard.executionModelUnavailable
+                ? chineseDashboard.dashboard.executionModelUnavailable
                 : current.pluginInstanceId
-                  ? zhDashboard.dashboard.remoteAgent
+                  ? chineseDashboard.dashboard.remoteAgent
                   : ""),
             model: cloudModel?.model ?? active?.model ?? "",
           }
@@ -3680,6 +3709,8 @@ export class PersonalAccount extends DurableObject<Env> {
       if (remoteAction && this.plugin(String(p.id)).pluginId !== `wechatai/${remoteKind}`)
         throw new AppError("plugin_type", "插件类型不匹配", 403);
       if (action === "snapshot") data = this.snapshot();
+      else if (action === "credits.claimReminder")
+        data = { show: this.ctx.storage.transactionSync(() => this.claimTopupReminder()) };
       else if (action === "onboarding.dismiss") {
         const dismissedAt = this.getSetting("dashboardOnboardingDismissedAt", 0) || Date.now();
         this.setSetting("dashboardOnboardingDismissedAt", dismissedAt);
@@ -3922,12 +3953,13 @@ export class PersonalAccount extends DurableObject<Env> {
             },
           });
         if (isCloudAgent(plugin)) {
-          const { usedToday, dailyLimit, active, maxActive } = this.cloudStatus();
+          const status = this.cloudStatus();
+          const { usedToday, dailyLimit, active, maxActive } = status;
           const usage = { usedToday, dailyLimit, active, maxActive };
           return JSON.stringify({
             ok: true,
             data: {
-              text: formatCopy(CLOUD_AGENT_STATUS_MESSAGE, usage),
+              text: p.locale === "en" ? cloudServiceStatusText(status) : formatCopy(CLOUD_AGENT_STATUS_MESSAGE, usage),
               usage,
               cost: 0,
             },
@@ -3937,8 +3969,17 @@ export class PersonalAccount extends DurableObject<Env> {
         const query = typeof p.query === "string" ? p.query.trim() : "";
         if (!query || query.length > 2000)
           throw new AppError("invalid_query", "请输入 1–2000 字的测试问题");
-        const previewLocale = p.locale === "ja" ? "ja" : undefined;
-        data = await this.testModel(a, query, Math.min(1024, a.maxOutputTokens), plugin, previewLocale);
+        const previewLocale = p.locale === "en" || p.locale === "ja" ? p.locale : undefined;
+        const result = await this.testModel(
+          a, query, Math.min(1024, a.maxOutputTokens), plugin, previewLocale,
+        );
+        if (plugin.pluginId === "wechatai/personal-assistant") {
+          const notice = previewLocale === "en"
+            ? personalPreviewNotice
+            : previewLocale === "ja" ? "プレビュー：記録は保存されず、リマインダーも送信されません。" : "测试模式：笔记、账目与提醒未保存，也不会发送提醒。";
+          result.text += `\n\n${notice}`;
+        }
+        data = result;
       } else if (action === "channel.save") {
         const channel = await this.prepareChannel(
           typeof p.id === "string" ? p.id : undefined,
@@ -3966,7 +4007,7 @@ export class PersonalAccount extends DurableObject<Env> {
           typeof p.connectionId === "string" ? p.connectionId : this.selectedLink(),
         );
       } else if (action === "channel.importModels") {
-        data = await this.importModels(String(p.id), p.locale === "ja" ? "ja" : undefined);
+        data = await this.importModels(String(p.id), p.locale === "ja" || p.locale === "en" ? p.locale : undefined);
       } else if (action === "model.save") {
         data = this.ctx.storage.transactionSync(() =>
           this.saveModel(typeof p.id === "string" ? p.id : undefined, modelSchema.parse(p)),
@@ -3985,8 +4026,8 @@ export class PersonalAccount extends DurableObject<Env> {
         const a = this.assistant(String(p.id));
         // Keep the metered probe identical across locales. Only its requested confirmation is platform copy.
         const confirmation = "连接成功";
-        const locale = p.locale === "ja" ? "ja" : undefined;
-        const reply = await this.testModel(a, `请只回复：${confirmation}`, 64, undefined, locale);
+        const locale = p.locale === "ja" || p.locale === "en" ? p.locale : undefined;
+        const reply = await this.testModel(a, locale === "en" ? englishModelTestPrompt : `请只回复：${confirmation}`, 64, undefined, locale);
         data = locale === "ja" && reply.text.trim() === confirmation
           ? { ...reply, text: "接続に成功しました" }
           : reply;
@@ -4121,7 +4162,7 @@ export class PersonalAccount extends DurableObject<Env> {
         data = await this.bind(
           typeof p.id === "string" ? p.id : this.selectedLink(),
           p.regenerate === true,
-          p.locale === "ja" ? "ja" : undefined,
+          p.locale === "en" ? englishWechatLinkName : p.locale === "ja" ? jaDashboard.dashboard.myWechat : undefined,
         );
       else if (action === "wechat.verify")
         data = await this.submitVerifyCode(
@@ -4246,7 +4287,7 @@ export class PersonalAccount extends DurableObject<Env> {
       return this.saveModel(id, modelSchema.parse({ ...input, channelId: channel.id }));
     });
   }
-  private async importModels(id: string, locale?: "ja"): Promise<ModelImportResult> {
+  private async importModels(id: string, locale?: "en" | "ja"): Promise<ModelImportResult> {
     this.busy();
     const channel = this.channel(id);
     const key = await decrypt(
@@ -4267,7 +4308,7 @@ export class PersonalAccount extends DurableObject<Env> {
     channel: StoredChannel,
     catalog: AvailableModel[],
     invalid: number,
-    locale?: "ja",
+    locale?: "en" | "ja",
   ): ModelImportResult {
     const id = channel.id;
     const compatible = catalog.filter(
@@ -4304,9 +4345,9 @@ export class PersonalAccount extends DurableObject<Env> {
         modelSchema.parse({
           channelId: id,
           model: model.id,
+          systemPrompt: locale === "en" ? englishModelPrompt : locale === "ja" ? jaModelPrompt : undefined,
           name: model.name,
           kind: model.kind,
-          systemPrompt: locale === "ja" ? jaModelPrompt : undefined,
           color: channel.color,
           // Small-context models must retain space for input after import.
           maxOutputTokens: Math.min(
@@ -4463,7 +4504,7 @@ export class PersonalAccount extends DurableObject<Env> {
       connectionId,
       assistantId,
       ...(plugin ? { pluginInstanceId: plugin.id, pluginName: plugin.name } : {}),
-      title: title.trim().slice(0, 80) || zhDashboard.dashboard.newConversation,
+      title: title.trim().slice(0, 80) || chineseDashboard.dashboard.newConversation,
       autoTitle: !title.trim(),
       archived: false,
       createdAt: Date.now(),
@@ -4609,7 +4650,7 @@ export class PersonalAccount extends DurableObject<Env> {
     query: string,
     output: number,
     plugin?: StoredPlugin,
-    previewLocale?: "ja",
+    previewLocale?: "en" | "ja",
   ) {
     this.busy();
     const id = "test:" + crypto.randomUUID();
@@ -4649,11 +4690,11 @@ export class PersonalAccount extends DurableObject<Env> {
     outputLimit = a.maxOutputTokens,
     deadline = Date.now() + MODEL_TURN_TIMEOUT_MS,
     pluginInstanceId: string | null | undefined = s?.pluginInstanceId,
-    { attachmentBatch, onImagePending, recovery, previewLocale }: {
+    { previewLocale, attachmentBatch, onImagePending, recovery }: {
+      previewLocale?: "en" | "ja";
       attachmentBatch?: { connectionId: string; token: string };
       onImagePending?: (text: string) => Promise<void>;
       recovery?: PersonalRun;
-      previewLocale?: "ja";
     } = {},
   ) {
     const existing = this.sql
@@ -4692,9 +4733,9 @@ export class PersonalAccount extends DurableObject<Env> {
         s,
         plugin,
         deadline,
+        previewLocale,
         attachmentBatch,
         onImagePending,
-        previewLocale,
       );
     this.textAssistant(a.id);
     const personalConnectionId =
@@ -5109,19 +5150,14 @@ export class PersonalAccount extends DurableObject<Env> {
           JSON.stringify(meter),
           Date.now(),
         );
+        const limitNotice = previewLocale === "en"
+          ? truncatedReplyNotice
+          : previewLocale === "ja" ? "出力またはクレジットの上限に達したため、結果の一部を省略しました。"
+          : "提示：回复已达到你设置的输出或 credits 上限，已截取可用部分。";
         const note =
           (omitted ? "\n\n提示：部分较早的上下文本次未能带入，原始聊天记录仍然保留。" : "") +
-          (result.truncated
-            ? previewLocale === "ja"
-              ? "\n\n出力またはクレジットの上限に達したため、結果の一部を省略しました。"
-              : "\n\n提示：回复已达到你设置的输出或 credits 上限，已截取可用部分。"
-            : "");
-        const preview = personalDraft && !s
-          ? previewLocale === "ja"
-            ? "\n\nプレビュー：記録は保存されず、リマインダーも送信されません。"
-            : "\n\n测试模式：笔记、账目与提醒未保存，也不会发送提醒。"
-          : "";
-        const reply = { text: result.text + note + preview, cost: units / 1000 };
+          (result.truncated ? `\n\n${limitNotice}` : "");
+        const reply = { text: result.text + note, cost: units / 1000 };
         if (s) {
           this.sql.exec("UPDATE inbox SET sessionId = ? WHERE id = ?", s.id, id);
           this.sql.exec(
@@ -5213,9 +5249,9 @@ export class PersonalAccount extends DurableObject<Env> {
     session: StoredSession | null,
     plugin: Extract<StoredPlugin, { pluginId: "wechatai/image-generation" }>,
     deadline: number,
+    previewLocale?: "en" | "ja",
     attachmentBatch?: { connectionId: string; token: string },
     onPending?: (text: string) => Promise<void>,
-    previewLocale?: "ja",
   ): Promise<{ text: string; cost: number; images: string[] }> {
     this.requirePluginSlot(plugin.id);
     if (modelImages(prompt).length || attachmentBatch)
@@ -5306,7 +5342,7 @@ export class PersonalAccount extends DurableObject<Env> {
           JSON.stringify({ ...meter, units }),
           Date.now(),
         );
-        const alt = previewLocale === "ja" ? "AIが生成した画像" : "AI 生成图片";
+        const alt = previewLocale === "en" ? generatedImageAlt : previewLocale === "ja" ? "AIが生成した画像" : "AI 生成图片";
         const text = `![${alt}](/api/assets/${assetId})`;
         const reply = { text, cost: units / 1000, images: [assetId] };
         if (session) {
@@ -5431,10 +5467,9 @@ export class PersonalAccount extends DurableObject<Env> {
     return sendUploadedWechatImage(credentials, token, clientId, uploaded);
   }
 
-  private async bind(connectionId = this.selectedLink(), regenerate = false, locale?: "ja") {
+  private async bind(connectionId = this.selectedLink(), regenerate = false, defaultName = "我的微信") {
     const needsLink = !this.links().length && connectionId === DEFAULT_WECHAT_LINK;
-    if (needsLink)
-      connectionId = this.createLink((locale === "ja" ? jaDashboard : zhDashboard).dashboard.myWechat);
+    if (needsLink) connectionId = this.createLink(defaultName);
     else this.requireLink(connectionId, true);
     const link = this.connection(connectionId);
     const active = this.qrRequests.get(connectionId);
@@ -6232,7 +6267,10 @@ export class PersonalAccount extends DurableObject<Env> {
         a.maxOutputTokens,
         deadline,
         once ? once.pluginId : s.pluginInstanceId,
-        { attachmentBatch: pending ? { connectionId, token: pending.token } : undefined, onImagePending },
+        {
+          attachmentBatch: pending ? { connectionId, token: pending.token } : undefined,
+          onImagePending,
+        },
       )
     ).text;
   }
@@ -6640,12 +6678,26 @@ export class PersonalAccount extends DurableObject<Env> {
               !this.linkReceivable(connectionId)
             )
               return;
-            if (reply.trim())
-              this.sql.exec(
-                "UPDATE inbox SET reply = ?, state = 'reply' WHERE id = ?",
-                reply,
-                pending.id,
-              );
+            if (reply.trim()) {
+              this.ctx.storage.transactionSync(() => {
+                if (!this.sql.exec("SELECT 1 FROM inbox WHERE id=? AND state='pending'", pending.id).toArray().length)
+                  return;
+                if (pending.reply) reply = pending.reply;
+                else if (!code || code === "insufficient_credits") {
+                  // Command acknowledgements have no session run; image runs send no text.
+                  const eligible = code === "insufficient_credits" || this.sql.exec(
+                    "SELECT 1 FROM runs WHERE id=? AND sessionId IS NOT NULL AND status='complete' AND COALESCE(json_array_length(response,'$.images'),0)=0",
+                    pending.id,
+                  ).toArray().length;
+                  if (eligible) reply = this.withTopupReminder(reply);
+                }
+                this.sql.exec(
+                  "UPDATE inbox SET reply = ?, state = 'reply' WHERE id = ?",
+                  reply,
+                  pending.id,
+                );
+              });
+            }
             else
               // A disabled OpenClaw acknowledgement still queues the job, but must
               // neither send the generic fallback nor qualify as a delivered answer.
@@ -6750,11 +6802,7 @@ export class PersonalAccount extends DurableObject<Env> {
                 );
               }
               if (!token) throw new AppError("context_missing", "请先在微信发送一条新消息");
-              parts = Array.from(pending.reply).reduce<string[]>((p, ch, index) => {
-                const i = Math.floor(index / 1500);
-                p[i] = (p[i] ?? "") + ch;
-                return p;
-              }, []);
+              parts = splitWechatReply(pending.reply);
               if (attachments.length && pending.part >= parts.length)
                 sendReceipt = await this.deliverAsset(
                   attachments[pending.part - parts.length],

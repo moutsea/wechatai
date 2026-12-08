@@ -1,6 +1,8 @@
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
+import { kimiseekTopUpFailed } from "../../shared/i18n/en/copy/dashboard";
+import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { balanceCopy as koBalanceCopy } from "../../shared/i18n/ko/copy/workspace";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ExternalLink, LoaderCircle, RefreshCw } from "lucide-react";
@@ -13,7 +15,8 @@ import { dashboardCopy, formatCopy } from "../../shared/i18n/dashboard";
 import { useLocale } from "../locale";
 import { workspaceCurrency } from "../workspace-copy";
 
-type ConnectError = { message: string; code?: string; timedOut?: boolean };
+type Operation = "connect" | "recharge";
+type ConnectError = { operation: Operation; message: string; code?: string; timedOut?: boolean };
 type ConnectResult = { message?: string; modelImport?: ModelImportResult };
 
 export function useKimiseekConnect(onComplete: () => void) {
@@ -24,12 +27,12 @@ export function useKimiseekConnect(onComplete: () => void) {
     id: string;
     url: string;
     expires: number;
-    operation: "connect" | "recharge";
+    operation: Operation;
   } | null>(null);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<ConnectError | null>(null);
   const showResult = useRef<{
-    success: (operation: "connect" | "recharge", result: ConnectResult) => void;
+    success: (operation: Operation, result: ConnectResult) => void;
     failure: (failure: ConnectError) => void;
   }>({ success: () => {}, failure: () => {} });
   showResult.current = {
@@ -54,7 +57,8 @@ export function useKimiseekConnect(onComplete: () => void) {
     if (!pending) return;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
-    const fail = (failure: ConnectError) => {
+    const fail = (detail: Omit<ConnectError, "operation">) => {
+      const failure = { ...detail, operation: pending.operation };
       setPending(null);
       setError(failure);
       showResult.current.failure(failure);
@@ -103,7 +107,7 @@ export function useKimiseekConnect(onComplete: () => void) {
       clearTimeout(timer);
     };
   }, [pending, request, refresh]);
-  const start = async (operation: "connect" | "recharge") => {
+  const start = async (operation: Operation) => {
     if (pending || starting) return;
     setError(null);
     const popup = window.open("about:blank", "_blank");
@@ -116,13 +120,14 @@ export function useKimiseekConnect(onComplete: () => void) {
     try {
       const result = await request<{ flowId: string; url: string }>(
         "/kimiseek/start",
-        json({ operation, locale: locale === "ja" ? locale : undefined }),
+        json({ operation, locale: (locale === "ja" || locale === "en") ? locale : undefined }),
       );
       setPending({ id: result.flowId, url: result.url, expires: Date.now() + 300000, operation });
       if (popup) popup.location.replace(result.url);
     } catch (e) {
       popup?.close();
       const failure = {
+        operation,
         message: (e as Error).message,
         code: e instanceof ApiError ? e.code : undefined,
       };
@@ -146,6 +151,8 @@ function connectErrorMessage(error: ConnectError, locale: keyof typeof dashboard
   const copy = dashboardCopy[locale].onboarding;
   if (error.code === "EMAIL_VERIFICATION_REQUIRED") return copy.kimiseekVerify;
   if (error.code === "EMAIL_DOMAIN_BLOCKED") return copy.kimiseekDomain;
+  if (locale === "en" && error.code === "channel_limit") return enCopy["error.channel_limit"];
+  if (locale === "en" && error.operation === "recharge") return kimiseekTopUpFailed;
   return error.timedOut ? copy.kimiseekTimeout : copy.kimiseekFailed;
 }
 
@@ -176,11 +183,11 @@ export function KimiseekBalance({
   disabled: boolean;
 }) {
   const { locale } = useLocale();
-  const localizedCopy = locale === "ja" ? jaCopy : locale === "es" ? esCopy : ptCopy;
+  const localizedCopy = locale === "en" ? enCopy : locale === "ja" ? jaCopy : locale === "es" ? esCopy : ptCopy;
   const balanceCopy =
     locale === "ko"
       ? koBalanceCopy
-      : locale === "pt" || locale === "es" || locale === "ja" ? {
+      : locale === "pt" || locale === "es" || locale === "en" || locale === "ja" ? {
           unavailable: localizedCopy["余额暂不可用"],
           title: localizedCopy["KimiSeek 余额"],
           loading: localizedCopy["读取中…"],
@@ -246,10 +253,10 @@ export function KimiseekBalance({
           balance
             ? formatCopy(balanceCopy.updated, {
                 time: new Date(balance.checkedAt).toLocaleTimeString(
-                  locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : undefined,
+                  locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : locale === "en" ? "en-US" : undefined,
                 ),
               })
-            : (locale === "ko" || locale === "pt" || locale === "es" || locale === "ja")
+            : (locale === "ko" || locale === "pt" || locale === "es" || locale === "ja" || locale === "en")
               ? balanceCopy.refresh
               : "刷新余额"
         }

@@ -75,7 +75,7 @@ describe("Japanese workspace", () => {
       expect(localizedHref("ja", `/ja${path}`)).toBe(`/ja${path}`);
     }
     expect(localizedHref("ja", "/docs/credits#metering")).toBe("/docs/credits#metering");
-    expect(localizedHref("en", "/app/tasks/task-1")).toBe("/app/tasks/task-1");
+    expect(localizedHref("en", "/app/tasks/task-1")).toBe("/en/app/tasks/task-1");
   });
 
   it("preserves valid auth destinations and rejects external or encoded escapes", () => {

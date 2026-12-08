@@ -168,7 +168,7 @@ async function render(path = returnTo) {
                 }
               />
               <Route
-                path="/ja/app/*"
+                path="/:locale/app/*"
                 element={
                   <AppProvider request={request}>
                     <WorkspaceProbe />
@@ -397,7 +397,7 @@ it("does not navigate back after leaving a pending sign-in confirmation", async 
   );
 });
 
-it.each(["pt", "ko", "es", "ja"])("restores a %s child including query and fragment after session expiry", async (locale) => {
+it.each(["pt", "ko", "es", "en", "ja"])("restores a %s child including query and fragment after session expiry", async (locale) => {
   const target = `/${locale}/app/channels?channel=abc#settings`;
   window.history.replaceState({}, "", target);
   await render(target);

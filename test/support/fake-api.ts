@@ -267,6 +267,7 @@ export function createFakeApi({
           pluginInstanceId: sessions.find((s) => s.id === current)?.pluginInstanceId,
           pluginName: sessions.find((s) => s.id === current)?.pluginName,
           title: sessions.find((s) => s.id === current)!.title,
+          autoTitle: sessions.find((s) => s.id === current)!.autoTitle,
           assistantId: sessions.find((s) => s.id === current)!.assistantId,
           channelId: assistants.find(
             (a) => a.id === sessions.find((s) => s.id === current)!.assistantId,
@@ -356,14 +357,15 @@ export function createFakeApi({
       credits,
     })),
   });
-  const create = (assistantId: string | null, title = "新的对话", pluginInstanceId?: string) => {
+  const create = (assistantId: string | null, title = "", pluginInstanceId?: string) => {
     const plugin = plugins.find((p) => p.id === pluginInstanceId);
     if (plugin) assistantId = "modelId" in plugin ? plugin.modelId : null;
     const s: ChatSession = {
       id: crypto.randomUUID(),
       assistantId,
       ...(plugin ? { pluginInstanceId: plugin.id, pluginName: plugin.name } : {}),
-      title,
+      title: title.trim() || "新的对话",
+      autoTitle: !title.trim(),
       archived: false,
       resetAt: 0,
       createdAt: now,
@@ -493,7 +495,7 @@ export function createFakeApi({
         const plain =
           sessions.find((s) => s.id === lastPlainSession && !s.pluginInstanceId && !s.archived) ??
           sessions.find((s) => !s.pluginInstanceId && !s.archived);
-        current = (plain ?? create(assistants[0].id, "新的对话")).id;
+        current = (plain ?? create(assistants[0].id)).id;
         result = snapshot();
       } else if (/\/(openclaw|hermes|muse)\/pair$/.test(path)) {
         result = {
@@ -525,7 +527,7 @@ export function createFakeApi({
         if (!sessions.find((s) => s.id === current)?.pluginInstanceId) lastPlainSession = current;
         const s =
           sessions.find((s) => s.pluginInstanceId === id && !s.archived) ??
-          create("modelId" in previous ? previous.modelId : null, "新的对话", previous.id);
+          create("modelId" in previous ? previous.modelId : null, "", previous.id);
         s.pluginInstanceId = id;
         s.pluginName = previous.name;
         current = s.id;
@@ -767,10 +769,13 @@ export function createFakeApi({
         if (s.assistantId)
           lastModels.set(assistants.find((a) => a.id === s.assistantId)!.channelId, s.assistantId);
       }
-      if (body.action === "rename") s.title = body.title;
+      if (body.action === "rename") {
+        s.title = body.title;
+        s.autoTitle = false;
+      }
       if (body.action === "archive") {
         s.archived = true;
-        if (current === s.id) create(s.assistantId, "新的对话", s.pluginInstanceId);
+        if (current === s.id) create(s.assistantId, "", s.pluginInstanceId);
       }
       if (["reset", "clear", "delete"].includes(body.action)) summaries.delete(s.id);
       if (body.action === "restore") s.archived = false;
@@ -793,7 +798,7 @@ export function createFakeApi({
       }
       if (body.action === "delete") {
         sessions = sessions.filter((item) => item.id !== s.id);
-        if (current === s.id) create(s.assistantId, "新的对话", s.pluginInstanceId);
+        if (current === s.id) create(s.assistantId, "", s.pluginInstanceId);
       }
       result = snapshot();
     } else if (path === "/assistants") {

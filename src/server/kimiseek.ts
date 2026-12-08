@@ -11,7 +11,7 @@ export type KimiseekFlow = {
   expires: number;
   status: "pending" | "working" | "complete" | "failed";
   operation: "connect" | "recharge";
-  locale?: "ja";
+  locale?: "ja" | "en";
   message?: string;
   errorCode?: KimiseekEmailErrorCode;
   channelId?: string;

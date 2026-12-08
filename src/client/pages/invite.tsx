@@ -4,6 +4,7 @@ import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/invite-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/invite-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -34,7 +35,7 @@ export function Invite() {
           ? esCopy
           : locale === "ja"
             ? jaCopy
-            : sourceCopy;
+            : locale === "en" ? enCopy : sourceCopy;
 
   const { request, notify, base, data } = useApp();
   const [summary, setSummary] = useState<ReferralSummary | null>(null);
@@ -225,7 +226,7 @@ export function Invite() {
             <div className="invite-record" key={row.id}>
               <strong>{row.name}</strong>
               <time dateTime={new Date(row.createdAt).toISOString()}>
-                {new Date(row.createdAt).toLocaleDateString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : "zh-CN")}
+                {new Date(row.createdAt).toLocaleDateString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : locale === "en" ? "en-US" : "zh-CN")}
               </time>
               <span className={`tag ${row.status === "rewarded" ? "invite-rewarded" : ""}`}>
                 {row.status === "rewarded"

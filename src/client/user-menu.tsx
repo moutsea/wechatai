@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { api } from "./api";
 import { authClient, useAuth } from "./auth";
-import { localizedHref, useLocale } from "./locale";
+import { localizedPublicHref, useLocale } from "./locale";
 import { membershipExpiry } from "./membership";
 import { formatCredits, type Snapshot } from "../shared/types";
 import { userMenuCopy as userMenuCopyJa } from "../shared/i18n/ja/copy/user-menu";
@@ -225,7 +225,7 @@ export function UserMenu({ user }: { user: MenuUser }) {
           </div>
           <Link
             className="account-menu-item"
-            to={localizedHref(locale, "/app")}
+            to={localizedPublicHref(locale, "/app")}
             ref={dashboardLink}
             onClick={() => setOpen(false)}
           >
@@ -251,7 +251,7 @@ export function UserMenu({ user }: { user: MenuUser }) {
               <>
                 <Link
                   className="account-credit-balance"
-                  to={localizedHref(locale, "/app/credits")}
+                  to={localizedPublicHref(locale, "/app/credits")}
                   onClick={() => setOpen(false)}
                 >
                   <span>
@@ -288,7 +288,7 @@ export function UserMenu({ user }: { user: MenuUser }) {
                   </p>
                   <Link
                     className="button small full"
-                    to={localizedHref(locale, "/app/billing")}
+                    to={localizedPublicHref(locale, "/app/billing")}
                     onClick={() => setOpen(false)}
                   >
                     {plus ? copy.renew : copy.upgrade}
@@ -301,7 +301,7 @@ export function UserMenu({ user }: { user: MenuUser }) {
           {isAdmin && (
             <Link
               className="account-menu-item"
-              to={localizedHref(locale, "/app/admin")}
+              to={localizedPublicHref(locale, "/app/admin")}
               onClick={() => setOpen(false)}
             >
               <ShieldCheck size={17} />
