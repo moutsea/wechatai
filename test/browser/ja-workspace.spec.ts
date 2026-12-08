@@ -1435,6 +1435,30 @@ test("Japanese catalog import points to manual entry when the provider has no mo
   await expect(page.getByRole("dialog").getByLabel("モデルID", { exact: true })).toBeVisible();
 });
 
+test("Japanese duplicate model ID points to the existing model", async ({ page }) => {
+  const snapshot = await fixture(page, { models: true });
+  const model = snapshot.assistants[0];
+  await page.route(`**/api/channels/${model.channelId}/models`, (route) => {
+    expect(route.request().postDataJSON().model).toBe(model.model);
+    return route.fulfill({
+      status: 400,
+      json: { error: "model_exists", message: "这个渠道已添加该模型 ID，请直接选择或编辑现有模型" },
+    });
+  });
+  await page.goto(origin + "/ja/app/channels");
+  await page.getByRole("button", { name: `${model.channelName}にモデルを追加`, exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("表示名", { exact: true }).fill("別の表示名");
+  await dialog.getByLabel("モデルID", { exact: true }).fill(model.model);
+  await dialog.getByRole("button", { name: "モデルを保存" }).click();
+  const alert = dialog.getByRole("alert");
+  await expect(alert).toHaveText("このモデルIDはこのチャンネルに登録済みです。既存のモデルを選択するか編集してください。");
+  await alert.screenshot({ path: "internal-docs/ja-workspace-evidence/duplicate-model.png" });
+  await dialog.getByRole("button", { name: "キャンセル", exact: true }).click();
+  await page.getByRole("button", { name: `モデル「${model.name}」を編集`, exact: true }).click();
+  await expect(dialog.getByPlaceholder("プロバイダーが指定するモデルIDを入力")).toHaveValue(model.model);
+});
+
 test("Japanese manual model creation explains the per-channel model limit", async ({ page }) => {
   const snapshot = await fixture(page, { models: true });
   const channel = snapshot.channels[0];
