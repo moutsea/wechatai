@@ -44,7 +44,9 @@ import {
 } from "../../shared/cloud-agent";
 
 // Saved task errors contain the Worker diagnosis, billing note and optional recovery paragraphs.
-function japaneseTaskError(error: string) {
+function japaneseTaskError(error: string, stopping = false) {
+  // The runner can store the same short timeout reason before and after cancellation.
+  if (stopping && error === "任务已超时。") return jaCopy["任务已超时，正在请求停止。"];
   return error
     .split(/\n+/)
     .map((paragraph) => {
@@ -146,7 +148,7 @@ function TaskFeedback({ task }: { task: CloudAgentTask }) {
             return workspaceError(paragraph, locale);
           })
           .join(" ")
-      : locale === "ja" ? japaneseTaskError(task.error) : workspaceError(task.error, locale);
+      : locale === "ja" ? japaneseTaskError(task.error, task.stopping) : workspaceError(task.error, locale);
   if (locale === "en" && (task.status === "completed" || task.status === "cancelled"))
     return <p className="cloud-task-notice">{text}</p>;
   return (

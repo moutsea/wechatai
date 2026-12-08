@@ -776,3 +776,7 @@ Worker 已将首次提交的两种失败原因分别保存。日语任务详情�
 - 模型因内容过滤而提前结束时，详情说明结果不完整、本次未扣 credits，并提示缩小任务范围或调整请求。[结果不完整](ja-workspace-evidence/task-incomplete-result.png)
 - 模型只返回空白时，详情说明没有可用结果、本次未扣 credits。[空结果](ja-workspace-evidence/task-empty-result.png)
 - 自带模型首次注册渠道收到 HTTP 403 时，详情说明任务未提交、本次未扣 credits，并提示检查渠道配置。若持续失败，可联系运营方核对渠道权限与容量。[渠道注册被拒](ja-workspace-evidence/task-model-channel-refused.png)
+
+## 第三十一轮返工
+
+云任务达到执行时限，或 Xiaowei 遇到不支持的工具审批时，Worker 会请求停止原任务。日语详情在等待确认时说明原因，提示用户等待原任务状态确定、勿重发。超时的短回执在两个阶段相同，详情通过任务 API 的 `stopping` 字段区分。云端确认停止后，详情显示停止原因和本次未扣 credits 的回执。[超时后等待确认](ja-workspace-evidence/task-auto-timeout-pending.png) · [工具审批触发停止后的终态](ja-workspace-evidence/task-auto-approval-confirmed.png)

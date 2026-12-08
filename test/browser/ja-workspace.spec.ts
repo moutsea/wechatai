@@ -622,6 +622,36 @@ for (const receipt of [
     status: "停止済み",
     notice: "ユーザーが停止を要求しました。 タスクは送信されず、クレジットは消費されていません。",
   },
+  {
+    name: "an automatic stop after the execution deadline",
+    task: { status: "running", stopping: true, error: "任务已超时。" },
+    status: "実行中 · 停止を確認中",
+    notice: "実行がタイムアウトしたため、タスクの停止を要求しました。このタスクの状態が確定するまで、再送せずにお待ちください。",
+  },
+  {
+    name: "an automatic stop when polling crosses the deadline",
+    task: { status: "running", stopping: true, error: "任务已超时，正在请求停止。" },
+    status: "実行中 · 停止を確認中",
+    notice: "実行がタイムアウトしたため、タスクの停止を要求しました。このタスクの状態が確定するまで、再送せずにお待ちください。",
+  },
+  {
+    name: "a confirmed automatic stop after timeout",
+    task: { status: "cancelled", error: "任务已超时。\n\n云端任务已停止，本次未扣 credits。" },
+    status: "停止済み",
+    notice: "タスクの実行がタイムアウトしました。 クラウドタスクは停止しました。今回のタスクでクレジットは消費されていません。",
+  },
+  {
+    name: "an automatic stop for unsupported tool approval",
+    task: { status: "awaiting_approval", stopping: true, error: "小薇暂不支持工具审批，正在请求停止。" },
+    status: "承認待ち · 停止を確認中",
+    notice: "Xiaoweiはツールの承認に対応していないため、タスクの停止を要求しました。このタスクの状態が確定するまで、再送せずにお待ちください。",
+  },
+  {
+    name: "a confirmed automatic stop after a tool approval request",
+    task: { status: "cancelled", error: "小薇暂不支持工具审批。\n\n云端任务已停止，本次未扣 credits。" },
+    status: "停止済み",
+    notice: "Xiaoweiはツールの承認に対応していません。 クラウドタスクは停止しました。今回のタスクでクレジットは消費されていません。",
+  },
 ] as const) {
   test(`Japanese task receipt for ${receipt.name} on direct access and refresh`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
