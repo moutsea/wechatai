@@ -802,6 +802,30 @@ for (const reply of [
   });
 }
 
+for (const kind of ["model", "channel"] as const) {
+  test(`Japanese deletion warning preserves personal assistant settings and records for ${kind}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const snapshot = await fixture(page, { models: true });
+    const model = snapshot.assistants[0];
+    const channel = snapshot.channels.find((item) => item.id === model.channelId)!;
+    const fake = createFakeApi();
+    snapshot.plugins = [await fake<NonNullable<Snapshot["plugins"]>[number]>("/plugins", {
+      method: "POST",
+      body: JSON.stringify({ pluginId: "wechatai/personal-assistant", modelId: model.id }),
+    })];
+    await page.goto(origin + "/ja/app/channels");
+    const name = kind === "model" ? `モデル「${model.name}」を削除` : `チャンネル「${channel.name}」を削除`;
+    await page.getByRole("button", { name, exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("個人アシスタントの設定と記録は残ります");
+    await expect(dialog).toContainText("新しい回答モデルを選んでください");
+    await expect(dialog).toContainText("その他のプラグイン設定は完全に削除");
+    await expect(dialog).toContainText("関連する会話メッセージを完全に削除");
+    await expect(dialog).toContainText(kind === "model" ? "チャンネルと他のモデルは残ります" : "所属モデル");
+    await dialog.screenshot({ path: `internal-docs/ja-workspace-evidence/delete-${kind}.png` });
+  });
+}
+
 test("Japanese KimiSeek payment error identifies the uncharged balance and recharge action", async ({ page }) => {
   const snapshot = await fixture(page, { models: true });
   const channel = snapshot.channels[0];

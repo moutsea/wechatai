@@ -642,3 +642,7 @@ PR #72 创建后，GitHub 报告任务分支与 `main` 存在冲突。任务分�
 ### 续费支付仍在确认
 
 在日语账单页点击「Plusを更新」时，如果上一笔结账已完成、付款结果仍待确认，Worker 会返回 `409 payment_processing`。工作台现复用日语价格页对此状态的提示，请用户稍后刷新。旧页面会提示重试。[支付确认中](ja-workspace-evidence/payment-processing.png)
+
+### 删除模型或整个渠道
+
+两个确认框均说明哪些数据会被永久删除。使用受影响模型的个人助理配置和记录会保留，继续生成回答前需要重选回答模型。其他依赖被删模型的插件配置及相关会话消息会被清除。只删除模型时，渠道和其他模型会保留。[删除模型](ja-workspace-evidence/delete-model.png) · [删除渠道](ja-workspace-evidence/delete-channel.png)
