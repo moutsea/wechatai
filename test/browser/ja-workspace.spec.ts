@@ -810,6 +810,38 @@ test("Japanese KimiSeek payment error identifies the uncharged balance and recha
   });
 });
 
+for (const [reason, message] of [
+  ["unavailable", "KimiSeek 关联服务暂不可用，请稍后重试"],
+  ["expired", "关联已超时，请重新点击导入"],
+]) {
+  test(`Japanese KimiSeek top-up can be retried after the flow is ${reason}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const { channels } = await fixture(page, { models: true });
+    Object.assign(channels[0], { name: "KimiSeek", integration: "kimiseek" });
+    await page.route("**/api/kimiseek/balance", (route) =>
+      route.fulfill({ json: { amount: 0, currency: "CNY", checkedAt: Date.now() } }),
+    );
+    await page.route("**/api/kimiseek/start", (route) =>
+      route.fulfill({ json: { flowId: "top-up", url: "about:blank" } }),
+    );
+    await page.route("**/api/kimiseek/status/top-up", (route) =>
+      route.fulfill({ json: { status: "failed", operation: "recharge", message } }),
+    );
+    await page.goto(origin + "/ja/app/channels");
+    const topUp = page.getByRole("button", { name: "チャージ", exact: true });
+    const start = page.waitForRequest("**/api/kimiseek/start");
+    await topUp.click();
+    expect((await start).postDataJSON()).toEqual({ operation: "recharge", locale: "ja" });
+    const notice = page.locator(".toast.error");
+    await expect(notice).toContainText("KimiSeekのチャージ手続きが完了しませんでした。「チャンネルとモデル」の「チャージ」からもう一度お試しください。");
+    if (reason === "expired")
+      await notice.screenshot({ path: "internal-docs/ja-workspace-evidence/recharge-retry.png" });
+    const retry = page.waitForRequest("**/api/kimiseek/start");
+    await topUp.click();
+    expect((await retry).postDataJSON()).toEqual({ operation: "recharge", locale: "ja" });
+  });
+}
+
 test("Japanese linked KimiSeek balance identifies CNY on the channel card", async ({ page }) => {
   const snapshot = await fixture(page, { models: true });
   snapshot.channels[0].integration = "kimiseek";

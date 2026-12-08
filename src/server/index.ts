@@ -761,7 +761,7 @@ app.get("/api/kimiseek/callback", async (c) => {
   // A rejected callback may read its own flow's language, but cannot claim or complete it.
   const expiredMessage = async (fallback: string) => {
     const saved = await callKimiseek<KimiseekFlow>(account, { action: "status", id }).catch(() => null);
-    if (saved?.locale === "ja") return kimiseekCallbackFailure("关联请求已失效", "ja");
+    if (saved?.locale === "ja") return kimiseekCallbackFailure("关联请求已失效", saved);
     if (saved?.locale !== "en") return fallback;
     return saved.operation === "recharge" ? kimiseekTopUpFailed : englishDashboard.onboarding.kimiseekTimeout;
   };
@@ -852,7 +852,7 @@ app.get("/api/kimiseek/callback", async (c) => {
         policy ? 403 : 400,
       );
     }
-    return c.text(kimiseekCallbackFailure(message, flow?.locale), 400);
+    return c.text(kimiseekCallbackFailure(message, flow), 400);
   }
 });
 app.get("/api/referrals", async (c) => c.json(await referralSummary(c.env, c.var.user.id)));

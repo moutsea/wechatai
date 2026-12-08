@@ -2,6 +2,7 @@ import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { kimiseekTopUpFailed } from "../../shared/i18n/en/copy/dashboard";
+import { kimiseekTopUpFailed as jaTopUpFailed } from "../../shared/i18n/ja/copy/dashboard";
 import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { balanceCopy as koBalanceCopy } from "../../shared/i18n/ko/copy/workspace";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -152,7 +153,10 @@ function connectErrorMessage(error: ConnectError, locale: keyof typeof dashboard
   if (error.code === "EMAIL_VERIFICATION_REQUIRED") return copy.kimiseekVerify;
   if (error.code === "EMAIL_DOMAIN_BLOCKED") return copy.kimiseekDomain;
   if (locale === "en" && error.code === "channel_limit") return enCopy["error.channel_limit"];
-  if (locale === "en" && error.operation === "recharge") return kimiseekTopUpFailed;
+  if (error.operation === "recharge") {
+    if (locale === "ja") return jaTopUpFailed;
+    if (locale === "en") return kimiseekTopUpFailed;
+  }
   return error.timedOut ? copy.kimiseekTimeout : copy.kimiseekFailed;
 }
 

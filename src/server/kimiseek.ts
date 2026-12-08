@@ -1,5 +1,6 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { z } from "zod";
+import { kimiseekTopUpFailed as jaTopUpFailed } from "../shared/i18n/ja/copy/dashboard";
 import { AppError, secret } from "./config";
 import { readJson } from "./security";
 import type { ModelImportResult } from "../shared/types";
@@ -58,8 +59,9 @@ const japaneseCallbackReasons = new Map([
   ["渠道已被修改，请重新关联", "チャンネルの設定が変更されました。もう一度連携してください。"],
   ["关联请求已失效", "連携リクエストの有効期限が切れました。"],
 ]);
-export function kimiseekCallbackFailure(message: string, locale?: KimiseekFlow["locale"]) {
-  if (locale === "ja") {
+export function kimiseekCallbackFailure(message: string, flow?: KimiseekFlow) {
+  if (flow?.locale === "ja") {
+    if (flow.operation === "recharge") return jaTopUpFailed;
     const reason = japaneseCallbackReasons.get(message) ?? "KimiSeekとの連携が完了しませんでした。";
     return reason + "このページを閉じ、Wechataiに戻ってもう一度操作してください。";
   }

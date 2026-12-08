@@ -340,7 +340,7 @@ describe("browser flow boundary", () => {
     worker.fetch(new Request(`${env.APP_URL}${path}`, init), env, createExecutionContext());
   let signupIp = 0;
   async function failedCallback(
-    locale: "en" | undefined,
+    locale: "ja" | "en" | undefined,
     upstream: Response,
     operation: "connect" | "recharge" = "connect",
   ) {
@@ -384,11 +384,9 @@ describe("browser flow boundary", () => {
       "fetch",
       vi.fn(async () => upstream),
     );
-    const callback = await request(
-      `/api/kimiseek/callback?flow=${flow.flowId}&state=${integrationNonce()}&challenge=${integrationNonce()}`,
-      { headers: { cookie: `${cookie}; ${flowCookie}` } },
-    );
-    return { callback, start, flow, cookie };
+    const url = `/api/kimiseek/callback?flow=${flow.flowId}&state=${integrationNonce()}&challenge=${integrationNonce()}`;
+    const callback = await request(url, { headers: { cookie: `${cookie}; ${flowCookie}` } });
+    return { callback, start, flow, cookie, url };
   }
   it.each([
     ["EMAIL_DOMAIN_BLOCKED", undefined],
@@ -450,11 +448,12 @@ describe("browser flow boundary", () => {
       "en",
       "Could not open the KimiSeek top-up page. Return to Channels and models and select Top-up to try again.",
     ],
+    ["recharge", "ja", "KimiSeekのチャージ手続きが完了しませんでした。「チャンネルとモデル」の「チャージ」からもう一度お試しください。"],
     ["connect", undefined, "KimiSeek 关联服务暂不可用，请稍后重试。你可以关闭此页面，回微伴重新操作。"],
   ] as const)(
     "returns retry instructions for the %s callback in %s when KimiSeek returns 503",
     async (operation, locale, expected) => {
-      const { callback, start, flow, cookie } = await failedCallback(
+      const { callback, start, flow, cookie, url } = await failedCallback(
         locale,
         new Response("upstream detail", { status: 503 }),
         operation,
@@ -468,6 +467,12 @@ describe("browser flow boundary", () => {
         expect(body).toContain(`<p>${expected}</p>`);
         expect(body).not.toContain("upstream detail");
       } else expect(body).toBe(expected);
+      if (locale === "ja") {
+        // Reopening the callback after the flow cookie expires still identifies the operation.
+        const expired = await request(url, { headers: { cookie } });
+        expect(expired.status).toBe(400);
+        expect(await expired.text()).toBe(expected);
+      }
       const status = await request(`/api/kimiseek/status/${flow.flowId}`, { headers: { cookie } });
       expect(await status.json()).toMatchObject({ status: "failed", operation });
       expect((await start()).status).toBe(200);
