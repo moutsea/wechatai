@@ -2353,6 +2353,10 @@ const translations = {
   "error.kimiseek_insufficient_balance":
     "KimiSeekのモデル残高が不足しています。今回のリクエストでWechataiのクレジットは消費されていません。KimiSeekのモデル残高とWechataiのクレジットは別々に管理され、Wechataiで付与されたクレジットはモデル料金に充当できません。「チャンネルとモデル」でKimiSeekの「チャージ」を選び、入金後に再試行してください。",
   "error.upstream_payment_required": "プロバイダーの残高が不足しているか、支払いが必要です。",
+  "模型服务返回 401，请检查 Key、模型名称和余额":
+    "モデルサービスがHTTP 401を返しました。チャンネルのAPIキー、モデル名、プロバイダーの残高を確認してください。",
+  "error.model_test_cooldown":
+    "このチャンネルのモデルテストが失敗しました。しばらく待ってから再度テストしてください。",
   "error.model_http_error": "モデルサービスへのリクエストに失敗しました。",
   "error.image_upstream": "画像生成サービスへのリクエストに失敗しました。",
   "error.remote_agent_failed": "リモートエージェントがタスクを完了できませんでした。",

@@ -802,6 +802,29 @@ for (const reply of [
   });
 }
 
+test("Japanese model test explains a provider 401 and the cooldown on retry", async ({ page }) => {
+  const { assistants } = await fixture(page, { models: true });
+  const model = assistants[0];
+  const endpoint = `**/api/models/${model.id}/test`;
+  const testModel = page.getByRole("button", { name: `モデル「${model.name}」をテスト` });
+  const notice = page.locator(".toast.error");
+  await page.goto(origin + "/ja/app/channels");
+
+  for (const [status, error, message, guidance, screenshot] of [
+    [502, "model_http_error", "模型服务返回 401，请检查 Key、模型名称和余额",
+      "モデルサービスがHTTP 401を返しました。チャンネルのAPIキー、モデル名、プロバイダーの残高を確認してください。", "model-test-401"],
+    [429, "model_test_cooldown", "该渠道刚刚测试失败，请稍后再试。",
+      "このチャンネルのモデルテストが失敗しました。しばらく待ってから再度テストしてください。", "model-test-cooldown"],
+  ] as const) {
+    await page.route(endpoint, (route) => route.fulfill({ status, json: { error, message } }), { times: 1 });
+    await testModel.click();
+    await expect(notice).toBeVisible();
+    expect.soft(await notice.innerText()).toContain(guidance);
+    await notice.screenshot({ path: `internal-docs/ja-workspace-evidence/${screenshot}.png` });
+    await notice.getByRole("button").click();
+  }
+});
+
 for (const kind of ["model", "channel"] as const) {
   test(`Japanese deletion warning preserves personal assistant settings and records for ${kind}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
