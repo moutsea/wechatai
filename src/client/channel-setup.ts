@@ -5,7 +5,7 @@ import { workspaceCopy as jaCopy } from "../shared/i18n/ja/copy/workspace";
 import type { Locale } from "../shared/i18n";
 import { formatCopy } from "../shared/i18n/dashboard";
 import { modelImportCopy } from "../shared/i18n/ko/copy/workspace";
-import { api, json } from "./api";
+import { api, ApiError, json } from "./api";
 import { channelNeedsApiKey } from "../shared/channel-providers";
 import type { Channel, ChannelInput, ModelImportResult } from "../shared/types";
 
@@ -22,7 +22,7 @@ export async function saveChannelSetup(
   previous: Channel | undefined,
   importModels: boolean,
   locale: Locale = "zh-CN",
-): Promise<{ channel: Channel; models?: ModelImportResult; importError?: string }> {
+): Promise<{ channel: Channel; models?: ModelImportResult; importError?: ApiError | string }> {
   if (channelNeedsApiKey(previous, input) && !input.apiKey?.trim())
     throw new Error(previous ? "服务地址已更改，请填写对应服务商的 API Key。" : "请输入 API Key");
   const channel = await request<Channel>(
@@ -36,7 +36,8 @@ export async function saveChannelSetup(
       const models = await importChannelModels(request, channel.id, locale);
       return { channel, models };
     } catch (error) {
-      return { channel, importError: (error as Error).message || "获取可用模型失败" };
+      const importError = error instanceof ApiError ? error : (error as Error).message || "获取可用模型失败";
+      return { channel, importError };
     }
   }
   return { channel };

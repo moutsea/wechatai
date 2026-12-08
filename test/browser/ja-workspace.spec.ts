@@ -1321,6 +1321,30 @@ test("reopening an imported Japanese image model shows the manual editor's defau
   await expect(prompt).toHaveValue(manualPrompt);
 });
 
+test("Japanese channel import explains an invalid API key after saving and on retry", async ({ page }) => {
+  await fixture(page);
+  await page.route("**/api/channels/*/models/import", (route) =>
+    route.fulfill({
+      status: 502,
+      json: {
+        error: "models_unauthorized",
+        message: "获取模型失败，请检查渠道 API Key 是否有效及是否有查看模型的权限",
+      },
+    }),
+  );
+  await page.goto(origin + "/ja/app/channels?new=1");
+  await page.locator("#channel-provider").selectOption("openai");
+  await page.locator("#channel-api-key").fill("fixture-invalid-key");
+  await page.getByRole("button", { name: "保存してモデルを取得", exact: true }).click();
+  const card = page.locator(".channel-card");
+  const guidance = "このチャンネルのAPIキーが有効で、モデル一覧の読み取り権限があることを確認してください。";
+  await expect(card).toContainText(guidance);
+  await card.getByRole("button", { name: /利用可能なモデルを取得/ }).click();
+  const result = card.getByText(guidance, { exact: true });
+  await expect(result).toBeVisible();
+  await result.screenshot({ path: "internal-docs/ja-workspace-evidence/catalog-key.png" });
+});
+
 test("connection and post-save model import failures use Japanese", async ({ page }) => {
   await fixture(page, { connectionError: true, failure: "models/import" });
   await page.goto(`${origin}/ja/app/wechat`);
