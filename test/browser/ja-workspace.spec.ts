@@ -1298,6 +1298,35 @@ test("unknown workspace paths fall back to the Japanese dashboard", async ({ pag
   await japaneseUi(page);
 });
 
+test("Japanese character creation identifies the first missing required field", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await fixture(page, { models: true });
+  const creates: unknown[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/api/plugins" && request.method() === "POST")
+      creates.push(request.postDataJSON());
+  });
+  await page.goto(origin + "/ja/app/plugins");
+  await page.locator('.plugin-entry[aria-label="ロールプレイ"]').getByRole("button").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "自分でキャラクターを作成" }).click();
+  const save = dialog.getByRole("button", { name: "キャラクターを保存" });
+  const alert = dialog.getByRole("alert");
+  await save.click();
+  await expect.soft(alert).toHaveText("キャラクター名は必須項目です。");
+  await dialog.getByLabel("キャラクター名", { exact: true }).fill("星");
+  await save.click();
+  await expect(alert).toHaveText("キャラクター設定は必須項目です。");
+  expect(creates).toHaveLength(0);
+  await alert.screenshot({ path: "internal-docs/ja-workspace-evidence/role-required-field.png" });
+  await dialog.getByLabel("キャラクター設定", { exact: true }).fill("日本語で話す案内人です。");
+  await save.click();
+  await expect(save).toHaveCount(0);
+  expect(creates).toEqual([
+    expect.objectContaining({ name: "星", description: "日本語で話す案内人です。" }),
+  ]);
+});
+
 for (const userName of [undefined, "你"]) {
   test(`Japanese V2 import saves the ${userName ? "explicit" : "default"} user name in greetings`, async ({ page }) => {
     await fixture(page, { models: true });

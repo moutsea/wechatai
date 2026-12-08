@@ -1,5 +1,5 @@
 {
-  "origin": "http://127.0.0.1:39711",
+  "origin": "http://127.0.0.1:59005",
   "runtime": "built Worker and static assets, local-only fixture secrets",
   "responses": [
     {
@@ -419,15 +419,20 @@
       "path": "/internal-docs/ja-workspace-evidence/task-submit-refused.png",
       "status": 404,
       "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/role-required-field.png",
+      "status": 404,
+      "internal_document_absent": true
     }
   ],
   "assets": [
     {
-      "path": "/assets/arrow-up-right-DyCJOprs.js",
+      "path": "/assets/arrow-up-right-BFupFfcF.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 5542,
-      "sha256": "282dc8b7afb1a738b0170cfcd053b350c8ca63ec286bee1951c2bc266a1f9b2c"
+      "sha256": "efa5064ecddb5a873687c4af9fa2d8fb622d7f33ba2aeef644ea9e28f58689d0"
     },
     {
       "path": "/assets/auth-CaBoElAR.js",
@@ -437,25 +442,18 @@
       "sha256": "dc15d8e4d1026d596cd6f866a49b93a531e7c7c4895114d24d1395115038c4ca"
     },
     {
-      "path": "/assets/chevron-down-Cq4VgfZP.js",
+      "path": "/assets/chevron-down-DUY0BZkd.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 166,
-      "sha256": "69dcb608e96187bb206352ed0850501386670f519bdee39c0b6710aa36009870"
+      "sha256": "233ddc206b7d6dea9f03802dc7c5003f2fb8b2c4932f6926f1742c94dde936f7"
     },
     {
-      "path": "/assets/i18n-D7ZboTOD.js",
+      "path": "/assets/i18n-CEXBC68T.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
-      "bytes": 2510904,
-      "sha256": "ffda934f04aeda75922e2de99ea28649a13424f0063ab791ec23dc309670ca4c"
-    },
-    {
-      "path": "/assets/index-Bdcs4Tkz.js",
-      "status": 200,
-      "content_type": "text/javascript; charset=utf-8",
-      "bytes": 73834,
-      "sha256": "c08072bf5516917d640c7756df4621fec69859fa3b70c981f8d8de4daaed4589"
+      "bytes": 2510961,
+      "sha256": "974319784e53c5e7bcaa20a958dfd35ce0fc0d3a8dbfc707c112b1bff4b2fdc8"
     },
     {
       "path": "/assets/index-gai41ZYl.css",
@@ -465,11 +463,18 @@
       "sha256": "12fd645cd841574c927dbad79456370f772acb2fd4bb4738e0ff0979a365d05c"
     },
     {
-      "path": "/assets/menu-BjvAfWEs.js",
+      "path": "/assets/index-zHWtcKPz.js",
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "bytes": 73834,
+      "sha256": "0a6bfa0d282e3284e4621905b62b1c76a718ee2bcda0d237d8b1f66214a0af1a"
+    },
+    {
+      "path": "/assets/menu-Boe6IP21.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 227,
-      "sha256": "cebe5d20eb618480453425da1954deef88191ac875950d301f80b75bbefa5262"
+      "sha256": "58cb471a5de9946566d4465449c033e1b5e20671c0d0713c5761b9f5bb7ec987"
     },
     {
       "path": "/assets/react-BD0cjBZO.js",
@@ -479,11 +484,11 @@
       "sha256": "06f82e24623e229b93a4d49663e241971334d0b0b3ded588c45574276dbcac8c"
     },
     {
-      "path": "/assets/refresh-cw-BPDO8m71.js",
+      "path": "/assets/refresh-cw-DJ9rGbRj.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 359,
-      "sha256": "afafaa7651aadb1804137d5cce4f1878315dac61328caa6d592208075f90c27b"
+      "sha256": "75aaf5122aff0131dc0fa3ba4bfd5218809ce592f0474a450227d2c78e8f207f"
     },
     {
       "path": "/assets/rolldown-runtime-hePW80VL.js",
@@ -493,11 +498,11 @@
       "sha256": "580ad8c58061a4dde99bde0a56905e382f0568516ee2f5b84dbfb52085709021"
     },
     {
-      "path": "/assets/ui-DJ89uqgd.js",
+      "path": "/assets/ui-DLk-Lwgf.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 6092,
-      "sha256": "dbff04d2f1ebd3949525277baeb17169370acd8c46ec2728b8f07f8cf308d53e"
+      "sha256": "ee42aa926141942e836f7663fe2801025227a44404bdd3f43d86483d96e5e3c9"
     }
   ]
 }

@@ -45,6 +45,21 @@ import {
 } from "../../shared/plugin-visuals";
 import "./roleplay.css";
 
+function japaneseRoleFormIssue(issue: ZodError["issues"][number]) {
+  if (issue.code === "too_small" && issue.origin === "string" && issue.minimum === 1) {
+    const labels: Record<string, string> = {
+      name: jaCopy["角色名称"],
+      shortcut: jaCopy["微信快捷名"],
+      modelId: jaCopy["对话模型"],
+      description: jaCopy["角色设定"],
+      content: jaCopy["设定内容"],
+    };
+    const field = labels[String(issue.path.at(-1))];
+    if (field) return formatCopy(jaCopy["{field} 为必填项"], { field });
+  }
+  return jaCopy[issue.message] ?? jaCopy["请检查填写内容"];
+}
+
 function download(name: string, value: string) {
   const url = URL.createObjectURL(new Blob([value], { type: "application/json" }));
   const a = document.createElement("a");
@@ -141,15 +156,17 @@ export function RoleplayEditor({
       });
       if (!parsed.success) {
         const issues = parsed.error.issues;
-        setError(
-          locale === "en"
-            ? englishFormIssue(issues[0])
-            : workspaceError(
-                pageCopy["请检查角色设定："] +
-                  issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("；"),
-                locale,
-              ),
-        );
+        if (locale === "ja") setError(japaneseRoleFormIssue(issues[0]));
+        else if (locale === "en") setError(englishFormIssue(issues[0]));
+        else {
+          setError(
+            workspaceError(
+              pageCopy["请检查角色设定："] +
+                issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("；"),
+              locale,
+            ),
+          );
+        }
         return;
       }
       const saved = await request<RoleplayPlugin>(
