@@ -51,7 +51,10 @@ export function PublicAccountCounts() {
     return () => controller.abort();
   }, [isEnglish, locale]);
 
-  if (!counts || (locale !== "zh-CN" && !isEnglish)) return null;
+  if (locale !== "zh-CN" && !isEnglish) return null;
+  if (!counts) {
+    return <div className="public-account-counts" aria-hidden="true" />;
+  }
 
   const numberLocale = isEnglish ? "en-US" : "zh-CN";
   const number = new Intl.NumberFormat(numberLocale);

@@ -1,5 +1,6 @@
 .public-account-counts {
   width: var(--container-w);
+  min-height: 92px;
   margin: 20px auto 0;
 }
 .public-account-counts dl {
