@@ -9,7 +9,7 @@
 | 字段 | 读取口径 |
 | --- | --- |
 | `users` | 注册用户总数，与同一时点的 `summary.users` 一致。 |
-| `plus` | 当 `summary.snapshot.available` 为 true 时，返回 `summary.snapshot.value.plus`。快照缺失或结构不完整时返回 `null`，页面应隐藏 Plus 人数。数值 `0` 表示已确认无人处于 Plus 会期。 |
+| `plus` | 当 `summary.snapshot.available` 为 true 时，返回 `summary.snapshot.value.plus`。快照缺失或结构不完整时返回 `null`，页面应隐藏 Plus 人数。数值 `0` 表示完整快照中，Plus 到期时间晚于查询时刻（`planUntil > generatedAt`）的账户数为零。 |
 
 接口按访问 IP 使用现有 `API_LIMIT`。超限返回 429 和 `Retry-After: 60`，限流服务或数据库不可用时返回 503。客户端只在请求成功后展示人数。
 

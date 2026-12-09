@@ -26,6 +26,7 @@ import * as auth from "../src/server/auth";
 import worker from "../src/server/index";
 import { saveAdminStats } from "../src/server/admin";
 import type { MetricsOverview } from "../src/shared/metrics-overview";
+import metricsOverviewDoc from "../docs/metrics-overview.md?raw";
 
 const token = "test-only-metrics-token-0123456789abcdef";
 const otherToken = "test-only-other-token-fedcba9876543210";
@@ -557,6 +558,11 @@ describe("metrics rate limits and audit", () => {
 describe("public account counts", () => {
   const path = "/api/public/account-counts";
   const overviewPath = "/api/metrics/overview";
+
+  it("documents zero Plus accounts using the snapshot expiry predicate", () => {
+    const plusField = metricsOverviewDoc.split(path)[1]?.split("\n## ")[0];
+    expect(plusField).toMatch(/^\| `plus` \| .*`0`[^。\n]*快照[^。\n]*`planUntil > generatedAt`/m);
+  });
 
   it("exposes only registered users and the Plus count allowed by overview coverage", async () => {
     const publicEnv = bindings({ METRICS_API_TOKEN: undefined });
