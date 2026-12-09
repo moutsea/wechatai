@@ -554,6 +554,72 @@ describe("metrics rate limits and audit", () => {
   }, 10_000);
 });
 
+describe("public account counts", () => {
+  const path = "/api/public/account-counts";
+  const overviewPath = "/api/metrics/overview";
+
+  it("exposes only registered users and the Plus count allowed by overview coverage", async () => {
+    const publicEnv = bindings({ METRICS_API_TOKEN: undefined });
+    async function checkCounts(users: number, plus: number | null) {
+      const response = await call(publicEnv, path);
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ users, plus });
+      const overview = await call(bindings(), overviewPath, { headers: bearer() });
+      expect(overview.status).toBe(200);
+      const { summary } = await overview.json<MetricsOverview>();
+      expect(summary.users).toBe(users);
+      expect(summary.snapshot.available).toBe(plus !== null);
+      expect(summary.snapshot.value?.plus ?? null).toBe(plus);
+    }
+
+    expect((await call(bindings(), overviewPath)).status).toBe(401);
+    await checkCounts(0, 0);
+    const now = Date.now();
+    for (const id of ["active", "expired"]) {
+      await env.DB.prepare(
+        "INSERT INTO user(id,name,email,emailVerified,createdAt,updatedAt) VALUES (?,?,?,1,?,?)",
+      )
+        .bind(id, id, `${id}@example.test`, now, now)
+        .run();
+    }
+    await checkCounts(2, null);
+    const stats = await env.ACCOUNTS.getByName("active").adminStats();
+    await saveAdminStats(env, "active", { ...stats, planUntil: now + 86400000 });
+    await checkCounts(2, null);
+    await saveAdminStats(env, "expired", { ...stats, planUntil: now - 1 });
+    await checkCounts(2, 1);
+    await env.DB.prepare(
+      "UPDATE admin_account_stats SET data=json_remove(data,'$.daily') WHERE user_id='expired'",
+    ).run();
+    await checkCounts(2, null);
+  });
+
+  it("rejects writes and checks the public IP limit before reading D1", async () => {
+    const withSession = vi.fn(() => {
+      throw new Error("database unavailable");
+    });
+    const limiter = fakeLimiter(() => "limited");
+    const limited = bindings({ API_LIMIT: limiter.binding, DB: { withSession } });
+    const post = await call(limited, path, { method: "POST" });
+    expect(post.status).toBe(405);
+    expect(post.headers.get("allow")).toBe("GET");
+    expect((await call(limited, path)).status).toBe(429);
+    expect(limiter.calls).toEqual([`public-account-counts:${ip}`]);
+    expect(
+      (
+        await call(
+          bindings({ API_LIMIT: fakeLimiter(() => "throw").binding, DB: { withSession } }),
+          path,
+        )
+      ).status,
+    ).toBe(503);
+    expect(withSession).not.toHaveBeenCalled();
+    const response = await call(bindings({ DB: { withSession } }), path);
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: "unavailable" });
+  });
+});
+
 describe("metrics overview HTTP boundary", () => {
   const path = "/api/metrics/overview";
 

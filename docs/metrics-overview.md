@@ -2,6 +2,17 @@
 
 `GET /api/metrics/overview` 返回注册、活跃、配置存量与平台用量聚合。调用方使用专用 `Authorization: Bearer <METRICS_API_TOKEN>`。接口无查询参数，附加查询参数会被忽略。配置和轮换方式见[配置说明](configuration.md#只读运营-api)。
 
+## 首页与定价页的公开人数接口
+
+`GET /api/public/account-counts` 支持匿名读取，无需 Cookie 或 Bearer。成功响应仅含 `users` 和 `plus`，例如 `{"users":12,"plus":3}`。
+
+| 字段 | 读取口径 |
+| --- | --- |
+| `users` | 注册用户总数，与同一时点的 `summary.users` 一致。 |
+| `plus` | 当 `summary.snapshot.available` 为 true 时，返回 `summary.snapshot.value.plus`。快照缺失或结构不完整时返回 `null`，页面应隐藏 Plus 人数。数值 `0` 表示已确认无人处于 Plus 会期。 |
+
+接口按访问 IP 使用现有 `API_LIMIT`。超限返回 429 和 `Retry-After: 60`，限流服务或数据库不可用时返回 503。客户端只在请求成功后展示人数。
+
 ## 鉴权与读取
 
 该路由沿用 metrics 前缀的鉴权、限流与审计。未配置、空白、过短、缺失或错误凭据返回 401。Cookie 与登录 Session 无法替代 Bearer。已认证的非 GET 方法返回 405 和 `Allow: GET`。未知路径返回 404。每个 Cloudflare 节点内，IP 与有效凭据分别共用 120 次/60 秒的额度，触顶返回 429 和 `Retry-After: 60`。限流绑定或数据库不可用时返回 503。
