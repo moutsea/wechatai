@@ -22,7 +22,7 @@ export const homeCopy = {
   seo: {
     title: "WeChat AI: DeepSeek, Claude, GPT, and agents | Wechatai",
     description:
-      "Wechatai connects models and agents to WeChat: chat with DeepSeek, Claude, and GPT, generate images, connect Muse, Hermes, and OpenClaw, and let the Plus cloud assistant Xiaowei handle files and tasks. Start free with your own model API key; model fees are billed by the provider.",
+      "Wechatai connects models and agents to WeChat: chat with DeepSeek, Claude, and GPT, generate images, connect Grok Bot, Muse, Hermes, and OpenClaw, and let the Plus cloud assistant Xiaowei handle files and tasks. Start free. Bring your own API key for ordinary model chat. Your provider bills for model usage.",
   },
   plans: {
     free: {

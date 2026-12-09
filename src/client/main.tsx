@@ -1,11 +1,12 @@
 import React, { lazy, Suspense, useLayoutEffect, useRef } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { BrowserRouter, matchRoutes, useLocation, useRoutes, type RouteObject } from "react-router-dom";
+import { BrowserRouter, matchRoutes, Navigate, useLocation, useRoutes, type RouteObject } from "react-router-dom";
 import "../shared/i18n/load";
 import { DASHBOARD_PATH, hasRegisteredTranslation, splitLocalePath } from "../shared/i18n";
+import { authReturnPath } from "../shared/auth";
 import { workspaceLabel } from "./workspace-copy";
 import { LocaleProvider, useLocale } from "./locale";
-import { AuthProvider } from "./auth";
+import { AuthProvider, useAuth } from "./auth";
 import { Landing } from "./public-pages";
 import { PageMetadata } from "./seo";
 import { PageViewTracker, startInitialPageViewTracking } from "./page-view-tracker";
@@ -84,16 +85,30 @@ const publicRoutes: AppRoute[] = [
     preload: OpenClawGuide.preload,
   },
   { path: "/developers/openclaw", element: <OpenClawGuide />, preload: OpenClawGuide.preload },
+  {
+    path: "/developers/grok",
+    element: <OpenClawGuide kind="grok" />,
+    preload: OpenClawGuide.preload,
+  },
   { path: "/developers/plugins", element: <PluginProtocol />, preload: PluginProtocol.preload },
 ];
 const localizedRoutes = [...publicRoutes, notFoundRoute];
-const workspaceElement = (
-  <Suspense fallback={<WorkspaceSkeleton />}>
-    <Workspace />
-  </Suspense>
-);
+function WorkspaceRoute() {
+  const { data: session, isPending } = useAuth();
+  const { pathname, search, hash } = useLocation();
+  if (isPending) return <WorkspaceSkeleton />;
+  if (!session) {
+    const returnTo = authReturnPath(pathname + search + hash);
+    return <Navigate to={`/login?returnTo=${encodeURIComponent(returnTo)}`} replace />;
+  }
+  return (
+    <Suspense fallback={<WorkspaceSkeleton />}>
+      <Workspace key={session.user.id} />
+    </Suspense>
+  );
+}
 const localizedWorkspaceRoutes: AppRoute[] = [
-  { path: `/:locale${DASHBOARD_PATH}/*`, element: workspaceElement },
+  { path: `/:locale${DASHBOARD_PATH}/*`, element: <WorkspaceRoute /> },
 ];
 const routes: AppRoute[] = [
   ...publicRoutes,
@@ -103,7 +118,7 @@ const routes: AppRoute[] = [
   { path: "/forgot-password", element: <ForgotPasswordPage /> },
   { path: "/reset-password", element: <ResetPasswordPage /> },
   { path: "/guide", element: <Guide />, preload: Guide.preload },
-  { path: `${DASHBOARD_PATH}/*`, element: workspaceElement },
+  { path: `${DASHBOARD_PATH}/*`, element: <WorkspaceRoute /> },
   notFoundRoute,
 ];
 const notFoundRoutes = [notFoundRoute];
@@ -112,7 +127,7 @@ function appRouteTarget(pathname: string) {
   const split = splitLocalePath(pathname);
   if (!split) return { routes, pathname };
   if (
-    (split.locale === "ko" || split.locale === "pt" || split.locale === "es") &&
+    (split.locale === "ko" || split.locale === "pt" || split.locale === "es" || split.locale === "en") &&
     (split.path === DASHBOARD_PATH || split.path.startsWith(`${DASHBOARD_PATH}/`))
   )
     return { routes: localizedWorkspaceRoutes, pathname };
@@ -163,7 +178,8 @@ function ScrollReset({ initialDocument }: { initialDocument?: DocumentState }) {
           return;
         }
       }
-      window.scrollTo(0, 0);
+      // The destination may already have positioned a section as its data loaded.
+      if (!document.querySelector("[data-route-scroll-target]")) window.scrollTo(0, 0);
     });
     return () => cancelAnimationFrame(frame);
   }, [pathname, hash, key, initialDocument]);

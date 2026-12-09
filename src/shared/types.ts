@@ -60,6 +60,7 @@ export type ChatSession = {
   connectionId?: string;
   assistantId: string | null;
   title: string;
+  autoTitle?: boolean;
   archived: boolean;
   createdAt: number;
   updatedAt: number;
@@ -110,7 +111,14 @@ export type WechatLink = Connection & {
   paused: boolean;
   currentSessionId: string;
 };
+export type ActivationMilestones = {
+  firstModelTestAt: number | null;
+  firstWechatConnectedAt: number | null;
+  firstWechatReplyAt: number | null;
+};
 export type Snapshot = {
+  activation?: ActivationMilestones;
+  firstReplyNoticePending?: boolean;
   onboardingDismissedAt?: number;
   plugins?: UserPlugin[];
   grokBotReady?: boolean;
@@ -127,6 +135,7 @@ export type Snapshot = {
     pluginName?: string;
     id: string;
     title: string;
+    autoTitle?: boolean;
     assistantId: string | null;
     assistantName: string;
     channelId: string;

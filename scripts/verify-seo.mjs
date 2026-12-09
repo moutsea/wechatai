@@ -22,14 +22,16 @@ for (const section of [
   "channels", "assistants", "plugins", "tasks", "wechat", "sessions",
   "billing", "credits", "invite", "notices", "admin",
 ]) {
-  for (const locale of ["ko", "pt", "es"]) {
+  for (const locale of ["ko", "pt", "es", "en"]) {
     dashboardLocales.set(`/${locale}/app/${section}`, LOCALE_DEFINITIONS[locale].htmlLang);
   }
 }
 const htmlFile = (path) => (path === "/" ? "index.html" : `${path.slice(1)}.html`);
-const museIndexLinks = [
+const agentIndexLinks = [
   "(https://wechatai.app/wechat-muse)",
   "(https://wechatai.app/developers/muse)",
+  "(https://wechatai.app/developers/grok)",
+  "(https://wechatai.app/wechat-grok-bot)",
 ];
 const workerDocuments = [
   ["/developers/plugins.md", "text/markdown", "给 AI agent 的起点"],
@@ -37,8 +39,8 @@ const workerDocuments = [
   ["/developers/muse.md", "text/markdown", "# Muse 接入指南"],
   ["/developers/hermes.md", "text/markdown", "# Hermes 接入指南"],
   ["/developers/notifications.md", "text/markdown", "# 消息提醒 HTTP 接入"],
-  ["/llms.txt", "text/plain", "# Wechatai", ...museIndexLinks],
-  ["/llms-full.txt", "text/plain", "# Wechatai", ...museIndexLinks],
+  ["/llms.txt", "text/plain", "# Wechatai", ...agentIndexLinks],
+  ["/llms-full.txt", "text/plain", "# Wechatai", ...agentIndexLinks],
 ];
 // These are dynamic responses. An asset-first navigation otherwise returns the
 // static 404 page even when a direct Worker unit test passes.
@@ -55,6 +57,7 @@ for (const [path] of workerDocuments) {
 const publicPages = [
   ["index.html", "https://wechatai.app/", "把你的 AI"],
   ["docs.html", "https://wechatai.app/docs", "跟着教程配置"],
+  ["docs/grok-bot.html", "https://wechatai.app/docs/grok-bot", "根据微信提示决定是否重发"],
   ...[
     ["getting-started", "四、启动插件（可选）"],
     ["channels-models", "三、调整回答风格与用量"],
@@ -94,6 +97,7 @@ const publicPages = [
   ],
   ["developers/muse.html", "https://wechatai.app/developers/muse", "Muse 接入指南"],
   ["developers/hermes.html", "https://wechatai.app/developers/hermes", "Hermes 接入指南"],
+  ["developers/grok.html", "https://wechatai.app/developers/grok", "<h1>Grok Bot 开发者接入指南</h1>"],
   ["developers/openclaw.html", "https://wechatai.app/developers/openclaw", "OpenClaw 接入指南"],
   ["developers/plugins.html", "https://wechatai.app/developers/plugins", "最小适配示例"],
   ["terms.html", "https://wechatai.app/terms", "服务协议正文"],
@@ -118,6 +122,7 @@ const landingPages = [
     "https://wechatai.app/wechat-muse",
     "微信接入 Muse 托管助理：连接、切换与不回复排查",
   ],
+  ["wechat-grok-bot.html", "https://wechatai.app/wechat-grok-bot", "把自己的 Grok Bot 接入微信"],
   [
     "wechat-ai-ban-risk.html",
     "https://wechatai.app/wechat-ai-ban-risk",
@@ -227,6 +232,7 @@ for (const [file, canonical, text] of publicPages) {
         "OpenClaw微信对话示意",
       ],
       "docs/hermes-in-wechat.html": ["Hermes连接操作示意", "Hermes微信对话示意"],
+      "docs/grok-bot.html": ["Grok Bot微信对话示意"],
     };
     for (const label of tutorialFigures[file] ?? []) {
       assert(
@@ -514,6 +520,7 @@ for (const [slug, marker] of [
   ["deepseek-in-wechat", "Before starting, confirm two things"],
   ["multiple-openclaw-in-wechat", "First decide where the two assistants come from"],
   ["hermes-in-wechat", "Step 1: prepare Hermes"],
+  ["grok-bot", "Decide whether to resend"],
 ]) {
   const file = `en/docs/${slug}.html`;
   const html = await read(file);
@@ -719,6 +726,12 @@ assert(
   "wildcard: protocol API allowed",
 );
 const translations = localePageGroups.flatMap(([, ...translated]) => translated);
+for (const locale of ["en", "ja", "ko", "es", "pt"]) {
+  for (const model of ["claude", "kimi", "qwen", "glm"]) {
+    const path = `/${locale}/wechat-${model}`;
+    assert(localeByPath.has(path), `missing model tutorial: ${path}`);
+  }
+}
 assert.deepEqual(
   [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url).sort(),
   [
@@ -858,6 +871,8 @@ if (process.argv[2]) {
     "/app/billing",
     "/app/credits",
     ...dashboardLocales.keys(),
+    "/en/app/tasks/deployment-smoke",
+    "/en/app/tasks/deployment-smoke?plugin=smoke&cursor=smoke",
     "/ko/app/tasks/deployment-smoke",
     "/ko/app/tasks/deployment-smoke?plugin=smoke&cursor=smoke",
     "/pt/app/tasks/deployment-smoke",
@@ -874,8 +889,10 @@ if (process.argv[2]) {
     }
     const expectedLocale = localeByPath.get(new URL(path, origin).pathname);
     const htmlLang = dashboardLocales.get(path) ?? (
-      path.startsWith("/ko/app/tasks/")
-        ? LOCALE_DEFINITIONS.ko.htmlLang
+      path.startsWith("/en/app/tasks/")
+        ? LOCALE_DEFINITIONS.en.htmlLang
+        : path.startsWith("/ko/app/tasks/")
+          ? LOCALE_DEFINITIONS.ko.htmlLang
         : path.startsWith("/pt/app/tasks/")
           ? LOCALE_DEFINITIONS.pt.htmlLang
           : expectedLocale?.htmlLang ?? defaultLocale.htmlLang

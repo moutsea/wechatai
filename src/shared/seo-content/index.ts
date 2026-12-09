@@ -21,6 +21,7 @@ import { wechatDeepseekPage } from "./wechat-deepseek";
 import { wechatGlmPage } from "./wechat-glm";
 import { wechatGptPage } from "./wechat-gpt";
 import { createWechatGrokPage } from "./wechat-grok";
+import { wechatGrokBotPage } from "./wechat-grok-bot";
 import { wechatKimiPage } from "./wechat-kimi";
 import { wechatMusePage } from "./wechat-muse";
 import { wechatQwenPage } from "./wechat-qwen";
@@ -34,6 +35,7 @@ export const SEO_CONTENT: readonly SeoPage[] = [
   wechatAiPage,
   wechatClawbotPage,
   wechatMusePage,
+  wechatGrokBotPage,
   wechatBanRiskPage,
   wechatClawbotModelsPage,
   byokPage,

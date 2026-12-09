@@ -18,15 +18,16 @@ import {
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { DOC_ARTICLES, DOC_GROUPS, docPath, guideSectionRedirect } from "../../shared/docs";
+import { DOC_GROUPS, docPath, guideSectionRedirect } from "../../shared/docs";
 import type { DocArticle, DocContent, DocSection } from "../../shared/docs";
-import { EN_DOC_ARTICLES, EN_DOC_GROUPS } from "../../shared/i18n/en/docs";
-import type { Locale } from "../../shared/i18n";
+import { articlesFor, EN_DOC_GROUPS } from "../../shared/i18n/en/docs";
+import { registeredTranslation, type Locale } from "../../shared/i18n";
+import { findSeoPage } from "../../shared/seo-pages";
 import { EN_DOC_CONTENT } from "../../shared/i18n/en/data/docs-content-en";
 import { SiteHeader } from "../site-header";
 import { SiteFooter } from "../site-footer";
 import { NotFound } from "../not-found";
-import { useLocale } from "../locale";
+import { localizedHref, useLocale } from "../locale";
 import { useDocumentInputs } from "../document-handoff";
 import { DOC_CONTENT } from "./docs-content";
 import { docsCopy, type DocsCopy } from "./docs-copy";
@@ -56,10 +57,6 @@ function docsHref(locale: Locale, slug: string): string {
 
 function docsIndexHref(locale: Locale): string {
   return locale === "en" ? "/en/docs" : "/docs";
-}
-
-function articlesFor(locale: Locale): readonly DocArticle[] {
-  return locale === "en" ? EN_DOC_ARTICLES : DOC_ARTICLES;
 }
 
 function groupsFor(locale: Locale): readonly { id: string; title: string }[] {
@@ -461,6 +458,11 @@ export function DocArticlePage({ slug: suppliedSlug }: { slug?: string }) {
   }, [legacyTarget, navigate]);
   if (!article) return <NotFound />;
   const content = contentFor(locale, article.slug);
+  const landing =
+    article.landingPath &&
+    (locale === "zh-CN"
+      ? findSeoPage(article.landingPath)
+      : registeredTranslation(locale, article.landingPath)?.content);
   const currentIndex = articles.findIndex((item) => item.slug === article.slug);
   const previous = articles[currentIndex - 1];
   const next = articles[currentIndex + 1];
@@ -566,6 +568,7 @@ export function DocArticlePage({ slug: suppliedSlug }: { slug?: string }) {
               <DocTutorialChat kind="openclaw" />
             )}
             {section.illustration === "tutorial-hermes-chat" && <DocTutorialChat kind="hermes" />}
+            {section.illustration === "tutorial-grok-chat" && <DocTutorialChat kind="grok" />}
             {section.illustration === "attachment-flow" && <DocAttachmentFlow />}
             {section.illustration === "voice-example" && <DocVoiceExample />}
             {section.illustration === "membership-plans" && <DocMembershipPlans />}
@@ -617,6 +620,11 @@ export function DocArticlePage({ slug: suppliedSlug }: { slug?: string }) {
             )}
           </section>
         ))}
+        {landing && (
+          <p>
+            <Link to={localizedHref(locale, landing.path)}>{landing.h1}</Link>
+          </p>
+        )}
       </article>
       <nav className="docs-pagination" aria-label={copy.adjacentAria}>
         {previous ? (

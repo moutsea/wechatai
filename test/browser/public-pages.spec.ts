@@ -109,6 +109,26 @@ for (const article of comparisons) {
   });
 }
 
+for (const [path, section] of [
+  ["/wechat-ai-options", "#four"],
+  ["/wechat-ai-options", "#choose"],
+  ["/", ".landing-faq"],
+  ["/wechat-ai-ban-risk", ".seopage-related"],
+]) {
+  test(`opens the WeChat bot guide from ${path} ${section}`, async ({ page }) => {
+    const mounted = appMounted(page, `${origin}${path}`);
+    await page.goto(`${origin}${path}`);
+    await mounted;
+    const region = page.locator(section);
+    if (path === "/") {
+      await region.getByText("微信机器人怎么选接入路线？", { exact: true }).click();
+    }
+    await region.locator('a[href="/wechat-bot"]').click();
+    await expect(page).toHaveURL(`${origin}/wechat-bot`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("微信机器人怎么弄：先选对路线");
+  });
+}
+
 /** Switcher endonyms (中文, 日本語) are page chrome, not page copy. */
 function withoutSwitcherLabels(text: string) {
   return text.replaceAll("中文", "").replaceAll("日本語", "");
@@ -870,9 +890,59 @@ test("adopts all typed estimate values, calculates from them and allows further 
   await expect(page).toHaveURL(`${origin}/docs`);
   await expect(page.locator(".docs-page")).toBeVisible();
   await page.locator('.site-header-nav a[href="/pricing"]').click();
-  await expect(inputs.first()).toHaveValue("1000");
-  await expect(page.locator(".cost-results strong")).toHaveText(["18 credits", "填写单价后显示"]);
+  await expect(inputs.first()).toHaveValue("25000");
+  await expect(page.locator(".cost-results strong")).toHaveText(["520 credits", "填写单价后显示"]);
 });
+
+for (const sample of [
+  {
+    path: "/pricing",
+    short: "还差 420 credits",
+    spare: "还剩 10 credits",
+    exact: "恰好用完",
+    over: "还差 10 credits",
+    zero: "还剩 100 credits",
+    invalid: "请填写有效的非负数字",
+  },
+  {
+    path: "/en/pricing",
+    short: "by 420 credits",
+    spare: "10 credits to spare",
+    exact: "exactly matches",
+    over: "by 10 credits",
+    zero: "100 credits to spare",
+    invalid: "Enter valid non-negative numbers",
+  },
+]) {
+  test(`compares estimated usage with the Free daily allowance on ${sample.path}`, async ({
+    page,
+  }) => {
+    const mounted = page.waitForRequest("**/api/auth/get-session");
+    await page.goto(`${origin}${sample.path}#estimate`);
+    await mounted;
+    const result = page.locator("#estimate .cost-results");
+    await expect(result.locator("strong").first()).toHaveText("520 credits");
+    await expect(result).toContainText(sample.short);
+    await page.locator("#estimate-input-tokens").fill("10000");
+    const rounds = page.locator("#estimate-rounds");
+    for (const [count, expected] of [
+      ["9", sample.spare],
+      ["10", sample.exact],
+      ["11", sample.over],
+    ]) {
+      await rounds.fill(count);
+      await expect(result).toContainText(expected);
+    }
+    await rounds.fill("0");
+    await expect(result.locator("strong").first()).toHaveText("0 credits");
+    await expect(result).toContainText(sample.zero);
+    for (const invalid of ["", "-1", "0.5"]) {
+      await rounds.fill(invalid);
+      await expect(result.locator("strong")).toHaveCount(0);
+      await expect(result).toContainText(sample.invalid);
+    }
+  });
+}
 
 test("preserves cleared and zero estimate fields instead of substituting defaults", async ({
   page,
@@ -1557,6 +1627,18 @@ test("preserves an expanded mobile footer and focus when React takes over", asyn
 
 test.describe("static public pages", () => {
   test.use({ javaScriptEnabled: false });
+  test("fits English Xiaowei availability in the mobile pricing cards", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${origin}/en/pricing`);
+    const highlights = page.locator(".plan-highlights > div:first-child");
+    await expect(highlights.locator("dt")).toHaveText(["Xiaowei", "Xiaowei", "Xiaowei"]);
+    await expect(highlights.locator("dd")).toHaveText(["Not supported", "Supported", "Supported"]);
+    for (const cell of await highlights.all()) {
+      await expect(cell).toBeVisible();
+      expect(await cell.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    }
+  });
+
   for (const width of [390, 1280]) {
     test(`includes guide and pricing styles without JavaScript at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
@@ -1696,6 +1778,8 @@ test("keeps one mobile Plus card with the selected price and purchase link", asy
 for (const [path, interval] of [
   ["/pricing", "month"],
   ["/pricing", "year"],
+  ["/en/pricing", "month"],
+  ["/en/pricing", "year"],
   ["/ja/pricing", "year"],
   ["/ko/pricing", "month"],
   ["/ko/pricing", "year"],
@@ -2148,7 +2232,7 @@ test("serves the Japanese landing pages with localized chrome and Chinese guide 
   await expect(page.locator(".seopage-skip")).toHaveText("本文へスキップ");
   await expect(page.locator('.seopage-breadcrumb a[href="/ja"]')).toHaveText("ホーム");
   await expect(page.locator(".seopage-faq h2")).toHaveText("よくある質問");
-  await expect(page.locator(".seopage-related a[href='/wechat-claude']")).toContainText(
+  await expect(page.locator(".seopage-related a[href='/ja/wechat-claude']")).toContainText(
     "WeChat で Claude を使う",
   );
   expect(withoutSwitcherLabels(await page.locator("body").innerText())).not.toMatch(

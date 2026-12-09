@@ -1,4 +1,11 @@
+import { defaultWechatLinkName } from "./workspace-defaults";
 import type { DashboardCopy } from "../../zh-CN/copy/dashboard";
+
+export const kimiseekUnavailableCallback =
+  "The KimiSeek connection is unavailable. Close this window and try again from Channels and models in Wechatai.";
+
+export const kimiseekTopUpFailed =
+  "Could not open the KimiSeek top-up page. Return to Channels and models and select Top-up to try again.";
 
 export const dashboardCopy: DashboardCopy = {
   dashboard: {
@@ -8,7 +15,7 @@ export const dashboardCopy: DashboardCopy = {
     remoteAgent: "Remote agent",
     deletedPlugin: "Deleted plugin",
     model: "Model",
-    myWechat: "My WeChat",
+    myWechat: defaultWechatLinkName,
     newConversation: "New conversation",
     cloudName: "Xiaowei",
     creditUnit: "credits",
@@ -52,9 +59,12 @@ export const dashboardCopy: DashboardCopy = {
     sessionUnitOne: "conversation",
     sessionTagline: "A separate space for every topic",
     sessionHistory: "Conversation history",
-    setupService: "Set up a model or plugin",
+    setupModelTest: "Test a model",
     setupWechat: "Scan a QR code to connect WeChat",
-    setupMessage: "Send a message in WeChat",
+    setupFirstReply: "Ask a question on WeChat and get your first AI answer",
+    stepComplete: "Complete",
+    stepPending: "Pending",
+    firstReplyNotice: "You received your first AI answer on WeChat.",
     addChannelHelp: "Enter the service URL and API key",
     recent: "Recent conversations",
     viewAll: "View all",
@@ -87,6 +97,7 @@ export const dashboardCopy: DashboardCopy = {
     lastMessage: "Last message",
     waitingForMessage: "Waiting for your first message",
     manageConnections: "Manage connections",
+    topupReminder: "20% or less of your daily credits remain. View credit packs",
     weeklyUsage: "Your curiosity this week",
     chartLabel: "Credit usage over the last seven days",
     chartPoint: "{date}: {credits} credits",

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PersonalAccount } from "../src/server/personal-account";
 import type { WxMessage } from "../src/server/wechat";
 import { parseOpenClawPairing, parseOpenClawToken } from "../src/server/openclaw-token";
-import { deliverQueuedReplies } from "./helpers/wechat-delivery";
+import { deliverQueuedReplies, useManualAlarms } from "./helpers/wechat-delivery";
 import { countTextTokens, limitTextTokens } from "../src/server/tokenizer";
 import { creditUnits } from "../src/server/wallet";
 
@@ -34,6 +34,7 @@ afterEach(async () => {
 async function setup(plus = true) {
   const stub = env.ACCOUNTS.getByName(crypto.randomUUID());
   accounts.push(stub);
+  await runInDurableObject(stub, (_, state) => useManualAlarms(state));
   if (plus)
     await stub.applyPayment({
       id: "plus",

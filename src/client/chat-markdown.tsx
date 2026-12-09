@@ -3,6 +3,7 @@ import { copy as sourceCopy } from "../shared/i18n/zh-CN/copy/chat-markdown-page
 import { copy as koCopy } from "../shared/i18n/ko/copy/chat-markdown-page";
 import { workspaceCopy as ptCopy } from "../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../shared/i18n/es/copy/workspace";
+import { workspaceCopy as enCopy } from "../shared/i18n/en/copy/workspace";
 import { formatCopy } from "../shared/i18n/dashboard";
 import { Children, isValidElement, memo, useEffect, useState, type ReactNode } from "react";
 import Markdown, { defaultUrlTransform } from "react-markdown";
@@ -13,7 +14,7 @@ import { Check, Copy, Image as ImageIcon } from "lucide-react";
 export function CopyMessage({ text, label }: { text: string; label?: string }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
 
   label ??= pageCopy["复制回答"];
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
@@ -61,7 +62,7 @@ function textContent(node: ReactNode): string {
 function CodeBlock({ children }: { children?: ReactNode }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
 
   const child = Children.toArray(children)[0];
   const className = isValidElement<{ className?: string }>(child) ? child.props.className : "";
@@ -83,7 +84,7 @@ function CodeBlock({ children }: { children?: ReactNode }) {
 function MarkdownImage({ src, alt }: { src?: string; alt?: string }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
 
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -127,7 +128,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
 }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : sourceCopy;
+    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
 
   return (
     <div className="chat-markdown">

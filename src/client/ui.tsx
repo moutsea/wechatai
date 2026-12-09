@@ -62,7 +62,7 @@ export function Modal({
 }) {
   const { locale } = useLocale();
   const closeText =
-    closeLabel ?? (locale === "ko" || locale === "pt" || locale === "es" ? dashboardCopy[locale].shell.close : "关闭");
+    closeLabel ?? (locale === "ko" || locale === "pt" || locale === "es" || locale === "en" ? dashboardCopy[locale].shell.close : "关闭");
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();

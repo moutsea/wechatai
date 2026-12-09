@@ -10,7 +10,7 @@ export const wechatAgentPage: SeoPage = {
   h1: "把 Agent 接进微信，而不只是模型",
   lede: "模型等你提问，Agent 会自己干活。接进微信之后，差别体现在一件事上：任务完成后，它会主动发消息给你。",
   answer:
-    "微伴可连接已有 Muse 托管助理，以及在自己设备上运行的 OpenClaw 或 Hermes。模型、工具和记忆由 Agent 自身管理，无需在微伴另配模型。先通过微信 ClawBot 扫码绑定，再按对应指南配对 Agent；扫码不会自动切换当前聊天入口。",
+    "微伴可连接已有 Grok Bot、Muse 托管助理，以及在自己设备上运行的 OpenClaw 或 Hermes。模型、工具和记忆由 Agent 自身管理，无需在微伴另配模型。先通过微信 ClawBot 扫码绑定，再按对应指南配对 Agent；扫码不会自动切换当前聊天入口。",
   primaryKeyword: "微信 接入 agent",
   secondaryKeywords: [
     "微信 ai agent",
@@ -50,8 +50,10 @@ export const wechatAgentPage: SeoPage = {
     },
     {
       id: "paths",
-      title: "选择 Muse 托管环境或自己的设备",
+      title: "按已有 Agent 选择连接方式",
       body: `**已有 Muse 托管助理：** 在微伴插件页添加 Muse，将连接指令发给自己的 Muse 主聊天，由 Muse 在托管环境安装并启用 hook。不要在本机终端执行；无需在微伴填写模型 Key。步骤见 [Muse 接入指南](/developers/muse)。
+
+**已有 Grok Bot：** 把插件的配置指令发给自己的 Bot，让它用「微伴」远程 MCP 连接器登记「微伴微信任务」Webhook Routine。微信文字任务触发这条 Routine，完成后的回复回到原会话。见[把 Grok Bot 接入微信](/wechat-grok-bot)。
 
 **OpenClaw 和 Hermes：** 需要你安装并运行。微伴负责微信消息转发，不提供这两个 Agent 的云端托管。你可以按使用习惯选择运行设备：
 
@@ -87,8 +89,8 @@ OpenClaw 与 Hermes 的主动推送需要开启「接收定时任务和后台结
       body: `同时接多个 Agent 是常见需求：一个负责工作、一个负责生活、一个专门跑爬虫。微伴的做法是给每个 Agent 起不同的快捷名，并用补丁式调用区分：
 
 - 用 \`/use 快捷名\` 切换当前 Agent，之后的消息都交给它。
-- 用 \`@快捷名 任务\` 临时调用一次，不切换当前插件。
-- 用 \`/exit\` 回到普通模型聊天。
+- 用 \`@快捷名 任务\` 调用一次 Agent，不会将它设为默认插件。当前没有会话时，微伴会为可用的文本模型建立会话，下一条普通消息由该模型处理。没有可用的文本模型且未选插件时，普通消息会提示你先选择。
+- 用 \`/exit\` 退出插件。有可用的普通文本模型时会切回普通聊天，否则不会选中模型。
 - 用 \`/wx status\` 查看当前在哪个插件里。
 
 免费版可绑定 1 个微信链接，Plus 可绑 10 个，适合把工作号和生活号彻底分开。多 Agent 的详细配置见 [在微信里使用多个 OpenClaw](/docs/multiple-openclaw-in-wechat)。`,
@@ -98,7 +100,7 @@ OpenClaw 与 Hermes 的主动推送需要开启「接收定时任务和后台结
       title: "费用：Agent 内部调用算谁的",
       body: `这是最容易误解的一处，明确说清：
 
-- **微伴 credits**：只计算本次发进插件的文字与最终回复，主动推送只计输出。Agent 内部调用模型多少次，微伴不重复计量。
+- **微伴 credits**：按实际转入的文字和最终回复计量，Grok Bot 回传成功的结果图片按张另计。支持主动推送的插件发送推送时只计输出。Agent 内部调用模型多少次，微伴不重复计量。
 - **Agent 内部的模型费用**：由你自己的 API 服务商按量收取。Agent 跑得越复杂，这部分越高 —— 它可能一次任务里调用几十次模型。
 - **插件设置里的输入输出上限**：控制的是微信这一侧传入和返回的文字量，不限制 Agent 内部的模型用量。
 
@@ -119,7 +121,7 @@ OpenClaw 与 Hermes 的主动推送需要开启「接收定时任务和后台结
     {
       question: "Agent 能主动给我发消息吗？",
       answer:
-        "能。在 Agent 侧创建定时任务或长任务，并说明把结果发回当前对话，同时确认插件设置里「接收定时任务和后台结果推送」已开启。即使你切换到了别的插件，结果仍会送达。",
+        "OpenClaw 和 Hermes 支持主动推送。在 Agent 侧创建定时任务或长任务，并说明把结果发回当前对话，同时确认插件设置里「接收定时任务和后台结果推送」已开启。即使你切换到了别的插件，结果仍会送达。",
     },
     {
       question: "能同时接多个 Agent 吗？",
@@ -129,10 +131,11 @@ OpenClaw 与 Hermes 的主动推送需要开启「接收定时任务和后台结
     {
       question: "Agent 内部调用模型会重复扣 credits 吗？",
       answer:
-        "不会。微伴只计算发进插件的文字与最终回复，主动推送只计输出。Agent 内部多次调用模型的费用由你的模型服务商单独收取。",
+        "不会。微伴按实际转入和最终返回的文字计量；Grok Bot 成功回传的图片按张另计。支持主动推送的插件发送推送时只计输出。Agent 内部多次调用模型的费用由你的模型服务商单独收取。",
     },
   ],
   related: [
+    { label: "把自己的 Grok Bot 接入微信", href: "/wechat-grok-bot" },
     { label: "Muse 托管助理接入指南", href: "/developers/muse" },
     { label: "微信接入 Muse", href: "/wechat-muse" },
     { label: "OpenClaw 接入指南", href: "/developers/openclaw" },
@@ -142,5 +145,5 @@ OpenClaw 与 Hermes 的主动推送需要开启「接收定时任务和后台结
     { label: "微信 AI 的几种接入方案对比", href: "/wechat-ai-options" },
     { label: "插件协议与开发文档", href: "/developers/plugins" },
   ],
-  updatedAt: "2026-11-19",
+  updatedAt: "2026-12-06",
 };

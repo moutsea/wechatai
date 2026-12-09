@@ -141,6 +141,7 @@ A common combination is **BYOK relay for everyday conversation and a local agent
     },
   ],
   related: [
+    { label: "Connect your own Grok Bot to WeChat", href: "/wechat-grok-bot" },
     { label: "Connect a hosted Muse assistant to WeChat", href: "/wechat-muse" },
     { label: "All comparisons", href: "/compare" },
     { label: "Wechatai vs the built-in WeChat AI", href: "/compare/wechatai-vs-wechat-official-ai" },
@@ -155,7 +156,7 @@ A common combination is **BYOK relay for everyday conversation and a local agent
     { label: "Pricing and free quota", href: "/pricing" },
     { label: "WeChat AI FAQ (docs)", href: "/docs/faq" },
   ],
-  updatedAt: "2026-11-19",
+  updatedAt: "2026-12-06",
 };
 
 export default [
@@ -163,7 +164,7 @@ export default [
     path: "/wechat-ai-options",
     title: "WeChat AI Bot: Four Approaches Compared | Wechatai",
     description: content.description,
-    updatedAt: "2026-11-20",
+    updatedAt: content.updatedAt,
     content,
   },
 ] satisfies readonly TranslationPage[];

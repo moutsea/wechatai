@@ -380,6 +380,74 @@ func TestMembershipReadsOneSnapshotDuringConcurrentGifts(t *testing.T) {
 	}
 }
 
+func checkNoticeClaim(t *testing.T, a *app.App, id accounts.ID, action string, want bool) {
+	t.Helper()
+	r := call(t, a, id, rpc.User, "target-user", "api", []any{action}, 1, true)
+	var result struct{ Data string }
+	var response struct {
+		OK   bool
+		Data struct{ Show *bool }
+	}
+	if r.Code != http.StatusOK || json.Unmarshal(r.Body.Bytes(), &result) != nil ||
+		json.Unmarshal([]byte(result.Data), &response) != nil || !response.OK ||
+		response.Data.Show == nil || *response.Data.Show != want {
+		t.Fatalf("%s (want show=%t): %d %s", action, want, r.Code, r.Body.String())
+	}
+}
+
+func TestFirstReplyNoticeClaimsImportedPendingSettingOnce(t *testing.T) {
+	a, id := setup(t)
+	h, err := a.Accounts.Acquire(t.Context(), id, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer h.Close()
+	const action = "onboarding.claimFirstReply"
+	checkNoticeClaim(t, a, id, action, false)
+	if _, err := h.DB.ExecContext(t.Context(), "INSERT INTO settings(key,value) VALUES ('firstReplyNoticePending','true')"); err != nil {
+		t.Fatal(err)
+	}
+	checkNoticeClaim(t, a, id, action, true)
+	checkNoticeClaim(t, a, id, action, false)
+}
+
+func TestTopupReminderUsesDailyCreditsAndResetsAtBeijingMidnight(t *testing.T) {
+	a, id := setup(t)
+	h, err := a.Accounts.Acquire(t.Context(), id, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer h.Close()
+	claim := func(want bool) {
+		t.Helper()
+		checkNoticeClaim(t, a, id, "credits.claimReminder", want)
+	}
+	setDaily := func(remaining int64) {
+		t.Helper()
+		if _, err := h.DB.ExecContext(t.Context(), "UPDATE credit_buckets SET remaining=? WHERE kind='daily' AND expires>?", remaining, a.Now().UnixMilli()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	claim(false)
+	payment := map[string]any{"id": "checkout:topup-reminder", "kind": "purchase", "units": 100000, "expires": credits.MaxUnits}
+	if r := call(t, a, id, rpc.Billing, "", "applyPayment", []any{payment}, 1, true); r.Code != http.StatusOK {
+		t.Fatalf("apply purchase: %s", r.Body.String())
+	}
+	setDaily(20001)
+	claim(false)
+	setDaily(20000)
+	claim(true)
+	setDaily(0)
+	claim(false)
+	localMidnight := a.Now().Add(8 * time.Hour)
+	a.Now = func() time.Time { return localMidnight }
+	a.Signer.Now = a.Now
+	claim(false)
+	setDaily(0)
+	claim(true)
+	claim(false)
+}
+
 func TestTopupAndRepeatedGiftPreserveUnrelatedHolds(t *testing.T) {
 	for _, mode := range []string{"purchase", "gift replay"} {
 		t.Run(mode, func(t *testing.T) {

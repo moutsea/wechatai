@@ -16,7 +16,7 @@ import { pricingCopyFor } from "../../shared/i18n/copy";
 import { PLUGIN_LIMITS } from "../../shared/plugin-access";
 import { WECHAT_LINK_LIMITS } from "../../shared/wechat-links";
 import type { Locale } from "../../shared/i18n";
-import { localizedHref, useLocale } from "../locale";
+import { localizedPublicHref, useLocale } from "../locale";
 import "./pricing-plans.css";
 
 const monthly = BILLING_OFFERS.find((offer) => offer.id === "plus_monthly")!;
@@ -29,18 +29,27 @@ const yuan = (amount: number) => `¥${Number((amount / 100).toFixed(2))}`;
 const approx = approxYuan;
 
 const features = [
-  { label: "每天赠送 credits", free: DAILY_CREDIT_DEFAULTS.free, plus: DAILY_CREDIT_DEFAULTS.plus },
+  { label: "小薇 AI 云端助手", free: false, plus: true, href: "/docs/cloud-agent" },
   {
     label: "微信连接",
     free: `${WECHAT_LINK_LIMITS.free} 个`,
     plus: `${WECHAT_LINK_LIMITS.plus} 个`,
   },
-  { label: "插件配置", free: `${PLUGIN_LIMITS.free} 个`, plus: "不限" },
+  {
+    label: "插件配置",
+    free: `${PLUGIN_LIMITS.free} 个`,
+    plus: PLUGIN_LIMITS.plus === null ? "不限" : `${PLUGIN_LIMITS.plus} 个`,
+  },
   { label: "图片与文件输入", free: false, plus: true },
   { label: "网页查看聊天记录", free: false, plus: true },
-  { label: "小薇 AI 云端助手", free: false, plus: true, href: "/docs/cloud-agent" },
+  {
+    label: "每日赠额",
+    free: `${DAILY_CREDIT_DEFAULTS.free} credits`,
+    plus: `${DAILY_CREDIT_DEFAULTS.plus} credits`,
+  },
 ];
 
+const plusDescription = "发送图片与文件，请小薇协助处理，在网页回看聊天记录。";
 const plansCopyZh = {
   title: "免费版与 Plus 对比",
   free: {
@@ -54,8 +63,8 @@ const plansCopyZh = {
   },
   badgeFlexible: "灵活选择",
   badgeSave: (saving: string) => `省 ${saving}`,
-  descriptionAnnual: "长期使用，年付更划算",
-  descriptionMonthly: "更多额度，解锁小薇 AI",
+  descriptionAnnual: plusDescription,
+  descriptionMonthly: plusDescription,
   unitYear: "/ 年",
   unitMonth: "/ 月",
   noteAnnual: (monthlyPrice: string, saving: string) =>
@@ -66,7 +75,7 @@ const plansCopyZh = {
   ctaChoose: (name: string) => `选择${name}`,
   loginAgain: "重新登录",
   features,
-  highlights: ["每天 credits", "微信连接", "插件配置"],
+  highlights: ["小薇", "微信连接", "插件配置"],
   supported: "支持",
   unsupported: "不支持",
   comparisonCaption: "权益对比 · Plus 月付与年付权益相同",
@@ -98,12 +107,15 @@ function PlanHighlights({ plus }: { plus: boolean }) {
   const { features: rows, highlights: labels } = plansCopy(locale);
   return (
     <dl className="plan-highlights">
-      {labels.map((label, index) => (
-        <div key={label}>
-          <dt>{label}</dt>
-          <dd>{rows[index][plus ? "plus" : "free"]}</dd>
-        </div>
-      ))}
+      {labels.map((label, index) => {
+        const value = rows[index][plus ? "plus" : "free"];
+        return (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{typeof value === "boolean" ? <PlanValue value={value} /> : value}</dd>
+          </div>
+        );
+      })}
     </dl>
   );
 }
@@ -119,7 +131,7 @@ function PlanFeatures({ plus }: { plus: boolean }) {
           <li key={feature.label}>
             <span>
               {feature.href ? (
-                <Link to={localizedHref(locale, feature.href)}>{feature.label}</Link>
+                <Link to={localizedPublicHref(locale, feature.href)}>{feature.label}</Link>
               ) : (
                 feature.label
               )}
@@ -156,7 +168,7 @@ export function PricingPlans() {
         json({ offerId: offer.id, locale: locale === "es" ? locale : undefined }),
       );
       if (locale === "es" && session)
-        rememberBillingReturn(session.user.email, localizedHref(locale, "/app/billing"));
+        rememberBillingReturn(session.user.email, localizedPublicHref(locale, "/app/billing"));
       window.location.assign(result.url);
     } catch (e) {
       const code = e instanceof ApiError ? e.code : undefined;
@@ -198,7 +210,7 @@ export function PricingPlans() {
             <p className="plan-note">{copy.free.note}</p>
           </header>
           {isPending ? null : session ? (
-            <Link className="button secondary plan-cta" to={localizedHref(locale, "/app")}>
+            <Link className="button secondary plan-cta" to={localizedPublicHref(locale, "/app")}>
               {copy.free.workspace}
               <ArrowRight size={17} aria-hidden="true" />
             </Link>
@@ -267,7 +279,7 @@ export function PricingPlans() {
                 <Link
                   className="button plan-cta"
                   to={`${planError?.loginRequired ? "/login" : "/register"}?returnTo=${encodeURIComponent(
-                    `${localizedHref(locale, "/pricing")}?interval=${offer.interval}#plan-${offer.interval}`,
+                    `${localizedPublicHref(locale, "/pricing")}?interval=${offer.interval}#plan-${offer.interval}`,
                   )}`}
                 >
                   {planError?.loginRequired && errorCopy
@@ -304,7 +316,7 @@ export function PricingPlans() {
               <tr key={feature.label}>
                 <th scope="row">
                   {feature.href ? (
-                    <Link to={localizedHref(locale, feature.href)}>{feature.label}</Link>
+                    <Link to={localizedPublicHref(locale, feature.href)}>{feature.label}</Link>
                   ) : (
                     feature.label
                   )}

@@ -2,6 +2,7 @@ import { runInDurableObject } from "cloudflare:test";
 import { describe, expect, it, vi } from "vitest";
 import type { WxMessage } from "../src/server/wechat";
 import { WECHAT_REPLY_WINDOW_MS, WECHAT_WINDOW_NUDGE_MS } from "../src/shared/wechat-readiness";
+import { deferAutomaticAlarms } from "./helpers/wechat-delivery";
 import {
   api,
   connect,
@@ -10,11 +11,18 @@ import {
   reminders,
   save,
   savePlugin,
-  setup,
+  setup as setupAccount,
 } from "./personal-assistant-helpers";
 
-type Account = Awaited<ReturnType<typeof setup>>["stub"];
+type Account = Awaited<ReturnType<typeof setupAccount>>["stub"];
 const hour = 3600_000;
+
+async function setup(plus = false) {
+  const account = await setupAccount("chat-completions", plus);
+  // These tests advance delivery after configuring each account.
+  await runInDurableObject(account.stub, (_, state) => deferAutomaticAlarms(state));
+  return account;
+}
 
 function wechat(reply: () => Response = () => Response.json({ ret: 0 })) {
   const sent: { clientId: string; text: string }[] = [];
@@ -39,7 +47,7 @@ async function remind(stub: Account, pluginId: string, at: number, title = "交�
   expect(saved.ok).toBe(true);
 }
 async function withReminder(lastSeenAgo: number, remindIn = 2 * 86400000, plus = false) {
-  const { stub, model } = await setup("chat-completions", plus);
+  const { stub, model } = await setup(plus);
   await connect(stub, { lastSeen: Date.now() - lastSeenAgo });
   const plugin = await savePlugin(stub, model.id, { reminderConnectionId: "default" });
   const at = Date.now() + remindIn;
@@ -146,7 +154,7 @@ describe("WeChat reply window", () => {
 
   it("stays quiet without scheduled pushes, or when the next reminder falls inside the window", async () => {
     const sent = wechat();
-    const { stub, model } = await setup("chat-completions", false);
+    const { stub, model } = await setup();
     await connect(stub, { lastSeen: Date.now() - 23 * hour });
     await savePlugin(stub, model.id, { reminderConnectionId: "default" });
     expect((await stub.snapshot()).connection.pushWindow).toBeUndefined();
@@ -195,7 +203,7 @@ describe("WeChat reply window", () => {
     const off = await api(disabled.stub, "plugin.save", { ...disabled.plugin, enabled: false });
     expect(off.ok).toBe(true);
     // On the free plan only the first plugin runs; the assistant and notifier are held.
-    const { stub, model } = await setup("chat-completions", true);
+    const { stub, model } = await setup(true);
     await connect(stub, { lastSeen: Date.now() - ago });
     await savePlugin(stub, model.id, { name: "第一个", shortcut: "a1" });
     const assistant = await savePlugin(stub, model.id, {
@@ -278,7 +286,7 @@ describe("WeChat reply window", () => {
   ])("explains a notification refused %s", async (_, ago, text) => {
     wechat(() => Response.json({ ret: -2 }));
     const warn = vi.spyOn(console, "warn");
-    const { stub } = await setup("chat-completions", false);
+    const { stub } = await setup();
     await connect(stub, { lastSeen: Date.now() - ago });
     const alerts = await notifier(stub);
     await alerts.send("告警");

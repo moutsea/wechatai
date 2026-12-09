@@ -1,9 +1,10 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Route } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { extname } from "node:path";
 import { DASHBOARD_PATH, LOCALE_DEFINITIONS, localizedPath } from "../../src/shared/i18n";
 import { dashboardCopy } from "../../src/shared/i18n/dashboard";
 import type { Snapshot } from "../../src/shared/types";
+import { WORKSPACE_ACCOUNT_CHANGED, WORKSPACE_USER_HEADER } from "../../src/shared/auth";
 import { createFakeApi } from "../support/fake-api";
 
 const origin = "http://dashboard-i18n.test";
@@ -12,7 +13,7 @@ const locales = ["en", "ja", "ko", "es", "pt"] as const;
 const chineseUi =
   /微伴|工作台|新手引导|选择用途|准备服务|连接微信|添加渠道|微信待连接|新的对话|我的微信|已删除插件/;
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ context }) => {
   const snapshot = await createFakeApi()<Snapshot>("/dashboard");
   Object.assign(snapshot, {
     channels: [],
@@ -28,7 +29,7 @@ test.beforeEach(async ({ page }) => {
   snapshot.connection = { status: "disconnected" };
   snapshot.wallet.dailyGrant = 100;
   snapshot.cloudAgent.ready = true;
-  await page.route("**/*", async (route) => {
+  await context.route("**/*", async (route) => {
     const { pathname } = new URL(route.request().url());
     if (pathname === "/api/dashboard") return route.fulfill({ json: snapshot });
     if (pathname === "/api/auth/get-session") {
@@ -66,6 +67,102 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+test("holds separate workspace accounts when a snapshot arrives before the session refresh", async ({
+  context,
+  page,
+}) => {
+  const snapshot = await createFakeApi()<Snapshot>("/dashboard");
+  snapshot.onboardingDismissedAt = 1;
+  snapshot.connections = [];
+  const beaSnapshot = {
+    ...snapshot,
+    activation: { firstModelTestAt: null, firstWechatConnectedAt: 1, firstWechatReplyAt: 2 },
+    firstReplyNoticePending: true,
+  };
+  const alex = { id: "a", name: "Alex", email: "alex@example.test" };
+  const bea = { id: "b", name: "Bea", email: "bea@example.test" };
+  let user: typeof alex | null = alex;
+  const session = () => user && {
+    user, session: { id: user.id, userId: user.id, token: user.id },
+  };
+  let holdSession = false;
+  let pendingSession: Route | undefined;
+  await context.route("**/api/auth/get-session*", (route) => {
+    if (holdSession && route.request().frame().page() === page) {
+      pendingSession = route;
+      return;
+    }
+    return route.fulfill({ json: session() });
+  });
+  await context.route("**/api/auth/sign-out", (route) => {
+    user = null;
+    return route.fulfill({ json: { success: true } });
+  });
+  await context.route("**/api/auth/sign-in/email", (route) => {
+    expect(route.request().postDataJSON().email).toBe(bea.email);
+    user = bea;
+    return route.fulfill({ json: { token: bea.id, user } });
+  });
+  let staleReads = 0;
+  let pendingSnapshot: Route | undefined;
+  await context.route("**/api/dashboard", (route) => {
+    if (!user) return route.fulfill({ status: 401, json: { error: "unauthorized" } });
+    if (route.request().headers()[WORKSPACE_USER_HEADER] !== user.id) {
+      staleReads++;
+      return route.fulfill({ status: 409, json: { error: WORKSPACE_ACCOUNT_CHANGED } });
+    }
+    if (user === bea && route.request().frame().page() === page) {
+      pendingSnapshot = route;
+      return;
+    }
+    return route.fulfill({ json: user === alex ? snapshot : beaSnapshot });
+  });
+  let claims = 0;
+  await context.route("**/api/dashboard/first-reply-notice", (route) => {
+    expect(route.request().headers()[WORKSPACE_USER_HEADER]).toBe(bea.id);
+    claims++;
+    const show = beaSnapshot.firstReplyNoticePending;
+    beaSnapshot.firstReplyNoticePending = false;
+    return route.fulfill({ json: { show } });
+  });
+  const states = page.locator(".onboarding-strip small");
+  await page.clock.install();
+  await page.goto(origin + "/app");
+  await expect(states).toHaveText(["待完成", "待完成", "待完成"]);
+  const other = await context.newPage();
+  await other.goto(origin + "/app");
+  await other.locator("button.user-row").click();
+  holdSession = true;
+  await other.getByRole("button", { name: "退出登录" }).click();
+  await other.waitForURL(origin + "/");
+  await other.goto(origin + "/login?returnTo=%2Fapp%2Fwechat");
+  await other.locator("input[type=email]").fill(bea.email);
+  await other.locator("input[type=password]").fill("fixture-password");
+  await other.getByRole("button", { name: "登录工作台" }).click();
+  await other.waitForURL(origin + "/app/wechat");
+
+  await page.bringToFront();
+  // Keep the auth lookup pending while the visible dashboard runs its normal polling timer.
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect.poll(() => Boolean(pendingSession)).toBe(true);
+  await page.clock.fastForward(31_000);
+  await expect.poll(() => staleReads).toBeGreaterThan(0);
+  await expect(states).toHaveCount(0);
+  expect(claims).toBe(0);
+  expect(beaSnapshot.firstReplyNoticePending).toBe(true);
+
+  holdSession = false;
+  await pendingSession!.fulfill({ json: session() });
+  await expect.poll(() => Boolean(pendingSnapshot)).toBe(true);
+  await expect(states).toHaveCount(0);
+  await pendingSnapshot!.fulfill({ json: beaSnapshot });
+  await expect(page.locator(".dashboard h1")).toContainText(bea.name);
+  await expect(states).toHaveText(["待完成", "已完成", "已完成"]);
+  await expect(page.getByRole("status").filter({ hasText: dashboardCopy["zh-CN"].dashboard.firstReplyNotice }))
+    .toBeVisible();
+  expect(claims).toBe(1);
+});
+
 for (const locale of locales) {
   test(`opens ${locale} dashboard and renders each setup path in that language`, async ({
     page,
@@ -99,6 +196,16 @@ for (const locale of locales) {
     await dialog.getByRole("button", { name: onboarding.later }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page.locator(".dashboard h1")).toContainText("Alex");
+    const steps = page.locator(".onboarding-strip a");
+    await expect(steps).toHaveCount(3);
+    const labels = [dashboard.setupModelTest, dashboard.setupWechat, dashboard.setupFirstReply];
+    for (const [index, label] of labels.entries()) {
+      await expect(steps.nth(index)).toContainText(label);
+      await expect(steps.nth(index).locator("small")).toHaveText(dashboard.stepPending);
+    }
+    const ai = locale === "es" || locale === "pt" ? "IA" : "AI";
+    await expect(steps.nth(2)).toContainText(ai);
+    expect(dashboard.firstReplyNotice).toContain(ai);
     await expect(page.getByRole("heading", { name: dashboard.firstSessionTitle })).toBeVisible();
     await expect(page.getByRole("status", { name: membership.label })).toBeVisible();
     await expect(page.locator(".topbar .site-language button")).toBeVisible();
@@ -106,6 +213,33 @@ for (const locale of locales) {
     if (locale !== "ja") await expect(page.locator("body")).not.toContainText(/\p{Script=Han}/u);
   });
 }
+
+test("keeps completed steps on a mobile dashboard after showing the first reply once", async ({ page }) => {
+  const snapshot = await createFakeApi()<Snapshot>("/dashboard");
+  snapshot.plan = "free";
+  snapshot.onboardingDismissedAt = 1;
+  snapshot.activation = { firstModelTestAt: null, firstWechatConnectedAt: 1, firstWechatReplyAt: 2 };
+  snapshot.firstReplyNoticePending = true;
+  await page.route("**/api/dashboard", (route) => route.fulfill({ json: snapshot }));
+  await page.route("**/api/dashboard/first-reply-notice", (route) => {
+    const show = snapshot.firstReplyNoticePending;
+    snapshot.firstReplyNoticePending = false;
+    return route.fulfill({ json: { show } });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(origin + DASHBOARD_PATH);
+  const copy = dashboardCopy["zh-CN"].dashboard;
+  const notice = page.getByRole("status").filter({ hasText: copy.firstReplyNotice });
+  const strip = page.locator(".onboarding-strip");
+  await expect(notice).toBeVisible();
+  const states = [copy.stepPending, copy.stepComplete, copy.stepComplete];
+  await expect(strip.locator("small")).toHaveText(states);
+  await expect(notice).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: "test-results/onboarding-checklist/mobile-first-reply.png" });
+  await page.reload();
+  await expect(strip.locator("small")).toHaveText(states);
+  await expect(notice).toHaveCount(0);
+});
 
 test("switching languages keeps the open onboarding step, query, and fragment", async ({
   page,
@@ -164,7 +298,7 @@ test("localizes KimiSeek errors and import results without losing recovery links
   await expect(dialog.getByRole("alert")).toContainText(onboarding.kimiseekDomain);
   await expect(dialog.getByRole("link", { name: onboarding.manualSetup })).toHaveAttribute(
     "href",
-    "/docs/model-providers#kimiseek",
+    "/en/docs/model-providers#kimiseek",
   );
 
   failure = false;

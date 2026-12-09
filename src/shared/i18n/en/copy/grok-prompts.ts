@@ -1,0 +1,5 @@
+export const grokRoutineInstructionsEn =
+  "When a Wechatai Webhook arrives, generate a new random UUID as claimId for this Routine run and call wechatai_claim with that claimId and the Webhook's taskId. If the claim response is missing, retry with the original claimId. Stop if claimed is false and execute only once if true. Process text and the history supplied for this run. Ask the user to confirm before retrying instructions that were truncated, and preserve Grok's own approvals. To reply with images, follow imageUpload from the claim result, upload each image with curl, and retain its returned imageId. On completion, call wechatai_finish with the claimed receipt and the same taskId. Submit completed for success, include images when present, and keep final text within maxOutputTokens where possible. If unable to finish, submit failed with empty text. On network interruption, retry only the same result submission. If the tool reports expiry or settlement, stop submitting and do not execute the original task again.";
+
+export const grokWaitingMessageEn =
+  "Task queued for Grok Bot. The reply will appear here when complete.";

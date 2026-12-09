@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
@@ -37,6 +37,63 @@ const purposeIcons = {
 };
 type Purpose = keyof typeof purposeIcons;
 const purposes = Object.keys(purposeIcons) as Purpose[];
+
+export function ActivationChecklist({ data }: { data: Snapshot }) {
+  const { base, notify, request } = useApp();
+  const { locale } = useLocale();
+  const copy = dashboardCopy[locale].dashboard;
+  const claim = useRef<Promise<{ show: boolean }> | null>(null);
+  const announced = useRef(false);
+  useEffect(() => {
+    let active = true;
+    const announce = () => {
+      if (document.hidden || announced.current) return;
+      if (data.firstReplyNoticePending && !claim.current) {
+        claim.current = request<{ show: boolean }>("/dashboard/first-reply-notice", {
+          method: "POST",
+        }).catch(() => {
+          // Retry when the next successful snapshot still has a pending notice.
+          claim.current = null;
+          return { show: false };
+        });
+      }
+      // The claim may already have cleared pending in a newer snapshot.
+      void claim.current?.then(({ show }) => {
+        if (active && show && !document.hidden && !announced.current) {
+          announced.current = true;
+          notify(copy.firstReplyNotice);
+        }
+      });
+    };
+    announce();
+    document.addEventListener("visibilitychange", announce);
+    return () => {
+      active = false;
+      document.removeEventListener("visibilitychange", announce);
+    };
+  }, [copy.firstReplyNotice, data, notify, request]);
+  const milestones = data.activation;
+  if (!milestones) return null;
+  const steps = [
+    [milestones.firstModelTestAt, copy.setupModelTest, data.channels.length ? "/channels" : "/channels?new=1"],
+    [milestones.firstWechatConnectedAt, copy.setupWechat, "/wechat"],
+    [milestones.firstWechatReplyAt, copy.setupFirstReply, "/wechat"],
+  ] as const;
+  return (
+    <div className="onboarding-strip">
+      {steps.map(([at, label, path], i) => (
+        <Link key={i} to={base + path}>
+          <span aria-hidden="true">{at !== null ? <Check size={14} /> : i + 1}</span>
+          <div>
+            {label}
+            <small>{at !== null ? copy.stepComplete : copy.stepPending}</small>
+          </div>
+          <ArrowUpRight size={14} aria-hidden="true" />
+        </Link>
+      ))}
+    </div>
+  );
+}
 
 export function DashboardOnboarding({ data }: { data: Snapshot }) {
   const { base, request, refresh } = useApp();

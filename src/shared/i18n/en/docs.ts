@@ -1,5 +1,5 @@
-import type { DocArticle, DocSlug } from "../../docs";
-import type { TranslationPage } from "../index";
+import { DOC_ARTICLES, type DocArticle, type DocSlug } from "../../docs";
+import type { Locale, TranslationPage } from "../index";
 
 /**
  * English documentation metadata.
@@ -11,7 +11,7 @@ import type { TranslationPage } from "../index";
 const UPDATED_AT = "2026-11-20";
 const BRAND = "Wechatai";
 
-export const EN_DOCS_INDEX_UPDATED_AT = UPDATED_AT;
+export const EN_DOCS_INDEX_UPDATED_AT = "2026-12-06";
 export const EN_DOCS_TITLE = "WeChat AI tutorials and documentation";
 export const EN_DOCS_DESCRIPTION =
   "Wechatai documentation: configure your own model API, connect AI through WeChat ClawBot, and use web-connected answers, image generation, roleplay, the personal assistant, the cloud assistant Xiaowei and notifications. Learn how membership and credits work.";
@@ -287,6 +287,22 @@ const articles: readonly Omit<EnglishDocArticle, "path">[] = [
     image: "/images/plugins/hermes-brand.webp",
     imageAlt: "Hermes plugin",
   },
+  {
+    slug: "grok-bot",
+    updatedAt: "2026-12-06",
+    navTitle: "Connect your Grok Bot",
+    title: "How to connect your Grok Bot to WeChat",
+    description:
+      "Add your Grok Bot in the plugin library, register its webhook and send a test message from WeChat. See how to recognize a queued task, a final reply or a closed task, when to resend, and how credits are charged.",
+    category: "Hands-on tutorials",
+    group: "tutorials",
+    requirement: "An existing Grok Bot",
+    minutes: 4,
+    image: "/images/plugins/grok-bot.svg",
+    imageAlt: "Grok Bot plugin",
+    outcome: "Send your bot a test task using its shortcut and read the result in the same chat.",
+    landingPath: "/wechat-grok-bot",
+  },
 ];
 
 export const EN_DOC_ARTICLES: readonly EnglishDocArticle[] = articles.map((article) => ({
@@ -313,4 +329,8 @@ export default translatedPages;
 
 export function findEnglishDocArticle(slug: string | undefined): EnglishDocArticle | undefined {
   return EN_DOC_ARTICLES.find((article) => article.slug === slug);
+}
+
+export function articlesFor(locale: Locale): readonly DocArticle[] {
+  return locale === "en" ? EN_DOC_ARTICLES : DOC_ARTICLES;
 }

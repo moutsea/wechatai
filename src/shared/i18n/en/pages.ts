@@ -12,13 +12,13 @@ const pages: readonly TranslationPage[] = [
     path: "/",
     title: homeCopy.seo.title,
     description: homeCopy.seo.description,
-    updatedAt: "2026-11-20",
+    updatedAt: "2026-12-06",
   },
   {
     path: "/pricing",
     title: `${pricingCopy.seo.title} | Wechatai`,
     description: pricingCopy.seo.description,
-    updatedAt: "2026-11-20",
+    updatedAt: "2026-12-06",
   },
 ];
 

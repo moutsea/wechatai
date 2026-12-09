@@ -19,7 +19,7 @@ const estimatorCopyZh = {
   eyebrow: "自备 API 的两笔费用",
   title: "先估算自己的文字用量",
   intro:
-    "只在浏览器内计算，无需登录。服务商单价用于估算模型 API 费用；小薇 同样使用自备模型，可能多次调用模型，实际 API 费用以服务商账单为准。云端仍需 Plus 且服务已开放，执行次数另有限制。",
+    "示例按一天内分批整理粘贴的长文本估算。可以修改每轮文本量和每天轮数，看免费版的日赠额度是否够用。试算在浏览器内完成，无需登录。",
   fields: [
     "每轮输入 tokens（含历史上下文）",
     "每轮输出 tokens",
@@ -30,8 +30,13 @@ const estimatorCopyZh = {
   placeholder: "选填，人民币单价",
   creditsUnit: "credits",
   platformLabel: "微伴中转用量 / 天",
-  platformHint: (free: number, plus: number) =>
-    `Free 每天 ${free}，Plus 每天 ${plus}；赠额不累计。`,
+  platformHint: (free: number, plus: number, remaining: number) => {
+    const allowance = `免费版每天赠送 ${free} credits`;
+    const plusHint = `Plus 每天赠送 ${plus} credits。`;
+    if (remaining < 0) return `${allowance}，这组用量还差 ${-remaining} credits。${plusHint}`;
+    if (remaining === 0) return `${allowance}，这组用量恰好用完当天赠额。${plusHint}`;
+    return `${allowance}，这组用量可由当天赠额覆盖，还剩 ${remaining} credits。${plusHint}`;
+  },
   providerLabel: "服务商模型费用 / 天",
   providerValue: (amount: string) => `约 ¥${amount}`,
   providerEmpty: "填写单价后显示",
@@ -58,11 +63,13 @@ export function CostEstimator() {
     : locale === "ja" ? "ja-JP"
     : locale === "ko" ? "ko-KR"
     : "zh-CN";
-  const [values, setValues] = useState(() =>
-    ["1000", "1000", "10", "", ""].map(
-      (value, index) => inputs?.get(estimateInputIds[index]) ?? value,
-    ),
-  );
+  const [values, setValues] = useState(() => {
+    const example =
+      locale === "zh-CN" || locale === "en"
+        ? ["25000", "5000", "40", "", ""]
+        : ["1000", "1000", "10", "", ""];
+    return example.map((value, index) => inputs?.get(estimateInputIds[index]) ?? value);
+  });
   const spanishPrices = locale === "es";
   const parsePrice = spanishPrices ? parseProviderPrice : Number;
   const [input, output, rounds, inputPrice, outputPrice] = values;
@@ -115,7 +122,13 @@ export function CostEstimator() {
                 {estimate.credits.toLocaleString(numberLocale, { maximumFractionDigits: 3 })}{" "}
                 {copy.creditsUnit}
               </strong>
-              <p>{copy.platformHint(DAILY_CREDIT_DEFAULTS.free, DAILY_CREDIT_DEFAULTS.plus)}</p>
+              <p>
+                {copy.platformHint(
+                  DAILY_CREDIT_DEFAULTS.free,
+                  DAILY_CREDIT_DEFAULTS.plus,
+                  Number((DAILY_CREDIT_DEFAULTS.free - estimate.credits).toFixed(3)),
+                )}
+              </p>
             </div>
             <div>
               <span>{copy.providerLabel}</span>

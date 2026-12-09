@@ -225,6 +225,9 @@ describe("connection onboarding", () => {
     const mock = network();
     let stub = await newAccount();
     await bind(stub);
+    const milestones = (await stub.snapshot()).activation!;
+    expect(milestones.firstWechatConnectedAt).toBeGreaterThan(0);
+    expect(milestones.firstModelTestAt).toBeNull();
     mock.batches.push([message()]);
     await runDurableObjectAlarm(stub);
     await runDurableObjectAlarm(stub);
@@ -235,6 +238,7 @@ describe("connection onboarding", () => {
       mock.sends.filter((s) => s.item_list[0].text_item.text.includes("欢迎使用微伴")),
     ).toHaveLength(1);
     await stub.api("wechat.disconnect");
+    expect((await stub.snapshot()).activation).toEqual(milestones);
     await bind(stub, true);
     await runDurableObjectAlarm(stub); // The old connection's context must not be reused.
     expect(mock.sends).toHaveLength(2);

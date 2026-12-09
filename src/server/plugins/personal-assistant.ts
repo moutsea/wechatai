@@ -20,7 +20,7 @@ import {
   type ModelToolReply,
   type ToolReplyRetryState,
 } from "../llm-tools";
-import { invokePlugin, pluginOutputBudget } from "./gateway";
+import { invokePlugin, pluginOutputBudget, textPluginReply } from "./gateway";
 import { personalContext } from "./personal-context";
 import { personalReceipt } from "./personal-receipt";
 import {
@@ -89,6 +89,7 @@ export async function invokePersonalAssistant(
   checkpoint: () => Promise<void>,
   journal?: PersonalAssistantJournal,
   toolReplyRetry: ToolReplyRetryState = { used: false },
+  previewLocale?: "en",
 ) {
   // The advertised default and the applied default must agree with this user's config.
   const createSchema = personalRecordFields.extend({
@@ -125,6 +126,7 @@ export async function invokePersonalAssistant(
       creditUnits: creditCap,
     },
   };
+  let preview: string | undefined;
   const outcome = await invokePlugin(request, async (invocation) => {
     const max = pluginOutputBudget(invocation);
     if (max < 1) throw new AppError("budget_too_small", "单轮 credits 上限不足以生成回复", 422);
@@ -150,14 +152,16 @@ export async function invokePersonalAssistant(
         failures: [...failures],
         ...extra,
       });
-    const completed = (text: string) => ({
-      protocolVersion: PLUGIN_PROTOCOL_VERSION,
-      runId,
-      status: "completed" as const,
-      content: [
-        { type: "text" as const, text: personalReceipt(draft, [...failures.values()]) ?? text },
-      ],
-    });
+    const completed = (text: string) => {
+      const errors = [...failures.values()];
+      if (previewLocale) preview = personalReceipt(draft, errors, previewLocale);
+      return {
+        protocolVersion: PLUGIN_PROTOCOL_VERSION,
+        runId,
+        status: "completed" as const,
+        content: [{ type: "text" as const, text: personalReceipt(draft, errors) ?? text }],
+      };
+    };
     if (saved?.finalText !== undefined) return completed(saved.finalText);
     // Save the base revision even if the first model request is interrupted.
     persist({ pendingReply });
@@ -315,13 +319,5 @@ export async function invokePersonalAssistant(
     }
     throw new AppError("personal_tool_limit", "未能完成本轮操作，记录未保存", 502);
   });
-  return {
-    ...outcome.meter,
-    text: outcome.result.content
-      .filter((b) => b.type === "text")
-      .map((b) => b.text)
-      .join(""),
-    estimated: false,
-    truncated: outcome.truncated,
-  };
+  return textPluginReply(request, outcome, preview);
 }

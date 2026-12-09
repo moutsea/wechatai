@@ -388,14 +388,18 @@ describe("published Japanese pages", () => {
       "/ja/pricing",
       "/ja/wechat-ai",
       "/ja/wechat-bot",
+      "/ja/wechat-claude",
       "/ja/wechat-deepseek",
+      "/ja/wechat-glm",
+      "/ja/wechat-kimi",
+      "/ja/wechat-qwen",
     ]);
     const sitemap = renderSitemap();
     for (const path of japanese) expect(sitemap).toContain(`<loc>${SITE_URL}${path}</loc>`);
   });
 
   it("publishes no other Japanese path", () => {
-    for (const path of ["/ja/docs", "/ja/wechat-claude", "/ja/terms", "/ja/wechat-glm"]) {
+    for (const path of ["/ja/docs", "/ja/wechat-gpt", "/ja/terms"]) {
       expect(getPageSeo(path).indexable).toBe(false);
       expect(getPageSeo(path).canonical).toBeUndefined();
     }

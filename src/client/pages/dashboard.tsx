@@ -10,7 +10,6 @@ import {
   Coins,
   Cpu,
   Link2,
-  Check,
   LockKeyhole,
   Crown,
 } from "lucide-react";
@@ -19,16 +18,35 @@ import { Empty, relativeTime, renderCommandCopy, SectionTitle } from "../ui";
 import { ChannelIcon } from "../channel-icon";
 import { membershipExpiry } from "../membership";
 import { formatCredits, type ChatSession } from "../../shared/types";
-import { DashboardOnboarding } from "./dashboard-onboarding";
-import { dashboardSetupProgress } from "../../shared/onboarding";
+import { ActivationChecklist, DashboardOnboarding } from "./dashboard-onboarding";
 import { trackFunnel } from "../analytics-client";
 import { useLocale } from "../locale";
-import { dashboardCopy, formatCopy } from "../../shared/i18n/dashboard";
+import { dashboardCopy, formatCopy, localizedSessionTitle } from "../../shared/i18n/dashboard";
+import { lowDailyAllowance, TOPUP_PATH } from "../../shared/credits";
 export function Dashboard() {
   const { data, user, base, request } = useApp();
   const { locale } = useLocale();
   const copy = dashboardCopy[locale].dashboard;
   const source = dashboardCopy["zh-CN"].dashboard;
+  const reminderKey = data && lowDailyAllowance(data.wallet.daily, data.wallet.dailyGrant)
+    ? JSON.stringify([user.email, data.wallet.resetsAt])
+    : null;
+  const claim = useRef<{ key: string; result: Promise<{ show: boolean }> } | null>(null);
+  const [shownFor, setShownFor] = useState<string | null>(null);
+  useEffect(() => {
+    if (!reminderKey) return;
+    let active = true;
+    if (claim.current?.key !== reminderKey) {
+      claim.current = {
+        key: reminderKey,
+        result: request<{ show: boolean }>("/dashboard/topup-reminder", { method: "POST" }),
+      };
+    }
+    void claim.current.result.then(({ show }) => {
+      if (active && show) setShownFor(reminderKey);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [reminderKey, request]);
   const credits = (amount: number) => formatCredits(amount, locale);
   const count = (amount: number) => amount.toLocaleString(locale);
   const models = (amount: number) =>
@@ -83,7 +101,6 @@ export function Dashboard() {
         : currentSession?.assistantName === source.cloudName
           ? copy.cloudName
           : currentSession?.assistantName || copy.notSet;
-  const setup = dashboardSetupProgress(data);
   const maximum = Math.max(...data.activity.map((a) => a.credits), 1);
   const activity = Array.from({ length: 7 }, (_, i) => {
     const date = new Date(Date.now() + 8 * 3600000 - (6 - i) * 86400000);
@@ -219,31 +236,7 @@ export function Dashboard() {
           </p>
         </article>
       </div>
-      {(!setup.service || !setup.wechat || !setup.message) && (
-        <div className="onboarding-strip">
-          {[
-            [
-              setup.service,
-              copy.setupService,
-              data.plugins?.length
-                ? "/plugins"
-                : data.channels.length
-                  ? "/channels"
-                  : "/channels?new=1",
-            ],
-            [setup.wechat, copy.setupWechat, "/wechat"],
-            [setup.message, copy.setupMessage, "/wechat"],
-          ].map(([done, label, path], i) => (
-            <Link key={i} to={base + path}>
-              <span className={done ? "step-done" : ""}>
-                {done ? <Check size={14} /> : `0${i + 1}`}
-              </span>
-              {label}
-              <ArrowUpRight size={14} />
-            </Link>
-          ))}
-        </div>
-      )}
+      <ActivationChecklist data={data} />
       <div className="dashboard-columns">
         <div>
           <SectionTitle title={copy.channels} link={copy.manageChannels} to={`${base}/channels`} />
@@ -345,9 +338,7 @@ export function Dashboard() {
                         <MessageCircle size={18} aria-hidden="true" />
                       </span>
                       <span>
-                        <strong>
-                          {s.title === source.newConversation ? copy.newConversation : s.title}
-                        </strong>
+                        <strong>{localizedSessionTitle(locale, s)}</strong>
                         <small>
                           {a && `${a.name} · `}
                           {formatCopy(s.messageCount === 1 ? copy.messagesOne : copy.messages, {
@@ -444,6 +435,13 @@ export function Dashboard() {
                 </div>
               ))}
             </div>
+            {reminderKey && shownFor === reminderKey && (
+              <p>
+                <Link className="text-link" to={base + TOPUP_PATH}>
+                  {copy.topupReminder} <ArrowRight size={14} aria-hidden="true" />
+                </Link>
+              </p>
+            )}
           </div>
           <div className="gentle-tip">
             <Sparkles size={18} />

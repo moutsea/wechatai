@@ -367,6 +367,9 @@
     font-size: 1.25rem;
     font-weight: 600;
   }
+  .plans .plan-highlights :is(.plan-supported, .plan-unavailable) {
+    font-size: var(--text-base);
+  }
   .plans .plan-year .plan-highlights {
     border-color: #40604e;
   }
