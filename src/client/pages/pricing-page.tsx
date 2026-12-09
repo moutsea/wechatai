@@ -10,6 +10,7 @@ import { SiteFooter } from "../site-footer";
 import { localizedPublicHref, useLocale } from "../locale";
 import { PricingPlans } from "./pricing-plans";
 import { SeoRelated } from "./seo-related";
+import { PublicAccountCounts } from "../public-account-counts";
 
 const pageCopyZh = {
   skip: "跳到正文",
@@ -51,6 +52,7 @@ export function PricingPage({ page, children }: { page: SeoPage; children?: Reac
           <h1>{content.h1}</h1>
           <p className="seopage-answer pricing-intro">{content.answer}</p>
         </header>
+        <PublicAccountCounts />
         <PricingPlans />
         <section className="pricing-faq" id="faq" aria-labelledby="pricing-faq-title">
           <h2 id="pricing-faq-title">{copy.faqTitle}</h2>

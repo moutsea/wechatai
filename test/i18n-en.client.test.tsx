@@ -68,6 +68,10 @@ describe("published English pages", () => {
     expect(document.querySelector(".hero-connections img")?.getAttribute("alt")).toContain(
       "connected by lines into WeChat below",
     );
+    expect(document.querySelectorAll(".scene-task-examples li").length).toBe(3);
+    expect(document.querySelector(".scene-task-examples")?.textContent).toContain(
+      "Meeting notes to conclusions and action items",
+    );
     expect(document.querySelector(".landing-repository")?.getAttribute("aria-label")).toContain(
       "View the moutsea/wechatai GitHub repository",
     );
@@ -119,6 +123,17 @@ describe("published English pages", () => {
     expect(parse("/").querySelector(".landing-copy > p")?.textContent).toBe(
       "微伴将模型与 Agent 接入微信，支持聊天、生图，以及云端助手小薇的文件与任务处理。 DeepSeek、Claude、GPT、Muse、Hermes、OpenClaw，一个账号按需连接。 接入自己的 Grok Bot",
     );
+  });
+
+  it("shows Xiaowei task examples based on documented file and document tasks", () => {
+    const examples = [...parse("/").querySelectorAll(".scene-task-examples li")].map(
+      (node) => node.textContent,
+    );
+    expect(examples).toEqual([
+      "Markdown 转 Word",
+      "提取会议结论与待办",
+      "整理笔记生成文档初稿",
+    ]);
   });
 
   it("renders English pricing copy, plans, FAQ, estimator and related links", () => {
