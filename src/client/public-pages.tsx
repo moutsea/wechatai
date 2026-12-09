@@ -360,7 +360,7 @@ export function Landing() {
             />
           </figure>
         </section>
-        <PublicAccountCounts />
+        <PublicAccountCounts reserveSpace />
         <LandingUseCases />
         <LandingSteps
           startAction={

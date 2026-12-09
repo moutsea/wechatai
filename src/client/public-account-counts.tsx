@@ -21,7 +21,7 @@ function isAccountCounts(value: unknown): value is AccountCounts {
   );
 }
 
-export function PublicAccountCounts() {
+export function PublicAccountCounts({ reserveSpace = false }: { reserveSpace?: boolean } = {}) {
   const { locale } = useLocale();
   const [counts, setCounts] = useState<AccountCounts | null>(null);
   const isEnglish = locale === "en";
@@ -53,7 +53,7 @@ export function PublicAccountCounts() {
 
   if (locale !== "zh-CN" && !isEnglish) return null;
   if (!counts) {
-    return <div className="public-account-counts" aria-hidden="true" />;
+    return reserveSpace ? <div className="public-account-counts" aria-hidden="true" /> : null;
   }
 
   const numberLocale = isEnglish ? "en-US" : "zh-CN";
