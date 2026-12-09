@@ -34,6 +34,7 @@ beforeEach(async () => {
   state.data.planUntil = Date.now() + 86400_000;
   state.data.onboardingDismissedAt = 1;
   state.data.stats.sessions = 1;
+  state.data.wallet.freeRemaining = state.data.wallet.freeTotal;
   state.request.mockReset();
   state.notify.mockClear();
   container = document.createElement("div");
@@ -43,6 +44,7 @@ beforeEach(async () => {
 afterEach(async () => {
   await act(async () => root.unmount());
   container.remove();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 async function render() {
@@ -58,6 +60,8 @@ const panel = () => container.querySelector(".recent-panel")!;
 
 it("keeps the public pack destination through login and skips zero daily grants", () => {
   expect(lowDailyAllowance(0, 0)).toBe(false);
+  expect(lowDailyAllowance(100_001, 500_000)).toBe(false);
+  expect(lowDailyAllowance(100_000, 500_000)).toBe(true);
   for (const locale of ["zh-CN", "en", "ja", "ko", "pt", "es"] as const) {
     const link = pricingPageFor(locale).faq.find((item) => item.guide?.href === "/app" + TOPUP_PATH);
     expect(link?.guide?.label).toBeTruthy();
@@ -68,11 +72,28 @@ it("keeps the public pack destination through login and skips zero daily grants"
 it("shows the pack link only after the account grants this visit the reminder", async () => {
   state.data!.plan = "free";
   state.data!.wallet.daily = 0;
+  state.data!.wallet.freeRemaining = 100;
   state.request.mockResolvedValue({ show: true });
   await render();
   await render();
   expect(state.request).toHaveBeenCalledExactlyOnceWith("/dashboard/topup-reminder", { method: "POST" });
   expect(container.querySelector(".usage-panel a")?.getAttribute("href")).toBe("/app/billing?offer=credits_5000");
+});
+
+it("claims the Free reminder again after Beijing midnight without remounting", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-09T15:59:30.000Z"));
+  state.data!.plan = "free";
+  state.data!.wallet.daily = 0;
+  state.data!.wallet.freeRemaining = 100;
+  state.request.mockResolvedValue({ show: true });
+  await render();
+  expect(state.request).toHaveBeenCalledExactlyOnceWith("/dashboard/topup-reminder", { method: "POST" });
+
+  vi.setSystemTime(new Date("2026-12-09T16:00:30.000Z"));
+  await render();
+  expect(state.request).toHaveBeenCalledTimes(2);
+  expect(state.request).toHaveBeenLastCalledWith("/dashboard/topup-reminder", { method: "POST" });
 });
 
 it("shows each recorded milestone independently and keeps completed steps available", async () => {

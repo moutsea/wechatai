@@ -94,7 +94,7 @@ export const dashboardCopy: DashboardCopy = {
     lastMessage: "最後のメッセージ",
     waitingForMessage: "最初のメッセージを待っています",
     manageConnections: "接続を管理",
-    topupReminder: "本日の付与分は残り20%以下です。クレジットパックを見る",
+    topupReminder: "プラン付与分の残りが20%以下です。クレジットパックを見る",
     weeklyUsage: "今週のクレジット使用状況",
     chartLabel: "過去7日間のクレジット使用量",
     chartPoint: "{date}：{credits}クレジット",

@@ -411,7 +411,7 @@ func TestFirstReplyNoticeClaimsImportedPendingSettingOnce(t *testing.T) {
 	checkNoticeClaim(t, a, id, action, false)
 }
 
-func TestTopupReminderUsesDailyCreditsAndResetsAtBeijingMidnight(t *testing.T) {
+func TestTopupReminderUsesFreeTotalCreditsAndResetsClaimAtBeijingMidnight(t *testing.T) {
 	a, id := setup(t)
 	h, err := a.Accounts.Acquire(t.Context(), id, false)
 	if err != nil {
@@ -422,9 +422,9 @@ func TestTopupReminderUsesDailyCreditsAndResetsAtBeijingMidnight(t *testing.T) {
 		t.Helper()
 		checkNoticeClaim(t, a, id, "credits.claimReminder", want)
 	}
-	setDaily := func(remaining int64) {
+	setFree := func(remaining int64) {
 		t.Helper()
-		if _, err := h.DB.ExecContext(t.Context(), "UPDATE credit_buckets SET remaining=? WHERE kind='daily' AND expires>?", remaining, a.Now().UnixMilli()); err != nil {
+		if _, err := h.DB.ExecContext(t.Context(), "UPDATE credit_buckets SET remaining=? WHERE kind='free' AND expires>?", remaining, a.Now().UnixMilli()); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -433,19 +433,32 @@ func TestTopupReminderUsesDailyCreditsAndResetsAtBeijingMidnight(t *testing.T) {
 	if r := call(t, a, id, rpc.Billing, "", "applyPayment", []any{payment}, 1, true); r.Code != http.StatusOK {
 		t.Fatalf("apply purchase: %s", r.Body.String())
 	}
-	setDaily(20001)
+	setFree(100001)
 	claim(false)
-	setDaily(20000)
+	setFree(100000)
 	claim(true)
-	setDaily(0)
+	setFree(0)
 	claim(false)
 	localMidnight := a.Now().Add(8 * time.Hour)
 	a.Now = func() time.Time { return localMidnight }
 	a.Signer.Now = a.Now
-	claim(false)
-	setDaily(0)
 	claim(true)
 	claim(false)
+}
+
+func TestTopupReminderThresholdUsesRecordedFreeGrant(t *testing.T) {
+	a, id := setup(t)
+	checkNoticeClaim(t, a, id, "credits.claimReminder", false)
+	a.Config.FreeTotalUnits = 300000
+	h, err := a.Accounts.Acquire(t.Context(), id, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer h.Close()
+	if _, err := h.DB.ExecContext(t.Context(), "UPDATE credit_buckets SET remaining=80000 WHERE kind='free'"); err != nil {
+		t.Fatal(err)
+	}
+	checkNoticeClaim(t, a, id, "credits.claimReminder", true)
 }
 
 func TestTopupAndRepeatedGiftPreserveUnrelatedHolds(t *testing.T) {

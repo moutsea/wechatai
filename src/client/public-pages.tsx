@@ -104,7 +104,7 @@ const homeCopyZh = {
   pricingSection: {
     title: "免费开始，Plus 解锁更多",
     intro: "日常问答先用免费版。更多额度、多微信连接和小薇 AI，选择 Plus。",
-    note: "credits 是微伴的平台用量额度，按使用量扣除。会员单次购买，不自动续费；每日赠额不累积。模型 API 费用另付服务商。",
+    note: `credits 是微伴的平台用量额度，按使用量扣除。免费版一次赠送 ${PLAN_CREDIT_DEFAULTS.free} credits，未用余额跨日保留；Plus 每日赠额当天有效、不累积。会员单次购买，不自动续费。模型 API 费用另付服务商。`,
     noteSecond:
       "小薇 AI 使用你配置的模型，执行次数与服务状态以插件页为准。月付与年付享有相同权益。",
     estimate: "额度怎么用？估算每日用量",

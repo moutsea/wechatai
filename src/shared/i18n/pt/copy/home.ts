@@ -81,7 +81,7 @@ export const homeCopyPt = {
     title: "Comece grátis e desbloqueie mais com o Plus",
     intro:
       "Comece com o plano Free para perguntas do dia a dia. Escolha o Plus para mais credits, mais conexões do WeChat e a Xiaowei AI.",
-    note: "Os credits são a cota de uso da plataforma Wechatai, descontada conforme o uso. As assinaturas são compras avulsas, sem renovação automática; os credits diários não acumulam. As taxas de API do modelo são pagas separadamente ao provedor.",
+    note: `Os credits são a cota de uso da plataforma Wechatai, descontada conforme o uso. O Free recebe ${PLAN_CREDIT_DEFAULTS.free} credits uma única vez e mantém o saldo não usado entre dias. Os credits diários do Plus não acumulam. As assinaturas são compras avulsas, sem renovação automática; as taxas de API do modelo são pagas separadamente ao provedor.`,
     noteSecond:
       "A Xiaowei AI usa o modelo que você configurar; o número de execuções e o status do serviço aparecem na página do plugin. Os planos mensal e anual incluem os mesmos benefícios.",
     estimate: "Como funcionam os credits? Estime seu uso diário",

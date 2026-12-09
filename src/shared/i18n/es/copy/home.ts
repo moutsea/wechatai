@@ -85,7 +85,7 @@ export const homeCopy = {
     title: "Empieza gratis y desbloquea más con Plus",
     intro:
       "Empieza con el plan gratuito para las preguntas del día a día. Elige Plus para tener más créditos, más conexiones de WeChat y Xiaowei IA.",
-    note: "Los créditos son la cuota de uso de la plataforma Wechatai y se descuentan según el consumo. Las membresías son pagos únicos sin renovación automática; los créditos diarios no se acumulan. Las tarifas de la API del modelo se pagan por separado al proveedor.",
+    note: `Los créditos son la cuota de uso de la plataforma Wechatai y se descuentan según el consumo. Gratis recibe ${PLAN_CREDIT_DEFAULTS.free} créditos una sola vez y conserva el saldo no usado entre días. Los créditos diarios de Plus no se acumulan. Las membresías son pagos únicos sin renovación automática; las tarifas de la API del modelo se pagan por separado al proveedor.`,
     noteSecond:
       "Xiaowei IA usa el modelo que configures; el número de tareas y el estado del servicio aparecen en la página del plugin. Los planes mensual y anual incluyen los mismos beneficios.",
     estimate: "¿Cómo funcionan los créditos? Calcula tu uso diario",

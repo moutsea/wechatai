@@ -95,7 +95,7 @@ export const dashboardCopy: DashboardCopy = {
     lastMessage: "Último mensaje",
     waitingForMessage: "Esperando tu primer mensaje",
     manageConnections: "Gestionar conexiones",
-    topupReminder: "Queda un 20 % o menos de los créditos diarios. Ver paquetes de créditos",
+    topupReminder: "Queda un 20 % o menos de los créditos de tu plan. Ver paquetes de créditos",
     weeklyUsage: "Tu curiosidad esta semana",
     chartLabel: "Créditos consumidos en los últimos siete días",
     chartPoint: "{date}: {credits} créditos",

@@ -85,7 +85,7 @@ export const homeCopy = {
     title: "Start free, unlock more with Plus",
     intro:
       "Start with the free plan for everyday questions. Choose Plus for more credits, more WeChat connections, and Xiaowei AI.",
-    note: "credits are Wechatai's platform usage allowance, deducted by usage. Memberships are one-time purchases with no auto-renewal; daily credits do not roll over. Model API fees are paid separately to the provider.",
+    note: `credits are Wechatai's platform usage allowance, deducted by usage. Free receives ${PLAN_CREDIT_DEFAULTS.free} credits once, with unused balance carried across days. Plus credits are granted daily and do not roll over. Memberships are one-time purchases with no auto-renewal. Model API fees are paid separately to the provider.`,
     noteSecond:
       "Xiaowei AI uses the model you configure; task counts and service status are shown on the plugin page. Monthly and yearly plans include the same benefits.",
     estimate: "How do credits work? Estimate your daily usage",

@@ -901,24 +901,24 @@ test("adopts all typed estimate values, calculates from them and allows further 
 for (const sample of [
   {
     path: "/pricing",
-    short: "还差 420 credits",
+    short: "还差 20 credits",
     spare: "还剩 10 credits",
     exact: "恰好用完",
     over: "还差 10 credits",
-    zero: "还剩 100 credits",
+    zero: "还剩 500 credits",
     invalid: "请填写有效的非负数字",
   },
   {
     path: "/en/pricing",
-    short: "by 420 credits",
+    short: "by 20 credits",
     spare: "10 credits to spare",
     exact: "exactly matches",
     over: "by 10 credits",
-    zero: "100 credits to spare",
+    zero: "500 credits to spare",
     invalid: "Enter valid non-negative numbers",
   },
 ]) {
-  test(`compares estimated usage with the Free daily allowance on ${sample.path}`, async ({
+  test(`compares estimated usage with the one-time Free grant on ${sample.path}`, async ({
     page,
   }) => {
     const mounted = page.waitForRequest("**/api/auth/get-session");
@@ -930,9 +930,9 @@ for (const sample of [
     await page.locator("#estimate-input-tokens").fill("10000");
     const rounds = page.locator("#estimate-rounds");
     for (const [count, expected] of [
-      ["9", sample.spare],
-      ["10", sample.exact],
-      ["11", sample.over],
+      ["49", sample.spare],
+      ["50", sample.exact],
+      ["51", sample.over],
     ]) {
       await rounds.fill(count);
       await expect(result).toContainText(expected);

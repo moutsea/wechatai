@@ -2106,7 +2106,7 @@ const translations = {
   "error.connection_limit":
     "You have reached your plan's WeChat connection limit. Delete an unused connection or review your plan.",
   "error.insufficient_credits":
-    "Insufficient Wechatai credits. Add credits or wait for the daily allowance.",
+    "Insufficient Wechatai credits. Top up or check available referral rewards.",
   "error.cloud_plus_required":
     "Xiaowei requires Plus. Subscribe or renew to submit new tasks. Existing task history remains accessible.",
   "error.cloud_model_required":

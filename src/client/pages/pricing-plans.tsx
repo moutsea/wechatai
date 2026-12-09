@@ -16,7 +16,7 @@ import { pricingCopyFor } from "../../shared/i18n/copy";
 import { PLUGIN_LIMITS } from "../../shared/plugin-access";
 import { WECHAT_LINK_LIMITS } from "../../shared/wechat-links";
 import type { Locale } from "../../shared/i18n";
-import { localizedPublicHref, useLocale } from "../locale";
+import { localizedHref, localizedPublicHref, useLocale } from "../locale";
 import "./pricing-plans.css";
 
 const monthly = BILLING_OFFERS.find((offer) => offer.id === "plus_monthly")!;

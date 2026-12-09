@@ -3519,10 +3519,15 @@ export class PersonalAccount extends DurableObject<Env> {
     if (this.getSetting("topupReminderDay", "") === day) return false;
     const plan = this.plan();
     const kind = plan === "plus" ? "daily" : "free";
+    const grant = plan === "plus"
+      ? Math.round(this.planGrants().plus * 1000)
+      : this.sql.exec<{ amount: number }>(
+        "SELECT COALESCE((SELECT amount FROM credit_ledger WHERE id = 'grant:free:total'), 0) AS amount",
+      ).one().amount;
     const remaining = this.wallet.buckets()
       .filter((bucket) => bucket.kind === kind)
       .reduce((sum, bucket) => sum + bucket.remaining, 0);
-    if (!lowDailyAllowance(remaining, this.planGrants()[plan] * 1000)) return false;
+    if (!lowDailyAllowance(remaining, grant)) return false;
     this.setSetting("topupReminderDay", day);
     return true;
   }

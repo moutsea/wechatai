@@ -18,6 +18,7 @@ import { Empty, relativeTime, renderCommandCopy, SectionTitle } from "../ui";
 import { ChannelIcon } from "../channel-icon";
 import { membershipExpiry } from "../membership";
 import { formatCredits, type ChatSession } from "../../shared/types";
+import { shanghaiDay } from "../../shared/analytics";
 import { ActivationChecklist, DashboardOnboarding } from "./dashboard-onboarding";
 import { trackFunnel } from "../analytics-client";
 import { useLocale } from "../locale";
@@ -28,8 +29,10 @@ export function Dashboard() {
   const { locale } = useLocale();
   const copy = dashboardCopy[locale].dashboard;
   const source = dashboardCopy["zh-CN"].dashboard;
-  const reminderKey = data && lowDailyAllowance(data.wallet.daily, data.wallet.dailyGrant)
-    ? JSON.stringify([user.email, data.wallet.resetsAt])
+  const reminderRemaining = data?.plan === "plus" ? data.wallet.daily : data?.wallet.freeRemaining;
+  const reminderGrant = data?.plan === "plus" ? data.wallet.dailyGrant : data?.wallet.freeTotal;
+  const reminderKey = data && lowDailyAllowance(reminderRemaining ?? 0, reminderGrant ?? 0)
+    ? JSON.stringify([user.email, data.plan, shanghaiDay()])
     : null;
   const claim = useRef<{ key: string; result: Promise<{ show: boolean }> } | null>(null);
   const [shownFor, setShownFor] = useState<string | null>(null);
