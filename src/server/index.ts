@@ -86,7 +86,12 @@ import { admitSessionLookup, entryLimited } from "./public-admission";
 import { availableAuthProviders, createAuth } from "./auth";
 import { reserveAuthEmail } from "./auth-email";
 import { authEmailConfig, checkAuthEmailChallenge } from "./auth-email-challenge";
-import { authEmailActions, authErrorMessage } from "../shared/auth";
+import {
+  authEmailActions,
+  authErrorMessage,
+  WORKSPACE_ACCOUNT_CHANGED,
+  WORKSPACE_USER_HEADER,
+} from "../shared/auth";
 import { z } from "zod";
 import { AppError, trustedAppOrigins } from "./config";
 import { catalog, checkout, checkoutStatus, subscriptionInfo, portal, webhook } from "./billing";
@@ -624,6 +629,9 @@ app.use("/api/*", async (c, next) => {
   if (!(await admitSessionLookup(c.env, c.req.raw)).success) return entryLimited();
   const result = await createAuth(c.env).api.getSession({ headers: c.req.raw.headers });
   if (!result) return c.json({ error: "unauthorized", message: "请先登录" }, 401);
+  const workspaceUser = c.req.header(WORKSPACE_USER_HEADER);
+  if (workspaceUser !== undefined && workspaceUser !== result.user.id)
+    return c.json({ error: WORKSPACE_ACCOUNT_CHANGED, message: "工作台账号已切换，请重试。" }, 409);
   c.set("user", result.user);
   if (!(await c.env.API_LIMIT.limit({ key: result.user.id })).success)
     return c.json({ error: "rate_limited", message: "操作过于频繁，请稍后再试" }, 429);
@@ -900,6 +908,7 @@ app.get("/api/assets/:id", async (c) =>
   (await accountForUser(c.env, c.var.user.id)).imageAsset(c.req.param("id")),
 );
 app.get("/api/dashboard", invoke("snapshot"));
+app.post("/api/dashboard/first-reply-notice", invoke("onboarding.claimFirstReply"));
 app.post("/api/dashboard/topup-reminder", invoke("credits.claimReminder"));
 app.post("/api/onboarding/dismiss", invoke("onboarding.dismiss"));
 app.get("/api/plugins", invoke("plugin.list"));

@@ -111,7 +111,14 @@ export type WechatLink = Connection & {
   paused: boolean;
   currentSessionId: string;
 };
+export type ActivationMilestones = {
+  firstModelTestAt: number | null;
+  firstWechatConnectedAt: number | null;
+  firstWechatReplyAt: number | null;
+};
 export type Snapshot = {
+  activation?: ActivationMilestones;
+  firstReplyNoticePending?: boolean;
   onboardingDismissedAt?: number;
   plugins?: UserPlugin[];
   grokBotReady?: boolean;

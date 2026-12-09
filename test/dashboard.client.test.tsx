@@ -1,4 +1,4 @@
-import { act } from "react";
+import { act, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -8,7 +8,6 @@ import { authReturnPath } from "../src/shared/auth";
 import { pricingPageFor } from "../src/shared/seo-content/pricing";
 import { createFakeApi } from "./support/fake-api";
 import type { ChatSession, Snapshot } from "../src/shared/types";
-import { notificationInputSchema } from "../src/shared/notification";
 
 const state = vi.hoisted(() => ({
   data: null as Snapshot | null,
@@ -36,6 +35,7 @@ beforeEach(async () => {
   state.data.onboardingDismissedAt = 1;
   state.data.stats.sessions = 1;
   state.request.mockReset();
+  state.notify.mockClear();
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -75,31 +75,79 @@ it("shows the pack link only after the account grants this visit the reminder", 
   expect(container.querySelector(".usage-panel a")?.getAttribute("href")).toBe("/app/billing?offer=credits_5000");
 });
 
-it("keeps the final setup step until the notification's WeChat reply context is available", async () => {
+it("shows each recorded milestone independently and keeps completed steps available", async () => {
   const data = state.data!;
+  const progress = data.activation!;
   data.channels = [];
-  data.assistants = [];
-  data.stats.messages = 0;
-  data.plugins = [
-    {
-      ...notificationInputSchema.parse({ connectionId: data.connections[0].id }),
-      id: "notice",
-      pluginId: "wechatai/notification",
-      version: "1.0.0",
-      createdAt: 1,
-      shortcut: "notice",
-      hasKey: true,
-    },
-  ];
-  data.connections[0] = { ...data.connections[0], status: "connected", hasReplyContext: false };
+  data.stats.messages = 5;
+  data.connections[0] = { ...data.connections[0], status: "connected", hasReplyContext: true };
   state.request.mockResolvedValue([]);
   await render();
-  const strip = container.querySelector(".onboarding-strip")!;
-  expect(strip.textContent).toContain("在微信发送消息");
-  expect(strip.querySelectorAll(".step-done")).toHaveLength(2);
-  data.connections[0].hasReplyContext = true;
+  const links = Array.from(container.querySelectorAll<HTMLAnchorElement>(".onboarding-strip a"));
+  const states = () => links.map((link) => link.querySelector("small")?.textContent);
+  expect(links[2].textContent).toContain("在微信提问并收到首个 AI 回答");
+  expect(links.map((link) => link.getAttribute("href"))).toEqual([
+    "/app/channels?new=1",
+    "/app/wechat",
+    "/app/wechat",
+  ]);
+  expect(states()).toEqual(["待完成", "待完成", "待完成"]);
+  progress.firstWechatConnectedAt = 1;
+  progress.firstWechatReplyAt = 2;
+  data.connections[0].status = "disconnected";
   await render();
-  expect(container.querySelector(".onboarding-strip")).toBeNull();
+  expect(states()).toEqual(["待完成", "已完成", "已完成"]);
+  progress.firstModelTestAt = 3;
+  await render();
+  expect(states()).toEqual(["已完成", "已完成", "已完成"]);
+});
+
+it("shows the first-reply notice only on the winning visit, even if polling finishes first", async () => {
+  const data = state.data!;
+  data.plan = "free";
+  data.activation!.firstWechatReplyAt = 1;
+  data.firstReplyNoticePending = true;
+  let finish!: (result: { show: boolean }) => void;
+  state.request.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+  const open = () => act(async () => root.render(
+    <StrictMode>
+      <MemoryRouter><Dashboard /></MemoryRouter>
+    </StrictMode>,
+  ));
+  await open();
+  expect(state.request).toHaveBeenCalledExactlyOnceWith("/dashboard/first-reply-notice", { method: "POST" });
+  state.data = { ...data, firstReplyNoticePending: false };
+  await open();
+  await act(async () => finish({ show: true }));
+  expect(state.notify).toHaveBeenCalledExactlyOnceWith("你已在微信收到首个 AI 回答。");
+  // Revisit with an earlier snapshot, as another tab could do.
+  await act(async () => root.render(null));
+  state.data = { ...data, firstReplyNoticePending: true };
+  state.request.mockResolvedValue({ show: false });
+  await open();
+  expect(state.notify).toHaveBeenCalledTimes(1);
+});
+
+it("waits for the tab to become visible and retries a failed claim on the next snapshot", async () => {
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+  state.data = { ...state.data!, plan: "free", firstReplyNoticePending: true };
+  state.request.mockRejectedValueOnce(new Error("temporarily unavailable"));
+  try {
+    await render();
+    expect(state.request).not.toHaveBeenCalled();
+    hidden.mockReturnValue(false);
+    await act(async () => document.dispatchEvent(new Event("visibilitychange")));
+    expect(state.request).toHaveBeenCalledTimes(1);
+    expect(state.notify).not.toHaveBeenCalled();
+
+    state.data = { ...state.data! };
+    state.request.mockResolvedValueOnce({ show: true });
+    await render();
+    expect(state.request).toHaveBeenCalledTimes(2);
+    expect(state.notify).toHaveBeenCalledExactlyOnceWith("你已在微信收到首个 AI 回答。");
+  } finally {
+    hidden.mockRestore();
+  }
 });
 
 it("shows loading, distinguishes failure, and retries successfully", async () => {

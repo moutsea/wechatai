@@ -604,6 +604,7 @@ describe("WeChat transport binding independent of chat configuration", () => {
       runInDurableObject(stub, async (_, state) => ((await state.storage.getAlarm()) ?? 0) - Date.now());
     const waiting = await poll();
     expect(waiting).toMatchObject({ status: "scanned", verifyState: "required" });
+    expect((await stub.snapshot()).activation?.firstWechatConnectedAt).toBeNull();
     // WeChat is not asked again until the digits are entered; only the QR expiry wakes the link.
     expect(await alarmIn()).toBeGreaterThan(60_000);
     expect(await poll()).toMatchObject({ status: "scanned", verifyState: "required" });

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { AccountRetention } from "./metrics-retention";
+import type { ActivationMilestones } from "./types";
 
 export const adminGiftInputSchema = z
   .object({
@@ -29,10 +30,7 @@ export type AdminDay = AdminUsage & {
 export type AdminPluginUsage = AdminUsage & { pluginId: string; users: number };
 export type AdminAccountStats = AdminUsage & {
   retention?: AccountRetention;
-  activation?: {
-    firstModelTestAt: number | null;
-    firstWechatConnectedAt: number | null;
-    firstWechatReplyAt: number | null;
+  activation?: ActivationMilestones & {
     lastWechatReplyAt: number | null;
     deliveredWechatReplies: number;
   };

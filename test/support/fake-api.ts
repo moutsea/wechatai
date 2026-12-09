@@ -237,6 +237,8 @@ export function createFakeApi({
   let lastPlainSession = current;
   let connected = true;
   const snapshot = (): Snapshot => ({
+    activation: { firstModelTestAt: null, firstWechatConnectedAt: null, firstWechatReplyAt: null },
+    firstReplyNoticePending: false,
     plan: "plus",
     plugins,
     grokBotVisible: true,

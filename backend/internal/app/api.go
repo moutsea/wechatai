@@ -65,8 +65,9 @@ func (a *App) accountActions() accountActions {
 		"cloud.tasks": {run: func(ctx context.Context, tx *sql.Tx, p actionInput) (any, error) {
 			return cloudagent.List(ctx, tx, p.stringValue("pluginInstanceId"), p.text("cursor"))
 		}},
-		"onboarding.dismiss":    {run: a.dismissOnboarding},
-		"credits.claimReminder": {run: a.claimTopupReminder},
+		"onboarding.claimFirstReply": {run: a.claimFirstReply},
+		"onboarding.dismiss":         {run: a.dismissOnboarding},
+		"credits.claimReminder":      {run: a.claimTopupReminder},
 		"session.list": {plus: true, run: func(ctx context.Context, tx *sql.Tx, _ actionInput) (any, error) {
 			return conversation.Sessions(ctx, tx)
 		}},
@@ -84,6 +85,15 @@ func (a *App) accountActions() accountActions {
 	}
 	a.registerConnectorActions(actions)
 	return actions
+}
+
+func (a *App) claimFirstReply(ctx context.Context, tx *sql.Tx, _ actionInput) (any, error) {
+	result, err := tx.ExecContext(ctx, "DELETE FROM settings WHERE key='firstReplyNoticePending'")
+	if err != nil {
+		return nil, err
+	}
+	count, err := result.RowsAffected()
+	return map[string]bool{"show": count > 0}, err
 }
 
 func (a *App) dismissOnboarding(ctx context.Context, tx *sql.Tx, _ actionInput) (any, error) {

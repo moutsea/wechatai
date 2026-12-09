@@ -49,7 +49,7 @@ import {
 } from "../shared/notification";
 import { NotificationStore } from "./notification-store";
 import { createNotificationToken } from "./notification-token";
-import { readAdminAccountStats } from "./admin-account";
+import { readActivationMilestones, readAdminAccountStats } from "./admin-account";
 import { adminAccessUntil } from "./admin";
 import { initCallFailures, recordCallFailure } from "./call-failures";
 import { adminGiftInputSchema, type AdminMembershipGift } from "../shared/admin";
@@ -3587,6 +3587,8 @@ export class PersonalAccount extends DurableObject<Env> {
     return {
       plan: this.plan(),
       onboardingDismissedAt: this.getSetting("dashboardOnboardingDismissedAt", 0),
+      activation: readActivationMilestones(this.getSetting.bind(this)),
+      firstReplyNoticePending: this.getSetting("firstReplyNoticePending", false),
       plugins: this.plugins().map((p) => this.publicPlugin(p)),
       grokBotReady: grokDispatcherReady(this.env, this.ctx.id.toString()),
       // Existing configurations stay manageable after an account leaves the pilot.
@@ -3700,7 +3702,10 @@ export class PersonalAccount extends DurableObject<Env> {
       if (remoteAction && this.plugin(String(p.id)).pluginId !== `wechatai/${remoteKind}`)
         throw new AppError("plugin_type", "插件类型不匹配", 403);
       if (action === "snapshot") data = this.snapshot();
-      else if (action === "credits.claimReminder")
+      else if (action === "onboarding.claimFirstReply") {
+        const claim = this.sql.exec("DELETE FROM settings WHERE key='firstReplyNoticePending'");
+        data = { show: claim.rowsWritten > 0 };
+      } else if (action === "credits.claimReminder")
         data = { show: this.ctx.storage.transactionSync(() => this.claimTopupReminder()) };
       else if (action === "onboarding.dismiss") {
         const dismissedAt = this.getSetting("dashboardOnboardingDismissedAt", 0) || Date.now();
@@ -6945,8 +6950,10 @@ export class PersonalAccount extends DurableObject<Env> {
                 // transaction as inbox completion so retries cannot count twice.
                 if (completed) {
                   const now = Date.now();
-                  if (!this.getSetting("firstWechatReplyAt", 0))
+                  if (!this.getSetting("firstWechatReplyAt", 0)) {
                     this.setSetting("firstWechatReplyAt", now);
+                    this.setSetting("firstReplyNoticePending", true);
+                  }
                   this.setSetting("lastWechatReplyAt", now);
                   this.setSetting(
                     "deliveredWechatReplies",

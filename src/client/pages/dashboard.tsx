@@ -10,7 +10,6 @@ import {
   Coins,
   Cpu,
   Link2,
-  Check,
   LockKeyhole,
   Crown,
 } from "lucide-react";
@@ -19,8 +18,7 @@ import { Empty, relativeTime, renderCommandCopy, SectionTitle } from "../ui";
 import { ChannelIcon } from "../channel-icon";
 import { membershipExpiry } from "../membership";
 import { formatCredits, type ChatSession } from "../../shared/types";
-import { DashboardOnboarding } from "./dashboard-onboarding";
-import { dashboardSetupProgress } from "../../shared/onboarding";
+import { ActivationChecklist, DashboardOnboarding } from "./dashboard-onboarding";
 import { trackFunnel } from "../analytics-client";
 import { useLocale } from "../locale";
 import { dashboardCopy, formatCopy, localizedSessionTitle } from "../../shared/i18n/dashboard";
@@ -103,7 +101,6 @@ export function Dashboard() {
         : currentSession?.assistantName === source.cloudName
           ? copy.cloudName
           : currentSession?.assistantName || copy.notSet;
-  const setup = dashboardSetupProgress(data);
   const maximum = Math.max(...data.activity.map((a) => a.credits), 1);
   const activity = Array.from({ length: 7 }, (_, i) => {
     const date = new Date(Date.now() + 8 * 3600000 - (6 - i) * 86400000);
@@ -239,31 +236,7 @@ export function Dashboard() {
           </p>
         </article>
       </div>
-      {(!setup.service || !setup.wechat || !setup.message) && (
-        <div className="onboarding-strip">
-          {[
-            [
-              setup.service,
-              copy.setupService,
-              data.plugins?.length
-                ? "/plugins"
-                : data.channels.length
-                  ? "/channels"
-                  : "/channels?new=1",
-            ],
-            [setup.wechat, copy.setupWechat, "/wechat"],
-            [setup.message, copy.setupMessage, "/wechat"],
-          ].map(([done, label, path], i) => (
-            <Link key={i} to={base + path}>
-              <span className={done ? "step-done" : ""}>
-                {done ? <Check size={14} /> : `0${i + 1}`}
-              </span>
-              {label}
-              <ArrowUpRight size={14} />
-            </Link>
-          ))}
-        </div>
-      )}
+      <ActivationChecklist data={data} />
       <div className="dashboard-columns">
         <div>
           <SectionTitle title={copy.channels} link={copy.manageChannels} to={`${base}/channels`} />

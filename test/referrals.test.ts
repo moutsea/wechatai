@@ -12,13 +12,15 @@ import { serializeSigned } from "hono/utils/cookie";
 import authMigration from "../migrations/0001_auth.sql?raw";
 import referralMigration from "../migrations/0003_referrals.sql?raw";
 import worker from "../src/server/index";
+import { WORKSPACE_ACCOUNT_CHANGED, WORKSPACE_USER_HEADER } from "../src/shared/auth";
 import { referralSummary, qualifyReferral, wechatIdentityHash } from "../src/server/referrals";
 import { encrypt } from "../src/server/security";
 import { Wallet } from "../src/server/wallet";
 import { CloudAgentStore } from "../src/server/cloud-agent-store";
 import { CLOUD_AGENT_SHORTCUT } from "../src/shared/cloud-agent";
 import type { WxMessage } from "../src/server/wechat";
-import { useManualAlarms } from "./helpers/wechat-delivery";
+import type { Snapshot } from "../src/shared/types";
+import { deferAutomaticAlarms, useManualAlarms } from "./helpers/wechat-delivery";
 
 const oauthEnv = {
   ...env,
@@ -341,6 +343,85 @@ async function tick(stub: ReturnType<typeof env.ACCOUNTS.getByName>, n = 1) {
   for (let i = 0; i < n; i++) await runDurableObjectAlarm(stub);
 }
 
+it("exposes the signed-in owner's milestones and claims their first reply notice once", async () => {
+  const owner = await register();
+  const other = await register();
+  const dashboard = async (cookie: string) => {
+    const response = await request("/api/dashboard", { headers: { cookie } });
+    expect(response.status).toBe(200);
+    return response.json<Snapshot>();
+  };
+  const claimPath = "/api/dashboard/first-reply-notice";
+  const claim = async (cookie: string) => {
+    const response = await post(claimPath, { userId: owner.id }, cookie);
+    expect(response.status).toBe(200);
+    return (await response.json<{ show: boolean }>()).show;
+  };
+  const empty = { firstModelTestAt: null, firstWechatConnectedAt: null, firstWechatReplyAt: null };
+  const initial = { activation: empty, firstReplyNoticePending: false };
+  expect(await dashboard(owner.cookie)).toMatchObject(initial);
+  expect(await claim(owner.cookie)).toBe(false);
+
+  const { stub, wxId } = await connect(owner.id);
+  await runInDurableObject(stub, (_, state) => deferAutomaticAlarms(state));
+  const net = network(wxId);
+  const modelId = (await stub.snapshot()).assistants[0].id;
+  const testModel = () => post(`/api/models/${modelId}/test`, {}, owner.cookie);
+  net.control.modelFails = true;
+  const failed = await testModel();
+  expect(failed.ok).toBe(false);
+  expect(net.control.modelCalls).toBe(1);
+  expect((await dashboard(owner.cookie)).activation).toEqual(empty);
+  net.control.modelFails = false;
+  const wallClock = Date.now.bind(Date);
+  vi.spyOn(Date, "now").mockImplementation(() => wallClock() + 16_000);
+  const success = await testModel();
+  expect(success.status, await success.text()).toBe(200);
+  expect((await dashboard(owner.cookie)).activation?.firstModelTestAt).toBeGreaterThan(0);
+
+  net.send();
+  net.control.sendFails = true;
+  await tick(stub, 3);
+  const queued = await runInDurableObject(stub, (_, state) =>
+    state.storage.sql.exec<{ attempts: number }>(
+      "SELECT attempts FROM inbox WHERE state='reply'",
+    ).one(),
+  );
+  expect(queued.attempts).toBeGreaterThan(0);
+  expect((await dashboard(owner.cookie)).activation?.firstWechatReplyAt).toBeNull();
+  expect(await claim(owner.cookie)).toBe(false);
+  net.control.sendFails = false;
+  await tick(stub, 2);
+  const delivered = await dashboard(owner.cookie);
+  expect(delivered.activation?.firstWechatReplyAt).toBeGreaterThan(0);
+  expect(delivered.firstReplyNoticePending).toBe(true);
+  // The old workspace still has the other user's identity, but its cookie is now the owner's.
+  const staleHeaders = { cookie: owner.cookie, [WORKSPACE_USER_HEADER]: other.id };
+  const staleRead = await request("/api/dashboard", { headers: staleHeaders });
+  expect(staleRead.status).toBe(409);
+  expect(await staleRead.json()).toMatchObject({ error: WORKSPACE_ACCOUNT_CHANGED });
+  const staleClaim = await request(claimPath, {
+    method: "POST", headers: { ...staleHeaders, Origin: env.APP_URL },
+  });
+  expect(staleClaim.status).toBe(409);
+  expect((await dashboard(owner.cookie)).firstReplyNoticePending).toBe(true);
+  expect(await dashboard(other.cookie)).toMatchObject(initial);
+  expect(await claim(other.cookie)).toBe(false);
+  const claims = await Promise.all([claim(owner.cookie), claim(owner.cookie)]);
+  expect(claims.sort()).toEqual([false, true]);
+  await abortAllDurableObjects();
+  const reopened = env.ACCOUNTS.getByName(owner.id);
+  await runInDurableObject(reopened, (_, state) => deferAutomaticAlarms(state));
+  net.send("你好", 2);
+  await tick(reopened, 4);
+  expect((await reopened.adminStats()).activation?.deliveredWechatReplies).toBe(2);
+  expect(await dashboard(owner.cookie)).toMatchObject({
+    activation: delivered.activation,
+    firstReplyNoticePending: false,
+  });
+  expect(await claim(owner.cookie)).toBe(false);
+});
+
 describe("permanent bilateral invitation rewards", () => {
   it("rewards a delivered cloud answer only after its final part and never twice after restart", async () => {
     const { inviter, invitee } = await pair();
@@ -425,12 +506,17 @@ describe("permanent bilateral invitation rewards", () => {
     await deliver(stub);
     net.control.sendFails = false;
     await deliver(stub); // First of the two result parts is now acknowledged.
+    expect((await stub.snapshot()).firstReplyNoticePending).toBe(false);
     expect((await stub.adminStats()).activation?.firstWechatReplyAt).toBeNull();
     expect(await relationship(invitee)).toMatchObject({ status: "pending" });
     await abortAllDurableObjects();
     const reopened = env.ACCOUNTS.getByName(invitee);
     await runInDurableObject(reopened, (_, state) => useManualAlarms(state));
     await deliver(reopened);
+    expect(await reopened.snapshot()).toMatchObject({
+      activation: { firstModelTestAt: null, firstWechatReplyAt: expect.any(Number) },
+      firstReplyNoticePending: true,
+    });
     expect((await reopened.adminStats()).activation?.deliveredWechatReplies).toBe(1);
     await runInDurableObject(reopened, (instance) => instance.alarm());
     expect(await relationship(invitee)).toMatchObject({ status: "rewarded" });
