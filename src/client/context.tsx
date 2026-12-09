@@ -76,6 +76,7 @@ export function AppProvider({
         ) {
           refreshController.current?.abort();
           setData(null);
+          setNotice(null);
           setAccountChanged(true);
         }
         throw error;
@@ -208,7 +209,7 @@ export function AppProvider({
       ) : (
         children
       )}
-      {toast && (
+      {!accountChanged && toast && (
         <div
           className={`toast ${toast.error ? "error" : ""}`}
           role={toast.error ? "alert" : "status"}

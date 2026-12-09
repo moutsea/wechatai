@@ -3,6 +3,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AppProvider, useApp } from "../src/client/context";
+import { ApiError } from "../src/client/api";
+import { WORKSPACE_ACCOUNT_CHANGED } from "../src/shared/auth";
 import { createFakeApi } from "./support/fake-api";
 import type { Snapshot } from "../src/shared/types";
 
@@ -70,4 +72,35 @@ it("loads the workspace through the injected request and never touches the real 
   expect(fetchSpy).not.toHaveBeenCalled();
   // base 恒为 /app：工作台不再有第二种挂载路径。
   expect(container.textContent).toContain("/app|plus|qa@example.com");
+});
+
+it("removes the old account's visible notice as soon as a workspace request detects a switch", async () => {
+  let switched = false;
+  async function injected<T>(path: string): Promise<T> {
+    if (path === "/dashboard" && switched) {
+      throw new ApiError("Account changed", 409, WORKSPACE_ACCOUNT_CHANGED);
+    }
+    return snapshot as T;
+  }
+  function Actions() {
+    const { notify, refresh } = useApp();
+    return (
+      <>
+        <button id="notify" onClick={() => notify("Previous account's first reply")} />
+        <button id="refresh" onClick={() => void refresh()} />
+      </>
+    );
+  }
+  await act(async () => root.render(
+    <MemoryRouter initialEntries={["/app"]}>
+      <AppProvider request={injected}><Actions /></AppProvider>
+    </MemoryRouter>,
+  ));
+  await act(async () => container.querySelector<HTMLButtonElement>("#notify")!.click());
+  expect(container.querySelector('[role="status"]')?.textContent).toContain("Previous account's first reply");
+  switched = true;
+  await act(async () => container.querySelector<HTMLButtonElement>("#refresh")!.click());
+  expect(container.querySelector("#notify")).toBeNull();
+  expect(container.textContent).not.toContain("Previous account's first reply");
+  expect(auth.refetch).toHaveBeenCalledTimes(1);
 });
