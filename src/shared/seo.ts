@@ -819,7 +819,7 @@ export function getPageSeo(pathname: string, locale: Locale = DEFAULT_LOCALE): P
   if (
     activeLocale !== DEFAULT_LOCALE &&
     (workspacePath === DASHBOARD_PATH ||
-      ((activeLocale === "ko" || activeLocale === "pt" || activeLocale === "es" || activeLocale === "en") && workspacePath.startsWith(`${DASHBOARD_PATH}/`)))
+      workspacePath.startsWith(`${DASHBOARD_PATH}/`))
   ) {
     const translation = registeredTranslation(activeLocale, workspacePath)
       ?? ((activeLocale === "pt" || activeLocale === "es" || activeLocale === "en") ? registeredTranslation(activeLocale, DASHBOARD_PATH) : undefined);

@@ -400,6 +400,10 @@ describe("Google and GitHub OAuth", () => {
     for (const locale of ["en", "ja", "ko", "es", "pt"]) {
       const target = `/${locale}/app?source=setup#help`;
       expect(authReturnPath(target)).toBe(target);
+      if (locale === "ja") {
+        for (const section of ["billing", "credits"])
+          expect(authReturnPath(`/ja/app/${section}`)).toBe(`/ja/app/${section}`);
+      }
       expect(authReturnPath(`/${locale}/app/channels`)).toBe(
         (locale === "pt" || locale === "ko" || locale === "es" || locale === "en") ? `/${locale}/app/channels` : "/app",
       );

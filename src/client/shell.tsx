@@ -52,9 +52,13 @@ export function Shell({
   const { locale } = useLocale();
   const { shell: copy, dashboard } = dashboardCopy[locale];
   const overview = localizedHref(locale, base);
-  const navigation = isAdmin
-    ? [...items, { path: "/admin", label: "admin" as const, icon: ShieldCheck }]
-    : items;
+  const navigation =
+    locale === "ja"
+      ? items.filter((item) => item.path === "/billing" || item.path === "/credits")
+      : isAdmin
+        ? [...items, { path: "/admin", label: "admin" as const, icon: ShieldCheck }]
+        : items;
+  const navigationHref = (path: string) => path ? localizedHref(locale, base + path) : overview;
   const [mobile, setMobile] = useState(false);
   const [settings, setSettings] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -64,7 +68,7 @@ export function Shell({
   const channelAlias = (locale === "es" || locale === "en") && matchPath(`${base}/assistants`, location.pathname);
   const activePath = channelAlias ? `${base}/channels` : location.pathname;
   const currentPage = navigation.find((item) =>
-    matchPath({ path: item.path ? base + item.path : overview, end: !item.path }, activePath),
+    matchPath({ path: navigationHref(item.path), end: !item.path }, activePath),
   );
   const page = currentPage ?? items[0];
   const clear = async () => {
@@ -103,7 +107,7 @@ export function Shell({
           {navigation.map((item) => (
             <Link
               key={item.path}
-              to={item.path ? base + item.path : overview}
+              to={navigationHref(item.path)}
               onClick={() => setMobile(false)}
               className={`nav-item ${item === currentPage ? "active" : ""}`}
               aria-current={item === currentPage ? "page" : undefined}
@@ -122,7 +126,7 @@ export function Shell({
             </div>
             <strong>{formatCredits(data?.wallet.balance ?? 0, locale)}</strong>
             <p>{copy.balanceTagline}</p>
-            <Link to={`${base}/billing`}>
+            <Link to={navigationHref("/billing")}>
               {copy.manageCredits}
               <ArrowUpRight size={15} />
             </Link>

@@ -298,7 +298,7 @@ export function UserMenu({ user }: { user: MenuUser }) {
               </>
             ) : null}
           </div>
-          {isAdmin && (
+          {isAdmin && locale !== "ja" && (
             <Link
               className="account-menu-item"
               to={localizedPublicHref(locale, "/app/admin")}

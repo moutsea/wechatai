@@ -30,6 +30,10 @@
 /pt/app/notices /pt/app/notices 200
 /pt/app/admin /pt/app/admin 200
 
+# Serve the Japanese billing pages only; other Japanese workspace routes stay unavailable.
+/ja/app/billing /ja/app/billing 200
+/ja/app/credits /ja/app/credits 200
+
 # Keep task detail URLs and query parameters while serving the private task shell.
 /app/tasks/* /app/tasks 200
 

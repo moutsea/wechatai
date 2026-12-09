@@ -26,6 +26,9 @@ for (const section of [
     dashboardLocales.set(`/${locale}/app/${section}`, LOCALE_DEFINITIONS[locale].htmlLang);
   }
 }
+for (const section of ["billing", "credits"]) {
+  dashboardLocales.set(`/ja/app/${section}`, LOCALE_DEFINITIONS.ja.htmlLang);
+}
 const htmlFile = (path) => (path === "/" ? "index.html" : `${path.slice(1)}.html`);
 const agentIndexLinks = [
   "(https://wechatai.app/wechat-muse)",
@@ -461,7 +464,7 @@ assert(dynamicStart >= 0, "_redirects keeps the splat rewrite");
 assert(ruleLines.length - dynamicStart <= 100, "_redirects stays within 100 dynamic rules");
 const staticRuleIndex = new Map(ruleLines.map((rule, index) => [rule, index]));
 for (const path of dashboardLocales.keys()) {
-  if (!/^\/(ko|pt)\/app\//.test(path)) continue;
+  if (!/^\/(ja|ko|pt)\/app\//.test(path)) continue;
   assert(
     staticRuleIndex.get(`${path} ${path} 200`) < dynamicStart,
     `${path}: private shell precedes the workspace fallback`,

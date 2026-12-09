@@ -21,7 +21,7 @@ import { formatCredits, type ChatSession } from "../../shared/types";
 import { shanghaiDay } from "../../shared/analytics";
 import { ActivationChecklist, DashboardOnboarding } from "./dashboard-onboarding";
 import { trackFunnel } from "../analytics-client";
-import { useLocale } from "../locale";
+import { localizedHref, useLocale } from "../locale";
 import { dashboardCopy, formatCopy, localizedSessionTitle } from "../../shared/i18n/dashboard";
 import { lowDailyAllowance, TOPUP_PATH } from "../../shared/credits";
 export function Dashboard() {
@@ -181,7 +181,7 @@ export function Dashboard() {
                 formatCopy(copy.freeGrant, { credits: credits(data.wallet.freeTotal) })
               )}
             </span>
-            <Link to={`${base}/billing`}>
+            <Link to={localizedHref(locale, `${base}/billing`)}>
               {data.plan === "plus" ? copy.renew : copy.upgrade}
               <ArrowUpRight size={12} aria-hidden="true" />
             </Link>
@@ -198,7 +198,7 @@ export function Dashboard() {
           </strong>
           <p>
             {formatCopy(copy.spentToday, { credits: credits(data.wallet.spentToday) })}
-            <Link to={`${base}/credits`}>
+            <Link to={localizedHref(locale, `${base}/credits`)}>
               {copy.creditDetails}
               <ArrowUpRight size={12} />
             </Link>
@@ -302,7 +302,7 @@ export function Dashboard() {
                   </div>
                   <Link
                     className="button secondary small"
-                    to={`${base}/billing`}
+                    to={localizedHref(locale, `${base}/billing`)}
                     onClick={() => trackFunnel("paywall_click", { surface: "dashboard_recent" })}
                   >
                     {copy.learnPlus}
@@ -440,7 +440,7 @@ export function Dashboard() {
             </div>
             {reminderKey && shownFor === reminderKey && (
               <p>
-                <Link className="text-link" to={base + TOPUP_PATH}>
+                <Link className="text-link" to={localizedHref(locale, base + TOPUP_PATH)}>
                   {copy.topupReminder} <ArrowRight size={14} aria-hidden="true" />
                 </Link>
               </p>

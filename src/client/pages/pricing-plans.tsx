@@ -167,7 +167,7 @@ export function PricingPlans() {
         "/billing/checkout",
         json({ offerId: offer.id, locale: locale === "es" ? locale : undefined }),
       );
-      if (locale === "es" && session)
+      if ((locale === "es" || locale === "ja") && session)
         rememberBillingReturn(session.user.email, localizedPublicHref(locale, "/app/billing"));
       window.location.assign(result.url);
     } catch (e) {

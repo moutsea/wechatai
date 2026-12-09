@@ -2205,11 +2205,17 @@ test("opens a Japanese account menu for signed-in pricing visitors", async ({ pa
     "href",
     "/ja/app",
   );
-  await expect(menu.getByRole("link", { name: "クレジット残高" })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "クレジット残高" })).toHaveAttribute(
+    "href",
+    "/ja/app/credits",
+  );
   await expect(menu).toContainText("Plus 会員");
   await expect(menu).toContainText("有効期限： 2026/12/01 08:00（北京時間）");
-  await expect(menu.getByRole("link", { name: "会員期間を更新" })).toBeVisible();
-  await expect(menu.getByRole("link", { name: "管理コンソール" })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "会員期間を更新" })).toHaveAttribute(
+    "href",
+    "/ja/app/billing",
+  );
+  await expect(menu.getByRole("link", { name: "管理コンソール" })).toHaveCount(0);
   await expect(menu.getByRole("button", { name: "ログアウト" })).toBeVisible();
 });
 
