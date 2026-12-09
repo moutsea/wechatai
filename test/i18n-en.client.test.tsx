@@ -130,7 +130,7 @@ describe("published English pages", () => {
       "Start free, upgrade to Plus when you need more",
     );
     expect(document.title).toBe(
-      "Pricing: 100 free credits per day, Plus ¥9.9/month | Wechatai",
+      "Free and Plus pricing · Xiaowei and file input with Plus at ¥9.9/month | Wechatai",
     );
     expect(document.documentElement.lang).toBe("en");
 
@@ -138,6 +138,21 @@ describe("published English pages", () => {
     expect(planTitles).toEqual(["Free", "Plus Monthly", "Plus Yearly"]);
     expect(document.querySelector(".plan-year .plan-price strong")?.textContent).toBe("¥88");
     expect(document.querySelector(".plan-year .plan-price-unit")?.textContent).toBe("/ year");
+    expect(document.querySelector("#estimate .cost-results")?.textContent).toContain(
+      "exceeds the daily allowance by 420 credits",
+    );
+    for (const plan of [".plan-month", ".plan-year"]) {
+      const names = [...document.querySelectorAll(`${plan} .plan-features li > span`)];
+      expect(names.map((row) => row.textContent)).toEqual([
+        "Xiaowei AI cloud assistant",
+        "WeChat connections",
+        "Plugin configurations",
+        "Image and file input",
+        "View chat history on the web",
+        "Daily allowance",
+      ]);
+      expect(document.querySelector(`${plan} .plan-highlights dd`)?.textContent).toBe("Supported");
+    }
     expect(document.querySelectorAll(".pricing-faq details")).toHaveLength(8);
     expect(document.querySelector(".pricing-estimate summary")?.textContent).toContain(
       "Estimate my daily usage",

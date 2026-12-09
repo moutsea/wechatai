@@ -18,7 +18,7 @@ const pages: readonly TranslationPage[] = [
     path: "/pricing",
     title: `${pricingCopy.seo.title} | Wechatai`,
     description: pricingCopy.seo.description,
-    updatedAt: "2026-11-20",
+    updatedAt: "2026-12-06",
   },
 ];
 
