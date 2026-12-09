@@ -75,6 +75,40 @@ const appMounted = (page: Page, url: string) =>
       new URL(request.url()).pathname === "/api/auth/get-session" && request.frame().url() === url,
   );
 
+const comparisons = [
+  { entry: "/", path: "/compare/wechatai-vs-wechat-official-ai", heading: "微伴 vs 微信官方内置 AI" },
+  { entry: "/pricing", path: "/compare/wechatai-vs-openclaw", heading: "微伴 vs 自建 OpenClaw" },
+  { entry: "/wechat-ai-options", path: "/compare/wechatai-vs-commercial-wechat-ai", heading: "微伴 vs 商业微信 AI 平台" },
+];
+
+for (const article of comparisons) {
+  test(`comparison navigation from ${article.entry}`, async ({ page }) => {
+    const mounted = appMounted(page, origin + article.entry);
+    await page.goto(origin + article.entry);
+    await mounted;
+
+    const indexLink = page.locator('a[href="/compare"]');
+    const title = page.getByRole("heading", { level: 1 });
+    await indexLink.click();
+    await expect(page).toHaveURL(origin + "/compare");
+    await expect(title).toContainText("微信 AI 对比");
+    await page.locator(`a[href="${article.path}"]`).click();
+    await expect(page).toHaveURL(origin + article.path);
+    await expect(title).toContainText(article.heading);
+
+    for (const other of comparisons.filter((item) => item !== article)) {
+      await page.locator(`a[href="${other.path}"]`).click();
+      await expect(page).toHaveURL(origin + other.path);
+      await expect(title).toContainText(other.heading);
+      await page.goBack();
+      await expect(title).toContainText(article.heading);
+    }
+    await indexLink.click();
+    await expect(page).toHaveURL(origin + "/compare");
+    await expect(title).toContainText("微信 AI 对比");
+  });
+}
+
 for (const [path, section] of [
   ["/wechat-ai-options", "#four"],
   ["/wechat-ai-options", "#choose"],

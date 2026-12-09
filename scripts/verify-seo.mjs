@@ -406,9 +406,21 @@ assert.equal(
   "Qwen: first FAQ JSON-LD answer matches the visible answer",
 );
 
+const pricingHtml = await read("pricing.html");
+const relatedSection = /<section\b[^>]*class="seopage-related"[^>]*>.*?<\/section>/s;
+for (const [file, html, region] of [
+  ["index.html", await read("index.html"), /<p\b[^>]*class="landing-pricing-more"[^>]*>.*?<\/p>/s],
+  ["pricing.html", pricingHtml, relatedSection],
+  ["wechat-ai-options.html", await read("wechat-ai-options.html"), relatedSection],
+]) {
+  assert.match(
+    html.match(region)?.[0] ?? "",
+    /<a\b[^>]*\shref="\/compare"/,
+    `${file}: comparison index link in the pricing or related links`,
+  );
+}
 // /pricing must ship plan offers and a machine-readable price check date in the
 // static HTML, not only after client JavaScript runs.
-const pricingHtml = await read("pricing.html");
 const pricingGraph = JSON.parse(
   pricingHtml.match(/<script type="application\/ld\+json" data-seo>(.*?)<\/script>/)[1],
 )["@graph"];
