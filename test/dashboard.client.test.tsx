@@ -35,6 +35,7 @@ beforeEach(async () => {
   state.data.onboardingDismissedAt = 1;
   state.data.stats.sessions = 1;
   state.request.mockReset();
+  state.notify.mockClear();
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -115,16 +116,38 @@ it("shows the first-reply notice only on the winning visit, even if polling fini
   ));
   await open();
   expect(state.request).toHaveBeenCalledExactlyOnceWith("/dashboard/first-reply-notice", { method: "POST" });
-  data.firstReplyNoticePending = false;
+  state.data = { ...data, firstReplyNoticePending: false };
   await open();
   await act(async () => finish({ show: true }));
-  expect(container.querySelector('[role="status"]')?.textContent).toBe("你已在微信收到首个 AI 回答。");
+  expect(state.notify).toHaveBeenCalledExactlyOnceWith("你已在微信收到首个 AI 回答。");
   // Revisit with an earlier snapshot, as another tab could do.
   await act(async () => root.render(null));
-  data.firstReplyNoticePending = true;
+  state.data = { ...data, firstReplyNoticePending: true };
   state.request.mockResolvedValue({ show: false });
   await open();
-  expect(container.textContent).not.toContain("你已在微信收到首个 AI 回答。");
+  expect(state.notify).toHaveBeenCalledTimes(1);
+});
+
+it("waits for the tab to become visible and retries a failed claim on the next snapshot", async () => {
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+  state.data = { ...state.data!, plan: "free", firstReplyNoticePending: true };
+  state.request.mockRejectedValueOnce(new Error("temporarily unavailable"));
+  try {
+    await render();
+    expect(state.request).not.toHaveBeenCalled();
+    hidden.mockReturnValue(false);
+    await act(async () => document.dispatchEvent(new Event("visibilitychange")));
+    expect(state.request).toHaveBeenCalledTimes(1);
+    expect(state.notify).not.toHaveBeenCalled();
+
+    state.data = { ...state.data! };
+    state.request.mockResolvedValueOnce({ show: true });
+    await render();
+    expect(state.request).toHaveBeenCalledTimes(2);
+    expect(state.notify).toHaveBeenCalledExactlyOnceWith("你已在微信收到首个 AI 回答。");
+  } finally {
+    hidden.mockRestore();
+  }
 });
 
 it("shows loading, distinguishes failure, and retries successfully", async () => {

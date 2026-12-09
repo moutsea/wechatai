@@ -4,6 +4,7 @@ import { extname } from "node:path";
 import { DASHBOARD_PATH, LOCALE_DEFINITIONS, localizedPath } from "../../src/shared/i18n";
 import { dashboardCopy } from "../../src/shared/i18n/dashboard";
 import type { Snapshot } from "../../src/shared/types";
+import { WORKSPACE_ACCOUNT_CHANGED, WORKSPACE_USER_HEADER } from "../../src/shared/auth";
 import { createFakeApi } from "../support/fake-api";
 
 const origin = "http://dashboard-i18n.test";
@@ -66,13 +67,14 @@ test.beforeEach(async ({ context }) => {
   });
 });
 
-test("returning to a dashboard tab after switching accounts discards the previous progress", async ({
+test("holds separate workspace accounts when a snapshot arrives before the session refresh", async ({
   context,
   page,
 }) => {
   const snapshot = await createFakeApi()<Snapshot>("/dashboard");
   snapshot.onboardingDismissedAt = 1;
-  const alexSnapshot = {
+  snapshot.connections = [];
+  const beaSnapshot = {
     ...snapshot,
     activation: { firstModelTestAt: null, firstWechatConnectedAt: 1, firstWechatReplyAt: 2 },
     firstReplyNoticePending: true,
@@ -80,9 +82,18 @@ test("returning to a dashboard tab after switching accounts discards the previou
   const alex = { id: "a", name: "Alex", email: "alex@example.test" };
   const bea = { id: "b", name: "Bea", email: "bea@example.test" };
   let user: typeof alex | null = alex;
-  await context.route("**/api/auth/get-session*", (route) =>
-    route.fulfill({ json: user && { user, session: { id: user.id, userId: user.id, token: user.id } } }),
-  );
+  const session = () => user && {
+    user, session: { id: user.id, userId: user.id, token: user.id },
+  };
+  let holdSession = false;
+  let pendingSession: Route | undefined;
+  await context.route("**/api/auth/get-session*", (route) => {
+    if (holdSession && route.request().frame().page() === page) {
+      pendingSession = route;
+      return;
+    }
+    return route.fulfill({ json: session() });
+  });
   await context.route("**/api/auth/sign-out", (route) => {
     user = null;
     return route.fulfill({ json: { success: true } });
@@ -92,42 +103,64 @@ test("returning to a dashboard tab after switching accounts discards the previou
     user = bea;
     return route.fulfill({ json: { token: bea.id, user } });
   });
+  let staleReads = 0;
   let pendingSnapshot: Route | undefined;
-  let bClaims = 0;
   await context.route("**/api/dashboard", (route) => {
     if (!user) return route.fulfill({ status: 401, json: { error: "unauthorized" } });
+    if (route.request().headers()[WORKSPACE_USER_HEADER] !== user.id) {
+      staleReads++;
+      return route.fulfill({ status: 409, json: { error: WORKSPACE_ACCOUNT_CHANGED } });
+    }
     if (user === bea && route.request().frame().page() === page) {
       pendingSnapshot = route;
       return;
     }
-    return route.fulfill({ json: user === alex ? alexSnapshot : snapshot });
+    return route.fulfill({ json: user === alex ? snapshot : beaSnapshot });
   });
+  let claims = 0;
   await context.route("**/api/dashboard/first-reply-notice", (route) => {
-    if (user === bea) bClaims++;
-    return route.fulfill({ json: { show: false } });
+    expect(route.request().headers()[WORKSPACE_USER_HEADER]).toBe(bea.id);
+    claims++;
+    const show = beaSnapshot.firstReplyNoticePending;
+    beaSnapshot.firstReplyNoticePending = false;
+    return route.fulfill({ json: { show } });
   });
   const states = page.locator(".onboarding-strip small");
+  await page.clock.install();
   await page.goto(origin + "/app");
-  await expect(states).toHaveText(["待完成", "已完成", "已完成"]);
+  await expect(states).toHaveText(["待完成", "待完成", "待完成"]);
   const other = await context.newPage();
   await other.goto(origin + "/app");
   await other.locator("button.user-row").click();
+  holdSession = true;
   await other.getByRole("button", { name: "退出登录" }).click();
   await other.waitForURL(origin + "/");
-  await other.goto(origin + "/login");
+  await other.goto(origin + "/login?returnTo=%2Fapp%2Fwechat");
   await other.locator("input[type=email]").fill(bea.email);
   await other.locator("input[type=password]").fill("fixture-password");
   await other.getByRole("button", { name: "登录工作台" }).click();
-  await expect(other.locator(".dashboard h1")).toContainText(bea.name);
+  await other.waitForURL(origin + "/app/wechat");
+
   await page.bringToFront();
-  // Headless Chromium keeps both pages visible. Notify the real auth client's tab-resume listener.
+  // Keep the auth lookup pending while the visible dashboard runs its normal polling timer.
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect.poll(() => Boolean(pendingSession)).toBe(true);
+  await page.clock.fastForward(31_000);
+  await expect.poll(() => staleReads).toBeGreaterThan(0);
+  await expect(states).toHaveCount(0);
+  expect(claims).toBe(0);
+  expect(beaSnapshot.firstReplyNoticePending).toBe(true);
+
+  holdSession = false;
+  await pendingSession!.fulfill({ json: session() });
   await expect.poll(() => Boolean(pendingSnapshot)).toBe(true);
   await expect(states).toHaveCount(0);
-  await pendingSnapshot!.fulfill({ json: snapshot });
+  await pendingSnapshot!.fulfill({ json: beaSnapshot });
   await expect(page.locator(".dashboard h1")).toContainText(bea.name);
-  await expect(states).toHaveText(["待完成", "待完成", "待完成"]);
-  expect(bClaims).toBe(0);
+  await expect(states).toHaveText(["待完成", "已完成", "已完成"]);
+  await expect(page.getByRole("status").filter({ hasText: dashboardCopy["zh-CN"].dashboard.firstReplyNotice }))
+    .toBeVisible();
+  expect(claims).toBe(1);
 });
 
 for (const locale of locales) {
@@ -201,7 +234,7 @@ test("keeps completed steps on a mobile dashboard after showing the first reply 
   await expect(notice).toBeVisible();
   const states = [copy.stepPending, copy.stepComplete, copy.stepComplete];
   await expect(strip.locator("small")).toHaveText(states);
-  await notice.scrollIntoViewIfNeeded();
+  await expect(notice).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: "test-results/onboarding-checklist/mobile-first-reply.png" });
   await page.reload();
   await expect(strip.locator("small")).toHaveText(states);

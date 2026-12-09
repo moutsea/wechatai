@@ -236,13 +236,7 @@ export function Dashboard() {
           </p>
         </article>
       </div>
-      {data.activation && (
-        <ActivationChecklist
-          milestones={data.activation}
-          hasChannels={data.channels.length > 0}
-          noticePending={Boolean(data.firstReplyNoticePending)}
-        />
-      )}
+      <ActivationChecklist data={data} />
       <div className="dashboard-columns">
         <div>
           <SectionTitle title={copy.channels} link={copy.manageChannels} to={`${base}/channels`} />

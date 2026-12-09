@@ -12,6 +12,7 @@ import { serializeSigned } from "hono/utils/cookie";
 import authMigration from "../migrations/0001_auth.sql?raw";
 import referralMigration from "../migrations/0003_referrals.sql?raw";
 import worker from "../src/server/index";
+import { WORKSPACE_ACCOUNT_CHANGED, WORKSPACE_USER_HEADER } from "../src/shared/auth";
 import { referralSummary, qualifyReferral, wechatIdentityHash } from "../src/server/referrals";
 import { encrypt } from "../src/server/security";
 import { Wallet } from "../src/server/wallet";
@@ -394,6 +395,16 @@ it("exposes the signed-in owner's milestones and claims their first reply notice
   const delivered = await dashboard(owner.cookie);
   expect(delivered.activation?.firstWechatReplyAt).toBeGreaterThan(0);
   expect(delivered.firstReplyNoticePending).toBe(true);
+  // The old workspace still has the other user's identity, but its cookie is now the owner's.
+  const staleHeaders = { cookie: owner.cookie, [WORKSPACE_USER_HEADER]: other.id };
+  const staleRead = await request("/api/dashboard", { headers: staleHeaders });
+  expect(staleRead.status).toBe(409);
+  expect(await staleRead.json()).toMatchObject({ error: WORKSPACE_ACCOUNT_CHANGED });
+  const staleClaim = await request(claimPath, {
+    method: "POST", headers: { ...staleHeaders, Origin: env.APP_URL },
+  });
+  expect(staleClaim.status).toBe(409);
+  expect((await dashboard(owner.cookie)).firstReplyNoticePending).toBe(true);
   expect(await dashboard(other.cookie)).toMatchObject(initial);
   expect(await claim(other.cookie)).toBe(false);
   const claims = await Promise.all([claim(owner.cookie), claim(owner.cookie)]);

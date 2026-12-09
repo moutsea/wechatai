@@ -19,7 +19,7 @@ import { localizedHref, useLocale } from "../locale";
 import { LanguageSwitcher } from "../language-switcher";
 import { dashboardCopy } from "../../shared/i18n/dashboard";
 import { dashboardSetupProgress, shouldShowDashboardOnboarding } from "../../shared/onboarding";
-import type { ActivationMilestones, Snapshot } from "../../shared/types";
+import type { Snapshot } from "../../shared/types";
 import {
   chatSetupIssue,
   modelFreeWechatPlugins,
@@ -38,59 +38,60 @@ const purposeIcons = {
 type Purpose = keyof typeof purposeIcons;
 const purposes = Object.keys(purposeIcons) as Purpose[];
 
-export function ActivationChecklist({
-  milestones,
-  hasChannels,
-  noticePending,
-}: {
-  milestones: ActivationMilestones;
-  hasChannels: boolean;
-  noticePending: boolean;
-}) {
-  const { base, request } = useApp();
+export function ActivationChecklist({ data }: { data: Snapshot }) {
+  const { base, notify, request } = useApp();
   const { locale } = useLocale();
   const copy = dashboardCopy[locale].dashboard;
   const claim = useRef<Promise<{ show: boolean }> | null>(null);
-  const [showNotice, setShowNotice] = useState(false);
+  const announced = useRef(false);
   useEffect(() => {
-    if (noticePending && !claim.current) {
-      claim.current = request<{ show: boolean }>("/dashboard/first-reply-notice", {
-        method: "POST",
-      });
-    }
-    if (!claim.current) return;
-    // A refresh can clear pending while this tab is still waiting for its successful claim.
     let active = true;
-    void claim.current
-      .then(({ show }) => {
-        if (active && show) setShowNotice(true);
-      })
-      .catch(() => {});
+    const announce = () => {
+      if (document.hidden || announced.current) return;
+      if (data.firstReplyNoticePending && !claim.current) {
+        claim.current = request<{ show: boolean }>("/dashboard/first-reply-notice", {
+          method: "POST",
+        }).catch(() => {
+          // Retry when the next successful snapshot still has a pending notice.
+          claim.current = null;
+          return { show: false };
+        });
+      }
+      // The claim may already have cleared pending in a newer snapshot.
+      void claim.current?.then(({ show }) => {
+        if (active && show && !document.hidden && !announced.current) {
+          announced.current = true;
+          notify(copy.firstReplyNotice);
+        }
+      });
+    };
+    announce();
+    document.addEventListener("visibilitychange", announce);
     return () => {
       active = false;
+      document.removeEventListener("visibilitychange", announce);
     };
-  }, [noticePending, request]);
+  }, [copy.firstReplyNotice, data, notify, request]);
+  const milestones = data.activation;
+  if (!milestones) return null;
   const steps = [
-    [milestones.firstModelTestAt, copy.setupModelTest, hasChannels ? "/channels" : "/channels?new=1"],
+    [milestones.firstModelTestAt, copy.setupModelTest, data.channels.length ? "/channels" : "/channels?new=1"],
     [milestones.firstWechatConnectedAt, copy.setupWechat, "/wechat"],
     [milestones.firstWechatReplyAt, copy.setupFirstReply, "/wechat"],
   ] as const;
   return (
-    <>
-      {showNotice && <p className="simple-note" role="status">{copy.firstReplyNotice}</p>}
-      <div className="onboarding-strip">
-        {steps.map(([at, label, path], i) => (
-          <Link key={i} to={base + path}>
-            <span aria-hidden="true">{at !== null ? <Check size={14} /> : i + 1}</span>
-            <div>
-              {label}
-              <small>{at !== null ? copy.stepComplete : copy.stepPending}</small>
-            </div>
-            <ArrowUpRight size={14} aria-hidden="true" />
-          </Link>
-        ))}
-      </div>
-    </>
+    <div className="onboarding-strip">
+      {steps.map(([at, label, path], i) => (
+        <Link key={i} to={base + path}>
+          <span aria-hidden="true">{at !== null ? <Check size={14} /> : i + 1}</span>
+          <div>
+            {label}
+            <small>{at !== null ? copy.stepComplete : copy.stepPending}</small>
+          </div>
+          <ArrowUpRight size={14} aria-hidden="true" />
+        </Link>
+      ))}
+    </div>
   );
 }
 
