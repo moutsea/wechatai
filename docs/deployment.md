@@ -211,6 +211,18 @@ D1、Durable Object 数据、R2 文件和加密密钥需要分别规划备份。
 
 修改插件权益或接入条件后，先发布网站，再按以下顺序检查。代码更新和 sitemap 更新不等于搜索引擎已经更新摘要。
 
+网站发布成功后，部署工作流会在发布前抓取线上 `https://wechatai.app/sitemap.xml` 快照，再与本次构建的 `dist/client/sitemap.xml` 对比，只向 IndexNow 提交新增 URL 和 `lastmod` 变化的 URL。IndexNow 证明文件仍是 `public/<key>.txt`，key 在提交时从该文件读取，不写入日志，也不需要新增 secret。提交步骤失败只记录在 Actions 日志中，不回滚或改变已完成的发布，也不重试或告警；在日志中核对变更 URL 数、批次和 HTTP 状态，`200`/`202` 表示请求已被接受。
+
+快照失败、手动重跑部署（此时差异为 0）或需要补交时，用以下命令兜底。`--dry-run` 只列出 URL，不发送 POST。
+
+```sh
+node scripts/indexnow-submit.mjs --dry-run
+node scripts/indexnow-submit.mjs
+node scripts/indexnow-submit.mjs --url https://wechatai.app/docs/ds-chat
+```
+
+IndexNow 返回 `200`/`202` 只表示请求已被接受，不代表搜索引擎已经抓取或收录；抓取和收录仍需在站长平台或实际搜索结果中单独确认。
+
 1. 直接打开受影响的公开 URL，核对正文、description、自引用 canonical 和 sitemap 的 `lastmod`；`lastmod` 只记录该页实际内容变化，不能为了催抓取批量改成今天。
 2. 本次权益更正重点核对 `https://wechatai.app/docs/ds-chat`、`https://wechatai.app/docs/notifications` 和 `https://wechatai.app/docs/getting-started`。Free 最多配置 1 个插件；模型与搜索服务商费用另计，消息提醒 Webhook 不扣平台 credits。
 3. 在已验证的 Google Search Console 中对这几个 URL 使用「网址检查 → 测试实际网址」，确认已发布新内容后请求编入索引；核对已提交的 `https://wechatai.app/sitemap.xml`。如已开通 Bing Webmaster Tools，再提交相同的更新 URL。需要站长平台账号权限，仓库内的验证 meta 不代表当前操作者有权限，也不保证重新抓取或收录。

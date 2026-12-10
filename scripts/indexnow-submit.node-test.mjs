@@ -30,6 +30,25 @@ async function cliFixture(t) {
   return { root, script };
 }
 
+function sitemapXml(entries) {
+  return `<?xml version="1.0" encoding="UTF-8"?><urlset>${entries
+    .map(
+      ({ loc, lastmod }) =>
+        `<url><loc>${loc}</loc>${lastmod === undefined ? "" : `<lastmod>${lastmod}</lastmod>`}</url>`,
+    )
+    .join("")}</urlset>`;
+}
+
+async function changedFixture(t, previous, current) {
+  const root = await fixture();
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(resolve(root, "dist/client"), { recursive: true });
+  await writeFile(resolve(root, "dist/client/sitemap.xml"), current);
+  const path = resolve(root, "previous-sitemap.xml");
+  await writeFile(path, previous);
+  return { root, path };
+}
+
 function response(status, body = "") {
   return { ok: status >= 200 && status < 300, status, text: async () => body };
 }
@@ -273,12 +292,110 @@ test("--url= 写法只报告未知参数和用法，不回显凭据", async (t) 
   assert.equal(status, 1);
   assert.equal(stdout, "");
   assert.doesNotMatch(stderr, /synthetic-user|synthetic-password/);
-  assert.match(stderr, /未知参数\n用法：.*\[--url <url> \| --file <路径>\] \[--dry-run\]/);
+  assert.match(
+    stderr,
+    /未知参数\n用法：.*\[--url <url> \| --file <路径> \| --changed-since <旧 sitemap>\] \[--dry-run\]/,
+  );
+});
+
+test("--changed-since 只提交新增、lastmod 变化和旧条目缺少 lastmod 的 URL", async (t) => {
+  const previous = sitemapXml([
+    { loc: `${ORIGIN}/`, lastmod: "2026-01-01" },
+    { loc: `${ORIGIN}/ja`, lastmod: "2026-01-01" },
+    { loc: `${ORIGIN}/ko` },
+    { loc: `${ORIGIN}/removed`, lastmod: "2026-01-01" },
+  ]);
+  const current = sitemapXml([
+    { loc: `${ORIGIN}/`, lastmod: "2026-01-01" },
+    { loc: `${ORIGIN}/ja`, lastmod: "2026-02-01" },
+    { loc: `${ORIGIN}/ko`, lastmod: "2026-02-01" },
+    { loc: `${ORIGIN}/new`, lastmod: "2026-02-01" },
+  ]);
+  const { root, path } = await changedFixture(t, previous, current);
+  const fetchImpl = fakeFetch();
+  const result = await run(["--changed-since", path], {
+    root,
+    fetch: fetchImpl,
+    log: () => {},
+  });
+
+  assert.deepEqual(result.urls, [`${ORIGIN}/ja`, `${ORIGIN}/ko`, `${ORIGIN}/new`]);
+  const posts = fetchImpl.posts();
+  assert.equal(posts.length, 1);
+  assert.deepEqual(JSON.parse(posts[0].init.body).urlList, result.urls);
+});
+
+test("--changed-since 差异为 0 时成功且不发 POST", async (t) => {
+  const xml = sitemapXml([
+    { loc: `${ORIGIN}/`, lastmod: "2026-01-01" },
+    { loc: `${ORIGIN}/ja`, lastmod: "2026-01-01" },
+  ]);
+  const { root, path } = await changedFixture(t, xml, xml);
+  const fetchImpl = fakeFetch();
+  const lines = [];
+  const result = await run(["--changed-since", path], {
+    root,
+    fetch: fetchImpl,
+    log: (line) => lines.push(line),
+  });
+
+  assert.equal(result.changed, 0);
+  assert.deepEqual(result.urls, []);
+  assert.equal(fetchImpl.calls.length, 0);
+  assert.match(lines.join("\n"), /0 个变更 URL/);
+});
+
+test("--changed-since 旧文件没有 loc 时失败且不发 POST", async (t) => {
+  const { root, path } = await changedFixture(
+    t,
+    "<html><body>sitemap unavailable</body></html>",
+    sitemapXml([{ loc: `${ORIGIN}/ja`, lastmod: "2026-02-01" }]),
+  );
+  const fetchImpl = fakeFetch();
+  await assert.rejects(
+    run(["--changed-since", path], { root, fetch: fetchImpl, log: () => {} }),
+    /旧 sitemap/,
+  );
+  assert.equal(fetchImpl.posts().length, 0);
+});
+
+test("--changed-since --dry-run 列出变更 URL 且不发 POST", async (t) => {
+  const { root, path } = await changedFixture(
+    t,
+    sitemapXml([{ loc: `${ORIGIN}/ja`, lastmod: "2026-01-01" }]),
+    sitemapXml([
+      { loc: `${ORIGIN}/ja`, lastmod: "2026-02-01" },
+      { loc: `${ORIGIN}/new`, lastmod: "2026-02-01" },
+    ]),
+  );
+  const fetchImpl = fakeFetch();
+  const lines = [];
+  const result = await run(["--changed-since", path, "--dry-run"], {
+    root,
+    fetch: fetchImpl,
+    log: (line) => lines.push(line),
+  });
+
+  assert.equal(result.dryRun, true);
+  assert.deepEqual(result.urls, [`${ORIGIN}/ja`, `${ORIGIN}/new`]);
+  assert.equal(fetchImpl.posts().length, 0);
+  assert.match(lines.join("\n"), /Dry run：2 个 URL/);
+  assert.match(lines.join("\n"), new RegExp(`${ORIGIN}/new`));
 });
 
 test("参数与 sitemap 解析", () => {
   assert.throws(() => parseArgs(["--url"]), /需要一个值/);
   assert.throws(() => parseArgs(["--url", `${ORIGIN}/a`, "--file", "x"]), /互斥/);
+  assert.throws(
+    () => parseArgs(["--changed-since", "old.xml", "--url", `${ORIGIN}/a`]),
+    /互斥/,
+  );
+  assert.throws(() => parseArgs(["--changed-since", "old.xml", "--file", "x"]), /互斥/);
+  assert.throws(() => parseArgs(["--changed-since"]), /需要一个值/);
+  assert.throws(
+    () => parseArgs(["--changed-since", "a", "--changed-since", "b"]),
+    /只能使用一次/,
+  );
   assert.throws(() => parseArgs(["--unknown"]), /未知参数/);
   assert.deepEqual(parseSitemap("<loc>https://wechatai.app/a?x=1&amp;y=2</loc>"), [
     "https://wechatai.app/a?x=1&y=2",
