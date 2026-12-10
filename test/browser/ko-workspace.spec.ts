@@ -361,9 +361,46 @@ test("opens the credit pack selector from the mobile dashboard reminder", async 
   const snapshot = await fixture(page);
   snapshot.wallet.daily = 0;
   await page.route("**/api/dashboard/topup-reminder", (route) => route.fulfill({ json: { show: true } }));
+  const catalog = Promise.withResolvers<void>();
+  await page.route("**/api/billing/catalog", async (route) => {
+    await catalog.promise;
+    return route.fulfill({
+      json: {
+        mode: "live",
+        offers: BILLING_OFFERS.map((offer) => ({
+          ...offer,
+          currency: "cny",
+          price: offer.amount / 100,
+          enabled: offer.id === "credits_5000",
+        })),
+      },
+    });
+  });
+  const creditPacks = page.locator("#credit-packs");
   await page.goto(origin + "/ko/app");
-  await page.locator(".usage-panel a").click();
-  await expect(page.locator("#credit-packs")).toBeInViewport();
+  try {
+    await page.locator(".usage-panel a").click();
+    await expect(creditPacks).toBeInViewport();
+    await expect(page.getByRole("button", { name: "구매 옵션을 불러오는 중…" })).toHaveCount(2);
+    await expect(creditPacks.getByRole("button")).toBeDisabled();
+  } finally {
+    catalog.resolve();
+  }
+  await expect(creditPacks.getByRole("radio", { name: /5,000/ })).toBeChecked();
+  await expect(creditPacks.getByRole("button", { name: "크레딧 충전" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "아직 구매할 수 없음" })).toBeDisabled();
+});
+
+test("shows a catalog load failure on the mobile billing page", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await fixture(page);
+  await page.route("**/api/billing/catalog", (route) => route.abort());
+  await page.goto(origin + "/ko/app/billing?offer=credits_5000");
+  const creditPacks = page.locator("#credit-packs");
+  await expect(creditPacks).toBeInViewport();
+  await expect(
+    creditPacks.getByRole("button", { name: "페이지를 새로고침하세요" }),
+  ).toBeDisabled();
 });
 
 test("keeps query and fragment when switching the billing language", async ({ page }) => {

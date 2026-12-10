@@ -145,6 +145,8 @@ const translations = {
   更多渠道与自定义模型快捷名称: "Más canales y alias personalizados para modelos",
   "图片问答，正常扣除 credits": "Preguntas con imágenes, con consumo normal de credits",
   "正在跳转…": "Redirigiendo…",
+  "正在加载购买方案…": "Cargando opciones de compra…",
+  "加载失败，请刷新页面": "Actualiza para reintentar",
   管理自动续费订阅: "Gestionar renovación automática",
   "续费 Plus": "Renovar Plus",
   "升级 Plus": "Mejorar a Plus",

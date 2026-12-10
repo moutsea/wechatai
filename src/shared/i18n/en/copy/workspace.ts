@@ -166,6 +166,8 @@ const translations = {
   更多渠道与自定义模型快捷名称: "More channels and custom model shortcuts",
   "图片问答，正常扣除 credits": "Image questions use credits as usual",
   "正在跳转…": "Redirecting…",
+  "正在加载购买方案…": "Loading purchase options…",
+  "加载失败，请刷新页面": "Refresh to try again",
   管理自动续费订阅: "Manage auto-renewal",
   "续费 Plus": "Renew Plus",
   "升级 Plus": "Upgrade to Plus",

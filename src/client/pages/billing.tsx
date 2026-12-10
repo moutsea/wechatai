@@ -50,6 +50,12 @@ const plusMonthlyAmount = BILLING_OFFERS.find((offer) => offer.id === "plus_mont
 const plusYearlyAmount = BILLING_OFFERS.find((offer) => offer.id === "plus_yearly")?.amount ?? 0;
 const plusYearlySaving = (plusMonthlyAmount * 12 - plusYearlyAmount) / 100;
 const plusYearlyPerMonth = plusYearlyAmount / 12;
+const previewOffers: BillingOffer[] = BILLING_OFFERS.map((offer) => ({
+  ...offer,
+  price: offer.amount / 100,
+  currency: "cny",
+  enabled: false,
+}));
 
 export function Billing() {
   const { user } = useApp();
@@ -95,10 +101,7 @@ function BillingContent() {
     if (showCreditPacks)
       document.getElementById("credit-packs")?.scrollIntoView();
   }, [showCreditPacks, location.key]);
-  const [offers, setOffers] = useState<BillingOffer[]>(
-    BILLING_OFFERS.map((o) => ({ ...o, price: o.amount / 100, currency: "cny", enabled: false })),
-  );
-  const [mode, setMode] = useState<"test" | "live">("test");
+  const [catalog, setCatalog] = useState<BillingCatalog | null>();
   const [subscription, setSubscription] = useState<SubscriptionInfo>(null);
   const [interval, setInterval] = useState<"month" | "year">(requestedOffer?.interval ?? "year");
   const [packId, setPackId] = useState<BillingOfferId>(
@@ -114,13 +117,25 @@ function BillingContent() {
   const sessionId = checkoutResult === "success" ? params.get("session_id") : null;
   const [busy, setBusy] = useState("");
   useEffect(() => {
-    void Promise.all([
-      request<BillingCatalog>("/billing/catalog").then((result) => {
-        setOffers(result.offers);
-        setMode(result.mode);
-      }),
-      request<SubscriptionInfo>("/billing/subscription").then(setSubscription),
-    ]).catch((e) => notify(workspaceError(e, locale), true));
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    const reportError = (error: Error) => {
+      if (!controller.signal.aborted) notify(workspaceError(error, locale), true);
+    };
+    void request<BillingCatalog>("/billing/catalog", options)
+      .then((result) => {
+        if (!controller.signal.aborted) setCatalog(result);
+      })
+      .catch((error: Error) => {
+        if (!controller.signal.aborted) setCatalog(null);
+        reportError(error);
+      });
+    void request<SubscriptionInfo>("/billing/subscription", options)
+      .then((result) => {
+        if (!controller.signal.aborted) setSubscription(result);
+      })
+      .catch(reportError);
+    return () => controller.abort();
   }, [request, notify, locale]);
   useEffect(() => {
     if (checkoutCancelled) {
@@ -181,6 +196,13 @@ function BillingContent() {
     };
   }, [checkoutCancelled, sessionId, retry, request, refresh, pageCopy, locale]);
   if (!data) return null;
+  const offers = catalog?.offers ?? previewOffers;
+  const catalogStatus =
+    catalog === undefined
+      ? pageCopy["正在加载购买方案…"]
+      : catalog === null
+        ? pageCopy["加载失败，请刷新页面"]
+        : null;
   const freeGrant = formatCopy(grants.freeGrant, {
     credits: workspaceCredits(locale, data.wallet.freeTotal),
   });
@@ -258,7 +280,7 @@ function BillingContent() {
           </div>
         }
       />
-      {mode === "test" && offers.some((o) => o.enabled) && (
+      {catalog?.mode === "test" && offers.some((o) => o.enabled) && (
         <div className="billing-notice">
           {pageCopy["测试模式 · 支付仅用于测试，不会产生真实扣款。"]}
         </div>
@@ -530,7 +552,7 @@ function BillingContent() {
                     : data.plan === "plus"
                       ? pageCopy["续费 Plus"]
                       : pageCopy["升级 Plus"]
-                  : pageCopy["暂未开放购买"]}
+                  : catalogStatus ?? pageCopy["暂未开放购买"]}
               {data.plan !== "plus" && <ArrowRight size={17} />}
             </button>
           </div>
@@ -587,7 +609,7 @@ function BillingContent() {
                 ? pageCopy["正在跳转…"]
                 : topup?.enabled
                   ? pageCopy["补充额度"]
-                  : pageCopy["充值暂未开放"]}
+                  : catalogStatus ?? pageCopy["充值暂未开放"]}
               <ArrowUpRight size={16} />
             </button>
           </div>
