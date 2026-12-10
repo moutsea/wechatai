@@ -1166,6 +1166,9 @@ test("ledger and billing localize the same quantities and currency", async ({ pa
   await fixture(page, { ledger: true });
   await page.goto(`${origin}/en/app/credits`);
   await expect(page.locator(".ledger-row")).toHaveCount(2);
+  await expect(page.locator(".credits-page .page-head p")).toHaveText(
+    "View plan credits, model usage, top-ups, and other changes to your balance.",
+  );
   await englishUi(page);
   const localized = await page.locator(".ledger-row").evaluateAll((rows) =>
     rows.map((row) => ({
@@ -1177,6 +1180,10 @@ test("ledger and billing localize the same quantities and currency", async ({ pa
   expect(localized.map((row) => row.amount)).toEqual(["-0.548", "+1,000"]);
   const rules = page.locator(".credit-rules");
   await rules.locator("summary").click();
+  await expect(rules.getByText(
+    "Your balance can become negative after settlement. Credits from your plan, top-ups, and referral rewards first repay outstanding debt. Any remaining debt carries forward. Referral rewards never expire.",
+    { exact: true },
+  )).toBeVisible();
   await expect(rules).toContainText("View billing guide.");
   await expect(rules.locator("small")).toContainText(
     "Execution limits apply separately. Cloud tasks are charged",

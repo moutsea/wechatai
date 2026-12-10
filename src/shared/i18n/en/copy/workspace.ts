@@ -40,8 +40,8 @@ const translations = {
   上一页: "Previous",
   下一页: "Next",
   额度明细: "Credit history",
-  "查看每日赠送、模型消耗与充值等额度变动。":
-    "View daily credits, model usage, top-ups, and other credit changes.",
+  "查看套餐赠额、模型消耗与充值等额度变动。":
+    "View plan credits, model usage, top-ups, and other changes to your balance.",
   "会员与 credits": "Membership and credits",
   最近额度明细: "Recent credit history",
   "最近 30 条 · 单位 credits": "Last 30 entries · in credits",
@@ -76,8 +76,8 @@ const translations = {
   "自动摘要、内部重试和 Agent 内部调用不额外扣本站 credits。整理后的摘要如果包含在实际输入中，则计入该次输入。":
     "Automatic summaries, internal retries, and internal agent calls incur no additional Wechatai credits. A summary included in the actual input counts toward that request's input.",
   查看计费教程: "View billing guide",
-  "结算后余额可以为负数，欠额在次日赠送额度刷新、充值或邀请奖励到账时优先抵扣；未抵完的部分继续保留。邀请奖励永久有效。":
-    "Your balance can become negative after settlement. Daily credits, top-ups, and referral rewards first repay outstanding debt. Any unpaid balance carries forward. Referral rewards never expire.",
+  "结算后余额可以为负数，欠额在套餐赠额、充值或邀请奖励到账时优先抵扣；未抵完的部分继续保留。邀请奖励永久有效。":
+    "Your balance can become negative after settlement. Credits from your plan, top-ups, and referral rewards first repay outstanding debt. Any remaining debt carries forward. Referral rewards never expire.",
   "Credits 是平台服务额度。": "Credits are platform service units. ",
   "云端任务按输入与最终输出计费，失败或确认取消不扣 credits；请求停止后仍可能完成，费用以最终结果为准。 具体额度与套餐以「会员与 credits」页面为准。":
     "Cloud tasks are charged for input and final output. Failed tasks and confirmed cancellations are free. A task may still finish after a stop request, and charges depend on its final result. See Membership & credits for current allowances and plans.",
