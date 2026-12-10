@@ -683,6 +683,18 @@ const robotsRules = (agent) => {
 };
 const robotsBlocksAll = (agent) =>
   robotsRules(agent).some((rule) => rule.directive === "disallow" && rule.path === "/");
+const robotsRuleMatches = (pattern, url) => {
+  const anchored = pattern.endsWith("$");
+  const literal = anchored ? pattern.slice(0, -1) : pattern;
+  const source = literal.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
+  return new RegExp(`^${source}${anchored ? "$" : ""}`).test(url);
+};
+const robotsBlocked = (agent, url) => {
+  const [match] = robotsRules(agent)
+    .filter((rule) => robotsRuleMatches(rule.path, url))
+    .sort((a, b) => b.path.length - a.path.length || (a.directive === "allow" ? -1 : 1));
+  return match?.directive === "disallow";
+};
 for (const agent of [
   "OAI-SearchBot",
   "Claude-SearchBot",
@@ -725,6 +737,48 @@ assert(
   ),
   "wildcard: protocol API allowed",
 );
+const privateProbePaths = [
+  "/login",
+  "/register",
+  "/verify-email",
+  "/forgot-password",
+  "/reset-password",
+  "/app",
+  "/app/tasks/deployment-smoke",
+  ...dashboardLocales.keys(),
+  "/en/app/tasks/deployment-smoke",
+  "/es/app/tasks/deployment-smoke",
+  "/ko/app/tasks/deployment-smoke",
+  "/pt/app/tasks/deployment-smoke",
+  "/admin",
+  "/billing",
+  "/credits",
+  "/sessions",
+  "/tasks",
+  "/channels",
+  "/invite",
+  "/invite/referral-code",
+];
+const publicProbePaths = [
+  ...publicPaths,
+  "/guide",
+  "/sitemap.xml",
+  "/robots.txt",
+  "/llms.txt",
+  "/developers/plugins.md",
+  "/api/plugins/protocol",
+];
+for (const agent of ["Bingbot", "*"]) {
+  for (const path of privateProbePaths) {
+    assert(robotsBlocked(agent, path), `${agent}: ${path} blocked as non-content`);
+  }
+  for (const path of publicProbePaths) {
+    assert(!robotsBlocked(agent, path), `${agent}: ${path} remains crawlable`);
+  }
+  assert(robotsBlocked(agent, "/api/private"), `${agent}: private API blocked`);
+  assert(robotsBlocked(agent, "/?utm_source=bing"), `${agent}: query homepage blocked`);
+  assert(robotsBlocked(agent, "/docs?from=navigation"), `${agent}: query docs blocked`);
+}
 const translations = localePageGroups.flatMap(([, ...translated]) => translated);
 for (const locale of ["en", "ja", "ko", "es", "pt"]) {
   for (const model of ["claude", "kimi", "qwen", "glm"]) {
