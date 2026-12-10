@@ -1,5 +1,5 @@
 import type { SeoPage } from "../seo-pages";
-import { DAILY_CREDIT_DEFAULTS, IMAGE_CREDITS } from "../credits";
+import { PLAN_CREDIT_DEFAULTS, IMAGE_CREDITS } from "../credits";
 import { PLUS_MONTHLY_YUAN, PLUS_YEARLY_YUAN } from "../pricing-copy";
 
 export const wechataiVsCommercialPage: SeoPage = {
@@ -28,7 +28,7 @@ export const wechataiVsCommercialPage: SeoPage = {
       {
         label: "价格",
         values: [
-          `Free 每天 ${DAILY_CREDIT_DEFAULTS.free} credits；Plus ¥${PLUS_MONTHLY_YUAN}/月或 ¥${PLUS_YEARLY_YUAN}/年；模型 API 费用另付服务商`,
+          `Free 一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits；Plus ¥${PLUS_MONTHLY_YUAN}/月或 ¥${PLUS_YEARLY_YUAN}/年；模型 API 费用另付服务商`,
           "平台积分或套餐，按所选平台报价",
         ],
       },
@@ -82,7 +82,7 @@ export const wechataiVsCommercialPage: SeoPage = {
       title: "怎么比价格才不误导",
       body: `比较时要用同一模型、同等用量和相同时间范围。商业平台的积分与人民币之间可能有一层换算，套餐还可能包含有效期、并发或功能限制；只看「送多少积分」无法判断实际单价。
 
-微伴 Free 每天 ${DAILY_CREDIT_DEFAULTS.free} credits，Plus 为 ¥${PLUS_MONTHLY_YUAN}/月或 ¥${PLUS_YEARLY_YUAN}/年。使用云模型 API 时，费用另付服务商；接入已有 OpenClaw 使用本地推理时，没有这笔 API 费用。credits 不包含模型费用，也不是固定提问次数。
+微伴 Free 一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits，Plus 为 ¥${PLUS_MONTHLY_YUAN}/月或 ¥${PLUS_YEARLY_YUAN}/年。使用云模型 API 时，费用另付服务商；接入已有 OpenClaw 使用本地推理时，没有这笔 API 费用。credits 不包含模型费用，也不是固定提问次数。
 
 可以用[费用估算器](/pricing#estimate)先算自己的微伴成本，再拿商业平台的同用量报价对照。对方没有公开单价时，注明「报价未知」，不要用猜测填表。`,
     },

@@ -127,14 +127,14 @@ describe("application origin validation", () => {
     expect(await save.json()).toMatchObject({ name: assistantInput.name, hasKey: true });
     expect(fetch).not.toHaveBeenCalled();
   });
-  it("keeps dashboard reads passive and requires login to claim the daily reminder", async () => {
+  it("keeps dashboard reads passive and requires login to claim the Free-credit reminder", async () => {
     const path = "/api/dashboard/topup-reminder";
     const { id, cookie } = await signUp(env.APP_URL);
     const auth = { ...headers, cookie };
     const dashboard = () => request("/api/dashboard", { headers: auth });
     expect((await dashboard()).status).toBe(200);
     await runInDurableObject(env.ACCOUNTS.getByName(id), (_, state) => {
-      state.storage.sql.exec("UPDATE credit_buckets SET remaining=0 WHERE kind='daily'");
+      state.storage.sql.exec("UPDATE credit_buckets SET remaining=0 WHERE kind='free'");
     });
     const snapshot = await dashboard();
     expect(snapshot.status).toBe(200);
@@ -400,6 +400,10 @@ describe("Google and GitHub OAuth", () => {
     for (const locale of ["en", "ja", "ko", "es", "pt"]) {
       const target = `/${locale}/app?source=setup#help`;
       expect(authReturnPath(target)).toBe(target);
+      if (locale === "ja") {
+        for (const section of ["billing", "credits"])
+          expect(authReturnPath(`/ja/app/${section}`)).toBe(`/ja/app/${section}`);
+      }
       expect(authReturnPath(`/${locale}/app/channels`)).toBe(
         (locale === "pt" || locale === "ko" || locale === "es" || locale === "en") ? `/${locale}/app/channels` : "/app",
       );

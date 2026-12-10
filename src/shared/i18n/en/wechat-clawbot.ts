@@ -84,7 +84,7 @@ Next, choose by purpose:
 | --- | --- | --- |
 | No messages for more than 24 hours; proactive reminders or background results not delivered | The reply window may have expired | Send a message in the matching WeChat chat to refresh the reply window |
 | Message sent, but it waits forever | The server never received it, or the model request timed out | Resend a shorter message; send \`/wx status\` to check the link state |
-| A “quota exhausted” style message | Credits are used up | Send \`/wx balance\` to check, then wait for the next daily grant or top up |
+| A “quota exhausted” style message | Credits are used up | Send \`/wx balance\` to check, then use referral rewards or top up |
 | An error from the model provider | Invalid API key, insufficient balance, or wrong model name | Check the key, endpoint, and model name in channel settings |
 | Only some messages get no reply | Attachments or very long text hit a limit | Attachments require Plus; split long text and resend |
 | No reaction at all | The WeChat link is offline | Generate a new QR code and bind again; check whether another login displaced it |

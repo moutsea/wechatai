@@ -1,3 +1,4 @@
+import { PLAN_CREDIT_DEFAULTS } from "./credits";
 import { INFO_PAGES, INFO_PAGE_UPDATED_AT, SITE_MAINTAINER, type InfoPageKind } from "./site-info";
 import { EN_SITE_INFO_PAGES } from "./i18n/en/site-info";
 import {
@@ -252,16 +253,16 @@ function softwareApplicationOffers(locale: Locale = DEFAULT_LOCALE) {
       priceCurrency: "CNY",
       availability: "https://schema.org/InStock",
       description: english
-        ? `Includes daily credits, ${WECHAT_LINK_LIMITS.free} WeChat connection, and ${PLUGIN_LIMITS.free} plugin configuration.`
+        ? `Includes a one-time grant of ${PLAN_CREDIT_DEFAULTS.free} credits, ${WECHAT_LINK_LIMITS.free} WeChat connection, and ${PLUGIN_LIMITS.free} plugin configuration.`
         : japanese
           ? pricingCopyJa.seo.freeOfferDescription
           : portuguese
             ? seoCopyPt.freeOfferDescription(WECHAT_LINK_LIMITS.free, PLUGIN_LIMITS.free)
             : spanish
-              ? `Incluye créditos diarios, ${WECHAT_LINK_LIMITS.free} conexión de WeChat y ${PLUGIN_LIMITS.free} configuración de plugin.`
+              ? `Incluye ${PLAN_CREDIT_DEFAULTS.free} créditos en total, ${WECHAT_LINK_LIMITS.free} conexión de WeChat y ${PLUGIN_LIMITS.free} configuración de plugin.`
             : korean
               ? seoCopyKo.freeOfferDescription(WECHAT_LINK_LIMITS.free, PLUGIN_LIMITS.free)
-              : `每天赠送 credits，可绑定 ${WECHAT_LINK_LIMITS.free} 个微信链接和 ${PLUGIN_LIMITS.free} 个插件。`,
+              : `一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits，可绑定 ${WECHAT_LINK_LIMITS.free} 个微信链接和 ${PLUGIN_LIMITS.free} 个插件。`,
       priceSpecification: {
         "@type": "UnitPriceSpecification",
         price: freePrice,
@@ -818,7 +819,7 @@ export function getPageSeo(pathname: string, locale: Locale = DEFAULT_LOCALE): P
   if (
     activeLocale !== DEFAULT_LOCALE &&
     (workspacePath === DASHBOARD_PATH ||
-      ((activeLocale === "ko" || activeLocale === "pt" || activeLocale === "es" || activeLocale === "en") && workspacePath.startsWith(`${DASHBOARD_PATH}/`)))
+      workspacePath.startsWith(`${DASHBOARD_PATH}/`))
   ) {
     const translation = registeredTranslation(activeLocale, workspacePath)
       ?? ((activeLocale === "pt" || activeLocale === "es" || activeLocale === "en") ? registeredTranslation(activeLocale, DASHBOARD_PATH) : undefined);

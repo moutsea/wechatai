@@ -638,6 +638,128 @@ test("saved Grok editor uses Spanish connection status on mobile", async ({ page
   });
 });
 
+test("Free billing shows its one-time total, remaining grant and spendable wallet", async ({ page }) => {
+  await fixture(page);
+  const snapshot = await createFakeApi()<Snapshot>("/dashboard");
+  snapshot.onboardingDismissedAt = Date.now();
+  snapshot.plan = "free";
+  snapshot.planUntil = 0;
+  Object.assign(snapshot.wallet, {
+    freeTotal: 500, freeRemaining: 492, referral: 500, balance: 992,
+    daily: 0, dailyGrant: 0, purchased: 0, subscription: 0, debt: 0, resetsAt: null,
+  });
+  snapshot.ledger = [{
+    id: "grant:free:total", kind: "free", amount: 500,
+    note: "免费版一次性赠额；抵扣欠额 8.000 credits", createdAt: Date.now(),
+  }];
+  await page.route("**/api/dashboard", route => route.fulfill({ json: snapshot }));
+  await page.goto(`${origin}/es/app/billing`);
+  await expect(page.locator(".wallet-hero > strong")).toHaveText("992");
+  const bucket = page.locator(".balance-breakdown > div").filter({ hasText: "Saldo gratuito" });
+  await expect(bucket).toContainText("500 créditos en total");
+  await expect(bucket.locator("b")).toContainText("492");
+  await page.goto(`${origin}/es/app/credits`);
+  await expect(page.locator(".ledger-row")).toContainText("Asignación gratuita única · 8,000 créditos aplicados a la deuda");
+  await expect(page.locator(".ledger-row b")).toHaveText("+500");
+});
+
+test("Japanese users can read their free credit balance and ledger", async ({ page }) => {
+  await fixture(page);
+  const snapshot = await createFakeApi()<Snapshot>("/dashboard");
+  snapshot.onboardingDismissedAt = Date.now();
+  snapshot.plan = "free";
+  snapshot.planUntil = 0;
+  Object.assign(snapshot.wallet, {
+    freeTotal: 500,
+    freeRemaining: 492,
+    referral: 500,
+    balance: 992,
+    daily: 0,
+    dailyGrant: 0,
+    purchased: 0,
+    subscription: 0,
+    debt: 0,
+    resetsAt: null,
+  });
+  snapshot.ledger = [
+    {
+      id: "grant:free:total",
+      kind: "free",
+      amount: 500,
+      note: "免费版一次性赠额；抵扣欠额 8.000 credits",
+      createdAt: Date.now(),
+    },
+    {
+      id: "usage",
+      kind: "usage",
+      amount: -1.25,
+      note: "实际消耗 1.25 credits",
+      createdAt: Date.now(),
+    },
+    {
+      id: "referral",
+      kind: "referral",
+      amount: 500,
+      note: "邀请好友奖励 · 永久有效",
+      createdAt: Date.now(),
+    },
+  ];
+  await page.route("**/api/dashboard", (route) => route.fulfill({ json: snapshot }));
+
+  await page.goto(`${origin}/ja/app/billing`);
+  await expect(page.locator(".billing-page h1")).toHaveText("メンバーシップとクレジット");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ja-JP");
+  await expect(page).toHaveTitle(/メンバーシップとクレジット/);
+  await expect(page.locator('aside nav a[aria-current="page"]')).toHaveAttribute("href", "/ja/app/billing");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  await expect(page.locator(".wallet-hero > strong")).toHaveText("992");
+  await expect(page.locator(".balance-breakdown")).toContainText("無料クレジット残高");
+  await expect(page.locator(".balance-breakdown")).toContainText("初回のみ 500 クレジット");
+  await expect(page.locator(".balance-breakdown b").first()).toContainText("492");
+  await expect(
+    page.getByRole("link", { name: "招待してクレジットを獲得" }),
+  ).toHaveCount(0);
+  const creditsLink = page.locator(".billing-head-actions").getByRole("link", { name: "クレジット明細" });
+  await expect(creditsLink).toHaveAttribute("href", "/ja/app/credits");
+  await creditsLink.click();
+  await expect(page).toHaveURL(`${origin}/ja/app/credits`);
+  await expect(page.locator(".credits-page h1")).toHaveText("クレジット明細");
+  await expect(page).toHaveTitle(/クレジット明細/);
+  await page.reload();
+  await expect(page.locator(".credits-page h1")).toHaveText("クレジット明細");
+  await expect(page.locator(".ledger-row").nth(0)).toContainText(
+    "無料プランの初回付与 · 未払い分に 8.000 クレジット充当",
+  );
+  await expect(page.locator(".ledger-row").nth(0).locator("b")).toHaveText("+500");
+  await expect(page.locator(".ledger-row").nth(1)).toContainText("実際の使用量 1.25 クレジット");
+  await expect(page.locator(".ledger-row").nth(2)).toContainText("招待報酬 · 有効期限なし");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator(".credits-page")).toBeVisible();
+  await page
+    .locator(".credits-page .page-head")
+    .getByRole("link", { name: "メンバーシップとクレジット" })
+    .click();
+  await expect(page).toHaveURL(`${origin}/ja/app/billing`);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator(".billing-page")).toBeVisible();
+
+  await page.goto(`${origin}/ja/app`);
+  await page.getByRole("button", { name: "ナビゲーションを開く" }).click();
+  const nav = page.getByRole("navigation", { name: "メインナビゲーション" });
+  await expect(nav.getByRole("link", { name: "概要" })).toHaveAttribute("href", "/ja/app");
+  await expect(nav.getByRole("link", { name: "メンバーシップとクレジット" })).toHaveAttribute("href", "/ja/app/billing");
+  await expect(nav.getByRole("link", { name: "クレジット履歴" })).toHaveAttribute("href", "/ja/app/credits");
+  await expect(nav.getByRole("link", { name: /会話履歴/ })).toHaveAttribute("href", "/app/sessions");
+  await expect(nav.getByRole("link", { name: "チャンネルとモデル" })).toHaveAttribute(
+    "href",
+    "/app/channels",
+  );
+  for (const path of ["invite", "channels"]) {
+    const response = await page.goto(`${origin}/ja/app/${path}`);
+    expect(response?.status()).toBe(404);
+  }
+});
+
 test("ledger and billing localize the same quantities and currency", async ({ page }) => {
   await fixture(page, { ledger: true });
   await page.goto(`${origin}/es/app/credits`);

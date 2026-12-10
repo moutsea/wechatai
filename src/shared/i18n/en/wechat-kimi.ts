@@ -1,5 +1,6 @@
 import type { SeoPage } from "../../seo-pages";
 import type { TranslationPage } from "../index";
+import { PLAN_CREDIT_DEFAULTS } from "../../credits";
 
 const content: SeoPage = {
   path: "/wechat-kimi",
@@ -81,7 +82,7 @@ To switch models, use \`/wx models\` to see model numbers in the current channel
     {
       question: "Does KimiSeek one-click import charge immediately?",
       answer:
-        "Linking an account does not make a model call and consumes no Wechatai credits. When you use a model, KimiSeek and Wechatai meter separately: model fees follow the KimiSeek bill, while Wechatai deducts credits for actual input and output tokens. If the daily Wechatai grant is enough, you do not need to top up.",
+        `Linking an account does not make a model call and consumes no Wechatai credits. When you use a model, KimiSeek and Wechatai meter separately: model fees follow the KimiSeek bill, while Wechatai deducts credits for actual input and output tokens. Free receives a one-time grant of ${PLAN_CREDIT_DEFAULTS.free} credits, while Plus receives ${PLAN_CREDIT_DEFAULTS.plus} credits daily. Whether you need a top-up depends on your usage and balance.`,
     },
     {
       question: "What if the model list is empty after import?",

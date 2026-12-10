@@ -104,7 +104,7 @@ One WeChat link can hold several models. Use \`/wx models\` to see model numbers
       title: "How costs work",
       body: `With your own API, costs split into two parts:
 
-- **Wechatai credits**: text costs 1 credit per 5,000 weighted tokens, with output counted at 8× weight; AI images cost 5 credits each, with prompt text billed separately. The free plan includes 100 credits per day, and Plus includes 1,000 per day.
+- **Wechatai credits**: text costs 1 credit per 5,000 weighted tokens, with output counted at 8× weight; AI images cost 5 credits each, with prompt text billed separately. The free plan includes 500 credits total, and Plus includes 1,000 per day.
 - **Model API fees**: charged by your API provider under its own price list. Wechatai does not handle or mark up these fees.
 
 ${CLOUD_AGENT_COST_NOTE}
@@ -144,7 +144,7 @@ Wechatai is an MIT-licensed open-source project with public code, and you can al
     {
       question: "Is the free quota enough for everyday use?",
       answer:
-        "The free plan includes 100 credits per day, roughly tens of thousands of tokens of Q&A, usually enough for personal everyday questions. Output counts at 8× weight, so long generations consume faster. If it is not enough, buy credit packs as needed or upgrade to Plus.",
+        "The free plan includes 500 credits total, with the number of turns depending on input and output. Output counts at 8× weight, so long generations consume faster. If it is not enough, buy credit packs as needed or upgrade to Plus.",
     },
     {
       question: "Can I still use the AI when my phone is not nearby?",

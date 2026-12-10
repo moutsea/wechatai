@@ -20,7 +20,7 @@ import { FAQ_DOC_SECTIONS, faqAnswerText } from "../src/shared/faq-doc";
 import { BILLING_OFFERS, BILLING_PRICE_CHECKED_AT } from "../src/shared/billing";
 import { FREE_PLAN_AMOUNT_CENTS } from "../src/shared/billing-offers";
 import {
-  DAILY_CREDIT_DEFAULTS,
+  PLAN_CREDIT_DEFAULTS,
   IMAGE_CREDITS,
   OUTPUT_TOKEN_WEIGHT,
   TOKENS_PER_CREDIT,
@@ -476,9 +476,9 @@ describe("published prices stay in sync with billing", () => {
     for (const [section, text] of Object.entries({ shortBilling, fullBilling, fullPriceFacts })) {
       expect(text?.match(/¥[\d.]+\/[月年]/g), section).toEqual(quotes);
       expect(text, section).toContain(
-        `每天 ${DAILY_CREDIT_DEFAULTS.free} credits、${PLUGIN_LIMITS.free} 个插件、${WECHAT_LINK_LIMITS.free} 个微信链接`,
+        `一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits、${PLUGIN_LIMITS.free} 个插件、${WECHAT_LINK_LIMITS.free} 个微信链接`,
       );
-      expect(text, section).toContain(`每天 ${DAILY_CREDIT_DEFAULTS.plus} credits`);
+      expect(text, section).toContain(`每天 ${PLAN_CREDIT_DEFAULTS.plus} credits`);
       expect(text, section).toContain(`${WECHAT_LINK_LIMITS.plus} 个微信链接`);
       expect(text, section).toContain(
         `输出 token × ${OUTPUT_TOKEN_WEIGHT}）÷ ${TOKENS_PER_CREDIT}`,

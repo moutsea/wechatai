@@ -5,7 +5,7 @@
  * CNY and the unit labels say 人民元 so `¥` is never read as Japanese yen.
  */
 import { BILLING_OFFERS } from "../../../billing-offers";
-import { DAILY_CREDIT_DEFAULTS, TOPUP_PATH } from "../../../credits";
+import { PLAN_CREDIT_DEFAULTS, TOPUP_PATH } from "../../../credits";
 import { approxYuan } from "../../../pricing-copy";
 import { PLUGIN_LIMITS } from "../../../plugin-access";
 import { WECHAT_LINK_LIMITS } from "../../../wechat-links";
@@ -21,11 +21,11 @@ const packs = BILLING_OFFERS.filter((offer) => offer.kind === "credits")
 
 export const pricingCopy = {
   seo: {
-    title: `料金：毎日 ${DAILY_CREDIT_DEFAULTS.free} クレジット無料、Plus は${monthlyPrice}`,
-    description: `Wechatai の無料プランと Plus を比較：毎日のクレジット、WeChat 接続、プラグイン、添付ファイル、小薇（Xiaowei）。無料プランは毎日 ${DAILY_CREDIT_DEFAULTS.free} クレジット、Plus は${monthlyPrice}、または${yearlyPrice}の 1 回払いで、自動更新はありません。モデルの API 利用料は別途です。`,
+    title: `料金：初回のみ ${PLAN_CREDIT_DEFAULTS.free} クレジット無料、Plus は${monthlyPrice}`,
+    description: `Wechatai の無料プランと Plus を比較：毎日のクレジット、WeChat 接続、プラグイン、添付ファイル、小薇（Xiaowei）。無料プランは初回のみ ${PLAN_CREDIT_DEFAULTS.free} クレジット、Plus は${monthlyPrice}、または${yearlyPrice}の 1 回払いで、自動更新はありません。モデルの API 利用料は別途です。`,
     serviceName: "Wechatai 無料プランと Plus",
     serviceType: "WeChat AI 連携サービス",
-    freeOfferDescription: `毎日クレジットを進呈し、WeChat 接続 ${WECHAT_LINK_LIMITS.free} 件とプラグイン設定 ${PLUGIN_LIMITS.free} 件が含まれます。`,
+    freeOfferDescription: `初回のみ ${PLAN_CREDIT_DEFAULTS.free} クレジットを進呈し、WeChat 接続 ${WECHAT_LINK_LIMITS.free} 件とプラグイン設定 ${PLUGIN_LIMITS.free} 件が含まれます。`,
     eyebrow: "料金とプラン",
     h1: "無料で始めて、必要に応じて Plus へ",
     lede: "無料プランで日常の質問に対応できます。Plus ではクレジットと小薇（Xiaowei）がさらに充実します。モデルの API キーはご自身で用意し、モデル利用料は各プロバイダーに別途お支払いいただきます。",
@@ -47,12 +47,12 @@ export const pricingCopy = {
       },
       {
         question: "クレジットはどのように消費されますか？毎日分は繰り越されますか？",
-        answer: `クレジットはプラットフォームの利用枠です。テキストは入力・出力・会話履歴で計測され、たとえば 1 回のリクエストで入力 1,000 トークン・出力 1,000 トークンの場合、約 1.8 クレジットを消費します。画像生成は 1 枚あたり 5 クレジットに加え、説明文のテキスト分がかかります。無料プランは毎日 ${DAILY_CREDIT_DEFAULTS.free}、Plus は毎日 ${DAILY_CREDIT_DEFAULTS.plus} クレジットで、当日分のみ有効、繰り越しはありません。Webhook によるサービス通知はクレジットを消費しません。`,
+        answer: `クレジットはプラットフォームの利用枠です。テキストは入力・出力・会話履歴で計測され、たとえば 1 回のリクエストで入力 1,000 トークン・出力 1,000 トークンの場合、約 1.8 クレジットを消費します。画像生成は 1 枚あたり 5 クレジットに加え、説明文のテキスト分がかかります。無料プランは初回のみ ${PLAN_CREDIT_DEFAULTS.free} クレジットが付与され、未使用残高は翌日以降も保持されます。Plus は毎日 ${PLAN_CREDIT_DEFAULTS.plus} クレジットが付与され、当日分のみ有効で繰り越されません。Webhook によるサービス通知はクレジットを消費しません。`,
         guide: { label: "課金ルールの詳細を見る", href: "/docs/credits" },
       },
       {
         question: "クレジットがなくなったらどうなりますか？",
-        answer: `翌日の付与を待つか、チャージパックを購入できます：${packs}。チャージパックは Plus がなくても購入でき、購入したクレジットは有効期限なしで利用できます。チャージパックを購入しても Plus 限定機能は解放されません。`,
+        answer: `招待報酬も利用できます。残高を使い切ったら Plus またはチャージパックを購入できます：${packs}。チャージパックは Plus がなくても購入でき、購入したクレジットは有効期限なしで利用できます。チャージパックを購入しても Plus 限定機能は解放されません。`,
         guide: { label: "クレジットパックを見る", href: "/app" + TOPUP_PATH },
       },
       {
@@ -128,9 +128,9 @@ export const pricingCopy = {
       interval === "year" ? "Plus 年間プラン" : "Plus 月額プラン",
     features: [
       {
-        label: "1 日あたりのクレジット",
-        free: DAILY_CREDIT_DEFAULTS.free,
-        plus: DAILY_CREDIT_DEFAULTS.plus,
+        label: "付与クレジット",
+        free: `初回のみ ${PLAN_CREDIT_DEFAULTS.free}`,
+        plus: `毎日 ${PLAN_CREDIT_DEFAULTS.plus}`,
       },
       {
         label: "WeChat 接続",
@@ -147,7 +147,7 @@ export const pricingCopy = {
         href: "/docs/cloud-agent",
       },
     ],
-    highlights: ["1 日あたりのクレジット", "WeChat 接続", "プラグイン設定"],
+    highlights: ["付与クレジット", "WeChat 接続", "プラグイン設定"],
     supported: "対応",
     unsupported: "非対応",
     comparisonCaption: "特典の比較 · Plus の月額と年間プランは特典が同じです",
@@ -155,7 +155,7 @@ export const pricingCopy = {
     common:
       "すべてのプランで、モデルチャット、AI 画像生成、ロールプレイ、無料のサービス通知を利用できます。",
     fineprint:
-      "Plus は 1 回払いの購入で自動更新はありません。月額と年間プランは特典が同じです。毎日のクレジットは当日分のみ有効で、翌日には繰り越されません。",
+      `Plus は 1 回払いの購入で自動更新はありません。月額と年間プランは特典が同じです。Plus のクレジットは毎日付与され、翌日に繰り越されません。無料プランは ${PLAN_CREDIT_DEFAULTS.free} クレジットが初回のみ付与され、未使用残高は翌日以降も保持されます。`,
     checked: "価格の確認日",
   },
   estimator: {
@@ -174,7 +174,7 @@ export const pricingCopy = {
     creditsUnit: "クレジット",
     platformLabel: "Wechatai の利用量 / 日",
     platformHint: (free: number, plus: number) =>
-      `無料プランは毎日 ${free}、Plus は毎日 ${plus}。付与分は繰り越されません。`,
+      `無料プランは初回のみ ${free}、Plus は毎日 ${plus}。Plus の当日分は繰り越されません。`,
     providerLabel: "プロバイダーのモデル費用 / 日",
     providerValue: (amount: string) => `約 ¥${amount}（人民元）`,
     providerEmpty: "料金を入力すると試算を表示します",

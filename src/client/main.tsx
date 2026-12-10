@@ -131,6 +131,11 @@ function appRouteTarget(pathname: string) {
     (split.path === DASHBOARD_PATH || split.path.startsWith(`${DASHBOARD_PATH}/`))
   )
     return { routes: localizedWorkspaceRoutes, pathname };
+  if (
+    split.locale === "ja" &&
+    (split.path === `${DASHBOARD_PATH}/billing` || split.path === `${DASHBOARD_PATH}/credits`)
+  )
+    return { routes: localizedWorkspaceRoutes, pathname };
   if (!hasRegisteredTranslation(split.locale, split.path))
     return { routes: notFoundRoutes, pathname };
   if (split.path === DASHBOARD_PATH) return { routes: localizedWorkspaceRoutes, pathname };

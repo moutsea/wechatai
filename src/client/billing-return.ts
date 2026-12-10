@@ -18,7 +18,7 @@ export function billingPagePosition({
 function localizedBillingPosition(path: string) {
   if (authReturnPath(path) !== path) return null;
   const url = new URL(path, "https://wechatai.app");
-  return (url.pathname === "/es/app/billing" || url.pathname === "/en/app/billing") ? billingPagePosition(url) : null;
+  return (url.pathname === "/ja/app/billing" || url.pathname === "/es/app/billing" || url.pathname === "/en/app/billing") ? billingPagePosition(url) : null;
 }
 
 export function rememberBillingReturn(email: string, base: string) {

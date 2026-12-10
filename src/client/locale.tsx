@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import {
+  DASHBOARD_PATH,
   DEFAULT_LOCALE,
   alternateLocales,
   hasRegisteredTranslation,
@@ -57,6 +58,9 @@ export function useLocale(): LocaleContextValue {
 /** Keeps query strings and fragments and prefixes only registered translations. */
 export function localizedHref(locale: Locale, href: string) {
   if (locale === DEFAULT_LOCALE) return href;
+  // The shared registration form takes its language from the workspace return path.
+  if (href === "/register")
+    return `/register?returnTo=${encodeURIComponent(localizedPath(locale, DASHBOARD_PATH))}`;
   const [, path, suffix] = /^([^?#]*)(.*)$/.exec(href)!;
   const base = path || "/";
   const localizedWorkspace = (locale === "pt" || locale === "es" || locale === "en") && (base === "/app" || base.startsWith("/app/"));

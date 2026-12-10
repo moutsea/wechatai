@@ -1,5 +1,11 @@
+import accountRoutes from "../migrations/0019_account_backend_routes.sql?raw";
 import budgetMigration from "../migrations/0020_analytics_budget.sql?raw";
-import { env, createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
+import {
+  runInDurableObject,
+  env,
+  createExecutionContext,
+  waitOnExecutionContext,
+} from "cloudflare:test";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import authMigration from "../migrations/0001_auth.sql?raw";
 import referralMigration from "../migrations/0003_referrals.sql?raw";
@@ -88,8 +94,20 @@ const attributions = async () =>
 async function migrate(sql: string) {
   await env.DB.exec(sql.replace(/^--.*$/gm, "").replace(/\n/g, " "));
 }
+async function expectRegistrationGrant(email: string) {
+  const user = await env.DB.prepare('SELECT id FROM "user" WHERE email=?')
+    .bind(email)
+    .first<{ id: string }>();
+  expect(user).toBeTruthy();
+  await runInDurableObject(env.ACCOUNTS.getByName(user!.id), (_, state) => {
+    expect(
+      state.storage.sql.exec("SELECT id, amount FROM credit_ledger WHERE kind='free'").toArray(),
+    ).toEqual([{ id: "grant:free:total", amount: 500000 }]);
+  });
+}
 beforeAll(async () => {
   for (const migration of [
+    accountRoutes,
     authMigration,
     referralMigration,
     emailMigration,
@@ -293,7 +311,9 @@ describe("signup analytics follows actual account creation", () => {
     { [ANALYTICS_SESSION_HEADER]: "optout-session", dnt: "1" },
     { [ANALYTICS_SESSION_HEADER]: "optout-session", "sec-gpc": "1" },
   ])("does not attribute missing, invalid or opted-out context: %j", async (headers) => {
-    expect((await signup(email(), headers)).status).toBe(200);
+    const address = email();
+    expect((await signup(address, headers)).status).toBe(200);
+    await expectRegistrationGrant(address);
     expect(await attributions()).toEqual([]);
   });
 
@@ -301,8 +321,10 @@ describe("signup analytics follows actual account creation", () => {
     "attributes new %s accounts, but not returning logins",
     async (provider) => {
       const sessionId = await landing("/bring-your-own-api-key");
-      mockOAuth(email());
+      const address = email();
+      mockOAuth(address);
       await oauth(provider, sessionId);
+      await expectRegistrationGrant(address);
       const first = await attributions();
       expect(first).toHaveLength(1);
       expect(first[0]).toMatchObject({
@@ -310,6 +332,7 @@ describe("signup analytics follows actual account creation", () => {
         landing_path: "/bring-your-own-api-key",
       });
       await oauth(provider, "returning-session");
+      await expectRegistrationGrant(address);
       expect(await attributions()).toEqual(first);
     },
   );

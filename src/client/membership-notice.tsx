@@ -4,7 +4,7 @@ import { membershipExpiry } from "./membership";
 import { PLUGIN_LIMITS } from "../shared/plugin-access";
 import { WECHAT_LINK_LIMITS } from "../shared/wechat-links";
 import { dashboardCopy, formatCopy } from "../shared/i18n/dashboard";
-import { useLocale } from "./locale";
+import { localizedHref, useLocale } from "./locale";
 import "./membership-notice.css";
 
 export function MembershipNotice() {
@@ -38,7 +38,7 @@ export function MembershipNotice() {
         <p>{details.join(locale === "zh-CN" || locale === "ja" ? "" : " ")}</p>
       </div>
       <div className="membership-notice-actions">
-        <Link className="button small" to={`${base}/billing`}>
+        <Link className="button small" to={localizedHref(locale, `${base}/billing`)}>
           {copy.viewPlan}
         </Link>
         {expired && pausedPlugins > 0 && <Link to={`${base}/plugins`}>{copy.managePlugins}</Link>}

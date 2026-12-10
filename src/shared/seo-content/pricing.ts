@@ -1,6 +1,6 @@
 import type { SeoPage } from "../seo-pages";
 import { BILLING_OFFERS } from "../billing-offers";
-import { DAILY_CREDIT_DEFAULTS, TOPUP_PATH } from "../credits";
+import { PLAN_CREDIT_DEFAULTS, TOPUP_PATH } from "../credits";
 import { WECHAT_LINK_LIMITS } from "../wechat-links";
 import { DEFAULT_LOCALE, type Locale } from "../i18n";
 import { pricingCopyFor } from "../i18n/copy";
@@ -20,7 +20,7 @@ export const pricingPage: SeoPage = {
   path: "/pricing",
   kind: "pricing",
   title: `免费版与 Plus 定价 · Plus ${monthlyPrice}，支持小薇与文件输入`,
-  description: `比较微伴免费版与 Plus 的小薇、附件输入、插件、微信连接和网页聊天记录权益，试算每天的 credits 用量。Plus ${monthlyPrice}或 ${yearlyPrice}，单次购买，不自动续费。模型 API 费用另付。`,
+  description: `比较微伴免费版与 Plus 的小薇、附件输入、插件、微信连接和网页聊天记录权益，免费版一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits，可试算每天用量。Plus ${monthlyPrice}或 ${yearlyPrice}，单次购买，不自动续费。模型 API 费用另付。`,
   eyebrow: "价格与方案",
   h1: "免费开始，按需升级 Plus",
   lede: intro,
@@ -38,12 +38,12 @@ export const pricingPage: SeoPage = {
     },
     {
       question: "credits 怎么用？每天的额度会累积吗？",
-      answer: `credits 是平台用量额度。文字按输入、输出和历史上下文计量，例如一次 1000 输入 tokens、1000 输出 tokens 约消耗 1.8 credits；生成图片每张另计 5 credits，描述文字另计。免费版每天赠送 ${DAILY_CREDIT_DEFAULTS.free}、Plus 每天 ${DAILY_CREDIT_DEFAULTS.plus} credits，当天有效、不累积。服务通知的 Webhook 推送不扣 credits。`,
+      answer: `credits 是平台用量额度。文字按输入、输出和历史上下文计量，例如一次 1000 输入 tokens、1000 输出 tokens 约消耗 1.8 credits；生成图片每张另计 5 credits，描述文字另计。免费版一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits，未使用余额跨日保留。Plus 每天赠送 ${PLAN_CREDIT_DEFAULTS.plus} credits，当天有效、不累积。服务通知的 Webhook 推送不扣 credits。`,
       guide: { label: "查看完整计费规则", href: "/docs/credits" },
     },
     {
       question: "额度用完了怎么办？",
-      answer: `可以等第二天赠额重置，或单独购买加油包：${packs}。加油包无需 Plus，购买的 credits 长期有效；购买加油包不会解锁 Plus 专属功能。`,
+      answer: `免费赠额用完后仍可使用邀请奖励。余额耗尽时可开通 Plus 或购买加油包：${packs}。加油包无需 Plus，购买的 credits 长期有效；购买加油包不会解锁 Plus 专属功能。`,
       guide: { label: "查看 credits 加油包", href: "/app" + TOPUP_PATH },
     },
     {

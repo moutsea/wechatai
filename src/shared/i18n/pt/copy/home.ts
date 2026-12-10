@@ -6,7 +6,7 @@
  * plugin-limit modules. This file supplies wording only, never a second source
  * of amounts or commercial terms.
  */
-import { DAILY_CREDIT_DEFAULTS } from "../../../credits";
+import { PLAN_CREDIT_DEFAULTS } from "../../../credits";
 import { PLUGIN_LIMITS } from "../../../plugin-access";
 import { PLUS_MONTHLY_YUAN, PLUS_YEARLY_YUAN, approxYuan } from "../../../pricing-copy";
 import { WECHAT_LINK_LIMITS } from "../../../wechat-links";
@@ -46,6 +46,7 @@ export const homeCopyPt = {
       action: "Escolher Plus anual",
     },
     features: {
+      freeCreditsPrefix: "Uma única vez",
       creditsPrefix: "Todos os dias",
       creditsSuffix: "credits",
       wechatConnections: (count: number) =>
@@ -71,7 +72,7 @@ export const homeCopyPt = {
     ctaWorkspace: "Abrir o painel",
     ctaStart: "Comece grátis",
     how: "Veja como conectar",
-    note: `Todos os dias, ${DAILY_CREDIT_DEFAULTS.free} credits grátis; traga sua própria API key de modelo e as taxas do modelo são cobradas pelo provedor.`,
+    note: `Uma única vez, ${PLAN_CREDIT_DEFAULTS.free} credits grátis; traga sua própria API key de modelo e as taxas do modelo são cobradas pelo provedor.`,
     imageAlt:
       "DeepSeek, Claude, GPT, Muse, Hermes e OpenClaw acima, conectados por linhas ao WeChat abaixo.",
   },
@@ -80,7 +81,7 @@ export const homeCopyPt = {
     title: "Comece grátis e desbloqueie mais com o Plus",
     intro:
       "Comece com o plano Free para perguntas do dia a dia. Escolha o Plus para mais credits, mais conexões do WeChat e a Xiaowei AI.",
-    note: "Os credits são a cota de uso da plataforma Wechatai, descontada conforme o uso. As assinaturas são compras avulsas, sem renovação automática; os credits diários não acumulam. As taxas de API do modelo são pagas separadamente ao provedor.",
+    note: `Os credits são a cota de uso da plataforma Wechatai, descontada conforme o uso. O Free recebe ${PLAN_CREDIT_DEFAULTS.free} credits uma única vez e mantém o saldo não usado entre dias. Os credits diários do Plus não acumulam. As assinaturas são compras avulsas, sem renovação automática; as taxas de API do modelo são pagas separadamente ao provedor.`,
     noteSecond:
       "A Xiaowei AI usa o modelo que você configurar; o número de execuções e o status do serviço aparecem na página do plugin. Os planos mensal e anual incluem os mesmos benefícios.",
     estimate: "Como funcionam os credits? Estime seu uso diário",
@@ -128,12 +129,12 @@ export const homeCopyPt = {
     },
     {
       question: "O plano Free inclui credits? Eles expiram?",
-      answer: `Sim. O plano Free é grátis para sempre e inclui ${number(DAILY_CREDIT_DEFAULTS.free)} credits por dia, ${WECHAT_LINK_LIMITS.free} conexão do WeChat e ${PLUGIN_LIMITS.free} configuração de plugin. Os credits diários valem para o dia e não acumulam; as taxas de API do modelo são cobradas separadamente pelo provedor.`,
+      answer: `Sim. O plano Free é grátis para sempre e inclui ${number(PLAN_CREDIT_DEFAULTS.free)} credits no total, ${WECHAT_LINK_LIMITS.free} conexão do WeChat e ${PLUGIN_LIMITS.free} configuração de plugin. O saldo gratuito não expira; as taxas de API do modelo são cobradas separadamente pelo provedor.`,
       guide: { href: "/pricing#estimate", label: "Estime seu uso diário" },
     },
     {
       question: "Quanto custa o Plus e o que ele adiciona?",
-      answer: `O Plus custa ¥${PLUS_MONTHLY_YUAN}/mês ou ¥${PLUS_YEARLY_YUAN}/ano, com ${number(DAILY_CREDIT_DEFAULTS.plus)} credits por dia, ${WECHAT_LINK_LIMITS.plus} conexões do WeChat, configurações de plugins ilimitadas, entrada de imagens e arquivos e o assistente em nuvem Xiaowei AI. A Xiaowei precisa de um modelo configurado, e as taxas de API do modelo são cobradas separadamente. Os planos mensal e anual têm os mesmos benefícios; ambos são compras avulsas, sem renovação automática.`,
+      answer: `O Plus custa ¥${PLUS_MONTHLY_YUAN}/mês ou ¥${PLUS_YEARLY_YUAN}/ano, com ${number(PLAN_CREDIT_DEFAULTS.plus)} credits por dia, ${WECHAT_LINK_LIMITS.plus} conexões do WeChat, configurações de plugins ilimitadas, entrada de imagens e arquivos e o assistente em nuvem Xiaowei AI. A Xiaowei precisa de um modelo configurado, e as taxas de API do modelo são cobradas separadamente. Os planos mensal e anual têm os mesmos benefícios; ambos são compras avulsas, sem renovação automática.`,
       guide: { href: "/docs/cloud-agent", label: "Saiba o que a Xiaowei pode fazer" },
     },
     {

@@ -2,7 +2,7 @@
  * 首页问答与 FAQPage 结构化数据共用的事实源。
  * 价格与额度来自共享常量，教程链接在可见回答后展示。
  */
-import { DAILY_CREDIT_DEFAULTS } from "./credits";
+import { PLAN_CREDIT_DEFAULTS } from "./credits";
 import { homeCopy as homeCopyEn } from "./i18n/en/copy/home";
 import { homeCopy as homeCopyEs } from "./i18n/es/copy/home";
 import { homeCopyPt } from "./i18n/pt/copy/home";
@@ -30,12 +30,12 @@ export const LANDING_FAQ: readonly LandingFaqItem[] = [
   },
   {
     question: "免费版有额度吗？会过期吗？",
-    answer: `有。免费版永久免费，每天赠送 ${DAILY_CREDIT_DEFAULTS.free} credits，支持 ${WECHAT_LINK_LIMITS.free} 个微信连接、${PLUGIN_LIMITS.free} 个插件配置。每日赠额当天有效，用不完不累积；模型 API 费用另付服务商。`,
+    answer: `有。免费版永久免费，一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits，支持 ${WECHAT_LINK_LIMITS.free} 个微信连接、${PLUGIN_LIMITS.free} 个插件配置。一次性赠额长期有效，用完后不再补发；模型 API 费用另付服务商。`,
     guide: { href: "/pricing#estimate", label: "估算自己的每日用量" },
   },
   {
     question: "Plus 多少钱？比免费版多什么？",
-    answer: `Plus ${yuan(PLUS_MONTHLY_YUAN)}/月或 ${yuan(PLUS_YEARLY_YUAN)}/年，每天 ${DAILY_CREDIT_DEFAULTS.plus} credits、${WECHAT_LINK_LIMITS.plus} 个微信连接，插件配置不限，支持图片与文件输入，还可启用小薇 AI 云端助手。小薇需配置模型，模型 API 费用另付；月付与年付权益相同，单次购买，不自动续费。`,
+    answer: `Plus ${yuan(PLUS_MONTHLY_YUAN)}/月或 ${yuan(PLUS_YEARLY_YUAN)}/年，每天 ${PLAN_CREDIT_DEFAULTS.plus} credits、${WECHAT_LINK_LIMITS.plus} 个微信连接，插件配置不限，支持图片与文件输入，还可启用小薇 AI 云端助手。小薇需配置模型，模型 API 费用另付；月付与年付权益相同，单次购买，不自动续费。`,
     guide: { href: "/docs/cloud-agent", label: "了解小薇能做什么与使用条件" },
   },
   {

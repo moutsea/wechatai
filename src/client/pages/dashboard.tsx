@@ -18,9 +18,10 @@ import { Empty, relativeTime, renderCommandCopy, SectionTitle } from "../ui";
 import { ChannelIcon } from "../channel-icon";
 import { membershipExpiry } from "../membership";
 import { formatCredits, type ChatSession } from "../../shared/types";
+import { shanghaiDay } from "../../shared/analytics";
 import { ActivationChecklist, DashboardOnboarding } from "./dashboard-onboarding";
 import { trackFunnel } from "../analytics-client";
-import { useLocale } from "../locale";
+import { localizedHref, useLocale } from "../locale";
 import { dashboardCopy, formatCopy, localizedSessionTitle } from "../../shared/i18n/dashboard";
 import { lowDailyAllowance, TOPUP_PATH } from "../../shared/credits";
 export function Dashboard() {
@@ -28,8 +29,10 @@ export function Dashboard() {
   const { locale } = useLocale();
   const copy = dashboardCopy[locale].dashboard;
   const source = dashboardCopy["zh-CN"].dashboard;
-  const reminderKey = data && lowDailyAllowance(data.wallet.daily, data.wallet.dailyGrant)
-    ? JSON.stringify([user.email, data.wallet.resetsAt])
+  const reminderRemaining = data?.plan === "plus" ? data.wallet.daily : data?.wallet.freeRemaining;
+  const reminderGrant = data?.plan === "plus" ? data.wallet.dailyGrant : data?.wallet.freeTotal;
+  const reminderKey = data && lowDailyAllowance(reminderRemaining ?? 0, reminderGrant ?? 0)
+    ? JSON.stringify([user.email, data.plan, shanghaiDay()])
     : null;
   const claim = useRef<{ key: string; result: Promise<{ show: boolean }> } | null>(null);
   const [shownFor, setShownFor] = useState<string | null>(null);
@@ -175,10 +178,10 @@ export function Dashboard() {
               ) : data.planUntil > 0 ? (
                 copy.expired
               ) : (
-                formatCopy(copy.dailyGrant, { credits: credits(data.wallet.dailyGrant) })
+                formatCopy(copy.freeGrant, { credits: credits(data.wallet.freeTotal) })
               )}
             </span>
-            <Link to={`${base}/billing`}>
+            <Link to={localizedHref(locale, `${base}/billing`)}>
               {data.plan === "plus" ? copy.renew : copy.upgrade}
               <ArrowUpRight size={12} aria-hidden="true" />
             </Link>
@@ -195,7 +198,7 @@ export function Dashboard() {
           </strong>
           <p>
             {formatCopy(copy.spentToday, { credits: credits(data.wallet.spentToday) })}
-            <Link to={`${base}/credits`}>
+            <Link to={localizedHref(locale, `${base}/credits`)}>
               {copy.creditDetails}
               <ArrowUpRight size={12} />
             </Link>
@@ -299,7 +302,7 @@ export function Dashboard() {
                   </div>
                   <Link
                     className="button secondary small"
-                    to={`${base}/billing`}
+                    to={localizedHref(locale, `${base}/billing`)}
                     onClick={() => trackFunnel("paywall_click", { surface: "dashboard_recent" })}
                   >
                     {copy.learnPlus}
@@ -437,7 +440,7 @@ export function Dashboard() {
             </div>
             {reminderKey && shownFor === reminderKey && (
               <p>
-                <Link className="text-link" to={base + TOPUP_PATH}>
+                <Link className="text-link" to={localizedHref(locale, base + TOPUP_PATH)}>
                   {copy.topupReminder} <ArrowRight size={14} aria-hidden="true" />
                 </Link>
               </p>

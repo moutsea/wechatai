@@ -16,11 +16,24 @@ func (a *App) refreshAllowance(ctx context.Context, tx *sql.Tx, until, now int64
 	if err := wallet.Reap(ctx, tx); err != nil {
 		return err
 	}
-	units := a.Config.FreeDailyUnits
 	if until > now {
-		units = a.Config.PlusDailyUnits
+		return wallet.Daily(ctx, tx, a.Config.PlusDailyUnits)
 	}
-	return wallet.Daily(ctx, tx, units)
+	return a.grantFreeAllowance(ctx, tx)
+}
+
+func (a *App) grantFreeAllowance(ctx context.Context, tx *sql.Tx) error {
+	wallet := credits.Wallet{Now: a.Now}
+	return wallet.Grant(ctx, tx, "free:total", "free", a.Config.FreeTotalUnits, credits.MaxUnits, "免费版一次性赠额")
+}
+
+// An upgrade can arrive before the rollout scan reaches a Free account.
+func (a *App) initializeFreeAllowance(ctx context.Context, tx *sql.Tx, now int64) error {
+	until, err := membership.PlanUntil(ctx, tx)
+	if err != nil || until > now {
+		return err
+	}
+	return a.grantFreeAllowance(ctx, tx)
 }
 
 func (a *App) applyPayment(ctx context.Context, command rpc.Command) (json.RawMessage, error) {
@@ -34,6 +47,9 @@ func (a *App) applyPayment(ctx context.Context, command rpc.Command) (json.RawMe
 	}
 	err = a.write(ctx, command, func(tx *sql.Tx) error {
 		now := a.Now().UnixMilli()
+		if err := a.initializeFreeAllowance(ctx, tx, now); err != nil {
+			return err
+		}
 		effect, err := membership.ApplyPayment(ctx, tx, event, now)
 		if err != nil {
 			return err
@@ -100,6 +116,9 @@ func (a *App) adminGiftPlus(ctx context.Context, command rpc.Command) (json.RawM
 		var err error
 		var created bool
 		now := a.Now().UnixMilli()
+		if err := a.initializeFreeAllowance(ctx, tx, now); err != nil {
+			return err
+		}
 		gift, created, err = membership.Give(ctx, tx, input.ID, actor, input.Reason, now)
 		if err != nil {
 			return err

@@ -3,7 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { getPageSeo } from "../src/shared/seo";
-import { DAILY_CREDIT_DEFAULTS } from "../src/shared/credits";
+import { PLAN_CREDIT_DEFAULTS } from "../src/shared/credits";
 import { BILLING_PRICE_CHECKED_AT } from "../src/shared/billing-offers";
 import { PLUGIN_LIMITS } from "../src/shared/plugin-access";
 import { WECHAT_LINK_LIMITS } from "../src/shared/wechat-links";
@@ -158,7 +158,7 @@ it("compares the enforced plan limits and Plus access in matching rows", async (
     `${PLUGIN_LIMITS.free} 个`,
     "不支持",
     "不支持",
-    `${DAILY_CREDIT_DEFAULTS.free} credits`,
+    `一次共 ${PLAN_CREDIT_DEFAULTS.free}`,
   ]);
   const plusValues = [
     "支持",
@@ -166,7 +166,7 @@ it("compares the enforced plan limits and Plus access in matching rows", async (
     "不限",
     "支持",
     "支持",
-    `${DAILY_CREDIT_DEFAULTS.plus} credits`,
+    `每天 ${PLAN_CREDIT_DEFAULTS.plus}`,
   ];
   expect(values("month")).toEqual(plusValues);
   expect(values("year")).toEqual(plusValues);
@@ -177,7 +177,7 @@ it("compares the enforced plan limits and Plus access in matching rows", async (
     "插件配置",
     "图片与文件输入",
     "网页查看聊天记录",
-    "每日赠额",
+    "赠送 credits",
   ]);
   expect(rows.map((row) => row.querySelector("td:last-child")?.textContent)).toEqual(plusValues);
   expect(rows.map((row) => row.querySelector("td")?.textContent)).toEqual(values("free"));

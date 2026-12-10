@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { DAILY_CREDIT_DEFAULTS } from "../shared/credits";
+import { PLAN_CREDIT_DEFAULTS } from "../shared/credits";
 import { landingFaq } from "../shared/landing-faq";
 import { homeCopyFor } from "../shared/i18n/copy";
 import { homeCopy as homeCopyJa } from "../shared/i18n/ja/copy/home";
@@ -74,6 +74,7 @@ interface LandingPlan {
 const homeCopyZh = {
   plans: {
     features: {
+      freeCreditsPrefix: "一次性赠送",
       creditsPrefix: "每天",
       creditsSuffix: "credits",
       wechatConnections: () => "个微信连接",
@@ -97,14 +98,14 @@ const homeCopyZh = {
     ctaWorkspace: "进入工作台",
     ctaStart: "开始配置",
     how: "看看怎么连接",
-    note: `每天赠送 ${DAILY_CREDIT_DEFAULTS.free} credits；模型需自备 API Key，费用另付。`,
+    note: `一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits；模型需自备 API Key，费用另付。`,
     imageAlt: "DeepSeek、Claude、GPT、Muse、Hermes、OpenClaw 在上方，通过连接线汇入下方的微信。",
   },
   ctaSteps: "免费开始",
   pricingSection: {
     title: "免费开始，Plus 解锁更多",
     intro: "日常问答先用免费版。更多额度、多微信连接和小薇 AI，选择 Plus。",
-    note: "credits 是微伴的平台用量额度，按使用量扣除。会员单次购买，不自动续费；每日赠额不累积。模型 API 费用另付服务商。",
+    note: `credits 是微伴的平台用量额度，按使用量扣除。免费版一次赠送 ${PLAN_CREDIT_DEFAULTS.free} credits，未用余额跨日保留；Plus 每日赠额当天有效、不累积。会员单次购买，不自动续费。模型 API 费用另付服务商。`,
     noteSecond:
       "小薇 AI 使用你配置的模型，执行次数与服务状态以插件页为准。月付与年付享有相同权益。",
     estimate: "额度怎么用？估算每日用量",
@@ -152,8 +153,8 @@ function LandingPlanFeatures({ plus }: { plus: boolean }) {
       <li>
         <Check size={16} aria-hidden="true" />
         <span>
-          {copy.creditsPrefix} <strong>{DAILY_CREDIT_DEFAULTS[plus ? "plus" : "free"]}</strong>{" "}
-          {copy.creditsSuffix}
+          {plus ? copy.creditsPrefix : copy.freeCreditsPrefix}{" "}
+          <strong>{PLAN_CREDIT_DEFAULTS[plus ? "plus" : "free"]}</strong> {copy.creditsSuffix}
         </span>
       </li>
       <li>

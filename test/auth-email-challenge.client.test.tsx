@@ -60,6 +60,24 @@ afterEach(async () => {
 });
 
 it.each([
+  ["zh-CN", "/app", "一次性赠送 500 credits"],
+  ["en", "/en/app", "500 credits total"],
+  ["ja", "/ja/app", "初回のみ 500"],
+  ["ko", "/ko/app", "한 번만 500"],
+  ["es", "/es/app", "500 créditos en total"],
+  ["pt", "/pt/app", "Uma única vez, 500"],
+])("shows the one-time grant at registration from %s", async (locale, target, grant) => {
+  await act(async () =>
+    root.render(
+      <MemoryRouter initialEntries={["/register?returnTo=" + encodeURIComponent(target)]}>
+        <AuthPage register />
+      </MemoryRouter>,
+    ),
+  );
+  expect(container.querySelector(`p[lang="${locale}"]`)?.textContent).toContain(grant);
+});
+
+it.each([
   ["/register", "email_signup", "/api/auth/sign-up/email", <AuthPage register />],
   ["/verify-email", "email_resend", "/api/auth/send-verification-email", <VerifyEmailPage />],
   ["/forgot-password", "email_reset", "/api/auth/request-password-reset", <ForgotPasswordPage />],

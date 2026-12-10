@@ -4,7 +4,7 @@
  * from the existing billing, credit, link and plugin modules.
  */
 import { BILLING_OFFERS } from "../../../billing-offers";
-import { DAILY_CREDIT_DEFAULTS, TOPUP_PATH } from "../../../credits";
+import { PLAN_CREDIT_DEFAULTS, TOPUP_PATH } from "../../../credits";
 import { approxYuan } from "../../../pricing-copy";
 import { PLUGIN_LIMITS } from "../../../plugin-access";
 import { WECHAT_LINK_LIMITS } from "../../../wechat-links";
@@ -20,8 +20,8 @@ const packs = BILLING_OFFERS.filter((offer) => offer.kind === "credits")
 
 export const pricingCopy = {
   seo: {
-    title: `Precios: ${DAILY_CREDIT_DEFAULTS.free} créditos gratis al día, Plus ${monthlyPrice}`,
-    description: `Compara Wechatai Gratis y Plus: créditos diarios, conexiones de WeChat, plugins, archivos adjuntos y Xiaowei IA. Gratis incluye ${DAILY_CREDIT_DEFAULTS.free} créditos al día; Plus cuesta ${monthlyPrice} o ${yearlyPrice}, un pago único sin renovación automática. Las tarifas de la API del modelo se facturan por separado.`,
+    title: `Precios: ${PLAN_CREDIT_DEFAULTS.free} créditos gratis en total, Plus ${monthlyPrice}`,
+    description: `Compara Wechatai Gratis y Plus: créditos diarios, conexiones de WeChat, plugins, archivos adjuntos y Xiaowei IA. Gratis incluye ${PLAN_CREDIT_DEFAULTS.free} créditos en total; Plus cuesta ${monthlyPrice} o ${yearlyPrice}, un pago único sin renovación automática. Las tarifas de la API del modelo se facturan por separado.`,
     eyebrow: "Precios y planes",
     h1: "Empieza gratis y pasa a Plus cuando necesites más",
     lede: "El plan gratuito cubre las preguntas del día a día. Plus añade más créditos y Xiaowei IA. Trae tu propia clave de API del modelo; el proveedor factura las tarifas del modelo por separado.",
@@ -43,12 +43,12 @@ export const pricingCopy = {
       },
       {
         question: "¿Cómo funcionan los créditos? ¿Se acumulan los diarios?",
-        answer: `Los créditos son la cuota de uso de la plataforma. El texto se mide por entrada, salida e historial de la conversación: por ejemplo, 1.000 tokens de entrada y 1.000 de salida en una solicitud cuestan unos 1,8 créditos. La generación de imágenes cuesta 5 créditos por imagen, más el texto de la descripción. Gratis incluye ${DAILY_CREDIT_DEFAULTS.free} créditos al día y Plus incluye ${DAILY_CREDIT_DEFAULTS.plus}; los créditos valen para el día y no se acumulan. Las notificaciones de servicio por webhook no consumen créditos.`,
+        answer: `Los créditos son la cuota de uso de la plataforma. El texto se mide por entrada, salida e historial de la conversación: por ejemplo, 1.000 tokens de entrada y 1.000 de salida en una solicitud cuestan unos 1,8 créditos. La generación de imágenes cuesta 5 créditos por imagen, más el texto de la descripción. Gratis recibe ${PLAN_CREDIT_DEFAULTS.free} créditos una sola vez y conserva el saldo no usado entre días. Plus incluye ${PLAN_CREDIT_DEFAULTS.plus} créditos al día; los créditos de Plus valen para ese día y no se acumulan. Las notificaciones de servicio por webhook no consumen créditos.`,
         guide: { label: "Ver las reglas completas de facturación", href: "/docs/credits" },
       },
       {
         question: "¿Qué pasa cuando se acaban los créditos?",
-        answer: `Espera a que la asignación diaria se restablezca al día siguiente o compra un paquete de recarga: ${packs}. Las recargas no requieren Plus y los créditos comprados no caducan. Comprar una recarga no desbloquea las funciones exclusivas de Plus.`,
+        answer: `Puedes seguir usando los créditos por invitaciones. Si se agota el saldo, activa Plus o compra un paquete de recarga: ${packs}. Las recargas no requieren Plus y los créditos comprados no caducan. Comprar una recarga no desbloquea las funciones exclusivas de Plus.`,
         guide: { label: "Ver paquetes de créditos", href: "/app" + TOPUP_PATH },
       },
       {
@@ -125,9 +125,9 @@ export const pricingCopy = {
       interval === "year" ? "Plus anual" : "Plus mensual",
     features: [
       {
-        label: "Créditos al día",
-        free: DAILY_CREDIT_DEFAULTS.free,
-        plus: DAILY_CREDIT_DEFAULTS.plus,
+        label: "Créditos",
+        free: `${PLAN_CREDIT_DEFAULTS.free} en total`,
+        plus: `${PLAN_CREDIT_DEFAULTS.plus} / día`,
       },
       {
         label: "Conexiones de WeChat",
@@ -144,7 +144,7 @@ export const pricingCopy = {
         href: "/docs/cloud-agent",
       },
     ],
-    highlights: ["Créditos al día", "Conexiones de WeChat", "Configuraciones de plugins"],
+    highlights: ["Créditos", "Conexiones de WeChat", "Configuraciones de plugins"],
     supported: "Compatible",
     unsupported: "No compatible",
     comparisonCaption:
@@ -153,7 +153,7 @@ export const pricingCopy = {
     common:
       "Todos los planes incluyen chat con modelos, generación de imágenes con IA, juego de rol y notificaciones de servicio gratuitas.",
     fineprint:
-      "Plus es un pago único sin renovación automática; los planes mensual y anual incluyen los mismos beneficios. Los créditos diarios valen para el día y no se acumulan.",
+      `Plus es un pago único sin renovación automática; los planes mensual y anual incluyen los mismos beneficios. Los créditos de Plus se conceden a diario y no se acumulan. Gratis recibe ${PLAN_CREDIT_DEFAULTS.free} créditos una sola vez y conserva el saldo no usado entre días.`,
     checked: "Precios comprobados el",
   },
   estimator: {
@@ -172,7 +172,7 @@ export const pricingCopy = {
     creditsUnit: "créditos",
     platformLabel: "Uso de Wechatai / día",
     platformHint: (free: number, plus: number) =>
-      `Gratis incluye ${free} al día; Plus incluye ${plus}. Los créditos diarios no se acumulan.`,
+      `Gratis incluye ${free} en total; Plus incluye ${plus} al día. Los créditos diarios no se acumulan.`,
     providerLabel: "Coste del modelo del proveedor / día",
     providerValue: (amount: string) => `Unos ¥${amount}`,
     providerEmpty: "Introduce un precio para ver la estimación",

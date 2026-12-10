@@ -26,6 +26,9 @@ for (const section of [
     dashboardLocales.set(`/${locale}/app/${section}`, LOCALE_DEFINITIONS[locale].htmlLang);
   }
 }
+for (const section of ["billing", "credits"]) {
+  dashboardLocales.set(`/ja/app/${section}`, LOCALE_DEFINITIONS.ja.htmlLang);
+}
 const htmlFile = (path) => (path === "/" ? "index.html" : `${path.slice(1)}.html`);
 const agentIndexLinks = [
   "(https://wechatai.app/wechat-muse)",
@@ -384,6 +387,24 @@ assert.equal(
   "WeChat AI: JSON-LD description matches meta description",
 );
 
+for (const model of ["kimi", "qwen", "glm"]) {
+  for (const [prefix, grants] of [
+    ["", /Free 免费版一次性赠送 500 credits，Plus 每日赠送 1000 credits/],
+    ["en/", /Free receives a one-time grant of 500 credits, while Plus receives 1000 credits daily/],
+  ]) {
+    const file = `${prefix}wechat-${model}.html`;
+    const html = await read(file);
+    const graph = JSON.parse(
+      html.match(/<script type="application\/ld\+json" data-seo>(.*?)<\/script>/)[1],
+    )["@graph"];
+    const questions = graph.find((item) => item["@type"] === "FAQPage").mainEntity;
+    const answer = questions.find((item) => grants.test(item.acceptedAnswer.text))?.acceptedAnswer.text;
+    assert(answer, `${file}: FAQPage answer explains Free and Plus credits`);
+    const visibleFaq = html.match(/<section[^>]+id="faq"[^>]*>.*?<\/section>/s)?.[0];
+    assert(visibleFaq?.includes(`<p>${answer}</p>`), `${file}: visible FAQ matches JSON-LD`);
+  }
+}
+
 const englishQwen = await read("en/wechat-qwen.html");
 const qwenAnswer = englishQwen.match(/<section[^>]+id="faq"[^>]*>.*?<details>.*?<p>(.*?)<\/p>/s)?.[1];
 assert(qwenAnswer, "Qwen: first visible FAQ answer");
@@ -461,7 +482,7 @@ assert(dynamicStart >= 0, "_redirects keeps the splat rewrite");
 assert(ruleLines.length - dynamicStart <= 100, "_redirects stays within 100 dynamic rules");
 const staticRuleIndex = new Map(ruleLines.map((rule, index) => [rule, index]));
 for (const path of dashboardLocales.keys()) {
-  if (!/^\/(ko|pt)\/app\//.test(path)) continue;
+  if (!/^\/(ja|ko|pt)\/app\//.test(path)) continue;
   assert(
     staticRuleIndex.get(`${path} ${path} 200`) < dynamicStart,
     `${path}: private shell precedes the workspace fallback`,

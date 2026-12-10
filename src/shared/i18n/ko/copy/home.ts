@@ -5,7 +5,7 @@
  * WeChat-link and plugin-limit modules. This file only supplies wording; it is
  * not a second source for amounts or commercial terms.
  */
-import { DAILY_CREDIT_DEFAULTS } from "../../../credits";
+import { PLAN_CREDIT_DEFAULTS } from "../../../credits";
 import { PLUGIN_LIMITS } from "../../../plugin-access";
 import { PLUS_MONTHLY_YUAN, PLUS_YEARLY_YUAN, approxYuan } from "../../../pricing-copy";
 import { WECHAT_LINK_LIMITS } from "../../../wechat-links";
@@ -61,6 +61,7 @@ export const homeCopy = {
       action: "연간 Plus 선택",
     },
     features: {
+      freeCreditsPrefix: "한 번만",
       creditsPrefix: "매일",
       creditsSuffix: "크레딧",
       wechatConnections: () => "개 위챗 연결",
@@ -84,7 +85,7 @@ export const homeCopy = {
     ctaWorkspace: "워크스페이스 열기",
     ctaStart: "시작하기",
     how: "연결 방법 보기",
-    note: `매일 ${DAILY_CREDIT_DEFAULTS.free} 크레딧을 무료로 제공합니다. 모델 API 키는 직접 준비하며 모델 요금은 서비스 제공자가 별도로 청구합니다.`,
+    note: `한 번만 ${PLAN_CREDIT_DEFAULTS.free} 크레딧을 무료로 제공합니다. 모델 API 키는 직접 준비하며 모델 요금은 서비스 제공자가 별도로 청구합니다.`,
     imageAlt:
       "DeepSeek, Claude, GPT, Muse, Hermes, OpenClaw가 위쪽에서 연결선을 통해 아래 위챗으로 이어집니다.",
   },
@@ -93,7 +94,7 @@ export const homeCopy = {
     title: "무료로 시작하고 Plus로 더 많은 기능을 여세요",
     intro:
       "일상적인 질문은 무료 플랜으로 시작하세요. 더 많은 크레딧과 위챗 연결, Xiaowei AI가 필요하면 Plus를 선택하세요.",
-    note: "크레딧은 Wechatai의 플랫폼 사용량이며 사용한 만큼 차감됩니다. 멤버십은 1회 구매로 자동 갱신되지 않으며 일일 크레딧은 이월되지 않습니다. 모델 API 요금은 서비스 제공자에게 별도로 지불합니다.",
+    note: `크레딧은 Wechatai의 플랫폼 사용량이며 사용한 만큼 차감됩니다. 무료 플랜은 ${PLAN_CREDIT_DEFAULTS.free} 크레딧을 한 번 지급하고 미사용 잔액은 다음 날에도 유지됩니다. Plus의 일일 크레딧은 이월되지 않습니다. 멤버십은 1회 구매로 자동 갱신되지 않으며 모델 API 요금은 서비스 제공자가 별도로 청구합니다.`,
     noteSecond:
       "Xiaowei AI는 직접 설정한 모델을 사용하며 실행 횟수와 서비스 상태는 플러그인 페이지에서 확인할 수 있습니다. 월간과 연간 플랜의 혜택은 같습니다.",
     estimate: "크레딧은 어떻게 쓸까요? 하루 사용량 예측",
@@ -137,12 +138,12 @@ export const homeCopy = {
     },
     {
       question: "무료 플랜에도 크레딧이 있나요? 만료되나요?",
-      answer: `있습니다. 무료 플랜은 영구 무료이며 매일 ${DAILY_CREDIT_DEFAULTS.free} 크레딧, 위챗 연결 ${WECHAT_LINK_LIMITS.free}개, 플러그인 설정 ${PLUGIN_LIMITS.free}개를 제공합니다. 일일 크레딧은 당일만 유효하며 이월되지 않고, 모델 API 요금은 서비스 제공자가 별도로 청구합니다.`,
+      answer: `있습니다. 무료 플랜은 영구 무료이며 한 번만 ${PLAN_CREDIT_DEFAULTS.free} 크레딧, 위챗 연결 ${WECHAT_LINK_LIMITS.free}개, 플러그인 설정 ${PLUGIN_LIMITS.free}개를 제공합니다. 무료 크레딧은 만료되지 않으며, 모델 API 요금은 서비스 제공자가 별도로 청구합니다.`,
       guide: { href: "/pricing#estimate", label: "하루 사용량 예측하기" },
     },
     {
       question: "Plus는 얼마이며 무엇이 추가되나요?",
-      answer: `Plus는 월 ¥${PLUS_MONTHLY_YUAN} 또는 연 ¥${PLUS_YEARLY_YUAN}이며 매일 ${DAILY_CREDIT_DEFAULTS.plus} 크레딧, 위챗 연결 ${WECHAT_LINK_LIMITS.plus}개, 무제한 플러그인 설정, 이미지 및 파일 입력, Xiaowei AI 클라우드 어시스턴트를 제공합니다. Xiaowei에는 설정된 모델이 필요하며 모델 API 요금은 별도로 청구됩니다. 월간과 연간 플랜의 혜택은 같고 모두 1회 구매로 자동 갱신되지 않습니다.`,
+      answer: `Plus는 월 ¥${PLUS_MONTHLY_YUAN} 또는 연 ¥${PLUS_YEARLY_YUAN}이며 매일 ${PLAN_CREDIT_DEFAULTS.plus} 크레딧, 위챗 연결 ${WECHAT_LINK_LIMITS.plus}개, 무제한 플러그인 설정, 이미지 및 파일 입력, Xiaowei AI 클라우드 어시스턴트를 제공합니다. Xiaowei에는 설정된 모델이 필요하며 모델 API 요금은 별도로 청구됩니다. 월간과 연간 플랜의 혜택은 같고 모두 1회 구매로 자동 갱신되지 않습니다.`,
       guide: { href: "/docs/cloud-agent", label: "Xiaowei로 할 수 있는 일 알아보기" },
     },
     {

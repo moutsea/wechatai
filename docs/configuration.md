@@ -72,7 +72,7 @@ Wrangler 的 `vars` 管理非敏感参数：
 | ------------------------------------------- | --------------------------------------------------------- |
 | `APP_URL`                                   | 当前站点源地址，用于登录、OAuth、支付和连接器             |
 | `PUBLIC_SITE_URL`                           | 微信教程等公开链接的源地址；自部署改成自己的域名          |
-| `FREE_DAILY_CREDITS` / `PLUS_DAILY_CREDITS` | 每日 100 / 1,000 credits                                  |
+| `FREE_TOTAL_CREDITS` / `PLUS_DAILY_CREDITS` | Free 一次 500 / Plus 每日 1,000 credits。Free 配置留空时使用默认值，显式填 `0` 时发放 0。 |
 | `FREE_ASSISTANTS` / `PLUS_ASSISTANTS`       | 历史命名，实际为渠道上限 3 / 20                           |
 | `FREE_SESSIONS` / `PLUS_SESSIONS`           | 会话上限 10 / 200                                         |
 | `LLM_ALLOWED_HOSTS`                         | 可选上游域名限制，不能放 API Key                          |

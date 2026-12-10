@@ -1,7 +1,7 @@
 import { AudioLines, FileText } from "lucide-react";
 import { BILLING_OFFERS } from "../../shared/billing-offers";
 import { estimateTextCost } from "../../shared/cost-estimate";
-import { DAILY_CREDIT_DEFAULTS, OUTPUT_TOKEN_WEIGHT } from "../../shared/credits";
+import { PLAN_CREDIT_DEFAULTS, OUTPUT_TOKEN_WEIGHT } from "../../shared/credits";
 import { PLUGIN_LIMITS } from "../../shared/plugin-access";
 import { WECHAT_LINK_LIMITS } from "../../shared/wechat-links";
 import { useLocale } from "../locale";
@@ -147,8 +147,16 @@ export function DocMembershipPlans() {
             </span>
           </div>
           <div className="docs-membership-allowance">
-            <strong>{DAILY_CREDIT_DEFAULTS[plan].toLocaleString(numberFormat)}</strong>
-            <span>{en ? "credits / day" : "credits / 天"}</span>
+            <strong>{PLAN_CREDIT_DEFAULTS[plan].toLocaleString(numberFormat)}</strong>
+            <span>
+              {plan === "free"
+                ? en
+                  ? "credits total"
+                  : "credits · 一次性"
+                : en
+                  ? "credits / day"
+                  : "credits / 天"}
+            </span>
           </div>
           <ul>
             {en ? (

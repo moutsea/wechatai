@@ -22,6 +22,7 @@ export function authReturnPath(value: string | null): string {
       (url.pathname === DASHBOARD_PATH ||
         url.pathname.startsWith("/app/") ||
         url.pathname.startsWith("/ko/app/") ||
+        (localized?.locale === "ja" && (localized.path === "/app/billing" || localized.path === "/app/credits")) ||
         localized?.path === DASHBOARD_PATH ||
         ((localized?.locale === "pt" || localized?.locale === "es" || localized?.locale === "en") && localized.path.startsWith(`${DASHBOARD_PATH}/`)) ||
         url.pathname === "/pricing" ||

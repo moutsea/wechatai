@@ -1,6 +1,6 @@
 import type { SeoPage } from "../../seo-pages";
 import type { TranslationPage } from "../index";
-import { DAILY_CREDIT_DEFAULTS } from "../../credits";
+import { PLAN_CREDIT_DEFAULTS } from "../../credits";
 import { PLUS_MONTHLY_YUAN, PLUS_YEARLY_YUAN } from "../../pricing-copy";
 import { PLUGIN_LIMITS } from "../../plugin-access";
 import { WECHAT_LINK_LIMITS } from "../../wechat-links";
@@ -83,7 +83,7 @@ Wechatai はこの経路を使います。ご自身のモデル API キーとテ
 | 端末上の OpenClaw、Hermes エージェントを接続する | 連絡先を読み取る、友だちリストを取得する |
 | Plus で最大 ${WECHAT_LINK_LIMITS.plus} 個の WeChat リンクをバインドする | 友だちの自動追加、一斉送信、モーメンツ関連の操作 |
 
-Wechatai はモデルとエージェントを WeChat につなぐ中継・プラグインのプラットフォームです。自前の API を使う場合、モデルの費用は各 API プロバイダーに別途お支払いいただきます。テキスト部分は加重トークンでクレジットを計上し、無料プランは毎日 ${DAILY_CREDIT_DEFAULTS.free} クレジット、WeChat リンク ${WECHAT_LINK_LIMITS.free} 件、プラグイン ${PLUGIN_LIMITS.free} 件、Plus は月額 ¥${PLUS_MONTHLY_YUAN}（人民元）または年額 ¥${PLUS_YEARLY_YUAN}（人民元）です。
+Wechatai はモデルとエージェントを WeChat につなぐ中継・プラグインのプラットフォームです。自前の API を使う場合、モデルの費用は各 API プロバイダーに別途お支払いいただきます。テキスト部分は加重トークンでクレジットを計上し、無料プランは初回のみ ${PLAN_CREDIT_DEFAULTS.free} クレジット、WeChat リンク ${WECHAT_LINK_LIMITS.free} 件、プラグイン ${PLUGIN_LIMITS.free} 件、Plus は月額 ¥${PLUS_MONTHLY_YUAN}（人民元）または年額 ¥${PLUS_YEARLY_YUAN}（人民元）です。
 
 ${CLOUD_AGENT_COST_NOTE}設定方法は[小薇（Xiaowei）ガイド](/docs/cloud-agent)をご覧ください。`,
     },
@@ -100,7 +100,7 @@ ${CLOUD_AGENT_COST_NOTE}設定方法は[小薇（Xiaowei）ガイド](/docs/clou
   faq: [
     {
       question: "無料の WeChat ボットはありますか？",
-      answer: `あります。Wechatai の無料プランは無料で、毎日 ${DAILY_CREDIT_DEFAULTS.free} クレジットを付与し、WeChat リンク ${WECHAT_LINK_LIMITS.free} 件とプラグイン ${PLUGIN_LIMITS.free} 件をバインドできます。WeChat 側は ClawBot プラグイン経由です。自前のモデルを使う場合、API の呼び出し費用はモデルプロバイダーに別途お支払いいただくもので、クレジットとは別の請求です。小薇（Xiaowei）には Plus とサービスの開放が必要です。`,
+      answer: `あります。Wechatai の無料プランは無料で、初回のみ ${PLAN_CREDIT_DEFAULTS.free} クレジットを付与し、WeChat リンク ${WECHAT_LINK_LIMITS.free} 件とプラグイン ${PLUGIN_LIMITS.free} 件をバインドできます。WeChat 側は ClawBot プラグイン経由です。自前のモデルを使う場合、API の呼び出し費用はモデルプロバイダーに別途お支払いいただくもので、クレジットとは別の請求です。小薇（Xiaowei）には Plus とサービスの開放が必要です。`,
     },
     {
       question: "個人アカウントの WeChat ボットはアカウント停止になりますか？",

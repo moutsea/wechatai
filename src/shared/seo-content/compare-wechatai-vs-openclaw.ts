@@ -1,5 +1,5 @@
 import type { SeoPage } from "../seo-pages";
-import { DAILY_CREDIT_DEFAULTS } from "../credits";
+import { PLAN_CREDIT_DEFAULTS } from "../credits";
 import { PLUS_MONTHLY_YUAN, PLUS_YEARLY_YUAN } from "../pricing-copy";
 
 export const wechataiVsOpenclawPage: SeoPage = {
@@ -28,7 +28,7 @@ export const wechataiVsOpenclawPage: SeoPage = {
       {
         label: "价格",
         values: [
-          `Free 每天 ${DAILY_CREDIT_DEFAULTS.free} credits；Plus ¥${PLUS_MONTHLY_YUAN}/月或 ¥${PLUS_YEARLY_YUAN}/年；模型 API 费用另付服务商`,
+          `Free 一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits；Plus ¥${PLUS_MONTHLY_YUAN}/月或 ¥${PLUS_YEARLY_YUAN}/年；模型 API 费用另付服务商`,
           "本地推理不产生模型 API 费；使用云 API 时另按服务商规则计费。两种方式都要算设备或托管与维护成本；开源软件按项目许可证使用",
         ],
       },
@@ -82,7 +82,7 @@ export const wechataiVsOpenclawPage: SeoPage = {
       title: "成本不止模型费：把设备和维护列出来",
       body: `自建都要考虑设备或云主机以及维护时间。本地模型不产生模型 API 费用，但硬件、电费、带宽和运维时间仍是成本；使用云 API 时，还要按服务商的资费计算模型调用。只比较模型 token 单价会漏掉运行和维护成本。
 
-微伴的成本是 credits 加模型费：Free 每天 ${DAILY_CREDIT_DEFAULTS.free} credits，Plus 为 ¥${PLUS_MONTHLY_YUAN}/月或 ¥${PLUS_YEARLY_YUAN}/年，模型调用另付服务商。credits 只抵扣中转费，不等于模型免费。
+微伴的成本是 credits 加模型费：Free 一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits，Plus 为 ¥${PLUS_MONTHLY_YUAN}/月或 ¥${PLUS_YEARLY_YUAN}/年，模型调用另付服务商。credits 只抵扣中转费，不等于模型免费。
 
 在[费用估算器](/pricing#estimate)填入每轮输入与输出 tokens、每日轮数，工具会自动估算微伴的 credits 用量；另填服务商的输入与输出单价，可估算模型 API 费用。比较时，自建侧另算设备和维护成本，只有使用云 API 才计服务商费用。`,
     },

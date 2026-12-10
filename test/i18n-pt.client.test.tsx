@@ -172,7 +172,7 @@ describe("published Brazilian Portuguese pages", () => {
       "Comece grátis e faça upgrade para o Plus quando precisar",
     );
     expect(document.title).toBe(
-      "Preços: 100 credits grátis por dia, Plus ¥9.9/mês | Wechatai",
+      "Preços: 500 credits grátis no total, Plus ¥9.9/mês | Wechatai",
     );
 
     const planTitles = [...document.querySelectorAll(".plan h3")].map((node) => node.textContent);

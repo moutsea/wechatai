@@ -28,7 +28,7 @@ import {
   type CloudAgentStatus,
 } from "../shared/cloud-agent";
 import { admitCloudAgentTask } from "./cloud-agent-admission";
-import { DAILY_CREDIT_DEFAULTS, lowDailyAllowance, TOPUP_PATH } from "../shared/credits";
+import { PLAN_CREDIT_DEFAULTS, lowDailyAllowance, TOPUP_PATH } from "../shared/credits";
 import {
   PLUGIN_LIMITS,
   availablePluginIds,
@@ -1244,6 +1244,7 @@ export class PersonalAccount extends DurableObject<Env> {
     if (!this.ctx.id.equals(this.env.ACCOUNTS.idFromName(userId)))
       throw new Error("Account identity mismatch");
     if (!this.getSetting("ownerId", "")) this.setSetting("ownerId", userId);
+    if (this.plan() === "free") this.grantFreeAllowance();
   }
   // Server binding RPC; deliberately not exposed by the account api(action) dispatcher.
   adminStats(registeredAt?: number, collectionStart?: number) {
@@ -1281,6 +1282,7 @@ export class PersonalAccount extends DurableObject<Env> {
         previousPlanUntil,
         planUntil,
       };
+      if (this.plan() === "free") this.grantFreeAllowance();
       this.setSetting("planUntil", planUntil);
       this.refreshWallet();
       this.sql.exec("INSERT INTO membership_gifts VALUES (?,?)", input.id, JSON.stringify(gift));
@@ -3491,23 +3493,41 @@ export class PersonalAccount extends DurableObject<Env> {
     await this.scheduleWechat();
     return this.snapshot();
   }
-  private dailyGrants() {
+  private planGrants() {
+    const free = this.env.FREE_TOTAL_CREDITS;
     return {
-      free: numberSetting(this.env.FREE_DAILY_CREDITS, DAILY_CREDIT_DEFAULTS.free),
-      plus: numberSetting(this.env.PLUS_DAILY_CREDITS, DAILY_CREDIT_DEFAULTS.plus),
+      free: free ? numberSetting(free, PLAN_CREDIT_DEFAULTS.free) : PLAN_CREDIT_DEFAULTS.free,
+      plus: numberSetting(this.env.PLUS_DAILY_CREDITS, PLAN_CREDIT_DEFAULTS.plus),
     };
+  }
+  private grantFreeAllowance() {
+    this.wallet.grant(
+      "free:total",
+      "free",
+      Math.round(this.planGrants().free * 1000),
+      Number.MAX_SAFE_INTEGER,
+      "免费版一次性赠额",
+    );
   }
   private refreshWallet() {
     this.wallet.reap();
-    this.wallet.daily(this.dailyGrants()[this.plan()]);
+    if (this.plan() === "plus") this.wallet.daily(this.planGrants().plus);
+    else this.grantFreeAllowance();
   }
   private claimTopupReminder() {
     const { day } = dayWindow();
     if (this.getSetting("topupReminderDay", "") === day) return false;
+    const plan = this.plan();
+    const kind = plan === "plus" ? "daily" : "free";
+    const grant = plan === "plus"
+      ? Math.round(this.planGrants().plus * 1000)
+      : this.sql.exec<{ amount: number }>(
+        "SELECT COALESCE((SELECT amount FROM credit_ledger WHERE id = 'grant:free:total'), 0) AS amount",
+      ).one().amount;
     const remaining = this.wallet.buckets()
-      .filter((bucket) => bucket.kind === "daily")
+      .filter((bucket) => bucket.kind === kind)
       .reduce((sum, bucket) => sum + bucket.remaining, 0);
-    if (!lowDailyAllowance(remaining, this.dailyGrants()[this.plan()] * 1000)) return false;
+    if (!lowDailyAllowance(remaining, grant)) return false;
     this.setSetting("topupReminderDay", day);
     return true;
   }
@@ -3641,9 +3661,16 @@ export class PersonalAccount extends DurableObject<Env> {
         subscription:
           buckets.filter((b) => b.kind === "subscription").reduce((s, b) => s + b.remaining, 0) /
           1000,
-        dailyGrant: this.dailyGrants()[this.plan()],
-        dailyGrants: this.dailyGrants(),
-        resetsAt: window.end,
+        freeRemaining: (buckets.find((b) => b.kind === "free")?.remaining ?? 0) / 1000,
+        freeTotal:
+          this.sql
+            .exec<{ credits: number }>(
+              "SELECT amount / 1000.0 AS credits FROM credit_ledger WHERE id = 'grant:free:total'",
+            )
+            .toArray()[0]?.credits ?? this.planGrants().free,
+        dailyGrant: this.plan() === "plus" ? this.planGrants().plus : 0,
+        dailyGrants: { free: 0, plus: this.planGrants().plus },
+        resetsAt: this.plan() === "plus" ? window.end : null,
         spentToday: totals.spent / 1000,
       },
       stats: {
@@ -4817,7 +4844,7 @@ export class PersonalAccount extends DurableObject<Env> {
     if (this.wallet.balance() <= 0)
       throw new AppError(
         "insufficient_credits",
-        "Credits 余额不足，请等待每日额度刷新或补充额度后重试",
+        "Credits 余额不足，请前往“会员与 credits”开通 Plus 或购买加油包",
         402,
       );
     const cap = a.maxCredits > 0 ? Math.floor(a.maxCredits * 1000) : Number.MAX_SAFE_INTEGER;
@@ -5254,7 +5281,11 @@ export class PersonalAccount extends DurableObject<Env> {
       );
     this.refreshWallet();
     if (this.wallet.balance() <= 0)
-      throw new AppError("insufficient_credits", "Credits 余额不足，请刷新或补充额度后重试", 402);
+      throw new AppError(
+        "insufficient_credits",
+        "Credits 余额不足，请前往“会员与 credits”开通 Plus 或购买加油包",
+        402,
+      );
     const originalStart = session?.contextStart;
     const checkpoint = () => {
       this.plugin(plugin.id, true);
@@ -6652,7 +6683,7 @@ export class PersonalAccount extends DurableObject<Env> {
                   : "处理失败，本次未扣除 credits。请稍后重新发送。";
               if (
                 error instanceof AppError &&
-                ["connection_paused", "plugin_limit"].includes(error.code)
+                ["connection_paused", "plugin_limit", "insufficient_credits"].includes(error.code)
               )
                 reply += `\n\n[查看会员 / 续费 Plus](${new URL("/app/billing", publicSiteUrl(this.env))})\n\n本次未扣除 credits。`;
             } finally {
@@ -7061,6 +7092,7 @@ export class PersonalAccount extends DurableObject<Env> {
       throw new Error("Invalid payment");
     this.ctx.storage.transactionSync(() => {
       if (this.sql.exec("SELECT id FROM payments WHERE id = ?", event.id).toArray().length) return;
+      if (this.plan() === "free") this.grantFreeAllowance();
       if (event.kind === "purchase") {
         this.wallet.grant(
           `payment:${event.id}`,

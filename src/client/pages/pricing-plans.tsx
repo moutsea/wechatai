@@ -11,12 +11,12 @@ import {
   FREE_PLAN_AMOUNT_CENTS,
 } from "../../shared/billing-offers";
 import { approxYuan } from "../../shared/pricing-copy";
-import { DAILY_CREDIT_DEFAULTS } from "../../shared/credits";
+import { PLAN_CREDIT_DEFAULTS } from "../../shared/credits";
 import { pricingCopyFor } from "../../shared/i18n/copy";
 import { PLUGIN_LIMITS } from "../../shared/plugin-access";
 import { WECHAT_LINK_LIMITS } from "../../shared/wechat-links";
 import type { Locale } from "../../shared/i18n";
-import { localizedPublicHref, useLocale } from "../locale";
+import { localizedHref, localizedPublicHref, useLocale } from "../locale";
 import "./pricing-plans.css";
 
 const monthly = BILLING_OFFERS.find((offer) => offer.id === "plus_monthly")!;
@@ -43,9 +43,9 @@ const features = [
   { label: "图片与文件输入", free: false, plus: true },
   { label: "网页查看聊天记录", free: false, plus: true },
   {
-    label: "每日赠额",
-    free: `${DAILY_CREDIT_DEFAULTS.free} credits`,
-    plus: `${DAILY_CREDIT_DEFAULTS.plus} credits`,
+    label: "赠送 credits",
+    free: `一次共 ${PLAN_CREDIT_DEFAULTS.free}`,
+    plus: `每天 ${PLAN_CREDIT_DEFAULTS.plus}`,
   },
 ];
 
@@ -81,7 +81,7 @@ const plansCopyZh = {
   comparisonCaption: "权益对比 · Plus 月付与年付权益相同",
   comparisonHeaders: ["功能与额度", "免费版", "Plus"],
   common: "所有方案均支持模型聊天、AI 生图、角色扮演与免费服务通知推送。",
-  fineprint: "Plus 单次购买，不自动续费；月付与年付权益相同。每日赠额当天有效、不累积。",
+  fineprint: `Plus 单次购买，不自动续费；月付与年付权益相同。Plus 每日赠额当天有效、不累积；免费版一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits，未使用余额跨日保留。`,
   checked: "价格核查于",
 };
 
@@ -167,7 +167,7 @@ export function PricingPlans() {
         "/billing/checkout",
         json({ offerId: offer.id, locale: locale === "es" ? locale : undefined }),
       );
-      if (locale === "es" && session)
+      if ((locale === "es" || locale === "ja") && session)
         rememberBillingReturn(session.user.email, localizedPublicHref(locale, "/app/billing"));
       window.location.assign(result.url);
     } catch (e) {
@@ -215,7 +215,10 @@ export function PricingPlans() {
               <ArrowRight size={17} aria-hidden="true" />
             </Link>
           ) : (
-            <Link className="button secondary plan-cta" to="/register">
+            <Link
+              className="button secondary plan-cta"
+              to={localizedHref(locale, "/register")}
+            >
               {copy.free.start}
               <ArrowRight size={17} aria-hidden="true" />
             </Link>

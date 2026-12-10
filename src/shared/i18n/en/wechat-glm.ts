@@ -1,5 +1,6 @@
 import type { SeoPage } from "../../seo-pages";
 import type { TranslationPage } from "../index";
+import { PLAN_CREDIT_DEFAULTS } from "../../credits";
 
 const content: SeoPage = {
   path: "/wechat-glm",
@@ -89,7 +90,7 @@ Switch models with \`/wx models\` to list numbers and \`/wx model <number>\` to 
     {
       question: "What is the difference between a GLM API key and Wechatai credits?",
       answer:
-        "The API key is used to make model requests to SiliconFlow or Zhipu, and that platform settles model fees against your account; Wechatai credits meter message relay by actual input and output tokens. The model provider and Wechatai meter and reconcile separately; when the daily Wechatai allowance is enough, no top-up is needed.",
+        `The API key is used to make model requests to SiliconFlow or Zhipu, and that platform settles model fees against your account; Wechatai credits meter message relay by actual input and output tokens. The model provider and Wechatai meter and reconcile separately. Free receives a one-time grant of ${PLAN_CREDIT_DEFAULTS.free} credits, while Plus receives ${PLAN_CREDIT_DEFAULTS.plus} credits daily. Whether you need a top-up depends on your usage and balance.`,
     },
     {
       question: "What if the target GLM model is missing after syncing?",

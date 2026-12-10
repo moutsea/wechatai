@@ -29,6 +29,14 @@ it("isolates return intent by account and replaces the previous departure intent
   expect(billingReturnPath(email)).toBe("/app/billing");
 });
 
+it("preserves the Japanese billing page across checkout without retaining the result token", () => {
+  const requested = "/ja/app/billing?offer=plus_yearly&checkout=success&session_id=private#plans";
+  const position = "/ja/app/billing?offer=plus_yearly#plans";
+  rememberBillingReturn(email, requested);
+  expect(sessionStorage.getItem(`wechatai:billing-return:${email}`)).toBe(position);
+  expect(billingReturnPath(email)).toBe(position);
+});
+
 it("excludes checkout results from saved and legacy Spanish billing intent", () => {
   const old = "/es/app/billing?tag=one&checkout=success&session_id=old&tag=two&offer=plus_yearly#plans";
   const position = "/es/app/billing?tag=one&tag=two&offer=plus_yearly#plans";

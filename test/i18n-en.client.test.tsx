@@ -154,7 +154,7 @@ describe("published English pages", () => {
     expect(document.querySelector(".plan-year .plan-price strong")?.textContent).toBe("¥88");
     expect(document.querySelector(".plan-year .plan-price-unit")?.textContent).toBe("/ year");
     expect(document.querySelector("#estimate .cost-results")?.textContent).toContain(
-      "exceeds the daily allowance by 420 credits",
+      "exceeds the initial Free grant by 20 credits",
     );
     for (const plan of [".plan-month", ".plan-year"]) {
       const names = [...document.querySelectorAll(`${plan} .plan-features li > span`)];
@@ -164,7 +164,7 @@ describe("published English pages", () => {
         "Plugin configurations",
         "Image and file input",
         "View chat history on the web",
-        "Daily allowance",
+        "Credits",
       ]);
       expect(document.querySelector(`${plan} .plan-highlights dd`)?.textContent).toBe("Supported");
     }

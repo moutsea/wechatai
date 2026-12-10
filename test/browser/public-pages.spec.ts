@@ -305,7 +305,7 @@ for (const [path, heading] of Object.entries(portuguesePages)) {
     if (await toggle.isVisible()) await toggle.click();
     for (const [name, href] of [
       ["Entrar", "/login"],
-      ["Comece grátis", "/register"],
+      ["Comece grátis", "/register?returnTo=%2Fpt%2Fapp"],
     ]) {
       const link = header.getByRole("link", { name, exact: true });
       await expect(link).toBeInViewport({ ratio: 1 });
@@ -325,7 +325,7 @@ for (const [path, heading] of Object.entries(portuguesePages)) {
     await expect(english).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(834);
     await header.getByRole("link", { name: "Comece grátis" }).click();
-    await expect(page).toHaveURL(`${origin}/register`);
+    await expect(page).toHaveURL(`${origin}/register?returnTo=%2Fpt%2Fapp`);
   });
 
   test(`serves ${path} in Portuguese after application takeover`, async ({ page }) => {
@@ -419,7 +419,11 @@ test.describe("short touch viewport", () => {
       // Tap at its current location; locator.tap() could scroll it into view itself.
       const box = (await register.boundingBox())!;
       await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-      await expect(page).toHaveURL(`${origin}/register`);
+      const locale = english ? "en" : "pt";
+      await expect(page.locator(`.auth-form p[lang="${locale}"]`)).toContainText(
+        english ? "Free 500 credits total" : "Uma única vez, 500 credits grátis",
+      );
+      await expect(page).toHaveURL(`${origin}/register?returnTo=%2F${locale}%2Fapp`);
     });
   }
 });
@@ -577,7 +581,7 @@ test("opens Portuguese FAQ answers and the pricing estimator from a DeepSeek CTA
   await expect(faq).toHaveAttribute("open", "");
   await expect(faq.locator("p")).toContainText("ClawBot");
 
-  await expect(page.locator(".seopage-cta a")).toHaveAttribute("href", "/register");
+  await expect(page.locator(".seopage-cta a")).toHaveAttribute("href", "/register?returnTo=%2Fpt%2Fapp");
   await page.locator(".seopage-actions a[href='/pt/pricing#estimate']").click();
   await expect(page).toHaveURL(`${origin}/pt/pricing#estimate`);
   await expect(page.locator("#pricing-estimate")).toHaveAttribute("open", "");
@@ -899,24 +903,24 @@ test("adopts all typed estimate values, calculates from them and allows further 
 for (const sample of [
   {
     path: "/pricing",
-    short: "还差 420 credits",
+    short: "还差 20 credits",
     spare: "还剩 10 credits",
     exact: "恰好用完",
     over: "还差 10 credits",
-    zero: "还剩 100 credits",
+    zero: "还剩 500 credits",
     invalid: "请填写有效的非负数字",
   },
   {
     path: "/en/pricing",
-    short: "by 420 credits",
+    short: "by 20 credits",
     spare: "10 credits to spare",
     exact: "exactly matches",
     over: "by 10 credits",
-    zero: "100 credits to spare",
+    zero: "500 credits to spare",
     invalid: "Enter valid non-negative numbers",
   },
 ]) {
-  test(`compares estimated usage with the Free daily allowance on ${sample.path}`, async ({
+  test(`compares estimated usage with the one-time Free grant on ${sample.path}`, async ({
     page,
   }) => {
     const mounted = page.waitForRequest("**/api/auth/get-session");
@@ -928,9 +932,9 @@ for (const sample of [
     await page.locator("#estimate-input-tokens").fill("10000");
     const rounds = page.locator("#estimate-rounds");
     for (const [count, expected] of [
-      ["9", sample.spare],
-      ["10", sample.exact],
-      ["11", sample.over],
+      ["49", sample.spare],
+      ["50", sample.exact],
+      ["51", sample.over],
     ]) {
       await rounds.fill(count);
       await expect(result).toContainText(expected);
@@ -2030,6 +2034,15 @@ test("keeps signed-in account controls English on both marketing pages", async (
   }
 });
 
+test("opens registration in English from the desktop pricing header", async ({ page }) => {
+  const mounted = page.waitForRequest("**/api/auth/get-session");
+  await page.goto(`${origin}/en/pricing`);
+  await mounted;
+  await page.locator(".site-header-account").getByRole("link", { name: "Get started" }).click();
+  await expect(page.locator('.auth-form p[lang="en"]')).toContainText("Free 500 credits total");
+  await expect(page).toHaveURL(`${origin}/register?returnTo=%2Fen%2Fapp`);
+});
+
 test("serves the English homepage and pricing page without Chinese page copy", async ({
   page,
 }) => {
@@ -2082,7 +2095,7 @@ test("serves the English homepage and pricing page without Chinese page copy", a
 
 for (const [path, card, note, register] of [
   ["/ja", ".landing-plan-free", ".landing-plan-note", "/register?returnTo=%2Fja%2Fapp"],
-  ["/ja/pricing", ".plan-free", ".plan-note", "/register"],
+  ["/ja/pricing", ".plan-free", ".plan-note", "/register?returnTo=%2Fja%2Fapp"],
 ]) {
   test(`describes the free plan without promising no registration on ${path}`, async ({ page }) => {
     await page.goto(`${origin}${path}`);
@@ -2194,11 +2207,17 @@ test("opens a Japanese account menu for signed-in pricing visitors", async ({ pa
     "href",
     "/ja/app",
   );
-  await expect(menu.getByRole("link", { name: "クレジット残高" })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "クレジット残高" })).toHaveAttribute(
+    "href",
+    "/ja/app/credits",
+  );
   await expect(menu).toContainText("Plus 会員");
   await expect(menu).toContainText("有効期限： 2026/12/01 08:00（北京時間）");
-  await expect(menu.getByRole("link", { name: "会員期間を更新" })).toBeVisible();
-  await expect(menu.getByRole("link", { name: "管理コンソール" })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "会員期間を更新" })).toHaveAttribute(
+    "href",
+    "/ja/app/billing",
+  );
+  await expect(menu.getByRole("link", { name: "管理コンソール" })).toHaveCount(0);
   await expect(menu.getByRole("button", { name: "ログアウト" })).toBeVisible();
 });
 

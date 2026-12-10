@@ -1,7 +1,8 @@
 import { env, runInDurableObject } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { reserveModelTest } from "../src/server/model-test-admission";
-import { Wallet } from "../src/server/wallet";
+import { connectForManualDelivery, deliverQueuedReplies } from "./helpers/wechat-delivery";
+import { Wallet, dayWindow } from "../src/server/wallet";
 import type { WxMessage } from "../src/server/wechat";
 
 const account = () => env.ACCOUNTS.getByName(crypto.randomUUID());
@@ -168,6 +169,92 @@ describe("postpaid request credits", () => {
       });
     },
   );
+  it("delivers the exhausted Free notice through the WeChat inbox after midnight and retries the same reply", async () => {
+    const stub = account();
+    await model(stub);
+    await connectForManualDelivery(stub);
+    await runInDurableObject(stub, (_, state) => {
+      new Wallet(state.storage).charge("spend-free", 500000, 500000);
+    });
+    const clock = vi.spyOn(Date, "now").mockReturnValue(dayWindow().end + 1);
+    const incoming: WxMessage = {
+      message_type: 1,
+      from_user_id: "owner",
+      message_id: 12,
+      context_token: "reply-context",
+      item_list: [{ type: 1, text_item: { text: "你好" } }],
+    };
+    const row = () =>
+      runInDurableObject(stub, (_, state) =>
+        state.storage.sql.exec(`SELECT state,reply,json_extract(wechatTextReceipts,'$."0".outcome') AS receipt FROM inbox`).one(),
+      );
+    await deliverQueuedReplies(stub, 1, false, { incoming: [incoming] });
+    expect(await row()).toMatchObject({ state: "pending" });
+    await deliverQueuedReplies(stub);
+    expect(await row()).toMatchObject({
+      state: "reply",
+      reply: expect.stringContaining("购买加油包"),
+    });
+    const failed = await deliverQueuedReplies(stub, 1, true);
+    expect(failed).toHaveLength(1);
+    expect(failed[0].text).toMatch(/Plus.*加油包[\s\S]*\/app\/billing/);
+    expect(await row()).toMatchObject({ state: "reply" });
+    clock.mockReturnValue(Date.now() + 60000);
+    expect(await deliverQueuedReplies(stub)).toEqual(failed);
+    expect(await row()).toMatchObject({ state: "done", receipt: "accepted" });
+    expect((await stub.snapshot()).wallet.balance).toBe(0);
+  });
+  it.each(["existing reward", "later reward", "purchase", "Plus"])(
+    "admits model tests using %s after the Free bucket is empty",
+    async (source) => {
+      const stub = account();
+      const assistant = await model(stub);
+      await runInDurableObject(stub, async (instance, state) => {
+        const wallet = new Wallet(state.storage);
+        const clock = vi.spyOn(Date, "now");
+        const initial = Date.now();
+        const reward = () =>
+          wallet.grant(
+            "referral:fixture",
+            "referral",
+            500000,
+            Number.MAX_SAFE_INTEGER,
+            "邀请好友奖励 · 永久有效",
+          );
+        if (source === "existing reward") reward();
+        wallet.charge("consume-free", 500000, 500000);
+        const request = async () =>
+          JSON.parse(await instance.api("assistant.test", { id: assistant.id }));
+        if (source !== "existing reward") {
+          expect(await request()).toMatchObject({ error: "insufficient_credits" });
+          clock.mockReturnValue(initial + 86400000);
+          expect(await request()).toMatchObject({ error: "insufficient_credits" });
+          expect(fetch).not.toHaveBeenCalled();
+          if (source === "later reward") reward();
+          else if (source === "purchase")
+            await instance.applyPayment({
+              id: "pack",
+              kind: "purchase",
+              units: 50000,
+              expires: Number.MAX_SAFE_INTEGER,
+            });
+          else await instance.applyPayment({ id: "plus", kind: "membership", months: 1 });
+        }
+        clock.mockReturnValue(initial + 86400000 + 60000);
+        vi.mocked(fetch).mockImplementation(async (url) =>
+          String(url).includes("cloudflare-dns.com")
+            ? Response.json({ Answer: [{ type: 1, data: "1.1.1.1" }] })
+            : Response.json({ choices: [{ message: { content: "连接成功" } }] }),
+        );
+        expect(await request()).toMatchObject({ ok: true });
+        const snapshot = instance.snapshot();
+        expect(snapshot.wallet.freeRemaining).toBe(0);
+        if (source.endsWith("reward")) expect(snapshot.wallet.referral).toBeCloseTo(499.995, 3);
+        expect(snapshot.ledger.filter((row) => row.kind === "free")).toHaveLength(1);
+      });
+    },
+  );
+
   it.each(["http", "timeout"])(
     "does not change the wallet or ledger after an upstream %s failure",
     async (failure) => {
@@ -553,19 +640,17 @@ describe("negative credit balances and repayment", () => {
       await stub.applyPayment(payment);
       const snapshot = await stub.snapshot();
       expect(snapshot.wallet).toMatchObject({
-        balance: kind === "purchase" ? 2 : 892,
+        balance: kind === "purchase" ? 2 : 992,
         debt: 0,
-        [kind === "purchase" ? "purchased" : "daily"]: kind === "purchase" ? 2 : 892,
+        [kind === "purchase" ? "purchased" : "daily"]: kind === "purchase" ? 2 : 992,
       });
       expect(snapshot.wallet.subscription).toBe(0);
       expect(
         snapshot.ledger.find((l) =>
-          kind === "purchase"
-            ? l.id === `grant:payment:${payment.id}`
-            : l.note.startsWith("每日赠送补足"),
+          kind === "purchase" ? l.id === `grant:payment:${payment.id}` : l.kind === "daily",
         ),
       ).toMatchObject({
-        amount: kind === "purchase" ? 10 : 900,
+        amount: kind === "purchase" ? 10 : 1000,
         note: expect.stringContaining("抵扣欠额 8.000 credits"),
       });
     },

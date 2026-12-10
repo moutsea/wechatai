@@ -4,13 +4,14 @@ import {
   workspaceError,
   workspaceLabel,
 } from "../workspace-copy";
-import { useLocale } from "../locale";
+import { localizedHref, useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/billing-page";
+import { copy as jaCopy } from "../../shared/i18n/ja/copy/billing-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/billing-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
-import { formatCopy } from "../../shared/i18n/dashboard";
+import { dashboardCopy, formatCopy } from "../../shared/i18n/dashboard";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -82,8 +83,9 @@ function BillingContent() {
   const location = useLocation();
   const navigate = useNavigate();
   const { locale } = useLocale();
+  const grants = dashboardCopy[locale].dashboard;
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
+    locale === "ja" ? jaCopy : locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
 
   const { data, request, refresh, notify, base, user } = useApp();
   const [params] = useSearchParams();
@@ -179,6 +181,9 @@ function BillingContent() {
     };
   }, [checkoutCancelled, sessionId, retry, request, refresh, pageCopy, locale]);
   if (!data) return null;
+  const freeGrant = formatCopy(grants.freeGrant, {
+    credits: workspaceCredits(locale, data.wallet.freeTotal),
+  });
   const pluginReturnPath = pluginUpgradeReturnPath(user.email, base);
   const plus = offers.find((o) => o.kind === "plus" && o.interval === interval);
   const hasRecurringSubscription =
@@ -213,7 +218,7 @@ function BillingContent() {
         throw new Error(pageCopy["支付链接无效"]);
       rememberBillingReturn(
         user.email,
-        (locale === "es" || locale === "en") ? location.pathname + location.search + location.hash : base,
+        (locale === "ja" || locale === "es" || locale === "en") ? location.pathname + location.search + location.hash : base,
       );
       window.location.assign(r.url);
     } catch (e) {
@@ -225,16 +230,18 @@ function BillingContent() {
   return (
     <div className="page-enter billing-page">
       <PageHead
-        eyebrow="A LITTLE MORE POSSIBILITY"
+        eyebrow={locale === "ja" ? "もっと可能性を広げる" : "A LITTLE MORE POSSIBILITY"}
         title={pageCopy["会员与 credits"]}
         description={pageCopy["查看可用额度，选择适合你的会员方案。"]}
         action={
           <div className="billing-head-actions">
-            <Link className="button secondary" to={`${base}/invite`}>
-              <Gift size={16} />
-              {pageCopy["邀请得 credits"]}
-            </Link>
-            <Link className="button secondary" to={`${base}/credits`}>
+            {locale !== "ja" && (
+              <Link className="button secondary" to={`${base}/invite`}>
+                <Gift size={16} />
+                {pageCopy["邀请得 credits"]}
+              </Link>
+            )}
+            <Link className="button secondary" to={localizedHref(locale, `${base}/credits`)}>
               <ReceiptText size={16} />
               {pageCopy["额度明细"]}
             </Link>
@@ -301,13 +308,13 @@ function BillingContent() {
                 ? pageCopy["续费未完成，请管理订阅更新支付方式"]
                 : pageCopy["自动续费中"]}{" "}
           {pageCopy["· 当前周期至 "]}
-          {new Date(subscription.periodEnd).toLocaleDateString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "en" ? "en-US" : "zh-CN")}
+          {new Date(subscription.periodEnd).toLocaleDateString(locale === "ja" ? "ja-JP" : locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "en" ? "en-US" : "zh-CN")}
         </p>
       )}
       {data.plan === "plus" && (
         <p className="billing-subscription-note">
           {pageCopy["Plus 有效期至"]}{" "}
-          {new Date(data.planUntil).toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "en" ? "en-US" : "zh-CN", {
+          {new Date(data.planUntil).toLocaleString(locale === "ja" ? "ja-JP" : locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "en" ? "en-US" : "zh-CN", {
             timeZone: "Asia/Shanghai",
             hour12: false,
           })}
@@ -342,13 +349,22 @@ function BillingContent() {
         <div className="panel balance-breakdown">
           <h3>{pageCopy["额度构成"]}</h3>
           {[
-            [
-              pageCopy["每日赠送"],
-              data.wallet.daily,
-              formatCopy(pageCopy["每天 {value0} credits，北京时间 00:00 刷新"], {
-                value0: workspaceCredits(locale, data.wallet.dailyGrant),
-              }),
-            ],
+            ...(data.plan === "free" || data.wallet.freeRemaining > 0
+              ? [[grants.freeBalance, data.wallet.freeRemaining, freeGrant]]
+              : []),
+            ...(data.plan === "plus" || data.wallet.daily > 0
+              ? [
+                  [
+                    pageCopy["每日赠送"],
+                    data.wallet.daily,
+                    data.plan === "free"
+                      ? grants.legacyDaily
+                      : formatCopy(pageCopy["每天 {value0} credits，北京时间 00:00 刷新"], {
+                          value0: workspaceCredits(locale, data.wallet.dailyGrant),
+                        }),
+                  ],
+                ]
+              : []),
             ...(data.wallet.subscription > 0
               ? [
                   [
@@ -414,8 +430,7 @@ function BillingContent() {
             </li>
             <li>
               <Check size={16} />
-              {pageCopy["每日赠送 "]}
-              {workspaceCredits(locale, data.wallet.dailyGrants.free)} credits
+              {freeGrant}
             </li>
           </ul>
           <div className="plan-card-bottom">
@@ -463,7 +478,7 @@ function BillingContent() {
           <p className="billing-renewal-note">
             {interval === "year"
               ? formatCopy(pageCopy["约 {value0} / 月，按年付费"], {
-                  value0: locale === "es" || locale === "en"
+                  value0: locale === "ja" || locale === "es" || locale === "en"
                     ? workspaceCurrency(locale, plusYearlyPerMonth / 100, "cny", 1)
                     : approxYuan(plusYearlyPerMonth),
                 })
@@ -582,7 +597,7 @@ function BillingContent() {
         {pageCopy["Credits 是平台服务额度。"]}
         {workspaceLabel(locale, OWN_API_COST_NOTE)}
         {workspaceLabel(locale, CLOUD_AGENT_COST_NOTE)}
-        <Link to={`${base}/credits`}>
+        <Link to={localizedHref(locale, `${base}/credits`)}>
           {pageCopy["查看计费规则与额度明细"]}
           <ArrowUpRight size={14} />
         </Link>

@@ -178,10 +178,11 @@ try {
     }
   } else if (mode === "compare") {
     const { reference, replica, grants } = await request("/compare");
-    assert.equal(grants.length, 2);
+    assert.equal(grants.length, 3);
+    assert.equal(grants[0].id, "free:total");
     for (const grant of grants) {
       assert.equal(grant.amount, 500000);
-      assert.equal(grant.remaining, grant.amount);
+      assert.equal(grant.remaining, grant.id === "free:total" ? 482000 : grant.amount);
       assert.equal(grant.expires, Number.MAX_SAFE_INTEGER);
     }
     await writeFile(join(directory, "reference-grants.json"), JSON.stringify(grants), {
