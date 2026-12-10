@@ -744,8 +744,16 @@ test("Japanese users can read their free credit balance and ledger", async ({ pa
   await expect(page.locator(".billing-page")).toBeVisible();
 
   await page.goto(`${origin}/ja/app`);
-  await expect(page.locator(".sidebar")).toBeVisible();
-  await expect(page.locator("aside nav a")).toHaveCount(2);
+  await page.getByRole("button", { name: "ナビゲーションを開く" }).click();
+  const nav = page.getByRole("navigation", { name: "メインナビゲーション" });
+  await expect(nav.getByRole("link", { name: "概要" })).toHaveAttribute("href", "/ja/app");
+  await expect(nav.getByRole("link", { name: "メンバーシップとクレジット" })).toHaveAttribute("href", "/ja/app/billing");
+  await expect(nav.getByRole("link", { name: "クレジット履歴" })).toHaveAttribute("href", "/ja/app/credits");
+  await expect(nav.getByRole("link", { name: /会話履歴/ })).toHaveAttribute("href", "/app/sessions");
+  await expect(nav.getByRole("link", { name: "チャンネルとモデル" })).toHaveAttribute(
+    "href",
+    "/app/channels",
+  );
   for (const path of ["invite", "channels"]) {
     const response = await page.goto(`${origin}/ja/app/${path}`);
     expect(response?.status()).toBe(404);

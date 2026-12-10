@@ -52,12 +52,9 @@ export function Shell({
   const { locale } = useLocale();
   const { shell: copy, dashboard } = dashboardCopy[locale];
   const overview = localizedHref(locale, base);
-  const navigation =
-    locale === "ja"
-      ? items.filter((item) => item.path === "/billing" || item.path === "/credits")
-      : isAdmin
-        ? [...items, { path: "/admin", label: "admin" as const, icon: ShieldCheck }]
-        : items;
+  const navigation = isAdmin
+    ? [...items, { path: "/admin", label: "admin" as const, icon: ShieldCheck }]
+    : items;
   const navigationHref = (path: string) => path ? localizedHref(locale, base + path) : overview;
   const [mobile, setMobile] = useState(false);
   const [settings, setSettings] = useState(false);
