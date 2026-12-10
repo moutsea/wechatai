@@ -23,6 +23,7 @@
     "test": "vitest run && pnpm test:client",
     "test:client": "vitest run --config vitest.client.config.ts",
     "test:browser": "playwright test --config test/browser/playwright.config.ts",
+    "test:browser:public-counts": "wrangler d1 migrations apply wechatai-db --local && playwright test --config test/browser/public-account-counts.config.ts",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "cf-typegen": "wrangler types env.d.ts --strict-vars false",
     "db:migrate:local": "wrangler d1 migrations apply wechatai-db --local",
