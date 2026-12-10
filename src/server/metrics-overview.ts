@@ -1,4 +1,4 @@
-import { adminOverview } from "./admin";
+import { adminOverview, summarySnapshotReason } from "./admin";
 import { dayWindow } from "./wallet";
 import { adminPluginNames, type AdminOverview } from "../shared/admin";
 import type { MetricsOverview, SnapshotMetric, SnapshotReason } from "../shared/metrics-overview";
@@ -20,8 +20,7 @@ export function projectMetricsOverview(input: AdminOverview): MetricsOverview {
   const startsAt = today.start - 29 * 86400000;
   // A caller without the inspection metadata must not assert completeness.
   const legacySnapshots = coverage.legacySnapshots ?? coverage.synced;
-  const reason =
-    summary.users > coverage.synced ? "not_synced" : legacySnapshots > 0 ? "legacy_snapshot" : null;
+  const reason = summarySnapshotReason(summary.users, coverage.synced, legacySnapshots);
   const hasObservation = summary.users === 0 || (coverage.synced > 0 && legacySnapshots === 0);
 
   function metric<T>(observed: T, unavailable: SnapshotReason | null): SnapshotMetric<T> {

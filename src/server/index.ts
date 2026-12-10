@@ -74,6 +74,7 @@ import {
   isAdmin,
   adminAccessUntil,
   adminOverview,
+  publicAccountCounts,
   adminUsers,
   syncAdminStats,
   adminMembership,
@@ -271,6 +272,21 @@ app.post("/api/internal/executor/:accountId/:action", async (c) => {
   });
 });
 app.get("/api/health", (c) => c.json({ ok: true, service: "wechatai" }));
+app.all("/api/public/account-counts", async (c) => {
+  c.header("Cache-Control", "no-store");
+  if (c.req.method !== "GET") {
+    c.header("Allow", "GET");
+    return c.json({ error: "method_not_allowed" }, 405);
+  }
+  const ip = c.req.header("cf-connecting-ip") || "unknown";
+  try {
+    if (!(await c.env.API_LIMIT.limit({ key: `public-account-counts:${ip}` })).success)
+      return entryLimited();
+    return c.json(await publicAccountCounts(c.env));
+  } catch {
+    return c.json({ error: "unavailable" }, 503);
+  }
+});
 /** 公开 PV 上报的格式、来源和限流校验。 */
 async function analyticsPrecheck(c: import("hono").Context<App>): Promise<Response | null> {
   c.header("Cache-Control", "no-store");
