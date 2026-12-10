@@ -1,5 +1,6 @@
 import type { SeoPage } from "../../seo-pages";
 import type { TranslationPage } from "../index";
+import { PLAN_CREDIT_DEFAULTS } from "../../credits";
 
 const content: SeoPage = {
   path: "/wechat-qwen",
@@ -80,7 +81,7 @@ To switch models, use \`/wx models\` to see numbers in the current channel, then
     {
       question: "Are the SiliconFlow key and Wechatai credits the same thing?",
       answer:
-        "No. The SiliconFlow key is used to send requests to the model platform, and model fees settle with SiliconFlow under your account; Wechatai credits meter message relay by actual input and output tokens. The model provider and Wechatai meter and reconcile separately; if the daily Wechatai grant is enough, no top-up is needed.",
+        `No. The SiliconFlow key is used to send requests to the model platform, and model fees settle with SiliconFlow under your account; Wechatai credits meter message relay by actual input and output tokens. The model provider and Wechatai meter and reconcile separately. Free receives a one-time grant of ${PLAN_CREDIT_DEFAULTS.free} credits, while Plus receives ${PLAN_CREDIT_DEFAULTS.plus} credits daily. Whether you need a top-up depends on your usage and balance.`,
     },
     {
       question: "What if no Qwen model appears after saving the channel?",

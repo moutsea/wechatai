@@ -1,4 +1,5 @@
 import type { SeoPage } from "../seo-pages";
+import { PLAN_CREDIT_DEFAULTS } from "../credits";
 
 export const wechatGlmPage: SeoPage = {
   path: "/wechat-glm",
@@ -84,7 +85,7 @@ export const wechatGlmPage: SeoPage = {
     {
       question: "GLM 的 API Key 和微伴 credits 有什么区别？",
       answer:
-        "API Key 用来向硅基流动或智谱发起模型请求，模型费用由该平台按账户结算；微伴 credits 用于消息中转计量，按实际输入输出 tokens 扣除。模型服务商和微伴分别计量、分别核对；微伴每日赠额够用时无需充值。",
+        `API Key 用来向硅基流动或智谱发起模型请求，模型费用由该平台按账户结算；微伴 credits 用于消息中转计量，按实际输入输出 tokens 扣除。模型服务商和微伴分别计量、分别核对。Free 免费版一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits，Plus 每日赠送 ${PLAN_CREDIT_DEFAULTS.plus} credits；是否需要充值取决于实际用量和余额。`,
     },
     {
       question: "同步后没有目标 GLM 模型怎么办？",

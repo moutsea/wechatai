@@ -387,6 +387,24 @@ assert.equal(
   "WeChat AI: JSON-LD description matches meta description",
 );
 
+for (const model of ["kimi", "qwen", "glm"]) {
+  for (const [prefix, grants] of [
+    ["", /Free 免费版一次性赠送 500 credits，Plus 每日赠送 1000 credits/],
+    ["en/", /Free receives a one-time grant of 500 credits, while Plus receives 1000 credits daily/],
+  ]) {
+    const file = `${prefix}wechat-${model}.html`;
+    const html = await read(file);
+    const graph = JSON.parse(
+      html.match(/<script type="application\/ld\+json" data-seo>(.*?)<\/script>/)[1],
+    )["@graph"];
+    const questions = graph.find((item) => item["@type"] === "FAQPage").mainEntity;
+    const answer = questions.find((item) => grants.test(item.acceptedAnswer.text))?.acceptedAnswer.text;
+    assert(answer, `${file}: FAQPage answer explains Free and Plus credits`);
+    const visibleFaq = html.match(/<section[^>]+id="faq"[^>]*>.*?<\/section>/s)?.[0];
+    assert(visibleFaq?.includes(`<p>${answer}</p>`), `${file}: visible FAQ matches JSON-LD`);
+  }
+}
+
 const englishQwen = await read("en/wechat-qwen.html");
 const qwenAnswer = englishQwen.match(/<section[^>]+id="faq"[^>]*>.*?<details>.*?<p>(.*?)<\/p>/s)?.[1];
 assert(qwenAnswer, "Qwen: first visible FAQ answer");

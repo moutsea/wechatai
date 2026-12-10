@@ -1,4 +1,5 @@
 import type { SeoPage } from "../seo-pages";
+import { PLAN_CREDIT_DEFAULTS } from "../credits";
 
 export const wechatKimiPage: SeoPage = {
   path: "/wechat-kimi",
@@ -76,7 +77,7 @@ export const wechatKimiPage: SeoPage = {
     {
       question: "KimiSeek 一键导入会直接扣费吗？",
       answer:
-        "关联账号不会发起模型调用，也不扣微伴 credits。使用模型时，KimiSeek 和微伴分别计量：模型费用以 KimiSeek 账单为准；微伴按实际输入、输出 tokens 扣除 credits。微伴每日赠额够用时，无需给微伴充值。",
+        `关联账号不会发起模型调用，也不扣微伴 credits。使用模型时，KimiSeek 和微伴分别计量：模型费用以 KimiSeek 账单为准；微伴按实际输入、输出 tokens 扣除 credits。Free 免费版一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits，Plus 每日赠送 ${PLAN_CREDIT_DEFAULTS.plus} credits；是否需要充值取决于实际用量和余额。`,
     },
     {
       question: "导入后模型列表是空的怎么办？",
