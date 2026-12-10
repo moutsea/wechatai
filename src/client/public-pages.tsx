@@ -25,6 +25,7 @@ import { LandingSteps } from "./landing-steps";
 import { LandingUseCases } from "./landing-use-cases";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
+import { PublicAccountCounts } from "./public-account-counts";
 import { localizedHref, useLocale } from "./locale";
 const landingPlans = [
   {
@@ -359,6 +360,7 @@ export function Landing() {
             />
           </figure>
         </section>
+        <PublicAccountCounts reserveSpace />
         <LandingUseCases />
         <LandingSteps
           startAction={

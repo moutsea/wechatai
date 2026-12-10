@@ -382,6 +382,23 @@ a.use-case-action:focus-visible,
   border-radius: 10px 10px 3px 10px;
   background: #dcebe5;
 }
+.scene-task-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.scene-task-examples li {
+  padding: 4px 8px;
+  border: 1px solid #dee7e4;
+  border-radius: 999px;
+  background: #fff;
+  color: #526157;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
 .scene-task-result {
   display: flex;
   align-items: center;

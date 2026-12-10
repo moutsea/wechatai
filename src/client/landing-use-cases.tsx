@@ -158,6 +158,16 @@ function AgentsScene() {
 function CloudScene() {
   const { locale } = useLocale();
   const copy = (homeCopyFor(locale)?.useCases ?? useCasesCopyZh).scenes.cloud;
+  const taskExamples =
+    locale === "en"
+      ? [
+          "Markdown to Word",
+          "Meeting notes to conclusions and action items",
+          "Organize notes into a document draft",
+        ]
+      : locale === "zh-CN"
+        ? ["Markdown 转 Word", "提取会议结论与待办", "整理笔记生成文档初稿"]
+        : [];
   return (
     <div className="scene-xiaowei">
       <div className="scene-xiaowei-intro">
@@ -179,6 +189,16 @@ function CloudScene() {
           </span>
         </div>
         <p className="scene-task-prompt">{copy.prompt}</p>
+        {taskExamples.length > 0 && (
+          <ul
+            className="scene-task-examples"
+            aria-label={locale === "en" ? "Task examples" : "任务示例"}
+          >
+            {taskExamples.map((example) => (
+              <li key={example}>{example}</li>
+            ))}
+          </ul>
+        )}
         <div className="scene-task-result">
           <span className="scene-file-icon">
             <FileText size={25} />
