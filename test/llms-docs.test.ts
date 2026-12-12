@@ -7,6 +7,10 @@ it.each([llmsText, llmsFullText])("lists the Grok Bot tutorial once in the user 
   expect(guides.match(/\(https:\/\/wechatai\.app\/docs\/grok-bot\)/g)).toHaveLength(1);
 });
 
+it.each([llmsText, llmsFullText])("lists the Xiaowei landing page", (text) => {
+  expect(text).toContain("(https://wechatai.app/xiaowei)");
+});
+
 vi.mock("../src/shared/billing-offers", async (importOriginal) => {
   const { BILLING_OFFERS } = await importOriginal<{ BILLING_OFFERS: typeof BillingOffers }>();
   return {

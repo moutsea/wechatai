@@ -50,7 +50,7 @@ export const pricingPage: SeoPage = {
       question: "Plus 的小薇 AI 能做什么？",
       answer:
         "小薇是在微伴云端运行的助手，可以处理文件、生成文档并执行任务，将结果发回微信。无需自行安装或部署，配置文本模型后即可启用。执行次数、存储额度与服务状态以插件页为准；模型 API 费用另付。",
-      guide: { label: "认识小薇与使用条件", href: "/docs/cloud-agent" },
+      guide: { label: "认识小薇与使用条件", href: "/xiaowei" },
     },
     {
       question: "Plus 多少钱？会自动续费吗？",
