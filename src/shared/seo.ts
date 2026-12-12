@@ -1,4 +1,5 @@
 import { PLAN_CREDIT_DEFAULTS } from "./credits";
+import { AGENT_MARKDOWN_PATHS } from "./agent-doc-paths";
 import { INFO_PAGES, INFO_PAGE_UPDATED_AT, SITE_MAINTAINER, type InfoPageKind } from "./site-info";
 import { EN_SITE_INFO_PAGES } from "./i18n/en/site-info";
 import {
@@ -963,5 +964,8 @@ export function renderSitemap() {
       ),
     ];
   });
+  for (const path of AGENT_MARKDOWN_PATHS) {
+    entries.push(`  <url><loc>${SITE_URL}${path}</loc></url>`);
+  }
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join("\n")}\n</urlset>\n`;
 }
