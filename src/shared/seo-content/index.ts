@@ -25,6 +25,7 @@ import { wechatGrokBotPage } from "./wechat-grok-bot";
 import { wechatKimiPage } from "./wechat-kimi";
 import { wechatMusePage } from "./wechat-muse";
 import { wechatQwenPage } from "./wechat-qwen";
+import { xiaoweiPage } from "./xiaowei";
 
 /**
  * Revenue-adjacent pages first (the ones a search visitor lands on), then the
@@ -35,6 +36,7 @@ export const SEO_CONTENT: readonly SeoPage[] = [
   wechatAiPage,
   wechatClawbotPage,
   wechatMusePage,
+  xiaoweiPage,
   wechatGrokBotPage,
   wechatBanRiskPage,
   wechatClawbotModelsPage,

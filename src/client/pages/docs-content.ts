@@ -82,7 +82,9 @@ Bot 上传图片后，只有成功提交最终结果且其中采用了图片，�
 1. **可用的模型 API Key**：先在[渠道与模型](/app/channels)接入服务商，导入一个支持工具调用的文本模型。[查看配置教程](/docs/channels-models)。
 2. **微信 ClawBot 入口**：在手机微信「我 → 设置 → 插件」中找到微信 ClawBot，找不到时先更新微信。[查看扫码连接步骤](/docs/wechat-connection#connect)。
 
-**Plus 不包含模型 API 费用**，服务商需要有可用余额或额度。开始付费前，先确认自己的微信能找到 ClawBot 入口，并在[插件页](/app/plugins)查看小薇的可用状态。[查看套餐](/pricing)。`,
+**Plus 不包含模型 API 费用**，服务商需要有可用余额或额度。开始付费前，先确认自己的微信能找到 ClawBot 入口，并在[插件页](/app/plugins)查看小薇的可用状态。[查看套餐](/pricing)。
+
+想先看小薇能做什么、需要哪些条件，可以打开[小薇落地页](/xiaowei)。`,
       },
       {
         id: "setup",

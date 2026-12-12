@@ -136,6 +136,7 @@ describe("search indexing boundaries", () => {
       "https://wechatai.app/wechat-ai",
       "https://wechatai.app/wechat-clawbot",
       "https://wechatai.app/wechat-muse",
+      "https://wechatai.app/xiaowei",
       "https://wechatai.app/wechat-grok-bot",
       "https://wechatai.app/wechat-ai-ban-risk",
       "https://wechatai.app/wechat-clawbot-models",
@@ -264,7 +265,7 @@ describe("query landing pages", () => {
         expect(known.has(path), `${page.path} → ${link.href}`).toBe(true);
       }
       for (const section of page.sections) {
-        for (const match of section.body.matchAll(/\]\((\/[^)#\s]*)/g)) {
+        for (const match of section.body.matchAll(/(?<!!)\[[^\]]*\]\((\/[^)#\s]*)/g)) {
           const target = match[1].replace(/\/$/, "") || "/";
           expect(known.has(target), `${page.path} → ${match[1]}`).toBe(true);
         }

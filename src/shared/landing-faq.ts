@@ -36,7 +36,7 @@ export const LANDING_FAQ: readonly LandingFaqItem[] = [
   {
     question: "Plus 多少钱？比免费版多什么？",
     answer: `Plus ${yuan(PLUS_MONTHLY_YUAN)}/月或 ${yuan(PLUS_YEARLY_YUAN)}/年，每天 ${PLAN_CREDIT_DEFAULTS.plus} credits、${WECHAT_LINK_LIMITS.plus} 个微信连接，插件配置不限，支持图片与文件输入，还可启用小薇 AI 云端助手。小薇需配置模型，模型 API 费用另付；月付与年付权益相同，单次购买，不自动续费。`,
-    guide: { href: "/docs/cloud-agent", label: "了解小薇能做什么与使用条件" },
+    guide: { href: "/xiaowei", label: "了解小薇能做什么与使用条件" },
   },
   {
     question: "支持哪些模型？",

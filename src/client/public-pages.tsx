@@ -196,7 +196,7 @@ function LandingPlanFeatures({ plus }: { plus: boolean }) {
               alt=""
               loading="lazy"
             />
-            <Link to={localizedHref(locale, "/docs/cloud-agent")}>
+            <Link to={localizedHref(locale, "/xiaowei")}>
               <strong>{copy.xiaoweiName}</strong> {copy.xiaoweiCloud}
             </Link>
           </>
