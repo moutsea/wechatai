@@ -13,6 +13,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { PLAN_CREDIT_DEFAULTS } from "../shared/credits";
 import { landingFaq } from "../shared/landing-faq";
+import { DEFAULT_LOCALE } from "../shared/i18n";
 import { homeCopyFor } from "../shared/i18n/copy";
 import { homeCopy as homeCopyJa } from "../shared/i18n/ja/copy/home";
 import { startFreeLabel } from "../shared/i18n/start-free";
@@ -196,7 +197,12 @@ function LandingPlanFeatures({ plus }: { plus: boolean }) {
               alt=""
               loading="lazy"
             />
-            <Link to={localizedHref(locale, "/xiaowei")}>
+            <Link
+              to={localizedHref(
+                locale,
+                locale === DEFAULT_LOCALE ? "/xiaowei" : "/docs/cloud-agent",
+              )}
+            >
               <strong>{copy.xiaoweiName}</strong> {copy.xiaoweiCloud}
             </Link>
           </>
