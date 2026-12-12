@@ -54,6 +54,16 @@
 - 每个原子改动一个 commit，commit 信息带任务编号 `afba9f03-f99a-4160-8283-1b96370c246f`。
 - 重活（`pnpm build`、全量测试、Playwright）串行，开跑前看 load 与 MemAvailable。
 
+## 实际改动与共用链路
+
+- `SeoPage` 新增可选 `introPoints`；中文 `pricingPage` 与英文 copy 提供 4 条要点，`pricingPageFor` 透传；未提供要点的语言为 `undefined`，页面回退原段落。`answer` 仍进入 JSON-LD 与 `llmsFullText`。
+- `PricingPage` 在直答下渲染 `<ul>`；桌面单行、移动端自然换行，复用现有颜色变量，无新增组件。
+- 英文年度描述、省额与推荐文案通过 `pricingExtras` 合并进 `pricingCopyFor`；其他语言走原 `descriptionAnnual`/`badgeSave` 回退。
+- 月付/年付描述由 `yearlySaving` 区分；年度卡徽标复用 `plan-badge`，`.plan-year` 增加绿色边框与更强阴影；`aria-current` 外描边保持可见。
+- `.pricing-faq` 宽度从 `min(760px, 100%)` 改为 `100%`，与 `.plans` 同宽。
+- `BILLING_PRICE_CHECKED_AT`、中文 `pricingPage.updatedAt`、英文 `pages.ts` 的 pricing `updatedAt` 同步为 2026-12-12。
+- 共用链路：`getPageSeo("/pricing")` 与本地化页共用 `pricingPageFor`；sitemap lastmod 走 `pageLastModified`（中文 `updatedAt`、英文注册表）；llms 文档仍读取 `page.answer`。
+
 ## 剩余限制与待确认
 
 - 仓库基线中没有 `docs/dev-requirements/design-polish-2026-12-12.md`，本次按卡片描述实现。
@@ -63,4 +73,14 @@
 
 ## 验证记录
 
-（实施后填写：本地构建与测试结果、Playwright 结果、CI 结果、生产验收状态。）
+- 分支：`feature/wechatai-0cr`；base `origin/main` `23dc605`；代码提交 `b07584f095`；本记录随后提交。
+- 线上价格核对（2026-12-12）：`https://wechatai.app/pricing` 显示 ¥9.9/月、¥88/年、¥9.9 / 5000 credits、¥29 / 20000 credits、¥59 / 50000 credits，与 `BILLING_OFFERS` 一致；线上核查日期原为 2026-11-18。
+- 本地检查（本机 20 核/31GB，`node v22.18.0`、`pnpm 10.15.0`）：
+  - `pnpm typecheck`：通过。
+  - `pnpm lint`：通过。
+  - `pnpm test`：117 个 Worker 测试文件、2649 个用例通过；50 个客户端测试文件、566 个用例通过。
+  - `pnpm build`：Vite 构建、sanitize、预渲染 147 个公开页与 `scripts/verify-seo.mjs` 全部通过。
+  - Playwright `test/browser/public-pages.spec.ts`：326 个用例通过（含新增的首屏、推荐卡、FAQ 对齐与移动端无横向溢出断言）。
+- 首屏实测（Playwright，`.pricing-heading` 高度）：中文 1440px 213→187px、390px 286→252px；英文 1440px 243→187px、390px 388→325px。直答与要点总行数均少于改前段落。
+- 价格核查日期按 UTC 写为 2026-12-12（本机本地时间为 2026-12-13），以满足 `test/seo.test.ts` 对“不得晚于当前 UTC 日期”的约束。
+- CI 与生产验收：PR 保持 OPEN，未合并、未部署；生产验收待「部署与验收」执行。
