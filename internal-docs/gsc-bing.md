@@ -9,7 +9,7 @@
 
 2026-12-07 复核生产公开响应。首页返回 200 且含 `google-site-verification`，未发现 `msvalidate.01`。`/BingSiteAuth.xml` 返回 404，`/sitemap.xml` 返回 200 且为 sitemap XML。公开探测仅覆盖上述验证方式。已通过站点所有者授权的 Bing 控制台打开该站点的 Search Performance，实际确认属性可读。
 
-2026-12-12 再次核对生产公开响应，首页验证标签和 `/BingSiteAuth.xml` 的结果与 12 月 7 日一致，`/sitemap.xml`、`/robots.txt` 均返回 200。Bing 所有权沿用 12 月 7 日的站点所有者确认和控制台访问记录。具体授权方式尚未记录，本次公开复核无法确认其方式。
+2026-12-12 再次核对生产公开响应，首页验证标签和 `/BingSiteAuth.xml` 的结果与 12 月 7 日一致，`/sitemap.xml`、`/robots.txt` 均返回 200。Bing 所有权沿用 12 月 7 日的站点所有者确认和控制台访问记录。Bing 验证方式：2026-12-07 从 Google Search Console 导入，用户于 2026-12-13 确认。公开响应中没有 Bing meta 和 `BingSiteAuth.xml` 属正常，不需要新增验证文件。
 
 ## 开发交付与依赖
 

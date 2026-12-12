@@ -17,8 +17,8 @@
 | 项 | 证据 | 结论 |
 | --- | --- | --- |
 | CI 发布链 | `deploy-edge.yml` 在发布前抓快照，发布成功后运行 `indexnow-submit.mjs --changed-since`。main 最近一次发布（run `49014654199`，`23dc605`）三步均成功，日志为「0 个变更 URL，未提交。」 | 审查结论「IndexNow 不在部署链」对 CI 链已过时，PR #80 已接入。还没有出现 200/202 回执，因为最近几次发布没有 URL 新增或 `lastmod` 变化。 |
-| 本地发布链 | `docs/deployment.md` 第 1 节让人工运行 `pnpm deploy`，原脚本只构建并 `publish:edge`，不提交 IndexNow。 | 真实缺口。PR #83 新增 `scripts/deploy-edge.mjs` 补上。 |
-| `pnpm deploy` 命令名 | pnpm 10.15.0 的内置 `deploy` 命令遮住同名项目脚本。在无 workspace 的临时项目中复现：`pnpm deploy` 报 `ERR_PNPM_CANNOT_DEPLOY`，`pnpm deploy:edge` 执行项目脚本。`docs/go-backend-deployment.md` 的审查记录已有同一结论。 | 文档里能用的本地入口是 `pnpm deploy:edge`。PR #83 第 7 节写成「本地 `pnpm deploy`（别名 `pnpm deploy:edge`）」，第 1 节仍写 `pnpm deploy`，需要更正。 |
+| 本地发布链 | `docs/deployment.md` 第 1 节当时让人工运行 `pnpm deploy`，原脚本只构建并 `publish:edge`，不提交 IndexNow。 | 真实缺口。PR #83 新增 `scripts/deploy-edge.mjs`，并把文档中的本地发布命令统一为 `pnpm deploy:edge`。 |
+| `pnpm deploy` 命令名 | pnpm 10.15.0 的内置 `deploy` 命令遮住同名项目脚本。在无 workspace 的临时项目中复现：`pnpm deploy` 报 `ERR_PNPM_CANNOT_DEPLOY`，`pnpm deploy:edge` 执行项目脚本。`docs/go-backend-deployment.md` 的审查记录已有同一结论。 | 文档已统一只写 `pnpm deploy:edge`，不再把 `pnpm deploy` 作为可用入口。 |
 | Bing 验证 | 生产首页无 `msvalidate.01`，`/BingSiteAuth.xml` 返回 404。`internal-docs/gsc-bing.md` 记录站点所有者在 2026-12-07 确认 Bing 所有权并打开过 Search Performance，验证方式未记录。 | 用户于 2026-12-13 确认：Bing 在 2026-12-07 通过 Google Search Console 导入验证。站上没有 Bing meta 和 `BingSiteAuth.xml` 属正常，不新增验证文件。 |
 
 ## 范围
@@ -47,6 +47,21 @@
 3. `pnpm lint`、`pnpm typecheck` 通过，提交前 `pnpm check:public` 通过。本卡不改运行时代码，不跑浏览器回归，完整生产构建由 PR CI 的 check 覆盖。
 4. 文档：`docs/deployment.md` 中所有本地发布命令写成 `pnpm deploy:edge`；`internal-docs/gsc-bing.md` 写明 Bing 验证方式为 2026-12-07 GSC 导入，并注明由用户确认。公开文档用 `public/<key>.txt` 指代证明文件，不写 key 值。
 5. PR 写明 base/head SHA、改动文件清单，并把以下三类结论分开写：本地模拟通过、CI 历史日志（零变更）、上线后真实回执待验。
+
+## 本地验证记录（2026-12-13）
+
+- `pnpm test:indexnow`：20 项通过。
+- `pnpm lint`、`pnpm typecheck`、`pnpm check:public`：通过。`typecheck` 前按 CI 流程生成 `.dev.vars` 与 `env.d.ts`。
+- 本地发布入口模拟：临时目录内前置假 `pnpm`，sitemap 与 IndexNow HTTP 由 Node `--require` 预加载桩代替；未构建真实产物、未发布 Worker、未向 IndexNow 发送真实 POST。执行 `pnpm deploy:edge` 的七个场景均符合预期：
+  1. 发布成功且有新增或 `lastmod` 变化：提交 2 个 URL，模拟 HTTP 202。
+  2. 零变更：输出「0 个变更 URL，未提交。」，不发送 POST。
+  3. 构建失败：退出码 1，不抓快照、不发布、不提交。
+  4. 发布失败：退出码 1，不提交。
+  5. 快照失败：跳过提交，发布照常执行，退出码 0。
+  6. 提交失败：输出 HTTP 500，警告后退出码 0。
+  7. `--dry-run`：不抓快照、不发送 POST，`--dry-run` 传给 `publish:edge`。
+  每个到达快照步骤的场景结束后，临时 sitemap 快照目录均被清理。
+- 真实发布回执：待上线后首次有 URL 变更的发布验证。
 
 ## 上线后验收（部署与验收阶段，需相应权限）
 
