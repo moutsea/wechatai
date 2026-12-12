@@ -2549,6 +2549,56 @@ for (const { locale, path, label, plusLabel } of [
   });
 }
 
+for (const { locale, path, linkPath } of [
+  { locale: "zh-CN", path: "/", linkPath: "/wechat-grok-bot" },
+  { locale: "en", path: "/en", linkPath: "/en/wechat-grok-bot" },
+]) {
+  test(`keeps the use-case heading in the desktop first screen (${locale})`, async ({ page }) => {
+    for (const viewport of [
+      { width: 1280, height: 720 },
+      { width: 1440, height: 900 },
+    ]) {
+      await test.step(`${viewport.width}x${viewport.height}`, async () => {
+        await page.setViewportSize(viewport);
+        await page.goto(origin + path);
+
+        const title = page.locator("#use-cases-title");
+        await expect(title).toBeVisible();
+        const box = await title.boundingBox();
+        expect(box).not.toBeNull();
+        expect(box!.y).toBeGreaterThanOrEqual(0);
+        expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height);
+
+        const body = page.locator(".landing-copy > p.hero-body");
+        await expect(body).not.toContainText("DeepSeek");
+        expect(await body.textContent()).not.toContain("Grok Bot");
+        await expect(page.locator(".landing-copy > p.hero-link a")).toHaveAttribute(
+          "href",
+          linkPath,
+        );
+      });
+    }
+  });
+}
+
+test("keeps the mobile homepage CTA and counts in the first screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(origin);
+
+  const cta = page.locator(".landing-hero .hero-actions .button").first();
+  await expect(cta).toBeVisible();
+  const ctaBox = await cta.boundingBox();
+  expect(ctaBox).not.toBeNull();
+  expect(ctaBox!.y).toBeGreaterThanOrEqual(0);
+  expect(ctaBox!.y + ctaBox!.height).toBeLessThanOrEqual(844);
+
+  const counts = page.locator(".landing-hero .landing-copy .public-account-counts");
+  await expect(counts).toBeVisible();
+  const countsBox = await counts.boundingBox();
+  expect(countsBox).not.toBeNull();
+  expect(countsBox!.y + countsBox!.height).toBeLessThanOrEqual(844);
+});
+
 test("shows the Active Plus count when the public API returns one", async ({ page }) => {
   await page.route("**/api/public/account-counts", (route) =>
     route.fulfill({ json: { users: 1_234, plus: 7 } }),

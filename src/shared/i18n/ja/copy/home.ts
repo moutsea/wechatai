@@ -80,7 +80,7 @@ export const homeCopy = {
   hero: {
     titleLead: "あなたの AI を、",
     titleAccent: "WeChat へ",
-    body: "Wechatai はモデルとエージェントを WeChat につなぎ、チャット、画像生成、クラウドアシスタント小薇（Xiaowei）によるファイル処理とタスク実行を可能にします。DeepSeek・Claude・GPT・Muse・Hermes・OpenClaw を 1 つのアカウントから必要なだけ接続できます。",
+    body: "Wechatai はモデルとエージェントを WeChat につなぎ、チャット、画像生成、クラウドアシスタント小薇（Xiaowei）によるファイル処理とタスク実行を可能にします。",
     ctaWorkspace: "ワークスペースを開く",
     how: "接続方法を見る",
     note: `初回のみ ${PLAN_CREDIT_DEFAULTS.free} クレジットを無料で進呈。モデルの API キーはご自身で用意し、モデル利用料は各プロバイダーに別途お支払いいただきます。`,

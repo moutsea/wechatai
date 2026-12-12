@@ -1,6 +1,6 @@
 .landing-use-cases {
   width: var(--container-w);
-  margin: 72px auto 64px;
+  margin: 32px auto 64px;
 }
 .use-cases-heading {
   display: flex;

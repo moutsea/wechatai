@@ -80,7 +80,7 @@ export const homeCopy = {
   hero: {
     titleLead: "당신의 AI를",
     titleAccent: "위챗으로",
-    body: "Wechatai는 모델과 에이전트를 위챗에 연결해 채팅, 이미지 생성, Xiaowei의 클라우드 파일·작업 처리를 지원합니다. DeepSeek, Claude, GPT, Muse, Hermes, OpenClaw를 하나의 계정으로 연결하세요.",
+    body: "Wechatai는 모델과 에이전트를 위챗에 연결해 채팅, 이미지 생성, Xiaowei의 클라우드 파일·작업 처리를 지원합니다.",
     ctaWorkspace: "워크스페이스 열기",
     how: "연결 방법 보기",
     note: `한 번만 ${PLAN_CREDIT_DEFAULTS.free} 크레딧을 무료로 제공합니다. 모델 API 키는 직접 준비하며 모델 요금은 서비스 제공자가 별도로 청구합니다.`,

@@ -92,7 +92,7 @@ const homeCopyZh = {
   hero: {
     titleLead: "把你的 AI，",
     titleAccent: "接入微信",
-    body: "微伴将模型与 Agent 接入微信，支持聊天、生图，以及云端助手小薇的文件与任务处理。 DeepSeek、Claude、GPT、Muse、Hermes、OpenClaw，一个账号按需连接。",
+    body: "微伴将模型与 Agent 接入微信，支持聊天、生图，以及云端助手小薇的文件与任务处理。",
     ctaWorkspace: "进入工作台",
     how: "看看怎么连接",
     note: `一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits；模型需自备 API Key，费用另付。`,
@@ -310,17 +310,15 @@ export function Landing() {
               {(locale === "en" || locale === "ko" || locale === "pt" || locale === "es") && " "}
               <span>{copy.hero.titleAccent}</span>
             </h1>
-            <p>
-              {copy.hero.body}
-              {(locale === "zh-CN" || locale === "en") && (
-                <>
-                  {" "}
-                  <Link to={localizedHref(locale, "/wechat-grok-bot")}>
-                    {locale === "en" ? "Connect your own Grok Bot" : "接入自己的 Grok Bot"}
-                  </Link>
-                </>
-              )}
-            </p>
+            <p className="hero-body">{copy.hero.body}</p>
+            {(locale === "zh-CN" || locale === "en") && (
+              <p className="hero-link">
+                <Link to={localizedHref(locale, "/wechat-grok-bot")}>
+                  {locale === "en" ? "Connect your own Grok Bot" : "接入自己的 Grok Bot"}
+                  <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+              </p>
+            )}
             <div className="hero-actions">
               <StartLink
                 className="button"
