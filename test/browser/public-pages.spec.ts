@@ -2048,6 +2048,67 @@ for (const width of [320, 390]) {
   });
 }
 
+for (const width of [390, 1280]) {
+  test(`shows Xiaowei value, requirements and CTA before scrolling at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const mounted = page.waitForRequest("**/api/auth/get-session");
+    await page.goto(`${origin}/xiaowei`);
+    await mounted;
+
+    const heading = page.getByRole("heading", { level: 1 });
+    await expect(heading).toHaveText("小薇：在微信交代任务，不用安装或部署");
+    await expect(heading).toBeInViewport();
+    const lede = page.locator(".seopage-lede");
+    await expect(lede).toContainText("运营方开放后可用，以插件页状态为准");
+
+    const primary = page.locator('.seopage-actions a[href="/app/plugins"]');
+    await expect(primary).toContainText("配置小薇 / 查看开放状态");
+    await expect(primary).toBeInViewport();
+    await expect(page.locator('.seopage-actions a[href="/docs/cloud-agent"]')).toBeVisible();
+
+    const highlights = page.locator(".seopage-highlights li");
+    await expect(highlights).toHaveCount(3);
+    for (const item of await highlights.all()) {
+      await expect(item).toBeVisible();
+      await expect(item).toBeInViewport();
+    }
+
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+
+    const image = page.locator('.seopage-prose img[src="/images/plugins/xiaowei.webp"]');
+    await image.scrollIntoViewIfNeeded();
+    await expect(image).toBeVisible();
+    const [headingBox, imageBox] = await Promise.all([heading.boundingBox(), image.boundingBox()]);
+    expect(imageBox!.y).toBeGreaterThan(headingBox!.y + headingBox!.height);
+  });
+}
+
+test("points Xiaowei marketing entries at the landing page", async ({ page }) => {
+  const mounted = page.waitForRequest("**/api/auth/get-session");
+  await page.goto(`${origin}/`);
+  await mounted;
+  const planLinks = page.locator('.landing-plan-xiaowei a[href="/xiaowei"]');
+  expect(await planLinks.count()).toBeGreaterThan(0);
+  await expect(planLinks.first()).toBeVisible();
+  await expect(page.locator('.landing-faq a[href="/xiaowei"]')).toHaveCount(1);
+
+  const pricingMounted = page.waitForRequest("**/api/auth/get-session");
+  await page.goto(`${origin}/pricing`);
+  await pricingMounted;
+  await expect(page.locator('.pricing-faq-guide[href="/xiaowei"]')).toHaveCount(1);
+
+  const englishMounted = page.waitForRequest("**/api/auth/get-session");
+  await page.goto(`${origin}/en`);
+  await englishMounted;
+  await expect(
+    page.locator('.landing-plan-xiaowei a[href="/en/docs/cloud-agent"]').first(),
+  ).toBeVisible();
+});
+
 test("keeps signed-in account controls English on both marketing pages", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 844 });
   await page.route("**/api/auth/get-session*", (route) => route.fulfill({ json: englishBuyer }));

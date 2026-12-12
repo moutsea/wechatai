@@ -125,6 +125,11 @@ const landingPages = [
     "https://wechatai.app/wechat-muse",
     "微信接入 Muse 托管助理：连接、切换与不回复排查",
   ],
+  [
+    "xiaowei.html",
+    "https://wechatai.app/xiaowei",
+    "小薇：在微信交代任务，不用安装或部署",
+  ],
   ["wechat-grok-bot.html", "https://wechatai.app/wechat-grok-bot", "把自己的 Grok Bot 接入微信"],
   [
     "wechat-ai-ban-risk.html",
