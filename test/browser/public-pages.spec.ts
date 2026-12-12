@@ -378,7 +378,7 @@ test.describe("short touch viewport", () => {
       const english = path === "/en";
       await page.getByRole("button", { name: english ? "Open menu" : "Abrir menu" }).tap();
       const register = page.locator(".site-mobile-menu").getByRole("link", {
-        name: english ? "Get started" : "Comece grátis",
+        name: english ? "Start for free" : "Comece grátis",
         exact: true,
       });
 
@@ -632,6 +632,41 @@ test("returns a real 404 for an unregistered English document", async ({ page })
   await expect(page.locator(".site-header a[hreflang]")).toHaveCount(0);
   await expect(page.getByText("Put your AI to work in WeChat.")).toHaveCount(0);
 });
+
+for (const [prefix, label] of [
+  ["", "免费开始"],
+  ["/en", "Start for free"],
+  ["/ja", "無料で始める"],
+  ["/ko", "무료로 시작"],
+  ["/es", "Empezar gratis"],
+  ["/pt", "Comece grátis"],
+]) {
+  test(`uses the same free CTA across ${prefix || "/"} marketing pages`, async ({ page }) => {
+    for (const [path, selectors] of [
+      [
+        prefix || "/",
+        [
+          ".hero-actions .button:first-child",
+          ".steps-actions .button:first-child",
+          ".landing-plan-free .button",
+        ],
+      ],
+      [`${prefix}/pricing`, [".plan-free .plan-cta"]],
+    ] as const) {
+      await page.setViewportSize({ width: 1280, height: 844 });
+      const url = origin + path;
+      const mounted = appMounted(page, url);
+      await page.goto(url);
+      await mounted;
+      await expect(page.locator(".site-header-account .button")).toHaveText(label);
+      for (const selector of selectors) await expect(page.locator(selector)).toHaveText(label);
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.locator(".site-menu-toggle").click();
+      await expect(page.locator(".site-mobile-menu.is-open .site-mobile-cta")).toHaveText(label);
+    }
+  });
+}
 
 for (const width of [390, 1280]) {
   for (const path of ["/", "/#how"]) {
@@ -1692,7 +1727,10 @@ for (const width of [390, 1280]) {
   test(`links the model tutorial to Muse hosted setup at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto(origin);
-    await page.locator(".hero-how").click();
+    const how = page.getByRole("link", { name: "看看怎么连接", exact: true });
+    await expect(how).toHaveCSS("border-top-style", "solid");
+    await expect(how).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await how.click();
     await expect(page).toHaveURL(`${origin}/#how`);
     await page.locator('#how a[href="/wechat-agent"]').click();
     await expect(page).toHaveURL(`${origin}/wechat-agent`);
@@ -2038,7 +2076,7 @@ test("opens registration in English from the desktop pricing header", async ({ p
   const mounted = page.waitForRequest("**/api/auth/get-session");
   await page.goto(`${origin}/en/pricing`);
   await mounted;
-  await page.locator(".site-header-account").getByRole("link", { name: "Get started" }).click();
+  await page.locator(".site-header-account").getByRole("link", { name: "Start for free" }).click();
   await expect(page.locator('.auth-form p[lang="en"]')).toContainText("Free 500 credits total");
   await expect(page).toHaveURL(`${origin}/register?returnTo=%2Fen%2Fapp`);
 });

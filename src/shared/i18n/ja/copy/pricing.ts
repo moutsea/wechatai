@@ -99,7 +99,6 @@ export const pricingCopy = {
       unit: "ずっと無料",
       note: "有料プランへの加入は不要です",
       workspace: "ワークスペースを開く",
-      start: "無料で始める",
     },
     badgeFlexible: "柔軟に選べる",
     badgeSave: (saving: string) => `${saving} おトク`,

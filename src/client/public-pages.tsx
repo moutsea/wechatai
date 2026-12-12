@@ -15,6 +15,7 @@ import { PLAN_CREDIT_DEFAULTS } from "../shared/credits";
 import { landingFaq } from "../shared/landing-faq";
 import { homeCopyFor } from "../shared/i18n/copy";
 import { homeCopy as homeCopyJa } from "../shared/i18n/ja/copy/home";
+import { startFreeLabel } from "../shared/i18n/start-free";
 import { PLUGIN_LIMITS } from "../shared/plugin-access";
 import { PLUS_MONTHLY_YUAN, PLUS_YEARLY_YUAN, approxYuan } from "../shared/pricing-copy";
 import { WECHAT_LINK_LIMITS } from "../shared/wechat-links";
@@ -36,7 +37,6 @@ const landingPlans = [
     unit: "永久免费",
     note: "无需购买会员，即可开始使用",
     badge: "基础体验",
-    action: "免费开始",
   },
   {
     id: "month",
@@ -60,16 +60,14 @@ const landingPlans = [
   },
 ] as const;
 
-interface LandingPlan {
-  id: "free" | "month" | "year";
+type LandingPlan = {
   name: string;
   description: string;
   price: number;
   unit: string;
   note: string;
   badge: string;
-  action: string;
-}
+} & ({ id: "free" } | { id: "month" | "year"; action: string });
 
 const homeCopyZh = {
   plans: {
@@ -96,12 +94,10 @@ const homeCopyZh = {
     titleAccent: "接入微信",
     body: "微伴将模型与 Agent 接入微信，支持聊天、生图，以及云端助手小薇的文件与任务处理。 DeepSeek、Claude、GPT、Muse、Hermes、OpenClaw，一个账号按需连接。",
     ctaWorkspace: "进入工作台",
-    ctaStart: "开始配置",
     how: "看看怎么连接",
     note: `一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits；模型需自备 API Key，费用另付。`,
     imageAlt: "DeepSeek、Claude、GPT、Muse、Hermes、OpenClaw 在上方，通过连接线汇入下方的微信。",
   },
-  ctaSteps: "免费开始",
   pricingSection: {
     title: "免费开始，Plus 解锁更多",
     intro: "日常问答先用免费版。更多额度、多微信连接和小薇 AI，选择 Plus。",
@@ -271,7 +267,7 @@ function LandingPlanCard({
       <LandingPlanFeatures plus={plan.id !== "free"} />
       {plan.id === "free" ? (
         <StartLink className="button secondary landing-plan-action">
-          {session ? hero.ctaWorkspace : plan.action}
+          {session ? hero.ctaWorkspace : startFreeLabel[locale]}
           <ArrowRight size={17} aria-hidden="true" />
         </StartLink>
       ) : (
@@ -333,11 +329,11 @@ export function Landing() {
                   trackFunnel("hero_cta_click", { cta: "primary", auth: session ? "in" : "out" })
                 }
               >
-                {session ? copy.hero.ctaWorkspace : copy.hero.ctaStart}
+                {session ? copy.hero.ctaWorkspace : startFreeLabel[locale]}
                 <ArrowRight size={18} aria-hidden="true" />
               </StartLink>
               <Link
-                className="hero-how"
+                className="button secondary"
                 to={localizedHref(locale, "/#how")}
                 onClick={() =>
                   trackFunnel("hero_cta_click", { cta: "how", auth: session ? "in" : "out" })
@@ -366,7 +362,7 @@ export function Landing() {
         <LandingSteps
           startAction={
             <StartLink className="button">
-              {copy.ctaSteps}
+              {startFreeLabel[locale]}
               <ArrowRight size={18} aria-hidden="true" />
             </StartLink>
           }

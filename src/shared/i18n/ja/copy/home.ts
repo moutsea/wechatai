@@ -41,7 +41,6 @@ export const homeCopy = {
       unit: "ずっと無料",
       note: "有料プランへの加入は不要です",
       badge: "まずは体験",
-      action: "無料で始める",
     },
     month: {
       name: "Plus 月額プラン",
@@ -83,13 +82,11 @@ export const homeCopy = {
     titleAccent: "WeChat へ",
     body: "Wechatai はモデルとエージェントを WeChat につなぎ、チャット、画像生成、クラウドアシスタント小薇（Xiaowei）によるファイル処理とタスク実行を可能にします。DeepSeek・Claude・GPT・Muse・Hermes・OpenClaw を 1 つのアカウントから必要なだけ接続できます。",
     ctaWorkspace: "ワークスペースを開く",
-    ctaStart: "無料で始める",
     how: "接続方法を見る",
     note: `初回のみ ${PLAN_CREDIT_DEFAULTS.free} クレジットを無料で進呈。モデルの API キーはご自身で用意し、モデル利用料は各プロバイダーに別途お支払いいただきます。`,
     imageAlt:
       "上部に DeepSeek・Claude・GPT・Muse・Hermes・OpenClaw、接続線が下部の WeChat へ集まっている図。",
   },
-  ctaSteps: "無料で始める",
   pricingSection: {
     title: "無料で始めて、Plus でさらに広げる",
     intro:

@@ -27,7 +27,6 @@ export const homeCopyPt = {
       unit: "Grátis para sempre",
       note: "Não é preciso assinatura para começar",
       badge: "Para começar",
-      action: "Comece grátis",
     },
     month: {
       name: "Plus Mensal",
@@ -70,13 +69,11 @@ export const homeCopyPt = {
     titleAccent: "para o WeChat",
     body: "O Wechatai conecta modelos e agentes ao WeChat, com chat, geração de imagens e tarefas em nuvem da Xiaowei para arquivos e documentos. Conecte DeepSeek, Claude, GPT, Muse, Hermes e OpenClaw em uma única conta.",
     ctaWorkspace: "Abrir o painel",
-    ctaStart: "Comece grátis",
     how: "Veja como conectar",
     note: `Uma única vez, ${PLAN_CREDIT_DEFAULTS.free} credits grátis; traga sua própria API key de modelo e as taxas do modelo são cobradas pelo provedor.`,
     imageAlt:
       "DeepSeek, Claude, GPT, Muse, Hermes e OpenClaw acima, conectados por linhas ao WeChat abaixo.",
   },
-  ctaSteps: "Comece grátis",
   pricingSection: {
     title: "Comece grátis e desbloqueie mais com o Plus",
     intro:
