@@ -2491,61 +2491,126 @@ test("labels the Xiaowei mention with the configured shortcut placeholder", asyn
   );
 });
 
-test("shows account counts from the anonymous API on the Chinese homepage and pricing page", async ({
-  page,
-}) => {
-  const requests: { authorization?: string; cookie?: string; pathname: string }[] = [];
-  let overviewRequested = false;
-  await page.route("**/api/public/account-counts", async (route) => {
-    const request = route.request();
-    const headers = request.headers();
-    requests.push({
-      authorization: headers.authorization,
-      cookie: headers.cookie,
-      pathname: new URL(request.url()).pathname,
+for (const { locale, path, label, plusLabel } of [
+  { locale: "zh-CN", path: origin, label: "注册用户", plusLabel: "Plus 在会人数" },
+  { locale: "en", path: `${origin}/en`, label: "Registered users", plusLabel: "Active Plus members" },
+]) {
+  test(`shows the anonymous account counts inside the homepage first screen (${locale})`, async ({
+    page,
+  }) => {
+    const requests: { authorization?: string; cookie?: string; pathname: string }[] = [];
+    let overviewRequested = false;
+    await page.route("**/api/public/account-counts", async (route) => {
+      const request = route.request();
+      const headers = request.headers();
+      requests.push({
+        authorization: headers.authorization,
+        cookie: headers.cookie,
+        pathname: new URL(request.url()).pathname,
+      });
+      await route.fulfill({ json: { users: 1_234, plus: null } });
     });
-    const plus = requests.length === 1 ? null : 7;
-    await route.fulfill({ json: { users: 1_234, plus } });
+    await page.route("**/api/metrics/overview", async (route) => {
+      overviewRequested = true;
+      await route.fulfill({ status: 401, json: { error: "unauthorized" } });
+    });
+
+    const number = new Intl.NumberFormat(locale === "en" ? "en-US" : "zh-CN");
+    for (const viewport of [
+      { width: 1280, height: 720 },
+      { width: 390, height: 844 },
+    ]) {
+      await test.step(`${viewport.width}x${viewport.height}`, async () => {
+        const seen = requests.length;
+        await page.setViewportSize(viewport);
+        await page.goto(path);
+
+        const counts = page.locator(".landing-hero .landing-copy .public-account-counts");
+        await expect(counts).toBeVisible();
+        await expect(counts).toContainText(label);
+        await expect(counts).not.toContainText(plusLabel);
+        await expect(counts.locator("dd")).toHaveText([number.format(1_234)]);
+
+        const box = await counts.boundingBox();
+        expect(box).not.toBeNull();
+        expect(box!.y).toBeGreaterThanOrEqual(0);
+        expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height);
+
+        expect(requests).toHaveLength(seen + 1);
+        expect(requests[seen]).toEqual({
+          pathname: "/api/public/account-counts",
+          authorization: undefined,
+          cookie: undefined,
+        });
+        await expect(page.locator(".landing .public-account-counts")).toHaveCount(1);
+      });
+    }
+    expect(overviewRequested).toBe(false);
   });
-  await page.route("**/api/metrics/overview", async (route) => {
-    overviewRequested = true;
-    await route.fulfill({ status: 401, json: { error: "unauthorized" } });
-  });
+}
+
+test("shows the Active Plus count when the public API returns one", async ({ page }) => {
+  await page.route("**/api/public/account-counts", (route) =>
+    route.fulfill({ json: { users: 1_234, plus: 7 } }),
+  );
 
   await page.goto(origin);
-  const homeCounts = page.locator(".landing .public-account-counts");
-  await expect(homeCounts).toBeVisible();
-  await expect(homeCounts.locator("dd").first()).toHaveText("1,234");
-  await expect(homeCounts).not.toContainText("Plus 在会人数");
+  const counts = page.locator(".landing-hero .landing-copy .public-account-counts");
+  await expect(counts.locator("dd")).toHaveText(["1,234", "7"]);
+  await expect(counts).toContainText("Plus 在会人数");
+});
+
+test("keeps the pricing page account counts unchanged", async ({ page }) => {
+  await page.route("**/api/public/account-counts", (route) =>
+    route.fulfill({ json: { users: 1_234, plus: 7 } }),
+  );
 
   await page.goto(`${origin}/pricing`);
   const pricingCounts = page.locator(".pricing-page .public-account-counts");
   await expect(pricingCounts).toBeVisible();
   await expect(pricingCounts.locator("dd")).toHaveText(["1,234", "7"]);
-
-  expect(requests).toHaveLength(2);
-  expect(requests.every((request) => request.pathname === "/api/public/account-counts")).toBe(true);
-  expect(requests.every((request) => request.authorization === undefined)).toBe(true);
-  expect(requests.every((request) => request.cookie === undefined)).toBe(true);
-  expect(overviewRequested).toBe(false);
 });
 
-test("hides account counts when the public API fails and translates the English labels", async ({
+test("hides the homepage counts without moving the layout when the public API fails", async ({
   page,
 }) => {
-  let shouldFail = false;
+  const pageErrors: Error[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error));
+  let release = () => {};
+  const blocked = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const failed = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === "/api/public/account-counts" &&
+      response.status() === 503,
+  );
   await page.route("**/api/public/account-counts", async (route) => {
-    if (shouldFail) return route.fulfill({ status: 503, json: { error: "unavailable" } });
-    return route.fulfill({ json: { users: 246 } });
+    await blocked;
+    await route.fulfill({ status: 503, json: { error: "unavailable" } });
   });
 
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${origin}/en`);
-  const englishCounts = page.locator(".landing .public-account-counts");
-  await expect(englishCounts).toContainText("Registered users");
-  await expect(englishCounts).not.toContainText("Active Plus members");
-  await expect(englishCounts.locator("dd")).toHaveText(["246"]);
 
-  shouldFail = true;
-  await page.goto(`${origin}/en/pricing`);
-  await expect(page.locator(".pricing-page .public-account-counts")).toHaveCount(0);
+  const counts = page.locator(".landing-hero .landing-copy .public-account-counts");
+  await expect(counts).toHaveCount(1);
+  await expect(counts).toHaveAttribute("aria-hidden", "true");
+  await expect(counts.locator("dd")).toHaveCount(0);
+  const useCasesBefore = await page.locator(".landing-use-cases").boundingBox();
+
+  release();
+  await failed;
+  expect(await counts.textContent()).toBe("");
+  const useCasesAfter = await page.locator(".landing-use-cases").boundingBox();
+  expect(useCasesAfter?.y).toBe(useCasesBefore?.y);
+  expect(pageErrors).toEqual([]);
+});
+
+test("does not put account numbers in the prerendered homepage", async () => {
+  for (const file of ["index.html", "en.html"]) {
+    const html = await readFile(new URL(file, assets), "utf8");
+    expect(html).not.toContain("注册用户");
+    expect(html).not.toContain("Registered users");
+  }
 });
