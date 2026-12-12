@@ -21,11 +21,9 @@ export interface SeoPageLabels {
   tableOfContents: string;
   ctaTitle: string;
   ctaBody: string;
-  ctaAction: string;
   updated: string;
   checkRequirements: string;
   estimateCosts: string;
-  startFree: string;
   estimateFirst: string;
   setupGuide: string;
 }
@@ -46,11 +44,9 @@ const zh: SeoPageLabels = {
   tableOfContents: "本页目录",
   ctaTitle: "确认接入条件，开始配置你的微信 AI",
   ctaBody: "先检查微信 ClawBot 入口，再按模型、Agent 或通知的路径配置。模型调用费用另计。",
-  ctaAction: "免费开始",
   updated: "本页更新于",
   checkRequirements: "注册前检查接入条件",
   estimateCosts: "估算平台与模型费用",
-  startFree: "免费开始",
   estimateFirst: "先算使用费用",
   setupGuide: "查看使用指南",
 };
@@ -73,11 +69,9 @@ const en: SeoPageLabels = {
   ctaTitle: "Check the requirements, then set up your WeChat AI",
   ctaBody:
     "Start with the WeChat ClawBot entry, then configure a model, an agent, or notifications. Model usage is billed separately.",
-  ctaAction: "Start for free",
   updated: "Updated",
   checkRequirements: "Check access requirements before signing up",
   estimateCosts: "Estimate platform and model costs",
-  startFree: "Start for free",
   estimateFirst: "Estimate usage costs first",
   setupGuide: "Read the setup guide",
 };

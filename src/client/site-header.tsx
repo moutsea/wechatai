@@ -10,6 +10,7 @@ import { DEFAULT_LOCALE, hasRegisteredTranslation, localizedPath, type Locale } 
 import { headerCopy as headerCopyKo, navLabels as navLabelsKo } from "../shared/i18n/ko/copy/site-header";
 import { headerCopy as headerCopyJa } from "../shared/i18n/ja/copy/site-header";
 import { headerCopy as headerCopyPt, navLabels as navLabelsPt } from "../shared/i18n/pt/copy/site-header";
+import { startFreeLabel } from "../shared/i18n/start-free";
 
 const UserMenu = lazy(() => import("./user-menu").then((module) => ({ default: module.UserMenu })));
 
@@ -36,7 +37,6 @@ interface HeaderCopy {
   topNav: string;
   account: string;
   login: string;
-  start: string;
   workspace: string;
   workspaceFallback: string;
   openMenu: string;
@@ -50,7 +50,6 @@ const headerCopyEn: HeaderCopy = {
   topNav: "Main navigation",
   account: "Account",
   login: "Log in",
-  start: "Get started",
   workspace: "Open workspace",
   workspaceFallback: "Open workspace",
   openMenu: "Open menu",
@@ -64,7 +63,6 @@ const headerCopyZh = {
   topNav: "顶部导航",
   account: "账户",
   login: "登录",
-  start: "免费开始",
   workspace: "进入工作台",
   workspaceFallback: "工作台",
   openMenu: "打开菜单",
@@ -78,7 +76,6 @@ const headerCopyEs = {
   topNav: "Navegación principal",
   account: "Cuenta",
   login: "Iniciar sesión",
-  start: "Empezar",
   workspace: "Abrir el espacio de trabajo",
   workspaceFallback: "Espacio de trabajo",
   openMenu: "Abrir el menú",
@@ -206,7 +203,7 @@ export function SiteHeader({ active, extra }: SiteHeaderProps) {
     <>
       <Link to="/login">{copy.login}</Link>
       <Link className="button small" to={registerHref}>
-        {copy.start}
+        {startFreeLabel[locale]}
         <ArrowUpRight size={15} aria-hidden="true" />
       </Link>
     </>
@@ -265,7 +262,7 @@ export function SiteHeader({ active, extra }: SiteHeaderProps) {
           <>
             <Link to="/login">{copy.login}</Link>
             <Link className="button site-mobile-cta" to={registerHref}>
-              {copy.start}
+              {startFreeLabel[locale]}
               <ArrowUpRight size={16} aria-hidden="true" />
             </Link>
           </>

@@ -95,7 +95,6 @@ export const pricingCopy = {
       unit: "영구 무료",
       note: "멤버십 없이 바로 시작할 수 있습니다",
       workspace: "워크스페이스 열기",
-      start: "무료로 시작",
     },
     badgeFlexible: "유연한 선택",
     badgeSave: (saving: string) => `${saving} 절약`,

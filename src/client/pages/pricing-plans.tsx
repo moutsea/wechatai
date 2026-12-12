@@ -13,6 +13,7 @@ import {
 import { approxYuan } from "../../shared/pricing-copy";
 import { PLAN_CREDIT_DEFAULTS } from "../../shared/credits";
 import { pricingCopyFor } from "../../shared/i18n/copy";
+import { startFreeLabel } from "../../shared/i18n/start-free";
 import { PLUGIN_LIMITS } from "../../shared/plugin-access";
 import { WECHAT_LINK_LIMITS } from "../../shared/wechat-links";
 import type { Locale } from "../../shared/i18n";
@@ -59,7 +60,6 @@ const plansCopyZh = {
     unit: "永久免费",
     note: "无需购买会员，即可开始使用",
     workspace: "进入工作台",
-    start: "免费开始",
   },
   badgeFlexible: "灵活选择",
   badgeSave: (saving: string) => `省 ${saving}`,
@@ -219,7 +219,7 @@ export function PricingPlans() {
               className="button secondary plan-cta"
               to={localizedHref(locale, "/register")}
             >
-              {copy.free.start}
+              {startFreeLabel[locale]}
               <ArrowRight size={17} aria-hidden="true" />
             </Link>
           )}
