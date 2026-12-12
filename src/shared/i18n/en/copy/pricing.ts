@@ -13,7 +13,8 @@ const monthly = BILLING_OFFERS.find((offer) => offer.id === "plus_monthly")!;
 const yearly = BILLING_OFFERS.find((offer) => offer.id === "plus_yearly")!;
 const monthlyPrice = `¥${monthly.amount / 100}/month`;
 const yearlyPrice = `¥${yearly.amount / 100}/year`;
-const intro = `Use Free for text conversations in WeChat. Plus adds image and file input, multiple plugin configurations, up to ${WECHAT_LINK_LIMITS.plus} WeChat connections, and chat history on the web. Where Xiaowei is available, Plus members can enable it with their own model to handle tasks. Your API provider bills model usage separately.`;
+const answer =
+  "Free covers text chat; Plus adds files, plugins, and web history.";
 const plusDescription =
   "Send images and files, ask Xiaowei for help, and review your chats on the web.";
 
@@ -27,8 +28,8 @@ export const pricingCopy = {
     description: `Compare Free and Plus access to Xiaowei, file input, plugins, WeChat connections, and web chat history. Free includes ${PLAN_CREDIT_DEFAULTS.free} credits total. Estimate daily usage. Plus costs ${monthlyPrice} or ${yearlyPrice} with no auto-renewal. Model API fees are billed separately.`,
     eyebrow: "Pricing & plans",
     h1: "Start free, upgrade to Plus when you need more",
-    lede: intro,
-    answer: intro,
+    lede: answer,
+    answer,
     primaryKeyword: "WeChat AI pricing",
     secondaryKeywords: [
       "Wechatai pricing",
@@ -190,4 +191,21 @@ export const pricingCopy = {
     noteLink: "See full billing rules",
   },
   relatedHeading: "Continue exploring",
+};
+
+/**
+ * Optional pricing-page extras. Other locales keep their existing paragraph
+ * and annual description; only English and Chinese ship the scannable hero
+ * points, the saving-led annual description and the recommended label.
+ */
+export const pricingExtras = {
+  recommended: "Recommended",
+  introPoints: [
+    `Free: text chat with ${PLAN_CREDIT_DEFAULTS.free} credits`,
+    `Plus: files, plugins, ${WECHAT_LINK_LIMITS.plus} connections, web history`,
+    "Xiaowei: own model where available",
+    "Model API fees billed separately",
+  ],
+  annualDescription: (saving: string) =>
+    `Save ${saving} compared with monthly billing, built for long-term use.`,
 };

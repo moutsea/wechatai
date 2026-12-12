@@ -44,6 +44,23 @@
   font-size: var(--text-base);
   line-height: 1.8;
 }
+.pricing-heading .pricing-intro-points {
+  max-width: 100%;
+  margin: 10px auto 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+}
+.pricing-heading .pricing-intro-points li {
+  display: inline;
+}
+.pricing-heading .pricing-intro-points li:not(:last-child)::after {
+  content: "·";
+  margin: 0 8px;
+  color: var(--green);
+}
 .plans {
   width: 100%;
   margin: 0 auto;
@@ -75,10 +92,12 @@
   box-shadow: 0 12px 32px #08783e0e;
 }
 .plans .plan-year {
-  border-color: #163b2c;
+  border-color: var(--green);
   background: #163b2c;
   color: #fff;
-  box-shadow: 0 14px 34px #163b2c20;
+  box-shadow:
+    0 0 0 1px var(--green),
+    0 18px 44px #163b2c33;
 }
 .plans .plan[aria-current="true"] {
   outline: 2px solid var(--green);
@@ -87,6 +106,8 @@
 .plans .plan-year .plan-badge {
   color: var(--on-lime);
   background: var(--lime);
+  text-align: center;
+  white-space: normal;
 }
 .plans .plan-year .plan-description,
 .plans .plan-year .plan-price-unit,
@@ -237,7 +258,7 @@
   display: none;
 }
 .pricing-faq {
-  width: min(760px, 100%);
+  width: 100%;
   margin: 60px auto 0;
   scroll-margin-top: 88px;
 }

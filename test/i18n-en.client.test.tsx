@@ -176,6 +176,16 @@ describe("published English pages", () => {
 
     const planTitles = [...document.querySelectorAll(".plan h3")].map((node) => node.textContent);
     expect(planTitles).toEqual(["Free", "Plus Monthly", "Plus Yearly"]);
+    const introPoints = [...document.querySelectorAll(".pricing-intro-points li")].map(
+      (node) => node.textContent,
+    );
+    expect(introPoints).toHaveLength(4);
+    expect(introPoints.join(" ")).toContain("Free: text chat");
+    expect(introPoints.join(" ")).toContain("Model API fees billed separately");
+    expect(document.querySelector(".plan-year .plan-description")?.textContent).toContain(
+      "Save ¥30.8",
+    );
+    expect(document.querySelector(".plan-year .plan-badge")?.textContent).toContain("Recommended");
     expect(document.querySelector(".plan-year .plan-price strong")?.textContent).toBe("¥88");
     expect(document.querySelector(".plan-year .plan-price-unit")?.textContent).toBe("/ year");
     expect(document.querySelector("#estimate .cost-results")?.textContent).toContain(
@@ -284,6 +294,10 @@ describe("published English pages", () => {
 
     const pricing = parse("/pricing");
     expect(pricing.querySelector("h1")?.textContent).toBe("免费开始，按需升级 Plus");
+    expect(pricing.querySelector(".pricing-intro-points")?.querySelectorAll("li")).toHaveLength(4);
+    expect(pricing.querySelector(".pricing-intro-points")?.textContent).toContain("小薇");
+    expect(pricing.querySelector(".plan-year .plan-description")?.textContent).toContain("省 ¥30.8");
+    expect(pricing.querySelector(".plan-year .plan-badge")?.textContent).toContain("推荐");
     expect(pricing.querySelector(".plan-year h3")?.textContent).toBe("Plus 年付");
     expect(pricing.querySelector(".pricing-faq details summary")?.textContent).toContain(
       "会员费包含模型费用吗？",
