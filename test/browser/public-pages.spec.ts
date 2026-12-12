@@ -2100,6 +2100,13 @@ test("points Xiaowei marketing entries at the landing page", async ({ page }) =>
   await page.goto(`${origin}/pricing`);
   await pricingMounted;
   await expect(page.locator('.pricing-faq-guide[href="/xiaowei"]')).toHaveCount(1);
+
+  const englishMounted = page.waitForRequest("**/api/auth/get-session");
+  await page.goto(`${origin}/en`);
+  await englishMounted;
+  await expect(
+    page.locator('.landing-plan-xiaowei a[href="/en/docs/cloud-agent"]').first(),
+  ).toBeVisible();
 });
 
 test("keeps signed-in account controls English on both marketing pages", async ({ page }) => {
