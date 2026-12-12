@@ -119,10 +119,35 @@ describe("published English pages", () => {
     );
   });
 
-  it("preserves the Chinese homepage hero sentence boundary", () => {
-    expect(parse("/").querySelector(".landing-copy > p")?.textContent).toBe(
-      "微伴将模型与 Agent 接入微信，支持聊天、生图，以及云端助手小薇的文件与任务处理。 DeepSeek、Claude、GPT、Muse、Hermes、OpenClaw，一个账号按需连接。 接入自己的 Grok Bot",
+  it("keeps the homepage hero body to the positioning sentence in every locale", () => {
+    const names = ["DeepSeek", "Claude", "GPT", "Muse", "Hermes", "OpenClaw"];
+    for (const path of ["/", "/en", "/ja", "/ko", "/pt", "/es"]) {
+      const document = parse(path);
+      const body = document.querySelector(".landing-copy > p.hero-body")?.textContent ?? "";
+      expect(body).not.toBe("");
+      const useCases = document.querySelector(".landing-use-cases")?.textContent ?? "";
+      for (const name of names) {
+        expect(body).not.toContain(name);
+        expect(useCases).toContain(name);
+      }
+    }
+    expect(parse("/").querySelector(".landing-copy > p.hero-body")?.textContent).toBe(
+      "微伴将模型与 Agent 接入微信，支持聊天、生图，以及云端助手小薇的文件与任务处理。",
     );
+  });
+
+  it.each([
+    ["/", "/wechat-grok-bot", "接入自己的 Grok Bot"],
+    ["/en", "/en/wechat-grok-bot", "Connect your own Grok Bot"],
+  ])("renders the Grok Bot link as its own row on %s", (path, href, label) => {
+    const document = parse(path);
+    expect(document.querySelector(".landing-copy > p.hero-body")?.textContent).not.toContain(
+      "Grok Bot",
+    );
+    const link = document.querySelector(".landing-copy > p.hero-link a");
+    expect(link?.getAttribute("href")).toBe(href);
+    expect(link?.textContent).toBe(label);
+    expect(link?.closest(".hero-body")).toBeNull();
   });
 
   it("shows Xiaowei task examples based on documented file and document tasks", () => {

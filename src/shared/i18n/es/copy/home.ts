@@ -71,7 +71,7 @@ export const homeCopy = {
   hero: {
     titleLead: "Trae tu IA",
     titleAccent: "a WeChat",
-    body: "Wechatai conecta modelos y agentes a WeChat, con chat, generación de imágenes y tareas en la nube de Xiaowei para archivos y documentos. Conecta DeepSeek, Claude, GPT, Muse, Hermes y OpenClaw desde una sola cuenta.",
+    body: "Wechatai conecta modelos y agentes a WeChat, con chat, generación de imágenes y tareas en la nube de Xiaowei para archivos y documentos.",
     ctaWorkspace: "Abrir el espacio de trabajo",
     how: "Ver cómo conectar",
     note: `Gratis: ${PLAN_CREDIT_DEFAULTS.free} créditos en total; trae tu propia clave de API del modelo y el proveedor factura las tarifas del modelo.`,
