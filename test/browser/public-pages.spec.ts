@@ -2453,6 +2453,85 @@ test("labels the Xiaowei mention with the configured shortcut placeholder", asyn
   );
 });
 
+test("keeps the enlarged homepage scenes and privacy icons readable without overflow", async ({
+  page,
+}) => {
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    const mounted = appMounted(page, `${origin}/`);
+    await page.goto(`${origin}/`);
+    await mounted;
+
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      `homepage overflows horizontally at ${width}px`,
+    ).toBe(true);
+
+    const scene = page.locator(".use-case-scene").first();
+    const bodyFontSize = await page.evaluate(() => getComputedStyle(document.body).fontSize);
+    await expect(scene, `scene text uses the base size at ${width}px`).toHaveCSS(
+      "font-size",
+      bodyFontSize,
+    );
+
+    const agentNames = page.locator(".scene-agent-names");
+    expect(
+      await agentNames.evaluate(
+        (element) => getComputedStyle(element).gridTemplateColumns.split(" ").length,
+      ),
+      `agent names keep three columns at ${width}px`,
+    ).toBe(3);
+    for (const link of await agentNames.locator("a").all()) {
+      await expect(link).toHaveCSS("text-align", "center");
+      expect(
+        await link.evaluate((element) => element.scrollWidth <= element.clientWidth + 1),
+        `an agent name is wider than its cell at ${width}px`,
+      ).toBe(true);
+    }
+
+    const privacyIcons = page.locator(
+      ".landing-privacy-item > svg, .landing-open-source-copy > svg",
+    );
+    await expect(privacyIcons).toHaveCount(4);
+    for (const icon of await privacyIcons.all()) {
+      await expect(icon).toHaveCSS("width", "44px");
+      await expect(icon).toHaveCSS("height", "44px");
+      await expect(icon).toHaveCSS("border-radius", "12px");
+    }
+
+    const [copyBox, repositoryBox] = await Promise.all(
+      [".landing-open-source-copy", ".landing-repository"].map((selector) =>
+        page.locator(selector).boundingBox(),
+      ),
+    );
+    expect(
+      copyBox!.x < repositoryBox!.x + repositoryBox!.width &&
+        repositoryBox!.x < copyBox!.x + copyBox!.width &&
+        copyBox!.y < repositoryBox!.y + repositoryBox!.height &&
+        repositoryBox!.y < copyBox!.y + copyBox!.height,
+      `open-source copy overlaps the repository button at ${width}px`,
+    ).toBe(false);
+  }
+});
+
+test("keeps the English homepage within a 390px viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mounted = appMounted(page, `${origin}/en`);
+  await page.goto(`${origin}/en`);
+  await mounted;
+
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+  await expect(page.locator(".landing-privacy")).toBeVisible();
+  for (const item of await page.locator(".landing-privacy-item").all()) {
+    expect(await item.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(
+      true,
+    );
+  }
+  await expect(page.locator(".use-case-scene").first()).toBeVisible();
+});
+
 test("shows account counts from the anonymous API on the Chinese homepage and pricing page", async ({
   page,
 }) => {
