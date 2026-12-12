@@ -211,7 +211,7 @@ D1、Durable Object 数据、R2 文件和加密密钥需要分别规划备份。
 
 修改插件权益或接入条件后，先发布网站，再按以下顺序检查。代码更新和 sitemap 更新不等于搜索引擎已经更新摘要。
 
-网站发布成功后，部署工作流会在发布前抓取线上 `https://wechatai.app/sitemap.xml` 快照，再与本次构建的 `dist/client/sitemap.xml` 对比，只向 IndexNow 提交新增 URL 和 `lastmod` 变化的 URL。IndexNow 证明文件仍是 `public/<key>.txt`，key 在提交时从该文件读取，不写入日志，也不需要新增 secret。提交步骤失败只记录在 Actions 日志中，不回滚或改变已完成的发布，也不重试或告警；在日志中核对变更 URL 数、批次和 HTTP 状态，`200`/`202` 表示请求已被接受。
+生产部署工作流和本地 `pnpm deploy`（别名 `pnpm deploy:edge`）会在发布前抓取线上 `https://wechatai.app/sitemap.xml` 快照。Worker 发布成功后，两条入口都用 `scripts/indexnow-submit.mjs` 与本次构建的 `dist/client/sitemap.xml` 对比，向 IndexNow 提交新增 URL 和 `lastmod` 变化的 URL。IndexNow 证明文件是 `public/<key>.txt`，提交时从该文件读取 key 并在日志中脱敏。所用发布入口的 Actions 日志或终端输出会记录零变更、批次 HTTP 状态或失败原因。快照或提交失败时，Worker 发布结果照常记录。`200`/`202` 表示请求已被接受。
 
 快照失败、手动重跑部署（此时差异为 0）或需要补交时，用以下命令兜底。`--dry-run` 只列出 URL，不发送 POST。
 
