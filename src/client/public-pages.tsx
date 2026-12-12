@@ -348,6 +348,7 @@ export function Landing() {
               </Link>
             </div>
             <p className="hero-note">{copy.hero.note}</p>
+            <PublicAccountCounts reserveSpace />
           </div>
           <figure className="hero-connections">
             <img
@@ -361,7 +362,6 @@ export function Landing() {
             />
           </figure>
         </section>
-        <PublicAccountCounts reserveSpace />
         <LandingUseCases />
         <LandingSteps
           startAction={
