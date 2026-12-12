@@ -42,7 +42,6 @@ export const homeCopy = {
       unit: "영구 무료",
       note: "멤버십 없이 바로 시작할 수 있습니다",
       badge: "기본 체험",
-      action: "무료로 시작",
     },
     month: {
       name: "Plus 월간",
@@ -83,13 +82,11 @@ export const homeCopy = {
     titleAccent: "위챗으로",
     body: "Wechatai는 모델과 에이전트를 위챗에 연결해 채팅, 이미지 생성, Xiaowei의 클라우드 파일·작업 처리를 지원합니다. DeepSeek, Claude, GPT, Muse, Hermes, OpenClaw를 하나의 계정으로 연결하세요.",
     ctaWorkspace: "워크스페이스 열기",
-    ctaStart: "시작하기",
     how: "연결 방법 보기",
     note: `한 번만 ${PLAN_CREDIT_DEFAULTS.free} 크레딧을 무료로 제공합니다. 모델 API 키는 직접 준비하며 모델 요금은 서비스 제공자가 별도로 청구합니다.`,
     imageAlt:
       "DeepSeek, Claude, GPT, Muse, Hermes, OpenClaw가 위쪽에서 연결선을 통해 아래 위챗으로 이어집니다.",
   },
-  ctaSteps: "무료로 시작",
   pricingSection: {
     title: "무료로 시작하고 Plus로 더 많은 기능을 여세요",
     intro:

@@ -5,6 +5,7 @@ import remarkGfm from "remark-gfm";
 import { ArrowRight, Check, ChevronDown, Copy, Sprout } from "lucide-react";
 import type { SeoPage } from "../../shared/seo-pages";
 import { articlesFor } from "../../shared/i18n/en/docs";
+import { startFreeLabel } from "../../shared/i18n/start-free";
 import { docPath } from "../../shared/docs";
 import { SiteHeader } from "../site-header";
 import { localizedPublicHref, useLocale } from "../locale";
@@ -218,7 +219,7 @@ export function SeoPageView({ page, children }: { page: SeoPage; children?: Reac
           <p className="seopage-lede">{page.lede}</p>
           <div className="seopage-actions">
             <Link className="button" to={localizeHref(page.ctaHref ?? "/register")}>
-              {page.ctaLabel ?? labels.startFree}
+              {page.ctaLabel ?? startFreeLabel[locale]}
               <ArrowRight size={18} aria-hidden="true" />
             </Link>
             <Link
@@ -302,7 +303,7 @@ export function SeoPageView({ page, children }: { page: SeoPage; children?: Reac
             <h2 id="seopage-cta-title">{labels.ctaTitle}</h2>
             <p>{labels.ctaBody}</p>
             <Link className="button" to={localizeHref("/register")}>
-              {labels.ctaAction}
+              {startFreeLabel[locale]}
               <ArrowRight size={18} aria-hidden="true" />
             </Link>
           </section>

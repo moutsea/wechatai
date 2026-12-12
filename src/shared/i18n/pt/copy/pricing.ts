@@ -96,7 +96,6 @@ export const pricingCopyPt = {
       unit: "Grátis para sempre",
       note: "Não é preciso assinatura para começar",
       workspace: "Abrir o painel",
-      start: "Comece grátis",
     },
     badgeFlexible: "Flexível",
     badgeSave: (saving: string) => `Economize ${saving}`,

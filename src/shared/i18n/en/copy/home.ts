@@ -31,7 +31,6 @@ export const homeCopy = {
       unit: "Free forever",
       note: "No membership required to get started",
       badge: "Starter",
-      action: "Start free",
     },
     month: {
       name: "Plus Monthly",
@@ -74,13 +73,11 @@ export const homeCopy = {
     titleAccent: "into WeChat",
     body: "Wechatai connects models and agents to WeChat, with chat, image generation, and Xiaowei cloud tasks for files and documents. Connect DeepSeek, Claude, GPT, Muse, Hermes, and OpenClaw from one account.",
     ctaWorkspace: "Open workspace",
-    ctaStart: "Get started",
     how: "See how to connect",
     note: `Free ${PLAN_CREDIT_DEFAULTS.free} credits total; bring your own model API key, and model fees are billed by the provider.`,
     imageAlt:
       "DeepSeek, Claude, GPT, Muse, Hermes, and OpenClaw above, connected by lines into WeChat below.",
   },
-  ctaSteps: "Get started",
   pricingSection: {
     title: "Start free, unlock more with Plus",
     intro:
