@@ -73,14 +73,15 @@
 
 ## 验证记录
 
-- 分支：`feature/wechatai-0cr`；base `origin/main` `23dc605`；代码提交 `b07584f095`；本记录随后提交。
+- 分支：`feature/wechatai-0cr`；初始 base `origin/main` `23dc605`；代码提交 `8bb18da`（rebase 后）；本记录随后提交，最终 HEAD 以 PR #88 读回为准。
+- 同仓串行：PR #87 于 2026-12-13T04:49Z 合入后，已把本分支 rebase 到 `main` `0ad3aae`（`0ae75d4`），未 force-push 覆盖他人提交。
 - 线上价格核对（2026-12-12）：`https://wechatai.app/pricing` 显示 ¥9.9/月、¥88/年、¥9.9 / 5000 credits、¥29 / 20000 credits、¥59 / 50000 credits，与 `BILLING_OFFERS` 一致；线上核查日期原为 2026-11-18。
-- 本地检查（本机 20 核/31GB，`node v22.18.0`、`pnpm 10.15.0`）：
+- 本地检查（rebase 后 HEAD，本机 20 核/31GB，`node v22.18.0`、`pnpm 10.15.0`）：
   - `pnpm typecheck`：通过。
   - `pnpm lint`：通过。
-  - `pnpm test`：117 个 Worker 测试文件、2649 个用例通过；50 个客户端测试文件、566 个用例通过。
-  - `pnpm build`：Vite 构建、sanitize、预渲染 147 个公开页与 `scripts/verify-seo.mjs` 全部通过。
-  - Playwright `test/browser/public-pages.spec.ts`：326 个用例通过（含新增的首屏、推荐卡、FAQ 对齐与移动端无横向溢出断言）。
+  - `pnpm test`：118 个 Worker 测试文件、2690 个用例通过；51 个客户端测试文件、575 个用例通过。首次全量运行出现 `personal-reminder-failures` 1 次 flaky 失败；该文件单独复跑 12/12 通过，全量复跑 2690/2690 通过。
+  - `pnpm build`：Vite 构建、sanitize、预渲染 148 个公开页与 `scripts/verify-seo.mjs` 全部通过。
+  - Playwright `test/browser/public-pages.spec.ts`：332 个用例通过（含新增的首屏、推荐卡、FAQ 对齐与移动端无横向溢出断言）。
 - 首屏实测（Playwright，`.pricing-heading` 高度）：中文 1440px 213→187px、390px 286→252px；英文 1440px 243→187px、390px 388→325px。直答与要点总行数均少于改前段落。
 - 价格核查日期按 UTC 写为 2026-12-12（本机本地时间为 2026-12-13），以满足 `test/seo.test.ts` 对“不得晚于当前 UTC 日期”的约束。
-- CI 与生产验收：PR 保持 OPEN，未合并、未部署；生产验收待「部署与验收」执行。
+- CI 与生产验收：最终 HEAD 的 CI 适用检查见 PR #88；PR 保持 OPEN，未合并、未部署；生产验收待「部署与验收」执行。
