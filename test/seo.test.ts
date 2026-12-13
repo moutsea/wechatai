@@ -127,7 +127,7 @@ describe("search indexing boundaries", () => {
     expect(head).not.toContain("returnTo");
   });
 
-  it("only lists canonical public pages in the sitemap", () => {
+  it("only lists canonical public URLs in the sitemap", () => {
     const sitemap = renderSitemap();
     expect([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1])).toEqual([
       "https://wechatai.app/",
@@ -167,6 +167,8 @@ describe("search indexing boundaries", () => {
       "https://wechatai.app/terms",
       "https://wechatai.app/privacy",
       "https://wechatai.app/contact",
+      "https://wechatai.app/agents.md",
+      "https://wechatai.app/SKILL.md",
     ]);
   });
 

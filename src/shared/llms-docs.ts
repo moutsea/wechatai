@@ -97,6 +97,13 @@ ${DOC_ARTICLES.map(
 文档接口公开，读取免费，无需认证。消息提醒使用专属 Token 鉴权；第三方插件执行、注册、上传代码与媒体交付接口尚未开放，请勿臆造这些接口。
 `;
 
+export const agentSkillMarkdown = `---
+name: wechatai
+description: Use Wechatai to connect AI models, existing agents, or webhook notifications to WeChat. Covers setup, plugin integration, and credit allowances.
+---
+
+${llmsText}`;
+
 const creditPacks = BILLING_OFFERS.filter((offer) => offer.kind === "credits")
   .map((offer) => `¥${offer.amount / 100} / ${offer.credits} credits`)
   .join("、");
