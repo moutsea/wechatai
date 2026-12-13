@@ -151,4 +151,5 @@ export const METRICS_TRAFFIC_PATHS = [
   "/wechat-kimi",
   "/wechat-muse",
   "/wechat-qwen",
+  "/xiaowei",
 ] as const;

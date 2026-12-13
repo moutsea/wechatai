@@ -72,6 +72,7 @@ ${grokGuideEntry}
 - [微信接入 Agent](${SITE_URL}/wechat-agent): OpenClaw、Hermes、定时任务与主动推送。
 - [Grok Bot 接入微信](${SITE_URL}/wechat-grok-bot)：用已有 Bot 接收微信任务，排查未领取或已关闭的任务。
 - [微信接入 Muse](${SITE_URL}/wechat-muse): 连接 Muse 托管助理、切换插件与排查不回复。
+- [小薇：云端 AI 助手](${SITE_URL}/xiaowei): 不用部署，在微信交代任务、处理文件并接收结果；需要 Plus、自备模型 API Key 与 ClawBot 入口。
 - [微信 AI 方案对比](${SITE_URL}/wechat-ai-options): 官方内置、商业平台、开源自建、自带 Key 中转。
 - [价格与免费额度](${SITE_URL}/pricing): 套餐、credits 算法与免费版边界。
 
