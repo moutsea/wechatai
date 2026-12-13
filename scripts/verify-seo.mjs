@@ -30,11 +30,21 @@ for (const section of ["billing", "credits"]) {
   dashboardLocales.set(`/ja/app/${section}`, LOCALE_DEFINITIONS.ja.htmlLang);
 }
 const htmlFile = (path) => (path === "/" ? "index.html" : `${path.slice(1)}.html`);
+const questionPages = [
+  ["/wechat-ai-how-to", "微信里怎么用 AI？", "想在微信里用自选 AI 模型"],
+  ["/wechat-ai-assistant-recommendations", "微信 AI 助手推荐", "微信 AI 助手可以按用途选"],
+  [
+    "/wechat-ai-without-subscription",
+    "不用订阅的微信 AI",
+    "在微信 ClawBot 单聊使用微伴的普通文字 AI",
+  ],
+];
 const agentIndexLinks = [
   "(https://wechatai.app/wechat-muse)",
   "(https://wechatai.app/developers/muse)",
   "(https://wechatai.app/developers/grok)",
   "(https://wechatai.app/wechat-grok-bot)",
+  ...questionPages.map(([path]) => `(https://wechatai.app${path})`),
 ];
 const agentMarkdownPaths = ["/agents.md", "/SKILL.md"];
 const workerDocuments = [
@@ -206,8 +216,23 @@ const landingPages = [
     "https://wechatai.app/wechat-ai-privacy",
     "微信 AI 的隐私：三条链路逐个说清",
   ],
+  ...questionPages.map(([path, heading]) => [
+    htmlFile(path),
+    `https://wechatai.app${path}`,
+    heading,
+  ]),
   ["pricing.html", "https://wechatai.app/pricing", "免费开始，按需升级 Plus"],
 ];
+const homeHtml = await read("index.html");
+for (const [path, heading, answer] of questionPages) {
+  const html = await read(htmlFile(path));
+  assert(homeHtml.includes(`href="${path}"`), `${path}: reachable from homepage`);
+  assert(html.includes(`<h1>${heading}</h1>`), `${path}: exact question is the primary heading`);
+  assert(
+    html.includes(`<p class="seopage-answer">${answer}`),
+    `${path}: direct answer in static HTML`,
+  );
+}
 publicPages.push(...landingPages);
 const publicTitles = new Set();
 const publicDescriptions = new Set();

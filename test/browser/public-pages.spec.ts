@@ -706,7 +706,7 @@ for (const width of [390, 1280]) {
       await expect(questions.nth(1)).toHaveAttribute("open", "");
 
       // Later lazy navigation must not restore the homepage snapshot again.
-      await page.locator(".landing-faq-more a").click();
+      await page.locator('.landing-faq-more a[href="/docs/faq"]').click();
       await expect(page).toHaveURL(`${origin}/docs/faq`);
       await expect(page.locator(".docs-page")).toBeVisible();
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
