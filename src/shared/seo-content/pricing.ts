@@ -14,7 +14,13 @@ const yearlyPrice = `¥${yearly.amount / 100}/年`;
 const packs = BILLING_OFFERS.filter((offer) => offer.kind === "credits")
   .map((offer) => `¥${offer.amount / 100} / ${offer.credits} credits`)
   .join("、");
-const intro = `免费版适合在微信里用文字问答。Plus 支持图片与文件输入，可配置多个插件，最多使用 ${WECHAT_LINK_LIMITS.plus} 个微信连接，还能在网页回看聊天记录。服务开放时，Plus 会员可用自备模型启用小薇处理任务。模型 API 费用另付服务商。`;
+const answer = "免费版文字问答；Plus 增加附件与插件。";
+const introPoints = [
+  `免费版：微信文字问答，赠 ${PLAN_CREDIT_DEFAULTS.free} credits`,
+  `Plus：附件、插件、${WECHAT_LINK_LIMITS.plus} 个微信连接、网页记录`,
+  "小薇：服务开放后，Plus 可用自备模型启用",
+  "模型 API 费用另付服务商",
+];
 
 export const pricingPage: SeoPage = {
   path: "/pricing",
@@ -23,8 +29,9 @@ export const pricingPage: SeoPage = {
   description: `比较微伴免费版与 Plus 的小薇、附件输入、插件、微信连接和网页聊天记录权益，免费版一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits，可试算每天用量。Plus ${monthlyPrice}或 ${yearlyPrice}，单次购买，不自动续费。模型 API 费用另付。`,
   eyebrow: "价格与方案",
   h1: "免费开始，按需升级 Plus",
-  lede: intro,
-  answer: intro,
+  lede: answer,
+  answer,
+  introPoints,
   primaryKeyword: "微信 AI 价格",
   secondaryKeywords: ["微伴 价格", "微信 ai 收费", "微信 ai 免费额度", "clawbot 收费吗"],
   highlights: [],
@@ -50,7 +57,7 @@ export const pricingPage: SeoPage = {
       question: "Plus 的小薇 AI 能做什么？",
       answer:
         "小薇是在微伴云端运行的助手，可以处理文件、生成文档并执行任务，将结果发回微信。无需自行安装或部署，配置文本模型后即可启用。执行次数、存储额度与服务状态以插件页为准；模型 API 费用另付。",
-      guide: { label: "认识小薇与使用条件", href: "/docs/cloud-agent" },
+      guide: { label: "认识小薇与使用条件", href: "/xiaowei" },
     },
     {
       question: "Plus 多少钱？会自动续费吗？",
@@ -73,7 +80,7 @@ export const pricingPage: SeoPage = {
     { label: "微信接入 Muse 托管助理", href: "/wechat-muse" },
     { label: "对比微信 AI 接入方案", href: "/compare" },
   ],
-  updatedAt: "2026-12-06",
+  updatedAt: "2026-12-12",
 };
 
 /**
@@ -91,6 +98,7 @@ export function pricingPageFor(locale: Locale = DEFAULT_LOCALE): SeoPage {
     h1: copy.seo.h1,
     lede: copy.seo.lede,
     answer: copy.seo.answer,
+    introPoints: copy.seo.introPoints,
     primaryKeyword: copy.seo.primaryKeyword,
     secondaryKeywords: copy.seo.secondaryKeywords,
     faq: copy.seo.faq,

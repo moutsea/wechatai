@@ -63,7 +63,9 @@ const plansCopyZh = {
   },
   badgeFlexible: "灵活选择",
   badgeSave: (saving: string) => `省 ${saving}`,
+  recommended: "推荐",
   descriptionAnnual: plusDescription,
+  annualDescription: (saving: string) => `比按月买省 ${saving}，适合长期使用。`,
   descriptionMonthly: plusDescription,
   unitYear: "/ 年",
   unitMonth: "/ 月",
@@ -231,6 +233,15 @@ export function PricingPlans() {
           const annual = offer.interval === "year";
           const name = errorCopy ? errorCopy.offerName(annual ? "year" : "month") : offer.name;
           const planError = error?.offerId === offer.id ? error : null;
+          const saving = yuan(yearlySaving * 100);
+          const description = annual
+            ? (copy.annualDescription?.(saving) ?? copy.descriptionAnnual)
+            : copy.descriptionMonthly;
+          const badge = annual
+            ? copy.recommended
+              ? `${copy.recommended} · ${copy.badgeSave(saving)}`
+              : copy.badgeSave(saving)
+            : copy.badgeFlexible;
           return (
             <article
               id={`plan-${offer.interval}`}
@@ -242,20 +253,16 @@ export function PricingPlans() {
               <header>
                 <div className="plan-top">
                   <h3 id={`plan-${offer.interval}-title`}>{name}</h3>
-                  <span className="plan-badge">
-                    {annual ? copy.badgeSave(yuan(yearlySaving * 100)) : copy.badgeFlexible}
-                  </span>
+                  <span className="plan-badge">{badge}</span>
                 </div>
-                <p className="plan-description">
-                  {annual ? copy.descriptionAnnual : copy.descriptionMonthly}
-                </p>
+                <p className="plan-description">{description}</p>
                 <p className="plan-price">
                   <strong>{yuan(offer.amount)}</strong>
                   <span className="plan-price-unit">{annual ? copy.unitYear : copy.unitMonth}</span>
                 </p>
                 <p className="plan-note">
                   {annual
-                    ? copy.noteAnnual(approx(yearly.amount / 12), yuan(yearlySaving * 100))
+                    ? copy.noteAnnual(approx(yearly.amount / 12), saving)
                     : copy.noteMonthly}
                 </p>
               </header>

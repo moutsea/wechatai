@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { ChevronDown } from "lucide-react";
 import { SiteBrand } from "./site-header";
 import { DOC_TUTORIALS, docPath } from "../shared/docs";
+import { AGENT_MARKDOWN_PATHS } from "../shared/agent-doc-paths";
 import {
   DEFAULT_LOCALE,
   hasRegisteredTranslation,
@@ -188,6 +189,10 @@ const footerGroups: FooterGroup[] = [
       es: "Trae tu propia clave de API",
       },
       { href: "/developers/plugins.md", zh: "协议 Markdown", en: "Protocol Markdown", ja: footerCopyJa.links.protocol, ko: linkLabelsKo.protocol, pt: linkLabelsPt.protocol, es: "Protocolo en Markdown" },
+      ...AGENT_MARKDOWN_PATHS.map((href) => {
+        const filename = href.slice(1);
+        return { href, zh: filename, en: filename, ja: filename, ko: filename, pt: filename, es: filename };
+      }),
     ],
   },
   {

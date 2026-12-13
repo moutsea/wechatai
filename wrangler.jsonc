@@ -19,6 +19,8 @@
       "/developers/notifications.md",
       "/llms.txt",
       "/llms-full.txt",
+      "/agents.md",
+      "/SKILL.md",
     ],
   },
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "wechatai-media" }],

@@ -127,7 +127,7 @@ describe("search indexing boundaries", () => {
     expect(head).not.toContain("returnTo");
   });
 
-  it("only lists canonical public pages in the sitemap", () => {
+  it("only lists canonical public URLs in the sitemap", () => {
     const sitemap = renderSitemap();
     expect([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1])).toEqual([
       "https://wechatai.app/",
@@ -136,6 +136,7 @@ describe("search indexing boundaries", () => {
       "https://wechatai.app/wechat-ai",
       "https://wechatai.app/wechat-clawbot",
       "https://wechatai.app/wechat-muse",
+      "https://wechatai.app/xiaowei",
       "https://wechatai.app/wechat-grok-bot",
       "https://wechatai.app/wechat-ai-ban-risk",
       "https://wechatai.app/wechat-clawbot-models",
@@ -167,6 +168,8 @@ describe("search indexing boundaries", () => {
       "https://wechatai.app/terms",
       "https://wechatai.app/privacy",
       "https://wechatai.app/contact",
+      "https://wechatai.app/agents.md",
+      "https://wechatai.app/SKILL.md",
     ]);
   });
 
@@ -264,7 +267,7 @@ describe("query landing pages", () => {
         expect(known.has(path), `${page.path} → ${link.href}`).toBe(true);
       }
       for (const section of page.sections) {
-        for (const match of section.body.matchAll(/\]\((\/[^)#\s]*)/g)) {
+        for (const match of section.body.matchAll(/(?<!!)\[[^\]]*\]\((\/[^)#\s]*)/g)) {
           const target = match[1].replace(/\/$/, "") || "/";
           expect(known.has(target), `${page.path} → ${match[1]}`).toBe(true);
         }

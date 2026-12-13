@@ -2048,6 +2048,67 @@ for (const width of [320, 390]) {
   });
 }
 
+for (const width of [390, 1280]) {
+  test(`shows Xiaowei value, requirements and CTA before scrolling at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const mounted = page.waitForRequest("**/api/auth/get-session");
+    await page.goto(`${origin}/xiaowei`);
+    await mounted;
+
+    const heading = page.getByRole("heading", { level: 1 });
+    await expect(heading).toHaveText("小薇：在微信交代任务，不用安装或部署");
+    await expect(heading).toBeInViewport();
+    const lede = page.locator(".seopage-lede");
+    await expect(lede).toContainText("运营方开放后可用，以插件页状态为准");
+
+    const primary = page.locator('.seopage-actions a[href="/app/plugins"]');
+    await expect(primary).toContainText("配置小薇 / 查看开放状态");
+    await expect(primary).toBeInViewport();
+    await expect(page.locator('.seopage-actions a[href="/docs/cloud-agent"]')).toBeVisible();
+
+    const highlights = page.locator(".seopage-highlights li");
+    await expect(highlights).toHaveCount(3);
+    for (const item of await highlights.all()) {
+      await expect(item).toBeVisible();
+      await expect(item).toBeInViewport();
+    }
+
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+
+    const image = page.locator('.seopage-prose img[src="/images/plugins/xiaowei.webp"]');
+    await image.scrollIntoViewIfNeeded();
+    await expect(image).toBeVisible();
+    const [headingBox, imageBox] = await Promise.all([heading.boundingBox(), image.boundingBox()]);
+    expect(imageBox!.y).toBeGreaterThan(headingBox!.y + headingBox!.height);
+  });
+}
+
+test("points Xiaowei marketing entries at the landing page", async ({ page }) => {
+  const mounted = page.waitForRequest("**/api/auth/get-session");
+  await page.goto(`${origin}/`);
+  await mounted;
+  const planLinks = page.locator('.landing-plan-xiaowei a[href="/xiaowei"]');
+  expect(await planLinks.count()).toBeGreaterThan(0);
+  await expect(planLinks.first()).toBeVisible();
+  await expect(page.locator('.landing-faq a[href="/xiaowei"]')).toHaveCount(1);
+
+  const pricingMounted = page.waitForRequest("**/api/auth/get-session");
+  await page.goto(`${origin}/pricing`);
+  await pricingMounted;
+  await expect(page.locator('.pricing-faq-guide[href="/xiaowei"]')).toHaveCount(1);
+
+  const englishMounted = page.waitForRequest("**/api/auth/get-session");
+  await page.goto(`${origin}/en`);
+  await englishMounted;
+  await expect(
+    page.locator('.landing-plan-xiaowei a[href="/en/docs/cloud-agent"]').first(),
+  ).toBeVisible();
+});
+
 test("keeps signed-in account controls English on both marketing pages", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 844 });
   await page.route("**/api/auth/get-session*", (route) => route.fulfill({ json: englishBuyer }));
@@ -2070,6 +2131,29 @@ test("keeps signed-in account controls English on both marketing pages", async (
     await expect(menu.getByRole("button", { name: "Log out" })).toBeVisible();
     await expect(menu).not.toContainText(/\p{Script=Han}/u);
   }
+});
+
+test("slims the pricing hero and marks the annual plan as recommended", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${origin}/pricing`);
+  await expect(page.locator(".pricing-intro")).toHaveText(
+    "免费版文字问答；Plus 增加附件与插件。",
+  );
+  await expect(page.locator(".pricing-intro-points li")).toHaveCount(4);
+  await expect(page.locator(".plan-year .plan-description")).toContainText("省 ¥30.8");
+  await expect(page.locator(".plan-month .plan-description")).not.toContainText("省 ¥30.8");
+  await expect(page.locator(".plan-year .plan-badge")).toContainText("推荐");
+  const plans = await page.locator(".plans").boundingBox();
+  const faq = await page.locator(".pricing-faq").boundingBox();
+  expect(plans && faq).toBeTruthy();
+  expect(Math.abs(plans!.x - faq!.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(plans!.width - faq!.width)).toBeLessThanOrEqual(1);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await expect(page.locator(".pricing-intro-points li")).toHaveCount(4);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+  ).toBe(true);
 });
 
 test("opens registration in English from the desktop pricing header", async ({ page }) => {
@@ -2570,61 +2654,176 @@ test("keeps the English homepage within a 390px viewport", async ({ page }) => {
   await expect(page.locator(".use-case-scene").first()).toBeVisible();
 });
 
-test("shows account counts from the anonymous API on the Chinese homepage and pricing page", async ({
-  page,
-}) => {
-  const requests: { authorization?: string; cookie?: string; pathname: string }[] = [];
-  let overviewRequested = false;
-  await page.route("**/api/public/account-counts", async (route) => {
-    const request = route.request();
-    const headers = request.headers();
-    requests.push({
-      authorization: headers.authorization,
-      cookie: headers.cookie,
-      pathname: new URL(request.url()).pathname,
+for (const { locale, path, label, plusLabel } of [
+  { locale: "zh-CN", path: origin, label: "注册用户", plusLabel: "Plus 在会人数" },
+  { locale: "en", path: `${origin}/en`, label: "Registered users", plusLabel: "Active Plus members" },
+]) {
+  test(`shows the anonymous account counts inside the homepage first screen (${locale})`, async ({
+    page,
+  }) => {
+    const requests: { authorization?: string; cookie?: string; pathname: string }[] = [];
+    let overviewRequested = false;
+    await page.route("**/api/public/account-counts", async (route) => {
+      const request = route.request();
+      const headers = request.headers();
+      requests.push({
+        authorization: headers.authorization,
+        cookie: headers.cookie,
+        pathname: new URL(request.url()).pathname,
+      });
+      await route.fulfill({ json: { users: 1_234, plus: null } });
     });
-    const plus = requests.length === 1 ? null : 7;
-    await route.fulfill({ json: { users: 1_234, plus } });
+    await page.route("**/api/metrics/overview", async (route) => {
+      overviewRequested = true;
+      await route.fulfill({ status: 401, json: { error: "unauthorized" } });
+    });
+
+    const number = new Intl.NumberFormat(locale === "en" ? "en-US" : "zh-CN");
+    for (const viewport of [
+      { width: 1280, height: 720 },
+      { width: 390, height: 844 },
+    ]) {
+      await test.step(`${viewport.width}x${viewport.height}`, async () => {
+        const seen = requests.length;
+        await page.setViewportSize(viewport);
+        await page.goto(path);
+
+        const counts = page.locator(".landing-hero .landing-copy .public-account-counts");
+        await expect(counts).toBeVisible();
+        await expect(counts).toContainText(label);
+        await expect(counts).not.toContainText(plusLabel);
+        await expect(counts.locator("dd")).toHaveText([number.format(1_234)]);
+
+        const box = await counts.boundingBox();
+        expect(box).not.toBeNull();
+        expect(box!.y).toBeGreaterThanOrEqual(0);
+        expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height);
+
+        expect(requests).toHaveLength(seen + 1);
+        expect(requests[seen]).toEqual({
+          pathname: "/api/public/account-counts",
+          authorization: undefined,
+          cookie: undefined,
+        });
+        await expect(page.locator(".landing .public-account-counts")).toHaveCount(1);
+      });
+    }
+    expect(overviewRequested).toBe(false);
   });
-  await page.route("**/api/metrics/overview", async (route) => {
-    overviewRequested = true;
-    await route.fulfill({ status: 401, json: { error: "unauthorized" } });
+}
+
+for (const { locale, path, linkPath } of [
+  { locale: "zh-CN", path: "/", linkPath: "/wechat-grok-bot" },
+  { locale: "en", path: "/en", linkPath: "/en/wechat-grok-bot" },
+]) {
+  test(`keeps the use-case heading in the desktop first screen (${locale})`, async ({ page }) => {
+    for (const viewport of [
+      { width: 1280, height: 720 },
+      { width: 1440, height: 900 },
+    ]) {
+      await test.step(`${viewport.width}x${viewport.height}`, async () => {
+        await page.setViewportSize(viewport);
+        await page.goto(origin + path);
+
+        const title = page.locator("#use-cases-title");
+        await expect(title).toBeVisible();
+        const box = await title.boundingBox();
+        expect(box).not.toBeNull();
+        expect(box!.y).toBeGreaterThanOrEqual(0);
+        expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height);
+
+        const body = page.locator(".landing-copy > p.hero-body");
+        await expect(body).not.toContainText("DeepSeek");
+        expect(await body.textContent()).not.toContain("Grok Bot");
+        await expect(page.locator(".landing-copy > p.hero-link a")).toHaveAttribute(
+          "href",
+          linkPath,
+        );
+      });
+    }
   });
+}
+
+test("keeps the mobile homepage CTA and counts in the first screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(origin);
+
+  const cta = page.locator(".landing-hero .hero-actions .button").first();
+  await expect(cta).toBeVisible();
+  const ctaBox = await cta.boundingBox();
+  expect(ctaBox).not.toBeNull();
+  expect(ctaBox!.y).toBeGreaterThanOrEqual(0);
+  expect(ctaBox!.y + ctaBox!.height).toBeLessThanOrEqual(844);
+
+  const counts = page.locator(".landing-hero .landing-copy .public-account-counts");
+  await expect(counts).toBeVisible();
+  const countsBox = await counts.boundingBox();
+  expect(countsBox).not.toBeNull();
+  expect(countsBox!.y + countsBox!.height).toBeLessThanOrEqual(844);
+});
+
+test("shows the Active Plus count when the public API returns one", async ({ page }) => {
+  await page.route("**/api/public/account-counts", (route) =>
+    route.fulfill({ json: { users: 1_234, plus: 7 } }),
+  );
 
   await page.goto(origin);
-  const homeCounts = page.locator(".landing .public-account-counts");
-  await expect(homeCounts).toBeVisible();
-  await expect(homeCounts.locator("dd").first()).toHaveText("1,234");
-  await expect(homeCounts).not.toContainText("Plus 在会人数");
+  const counts = page.locator(".landing-hero .landing-copy .public-account-counts");
+  await expect(counts.locator("dd")).toHaveText(["1,234", "7"]);
+  await expect(counts).toContainText("Plus 在会人数");
+});
+
+test("keeps the pricing page account counts unchanged", async ({ page }) => {
+  await page.route("**/api/public/account-counts", (route) =>
+    route.fulfill({ json: { users: 1_234, plus: 7 } }),
+  );
 
   await page.goto(`${origin}/pricing`);
   const pricingCounts = page.locator(".pricing-page .public-account-counts");
   await expect(pricingCounts).toBeVisible();
   await expect(pricingCounts.locator("dd")).toHaveText(["1,234", "7"]);
-
-  expect(requests).toHaveLength(2);
-  expect(requests.every((request) => request.pathname === "/api/public/account-counts")).toBe(true);
-  expect(requests.every((request) => request.authorization === undefined)).toBe(true);
-  expect(requests.every((request) => request.cookie === undefined)).toBe(true);
-  expect(overviewRequested).toBe(false);
 });
 
-test("hides account counts when the public API fails and translates the English labels", async ({
+test("hides the homepage counts without moving the layout when the public API fails", async ({
   page,
 }) => {
-  let shouldFail = false;
+  const pageErrors: Error[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error));
+  let release = () => {};
+  const blocked = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const failed = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === "/api/public/account-counts" &&
+      response.status() === 503,
+  );
   await page.route("**/api/public/account-counts", async (route) => {
-    if (shouldFail) return route.fulfill({ status: 503, json: { error: "unavailable" } });
-    return route.fulfill({ json: { users: 246 } });
+    await blocked;
+    await route.fulfill({ status: 503, json: { error: "unavailable" } });
   });
 
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${origin}/en`);
-  const englishCounts = page.locator(".landing .public-account-counts");
-  await expect(englishCounts).toContainText("Registered users");
-  await expect(englishCounts).not.toContainText("Active Plus members");
-  await expect(englishCounts.locator("dd")).toHaveText(["246"]);
 
-  shouldFail = true;
-  await page.goto(`${origin}/en/pricing`);
-  await expect(page.locator(".pricing-page .public-account-counts")).toHaveCount(0);
+  const counts = page.locator(".landing-hero .landing-copy .public-account-counts");
+  await expect(counts).toHaveCount(1);
+  await expect(counts).toHaveAttribute("aria-hidden", "true");
+  await expect(counts.locator("dd")).toHaveCount(0);
+  const useCasesBefore = await page.locator(".landing-use-cases").boundingBox();
+
+  release();
+  await failed;
+  expect(await counts.textContent()).toBe("");
+  const useCasesAfter = await page.locator(".landing-use-cases").boundingBox();
+  expect(useCasesAfter?.y).toBe(useCasesBefore?.y);
+  expect(pageErrors).toEqual([]);
+});
+
+test("does not put account numbers in the prerendered homepage", async () => {
+  for (const file of ["index.html", "en.html"]) {
+    const html = await readFile(new URL(file, assets), "utf8");
+    expect(html).not.toContain("注册用户");
+    expect(html).not.toContain("Registered users");
+  }
 });

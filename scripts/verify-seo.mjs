@@ -36,6 +36,7 @@ const agentIndexLinks = [
   "(https://wechatai.app/developers/grok)",
   "(https://wechatai.app/wechat-grok-bot)",
 ];
+const agentMarkdownPaths = ["/agents.md", "/SKILL.md"];
 const workerDocuments = [
   ["/developers/plugins.md", "text/markdown", "给 AI agent 的起点"],
   ["/developers/openclaw.md", "text/markdown", "# OpenClaw 接入指南"],
@@ -44,6 +45,7 @@ const workerDocuments = [
   ["/developers/notifications.md", "text/markdown", "# 消息提醒 HTTP 接入"],
   ["/llms.txt", "text/plain", "# Wechatai", ...agentIndexLinks],
   ["/llms-full.txt", "text/plain", "# Wechatai", ...agentIndexLinks],
+  ...agentMarkdownPaths.map((path) => [path, "text/markdown", "# Wechatai", ...agentIndexLinks]),
 ];
 // These are dynamic responses. An asset-first navigation otherwise returns the
 // static 404 page even when a direct Worker unit test passes.
@@ -124,6 +126,11 @@ const landingPages = [
     "wechat-muse.html",
     "https://wechatai.app/wechat-muse",
     "微信接入 Muse 托管助理：连接、切换与不回复排查",
+  ],
+  [
+    "xiaowei.html",
+    "https://wechatai.app/xiaowei",
+    "小薇：在微信交代任务，不用安装或部署",
   ],
   ["wechat-grok-bot.html", "https://wechatai.app/wechat-grok-bot", "把自己的 Grok Bot 接入微信"],
   [
@@ -470,6 +477,10 @@ assert(legacy.includes("四、启动插件（可选）"), "legacy guide has a us
 assert(legacy.includes('href="/docs/commands"'), "legacy guide exposes command reference");
 const sitemap = await read("sitemap.xml");
 assert(!sitemap.includes("https://wechatai.app/guide"));
+const homeFooter = (await read("index.html")).match(/<footer\b[\s\S]*?<\/footer>/)?.[0] ?? "";
+for (const path of agentMarkdownPaths) {
+  assert(homeFooter.includes(`href="${path}"`), `homepage footer links to ${path}`);
+}
 const redirectRules = await read("_redirects");
 // Cloudflare counts every rule after the first splat or placeholder as dynamic and
 // drops whatever exceeds 100 of them, so the canonical aliases must stay static.
@@ -786,6 +797,7 @@ const publicProbePaths = [
   "/sitemap.xml",
   "/robots.txt",
   "/llms.txt",
+  ...agentMarkdownPaths,
   "/developers/plugins.md",
   "/api/plugins/protocol",
 ];
@@ -812,8 +824,9 @@ assert.deepEqual(
   [
     ...publicPages.map(([, canonical]) => canonical),
     ...translations.map(({ canonical }) => canonical),
+    ...agentMarkdownPaths.map((path) => `https://wechatai.app${path}`),
   ].sort(),
-  "sitemap: exactly the public Chinese and registered localized URLs",
+  "sitemap: exactly the public pages, registered translations and agent Markdown URLs",
 );
 const localizedFiles = (await readdir(dir, { recursive: true })).filter(
   (file) => file.endsWith(".html") && splitLocalePath(`/${file.slice(0, -5)}`),

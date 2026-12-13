@@ -119,10 +119,35 @@ describe("published English pages", () => {
     );
   });
 
-  it("preserves the Chinese homepage hero sentence boundary", () => {
-    expect(parse("/").querySelector(".landing-copy > p")?.textContent).toBe(
-      "微伴将模型与 Agent 接入微信，支持聊天、生图，以及云端助手小薇的文件与任务处理。 DeepSeek、Claude、GPT、Muse、Hermes、OpenClaw，一个账号按需连接。 接入自己的 Grok Bot",
+  it("keeps the homepage hero body to the positioning sentence in every locale", () => {
+    const names = ["DeepSeek", "Claude", "GPT", "Muse", "Hermes", "OpenClaw"];
+    for (const path of ["/", "/en", "/ja", "/ko", "/pt", "/es"]) {
+      const document = parse(path);
+      const body = document.querySelector(".landing-copy > p.hero-body")?.textContent ?? "";
+      expect(body).not.toBe("");
+      const useCases = document.querySelector(".landing-use-cases")?.textContent ?? "";
+      for (const name of names) {
+        expect(body).not.toContain(name);
+        expect(useCases).toContain(name);
+      }
+    }
+    expect(parse("/").querySelector(".landing-copy > p.hero-body")?.textContent).toBe(
+      "微伴将模型与 Agent 接入微信，支持聊天、生图，以及云端助手小薇的文件与任务处理。",
     );
+  });
+
+  it.each([
+    ["/", "/wechat-grok-bot", "接入自己的 Grok Bot"],
+    ["/en", "/en/wechat-grok-bot", "Connect your own Grok Bot"],
+  ])("renders the Grok Bot link as its own row on %s", (path, href, label) => {
+    const document = parse(path);
+    expect(document.querySelector(".landing-copy > p.hero-body")?.textContent).not.toContain(
+      "Grok Bot",
+    );
+    const link = document.querySelector(".landing-copy > p.hero-link a");
+    expect(link?.getAttribute("href")).toBe(href);
+    expect(link?.textContent).toBe(label);
+    expect(link?.closest(".hero-body")).toBeNull();
   });
 
   it("shows Xiaowei task examples based on documented file and document tasks", () => {
@@ -151,6 +176,16 @@ describe("published English pages", () => {
 
     const planTitles = [...document.querySelectorAll(".plan h3")].map((node) => node.textContent);
     expect(planTitles).toEqual(["Free", "Plus Monthly", "Plus Yearly"]);
+    const introPoints = [...document.querySelectorAll(".pricing-intro-points li")].map(
+      (node) => node.textContent,
+    );
+    expect(introPoints).toHaveLength(4);
+    expect(introPoints.join(" ")).toContain("Free: text chat");
+    expect(introPoints.join(" ")).toContain("Model API fees billed separately");
+    expect(document.querySelector(".plan-year .plan-description")?.textContent).toContain(
+      "Save ¥30.8",
+    );
+    expect(document.querySelector(".plan-year .plan-badge")?.textContent).toContain("Recommended");
     expect(document.querySelector(".plan-year .plan-price strong")?.textContent).toBe("¥88");
     expect(document.querySelector(".plan-year .plan-price-unit")?.textContent).toBe("/ year");
     expect(document.querySelector("#estimate .cost-results")?.textContent).toContain(
@@ -259,6 +294,10 @@ describe("published English pages", () => {
 
     const pricing = parse("/pricing");
     expect(pricing.querySelector("h1")?.textContent).toBe("免费开始，按需升级 Plus");
+    expect(pricing.querySelector(".pricing-intro-points")?.querySelectorAll("li")).toHaveLength(4);
+    expect(pricing.querySelector(".pricing-intro-points")?.textContent).toContain("小薇");
+    expect(pricing.querySelector(".plan-year .plan-description")?.textContent).toContain("省 ¥30.8");
+    expect(pricing.querySelector(".plan-year .plan-badge")?.textContent).toContain("推荐");
     expect(pricing.querySelector(".plan-year h3")?.textContent).toBe("Plus 年付");
     expect(pricing.querySelector(".pricing-faq details summary")?.textContent).toContain(
       "会员费包含模型费用吗？",

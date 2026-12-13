@@ -123,6 +123,23 @@ describe("public plugin developer resources", () => {
     },
   );
 
+  it("serves the public agent Markdown with the same body as llms.txt", async () => {
+    const discovery = await request("/llms.txt", undefined, {} as Env);
+    const llms = await discovery.text();
+    const agents = await request("/agents.md", undefined, {} as Env);
+    const skill = await request("/SKILL.md", undefined, {} as Env);
+
+    for (const response of [agents, skill]) {
+      expect(response.status).toBe(200);
+      expect(response.headers.get("content-type")).toBe("text/markdown; charset=utf-8");
+    }
+    expect(await agents.text()).toBe(llms);
+    const skillMarkdown = await skill.text();
+    const frontmatter = skillMarkdown.match(/^---\nname: wechatai\ndescription: [^\n]+\n---\n\n/);
+    expect(frontmatter).not.toBeNull();
+    expect(skillMarkdown.slice(frontmatter![0].length)).toBe(llms);
+  });
+
   it("serves the full index with every landing page, document summary and protocol entry", async () => {
     const discovery = await request("/llms.txt", undefined, {} as Env);
     expect(await discovery.text()).toContain(protocolLinks.fullDiscovery);
@@ -167,6 +184,8 @@ describe("public plugin developer resources", () => {
       PLUGIN_SCHEMA_PATH,
       "/llms.txt",
       LLMS_FULL_PATH,
+      "/agents.md",
+      "/SKILL.md",
     ]) {
       const first = await request(path);
       const tag = first.headers.get("etag");
@@ -206,6 +225,8 @@ describe("public plugin developer resources", () => {
       PLUGIN_MARKDOWN_PATH,
       "/llms.txt",
       LLMS_FULL_PATH,
+      "/agents.md",
+      "/SKILL.md",
     ]) {
       const response = await request(path, { method: "POST" });
       expect(response.status).toBe(405);
