@@ -1668,6 +1668,24 @@ test("preserves an expanded mobile footer and focus when React takes over", asyn
 
 test.describe("static public pages", () => {
   test.use({ javaScriptEnabled: false });
+
+  test("links the Xiaowei landing page and cloud agent guide directly", async ({ page }) => {
+    await page.goto(`${origin}/xiaowei`);
+    await page.getByRole("link", { name: "查看小薇教程", exact: true }).click();
+    await expect(page).toHaveURL(`${origin}/docs/cloud-agent`);
+
+    const backlink = page.locator(".docs-prose").getByRole("link", {
+      name: "小薇落地页",
+      exact: true,
+    });
+    await expect(backlink).toHaveAttribute("href", "/xiaowei");
+    await backlink.click();
+    await expect(page).toHaveURL(`${origin}/xiaowei`);
+
+    await page.goto(`${origin}/en/docs/cloud-agent`);
+    await expect(page.locator('.docs-prose a[href="/xiaowei"]')).toHaveCount(0);
+  });
+
   test("fits English Xiaowei availability in the mobile pricing cards", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${origin}/en/pricing`);
