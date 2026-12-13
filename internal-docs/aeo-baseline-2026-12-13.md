@@ -52,18 +52,20 @@ Google 的域名精确查询只返回搜索加载页。Bing 的品牌精确查�
 | 微信 AI 助手推荐 | `/wechat-ai-assistant-recommendations` |
 | 不用订阅的微信 AI | `/wechat-ai-without-subscription` |
 
-- 本地构建及静态 SEO 校验通过，覆盖首屏直答、首页链接、canonical、可索引状态、结构化 FAQ 和 sitemap 精确清单。
-- Worker 本地预览确认三页直接访问返回 200，`pnpm test:seo http://127.0.0.1:5174` 核对两份 llms 索引与现有 Agent 路由。SEO 与插件文档相关测试共 52 项通过，类型检查与 lint 通过。
-- 问答源码与回归检查已提交至 [PR #90](https://github.com/moutsea/wechatai/pull/90)，已验证提交为 `ff6b3f0`。Go 检查及秘密扫描通过。站点 `check` 失败，见下文「评估结论」。合并发布后需从公开站点读回三页、sitemap 和两份 llms 索引。 [CI](https://github.com/moutsea/wechatai/actions/runs/49056805570)
+- 本轮修复后本地串行验证通过：`pnpm lint`、`pnpm typecheck`、`pnpm exec vitest run test/seo.test.ts test/metrics-traffic-paths.test.ts`（36 项）、`pnpm build`（静态 SEO 校验通过）、首页阅读状态浏览器回归 6 项，以及本地预览 `pnpm test:seo http://127.0.0.1:5174`。覆盖首屏直答、首页链接、canonical、可索引状态、结构化 FAQ、sitemap 精确清单和两份 llms 索引。
+- 构建产物中，`dist/client/index.html` 出现三个问答链接，其它语言首页均未出现；三个路径各在 `sitemap.xml` 出现一次。
+- CI 首次复跑在无关的 `cloud-agent-delivery`、`grok`、`personal-assistant` 出现 6 个 5 秒超时；同一提交本地运行这三个文件 222 项全部通过，失败任务重跑后通过。
+- 问答源码与回归检查已提交至 [PR #90](https://github.com/moutsea/wechatai/pull/90)。基线 `01dcdf6`（`origin/main`），代码提交均含卡号，最新提交见 PR。CI `check`、`Go backend`、`secrets` 全部通过。合并发布后需从公开站点读回三页、sitemap 和两份 llms 索引。 [CI](https://github.com/moutsea/wechatai/actions/runs/49096865617)
 
 ## 评估结论（2026-12-13 复核）
 
 任务 `a110c91c-db92-480e-91a7-2bb5b58676e4`。本卡判定为原子任务，不拆卡。代码只做一件事：新增三个中文问答页并接入现有路由、sitemap、llms 索引和首页入口，对应一个 PR（#90）。收录清单和信任核查是本文档的落盘记录，不产生代码改动。站外提交和运营主体补录依赖外部人员或用户提供的信息，作为剩余事项登记在下方，不另建代码卡。
 
-### PR #90 的两个阻塞
+### PR #90 的阻塞与处理
 
-1. **CI 失败，根因已定位。** `test/metrics-traffic-paths.test.ts:19` 要求 `src/server/metrics-traffic-paths.ts` 的 `METRICS_TRAFFIC_PATHS` 与已发布公开路由精确一致。新页面进了 `PUBLIC_PATHS`，但这份 Worker 端白名单没有同步，缺 `/wechat-ai-assistant-recommendations`、`/wechat-ai-how-to`、`/wechat-ai-without-subscription` 三项。修法是按字母序把三项加进白名单，与已有 `/wechat-ai-*` 条目相邻。不改测试，不改 `isTrackedPath`。这份白名单决定转化看板是否统计这三页的访问，漏加会让新页流量不进看板。
-2. **与 main 冲突。** main 在 #87（小薇落地页）后改了 `src/client/public-pages.tsx`，在同一 import 区新增 `DEFAULT_LOCALE`。本分支在相邻行新增 `wechatAiAnswerPages` import，触发文本冲突。处理方式是 rebase 到最新 `origin/main`，两个 import 都保留，首页问答区链接逻辑不变。其余五个文件可自动合并，rebase 后需重跑校验确认。
+1. **流量白名单缺失（已修复）。** `test/metrics-traffic-paths.test.ts:19` 要求 `src/server/metrics-traffic-paths.ts` 的 `METRICS_TRAFFIC_PATHS` 与已发布公开路由精确一致。新页面进了 `PUBLIC_PATHS`，但这份 Worker 端白名单没有同步，缺 `/wechat-ai-assistant-recommendations`、`/wechat-ai-how-to`、`/wechat-ai-without-subscription` 三项。已按字母序把三项加进白名单，与已有 `/wechat-ai-*` 条目相邻。未改测试，未改 `isTrackedPath`。这份白名单决定转化看板是否统计这三页的访问，补齐后新页流量进入看板。
+2. **与 main 冲突（已处理）。** main 在 #87（小薇落地页）后改了 `src/client/public-pages.tsx`，在同一 import 区新增 `DEFAULT_LOCALE`。本分支在相邻行新增 `wechatAiAnswerPages` import，触发文本冲突。已 rebase 到 `origin/main` 的 `01dcdf6`，两个 import 都保留，首页问答区链接逻辑不变。其余五个文件自动合并，rebase 后校验通过。
+3. **首页浏览器测试定位歧义（已修复）。** 新增三个 `.landing-faq-more` 链接后，`test/browser/public-pages.spec.ts:709` 的 `.landing-faq-more a` 解析到 4 个元素，4 项首页阅读状态回归在 CI 失败。定位器改为 `.landing-faq-more a[href="/docs/faq"]`，只固定原测试目标链接，页面与交互不改。
 
 ### 验收标准
 
@@ -86,7 +88,8 @@ Google 的域名精确查询只返回搜索加载页。Bing 的品牌精确查�
 - **依赖：** 无前驱卡。基线为最新 `origin/main`（当前 `01dcdf6`）。若期间有其它卡改 `src/shared/seo-content/index.ts`、`src/shared/llms-docs.ts` 或 `src/server/metrics-traffic-paths.ts`，以先合并者为基线，后者 rebase。
 - **分支策略：** 沿用 `feature/a110c91c-db92-480e-9-y0n`，rebase 后推送更新 PR #90。本文档随同提交（`internal-docs/` 不进文档 bundle 或 `/api/docs`）。
 - **PR 负责人：** `moutsea`（PR #90 作者）。合并与部署由负责人执行，本卡不合并、不部署。
-- **本地验证（串行）：** `pnpm lint`、`pnpm typecheck`、`pnpm exec vitest run test/seo.test.ts test/metrics-traffic-paths.test.ts`、`pnpm build`，再起本地预览跑 `pnpm test:seo <预览地址>`。全量 `pnpm check` 约 7.5 分钟，交给 CI。开跑前查 load 和 MemAvailable。
+- **本地验证（串行）：** `pnpm lint`、`pnpm typecheck`、`pnpm exec vitest run test/seo.test.ts test/metrics-traffic-paths.test.ts`、`pnpm build`，再起本地预览跑 `pnpm test:seo <预览地址>`；首页回归加跑 `pnpm exec playwright test --config test/browser/playwright.config.ts test/browser/public-pages.spec.ts -g "preserves homepage reading state"`。全量 `pnpm check` 与浏览器全量测试交给 CI。开跑前查 load 与 MemAvailable。
+- **环境：** 本机 Node v22.18.0 低于 `package.json` 声明的 22.19.0，命令打印 engine 告警但检查均通过；CI 使用 Node 22 最新版。
 
 ### 剩余事项（需外部信息，不阻塞 PR）
 
