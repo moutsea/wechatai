@@ -51,6 +51,13 @@ export function PricingPage({ page, children }: { page: SeoPage; children?: Reac
           <p className="eyebrow">{content.eyebrow}</p>
           <h1>{content.h1}</h1>
           <p className="seopage-answer pricing-intro">{content.answer}</p>
+          {content.introPoints?.length ? (
+            <ul className="pricing-intro-points">
+              {content.introPoints.map((point) => (
+                <li key={point}>{point}</li>
+              ))}
+            </ul>
+          ) : null}
         </header>
         <PublicAccountCounts />
         <PricingPlans />

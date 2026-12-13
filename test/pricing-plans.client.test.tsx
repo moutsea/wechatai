@@ -143,6 +143,18 @@ it.each(["month", "year"])(
   },
 );
 
+it("sells the annual plan with a saving description and recommended badge", async () => {
+  await mount("/pricing");
+  const monthly = container.querySelector(".plan-month .plan-description")?.textContent;
+  const annual = container.querySelector(".plan-year .plan-description")?.textContent;
+  expect(monthly).toBeTruthy();
+  expect(annual).toBeTruthy();
+  expect(annual).not.toBe(monthly);
+  expect(annual).toContain("省 ¥30.8");
+  expect(container.querySelector(".plan-year .plan-badge")?.textContent).toContain("推荐");
+  expect(container.querySelector(".plan-month .plan-badge")?.textContent).not.toContain("推荐");
+});
+
 it("compares the enforced plan limits and Plus access in matching rows", async () => {
   await mount("/pricing");
   const checked = container.querySelector(".plans-checked");

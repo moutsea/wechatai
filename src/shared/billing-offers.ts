@@ -8,7 +8,7 @@
  * `BILLING_PRICE_CHECKED_AT` 是最近一次人工核对公开价格的日期（YYYY-MM-DD）；
  * 构建与发布把该值写进静态页面，它不是构建时间。改动金额、额度或周期时同步更新。
  */
-export const BILLING_PRICE_CHECKED_AT = "2026-11-18";
+export const BILLING_PRICE_CHECKED_AT = "2026-12-12";
 
 /** 免费版金额（分），只用于公开定价，不属于可购买档位。 */
 export const FREE_PLAN_AMOUNT_CENTS: number = 0;

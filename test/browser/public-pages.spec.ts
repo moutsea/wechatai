@@ -2133,6 +2133,29 @@ test("keeps signed-in account controls English on both marketing pages", async (
   }
 });
 
+test("slims the pricing hero and marks the annual plan as recommended", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${origin}/pricing`);
+  await expect(page.locator(".pricing-intro")).toHaveText(
+    "免费版文字问答；Plus 增加附件与插件。",
+  );
+  await expect(page.locator(".pricing-intro-points li")).toHaveCount(4);
+  await expect(page.locator(".plan-year .plan-description")).toContainText("省 ¥30.8");
+  await expect(page.locator(".plan-month .plan-description")).not.toContainText("省 ¥30.8");
+  await expect(page.locator(".plan-year .plan-badge")).toContainText("推荐");
+  const plans = await page.locator(".plans").boundingBox();
+  const faq = await page.locator(".pricing-faq").boundingBox();
+  expect(plans && faq).toBeTruthy();
+  expect(Math.abs(plans!.x - faq!.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(plans!.width - faq!.width)).toBeLessThanOrEqual(1);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await expect(page.locator(".pricing-intro-points li")).toHaveCount(4);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+  ).toBe(true);
+});
+
 test("opens registration in English from the desktop pricing header", async ({ page }) => {
   const mounted = page.waitForRequest("**/api/auth/get-session");
   await page.goto(`${origin}/en/pricing`);
