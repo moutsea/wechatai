@@ -14,6 +14,7 @@ import { Link } from "react-router-dom";
 import { PLAN_CREDIT_DEFAULTS } from "../shared/credits";
 import { landingFaq } from "../shared/landing-faq";
 import { DEFAULT_LOCALE } from "../shared/i18n";
+import { wechatAiAnswerPages } from "../shared/seo-content/wechat-ai-answers";
 import { homeCopyFor } from "../shared/i18n/copy";
 import { homeCopy as homeCopyJa } from "../shared/i18n/ja/copy/home";
 import { startFreeLabel } from "../shared/i18n/start-free";
@@ -485,6 +486,15 @@ export function Landing() {
                 <ArrowRight size={16} aria-hidden="true" />
               </Link>
             </p>
+            {locale === "zh-CN" &&
+              wechatAiAnswerPages.map((page) => (
+                <p className="landing-faq-more" key={page.path}>
+                  <Link to={page.path}>
+                    {page.h1}
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </Link>
+                </p>
+              ))}
           </div>
           <div className="landing-faq-list">
             {faq.map((item) => (

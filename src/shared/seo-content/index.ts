@@ -7,6 +7,7 @@ import { wechataiVsWechatAiPage } from "./compare-wechatai-vs-wechat-official-ai
 import { pricingPage } from "./pricing";
 import { wechatAgentPage } from "./wechat-agent";
 import { wechatAiPage } from "./wechat-ai";
+import { wechatAiAnswerPages } from "./wechat-ai-answers";
 import { wechatBanRiskPage } from "./wechat-ai-ban-risk";
 import { wechatAiImagePage } from "./wechat-ai-image";
 import { wechatOptionsPage } from "./wechat-ai-options";
@@ -59,5 +60,6 @@ export const SEO_CONTENT: readonly SeoPage[] = [
   wechatBotPage,
   wechatAiImagePage,
   wechatAiPrivacyPage,
+  ...wechatAiAnswerPages,
   pricingPage,
 ];
