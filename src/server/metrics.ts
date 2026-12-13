@@ -5,6 +5,7 @@ import { secret } from "./config";
 import { getActivationMetrics, parseActivationRange } from "./metrics-activation";
 import { analyticsDays } from "./analytics";
 import { readMetricsTraffic } from "./metrics-traffic";
+import { readMetricsConversions } from "./metrics-conversions";
 import { metricsOverview } from "./metrics-overview";
 import { metricsRevenue } from "./metrics-revenue";
 import { readMetricsRetention, retentionDays } from "./metrics-retention";
@@ -18,6 +19,7 @@ const ACTIVATION_PATH = "/api/metrics/activation";
 const REVENUE_PATH = "/api/metrics/revenue";
 const RETENTION_PATH = "/api/metrics/retention";
 const TRAFFIC_PATH = "/api/metrics/traffic";
+const CONVERSIONS_PATH = "/api/metrics/conversions";
 const OVERVIEW_PATH = "/api/metrics/overview";
 
 type BillingMode =
@@ -85,6 +87,7 @@ function routeTemplate(path: string) {
     path === REVENUE_PATH ||
     path === RETENTION_PATH ||
     path === TRAFFIC_PATH ||
+    path === CONVERSIONS_PATH ||
     path === OVERVIEW_PATH
   )
     return path;
@@ -155,6 +158,7 @@ export async function metricsRequest(c: Context<{ Bindings: Env }>): Promise<Res
       c.req.path !== REVENUE_PATH &&
       c.req.path !== RETENTION_PATH &&
       c.req.path !== TRAFFIC_PATH &&
+      c.req.path !== CONVERSIONS_PATH &&
       c.req.path !== OVERVIEW_PATH
     )
       return respond(c, 404, { error: "not_found" }, "not_found");
@@ -173,6 +177,12 @@ export async function metricsRequest(c: Context<{ Bindings: Env }>): Promise<Res
       const days = analyticsDays(c.req.query("days"));
       if (days === null) return respond(c, 400, { error: "invalid_query" }, "invalid_query");
       return respond(c, 200, await readMetricsTraffic(c.env, days), "ok");
+    }
+
+    if (c.req.path === CONVERSIONS_PATH) {
+      const days = analyticsDays(c.req.query("days"));
+      if (days === null) return respond(c, 400, { error: "invalid_query" }, "invalid_query");
+      return respond(c, 200, await readMetricsConversions(c.env, days), "ok");
     }
 
     if (c.req.path === RETENTION_PATH) {

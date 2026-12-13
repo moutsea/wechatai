@@ -6,7 +6,7 @@ import {
   type SignupConversions,
 } from "../shared/analytics";
 import { getSignupConversions, getTrafficSummary } from "./analytics";
-import { anonymousAnalyticsDailyLimit } from "./analytics-budget";
+import { readAnalyticsCoverage, type AnalyticsCoverageReason } from "./analytics-coverage";
 import { METRICS_TRAFFIC_PATHS } from "./metrics-traffic-paths";
 
 const paths = new Set<string>(METRICS_TRAFFIC_PATHS);
@@ -20,11 +20,7 @@ const sources = new Set([
 ]);
 const devices = new Set(["desktop", "mobile", "tablet"]);
 
-type CoverageReason =
-  | "storage_unavailable"
-  | "collection_disabled"
-  | "collection_budget_limited"
-  | "coverage_unknown";
+type CoverageReason = AnalyticsCoverageReason;
 
 function bucket(row: TrafficBucket, label: string | null) {
   return { label, labelRedacted: label === null, pv: row.pv, visitorDays: row.visitorDays };
@@ -112,29 +108,16 @@ function unavailable<T>(reason: CoverageReason, observed: T | null) {
 export async function readMetricsTraffic(env: Env, days: number, at = new Date()) {
   const to = shanghaiDay(at);
   const from = shanghaiDaysAgo(days - 1, at);
-  const tables = await env.DB.prepare(
-    "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('page_views','signup_attributions','anonymous_analytics_budget')",
-  ).all<{ name: string }>();
-  const names = new Set(tables.results.map((row) => row.name));
+  const {
+    present: names,
+    reason,
+    basis,
+  } = await readAnalyticsCoverage(env, to, [
+    "page_views",
+    "signup_attributions",
+    "anonymous_analytics_budget",
+  ]);
   const hasBudget = names.has("anonymous_analytics_budget");
-  const limit = anonymousAnalyticsDailyLimit(env);
-  // Only today's current permit availability can be compared with the current limit.
-  const reserved = hasBudget
-    ? await env.DB.prepare("SELECT reserved FROM anonymous_analytics_budget WHERE day=?")
-        .bind(to)
-        .first<number>("reserved")
-    : null;
-  let reason: CoverageReason = "coverage_unknown";
-  let basis: string | null = null;
-  if (!hasBudget) reason = "storage_unavailable";
-  else if (limit === 0) {
-    reason = "collection_disabled";
-    basis = "current_budget_config";
-  } else if (reserved !== null && reserved >= limit) {
-    reason = "collection_budget_limited";
-    basis = "current_day_permits_fully_reserved";
-  }
-
   const hasTraffic = hasBudget && names.has("page_views");
   const hasConversions = hasTraffic && names.has("signup_attributions");
   const [traffic, conversions] = await Promise.all([
