@@ -132,7 +132,7 @@ ${CLOUD_AGENT_COST_NOTE}
 
 选择时把四件事一起核对：**模型能不能换、费用是否分开、数据经过谁、接入通道与账号规则是否可接受**。只看「是否开源」或「是否托管」不足以判断风险。
 
-微伴属于第四类，走微信 ClawBot 官方插件通道。支持 OpenAI Chat Completions、OpenAI Responses 和 Anthropic Messages 三种协议；协议适配不等于所有模型、工具和附件都可用，具体模型要以你的 Key、账号和上游接口实测为准。数据流向和隐私边界见下一节，逐对比较见 [微信 AI 对比](/compare)，账号风险见[微信用 AI 会被封号吗](/wechat-ai-ban-risk)。还没决定接入路线时，先看[微信机器人怎么弄：先选对路线](/wechat-bot)。`,
+微伴属于第四类，走微信 ClawBot 官方插件通道。支持 OpenAI Chat Completions、OpenAI Responses 和 Anthropic Messages 三种协议；协议适配不等于所有模型、工具和附件都可用，具体模型要以你的 Key、账号和上游接口实测为准。见[数据流向和隐私边界](#privacy)，逐对比较见 [微信 AI 对比](/compare)，账号风险见[微信用 AI 会被封号吗](/wechat-ai-ban-risk)。还没决定接入路线时，先看[微信机器人怎么弄：先选对路线](/wechat-bot)。`,
     },
     {
       id: "image",

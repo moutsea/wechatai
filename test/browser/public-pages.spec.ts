@@ -130,6 +130,26 @@ for (const [path, section] of [
   });
 }
 
+for (const [path, privacyHeading] of [
+  ["/wechat-ai", "数据流向和隐私边界"],
+  ["/en/wechat-ai", "Data flow and privacy boundaries"],
+]) {
+  test(`opens the privacy section from ${path} #options`, async ({ page }) => {
+    const url = `${origin}${path}`;
+    const mounted = appMounted(page, `${url}#options`);
+    await page.goto(`${url}#options`);
+    await mounted;
+
+    const link = page.locator("#options").getByRole("link", { name: privacyHeading, exact: true });
+    await expect(link).toHaveAttribute("href", "#privacy");
+    await link.click();
+    await expect(page).toHaveURL(`${url}#privacy`);
+    await expect(
+      page.locator("#privacy").getByRole("heading", { name: privacyHeading, exact: true }),
+    ).toBeInViewport();
+  });
+}
+
 for (const [locale, compareLabel, compareHeading, imageDescription] of [
   [
     "ja",
