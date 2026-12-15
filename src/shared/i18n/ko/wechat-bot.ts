@@ -119,7 +119,7 @@ ${CLOUD_AGENT_COST_NOTE}설정 방법은 [Xiaowei 가이드](/docs/cloud-agent)�
   ],
   related: [
     { label: "위챗에서 AI를 쓰면 계정이 정지되나요", href: "/wechat-ai-ban-risk" },
-    { label: "위챗 AI 연결 방식 비교", href: "/wechat-ai-options" },
+    { label: "위챗 AI 연결 방식 비교", href: "/wechat-ai" },
     { label: "위챗 ClawBot 플러그인 사용법", href: "/wechat-clawbot" },
     { label: "위챗 연결(문서)", href: "/docs/getting-started" },
     { label: "가격과 무료 한도", href: "/pricing" },

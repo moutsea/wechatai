@@ -39,7 +39,7 @@ it("links the technical guide, plugin library, pricing, and related topics", () 
     "/app/plugins",
     "/pricing",
     "/wechat-agent",
-    "/wechat-ai-options",
+    "/wechat-ai#options",
     "/compare/wechatai-vs-openclaw",
   ]) {
     expect(page.querySelector(`.seopage-related a[href="${href}"]`), href).toBeTruthy();

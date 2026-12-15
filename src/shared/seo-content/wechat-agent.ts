@@ -142,7 +142,7 @@ OpenClaw 与 Hermes 的主动推送需要开启「接收定时任务和后台结
     { label: "Hermes 接入指南", href: "/developers/hermes" },
     { label: "在微信里使用多个 OpenClaw", href: "/docs/multiple-openclaw-in-wechat" },
     { label: "消息提醒 Webhook", href: "/docs/notifications" },
-    { label: "微信 AI 的几种接入方案对比", href: "/wechat-ai-options" },
+    { label: "微信 AI 的几种接入方案对比", href: "/wechat-ai#options" },
     { label: "插件协议与开发文档", href: "/developers/plugins" },
   ],
   updatedAt: "2026-12-06",

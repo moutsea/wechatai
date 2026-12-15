@@ -115,7 +115,7 @@ ${CLOUD_AGENT_COST_NOTE}配置方式见[小薇指南](/docs/cloud-agent)。`,
   ],
   related: [
     { label: "微信用 AI 会不会封号", href: "/wechat-ai-ban-risk" },
-    { label: "微信 AI 的几种方案对比", href: "/wechat-ai-options" },
+    { label: "微信 AI 的几种方案对比", href: "/wechat-ai#options" },
     { label: "微信 ClawBot 插件怎么用", href: "/wechat-clawbot" },
     { label: "连接微信（文档）", href: "/docs/getting-started" },
     { label: "价格与免费额度", href: "/pricing" },

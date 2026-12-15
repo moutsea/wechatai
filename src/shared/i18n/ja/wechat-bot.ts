@@ -125,7 +125,7 @@ ${CLOUD_AGENT_COST_NOTE}設定方法は[小薇（Xiaowei）ガイド](/docs/clou
   ],
   related: [
     { label: "WeChat で AI を使うとアカウント停止になる？", href: "/wechat-ai-ban-risk" },
-    { label: "WeChat AI の方式比較", href: "/wechat-ai-options" },
+    { label: "WeChat AI の方式比較", href: "/wechat-ai" },
     { label: "WeChat ClawBot プラグインの使い方", href: "/wechat-clawbot" },
     { label: "WeChat を接続する（ドキュメント）", href: "/docs/getting-started" },
     { label: "料金と無料クレジット", href: "/pricing" },

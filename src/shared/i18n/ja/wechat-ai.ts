@@ -158,7 +158,6 @@ Wechatai は MIT ライセンスのオープンソースプロジェクトで、
     { label: "WeChat ClawBot プラグインの使い方", href: "/wechat-clawbot" },
     { label: "WeChat で AI を使うとアカウント停止になる？", href: "/wechat-ai-ban-risk" },
     { label: "ご自身の API キーで使う WeChat AI", href: "/bring-your-own-api-key" },
-    { label: "接続方法の比較", href: "/wechat-ai-options" },
     { label: "料金と無料クレジット", href: "/pricing" },
     { label: "はじめかた", href: "/docs/getting-started" },
     { label: "WeChat コマンド一覧", href: "/docs/commands" },

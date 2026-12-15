@@ -9,12 +9,12 @@ const content: SeoPage = {
   kind: "product",
   title: "Which Models Does WeChat ClawBot Support? Channels vs. Models",
   description:
-    "ClawBot does not provide a model or an API key. Which models work depends on what you bind. This page covers the three protocols, common combinations, switching models, and why simulated tests differ from real provider tests.",
+    "ClawBot does not provide a model or an API key. Which models work depends on what you bind, including the bound service's protocols, account access, and upstream endpoint limits. This page covers the three protocols, common combinations, switching models, and why simulated tests differ from real provider tests.",
   eyebrow: "ClawBot × models",
   h1: "Which models does WeChat ClawBot support?",
-  lede: "People searching this question usually want a model list. The real answer: ClawBot has no list. It is a channel, and the model lives on the end you bind.",
+  lede: "People searching this question usually want a model list. The real answer: ClawBot has no list. It is a channel; the model and binding-side limits live on the end you connect.",
   answer:
-    "ClawBot has no built-in model and does not provide an API key. Which models it “supports” depends on the service you bind: a bring-your-own-key relay can use models that speak OpenAI Chat Completions, OpenAI Responses, or Anthropic Messages; a packaged agent is limited by that agent's own support.",
+    "ClawBot has no built-in model, does not provide an API key, and needs no model configured just to scan and bind. Which models it “supports” depends on the service you bind: a bring-your-own-key relay can use models that speak OpenAI Chat Completions, OpenAI Responses, or Anthropic Messages; a packaged agent is limited by that agent's support, the account's access, and the upstream endpoint.",
   primaryKeyword: "which models does WeChat ClawBot support",
   secondaryKeywords: [
     "WeChat ClawBot models",
@@ -38,7 +38,7 @@ const content: SeoPage = {
 
 So the right question is: **which models does the end I am binding support?** On Wechatai's side, the answer is: adapters for three protocols; models and features still need testing.
 
-This also explains a common confusion. One tutorial says “ClawBot supports GPT-4o, Claude, and DeepSeek,” another says “it only supports one vendor.” Both can be right; they describe their own bound services, not ClawBot itself.`,
+This also explains a common confusion. One tutorial says “ClawBot supports GPT-4o, Claude, and DeepSeek,” another says “it only supports one vendor.” Both can be right; they describe their own bound services, not ClawBot itself. For ClawBot's own entry, binding steps, and troubleshooting, see [how to use the WeChat ClawBot plugin](/wechat-clawbot).`,
     },
     {
       id: "protocols",

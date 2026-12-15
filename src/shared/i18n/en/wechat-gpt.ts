@@ -98,7 +98,7 @@ After checking, configure different models by task. Use \`/wx models\` to see mo
 
 Switching continues the target model's most recent active session, or creates one. Old sessions are kept, but the current context is not carried to the new model; provide the material again in the target session.
 
-For the full trade-offs, see [WeChat AI connection options](/wechat-ai-options).`,
+For the full trade-offs, see [WeChat AI connection options](/wechat-ai#options).`,
     },
   ],
   faq: [

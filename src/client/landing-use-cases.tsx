@@ -1,5 +1,6 @@
 import { ArrowDownUp, ArrowUpRight, Check, Drama, FileText, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
+import { DEFAULT_LOCALE, type Locale } from "../shared/i18n";
 import { homeCopyFor } from "../shared/i18n/copy";
 import { localizedHref, useLocale } from "./locale";
 import "./landing-use-cases.css";
@@ -230,7 +231,8 @@ const useCases = [
     title: "在微信里生成图片",
     description: "在微信里描述画面、接收图片；也可启用角色扮演，自定义人设与剧情。",
     note: "生图需配置图片模型，API 费用另付服务商",
-    href: "/wechat-ai-image",
+    href: (locale: Locale) =>
+      locale === DEFAULT_LOCALE || locale === "en" ? "/wechat-ai#image" : "/wechat-ai#what-you-can-do",
     action: "探索 AI 生图",
     scene: CreativeScene,
   },
@@ -271,6 +273,7 @@ export function LandingUseCases() {
       </div>
       <div className="use-cases-grid">
         {cases.map(({ kind, lead, title, description, note, href, action, scene: Scene }) => {
+          const to = localizedHref(locale, typeof href === "function" ? href(locale) : href);
           const separateLinks = kind === "agents" || kind === "models";
           const actionContent = (
             <>
@@ -293,7 +296,7 @@ export function LandingUseCases() {
                 <Scene />
               </div>
               {separateLinks ? (
-                <Link className="use-case-action" to={localizedHref(locale, href)}>
+                <Link className="use-case-action" to={to}>
                   {actionContent}
                 </Link>
               ) : (
@@ -314,7 +317,7 @@ export function LandingUseCases() {
           ) : (
             <Link
               className={`use-case-card use-case-${kind}`}
-              to={localizedHref(locale, href)}
+              to={to}
               key={kind}
               aria-labelledby={`use-case-${kind}-title use-case-${kind}-action`}
             >

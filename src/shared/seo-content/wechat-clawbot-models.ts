@@ -6,12 +6,12 @@ export const wechatClawbotModelsPage: SeoPage = {
   kind: "product",
   title: "微信 ClawBot 支持哪些模型？通道与模型的关系",
   description:
-    "ClawBot 本身不提供模型，也不带 API Key。它支持哪些模型取决于你绑定哪一端。这篇讲三种协议、常见组合、换模型，以及模拟测试与真实实测的区别。",
+    "ClawBot 本身不提供模型，也不带 API Key。它支持哪些模型取决于你绑定哪一端，以及绑定端的协议、账号开通和上游接口限制。这篇讲三种协议、常见组合、换模型，以及模拟测试与真实实测的区别。",
   eyebrow: "ClawBot × 模型",
   h1: "微信 ClawBot 支持哪些模型？",
-  lede: "搜这个问题的人通常在找一份模型清单。真实答案是：ClawBot 没有清单 —— 它是通道，模型在你绑定的那一端。",
+  lede: "搜这个问题的人通常在找一份模型清单。真实答案是：ClawBot 没有清单 —— 它是通道，模型和绑定端限制都在你接的那一端。",
   answer:
-    "ClawBot 不内置任何模型，也不提供 API Key。它能「支持」哪些模型，取决于你绑定的是什么服务：如果绑定的是自带 Key 的中转服务，则可以配置采用 OpenAI Chat Completions、OpenAI Responses 或 Anthropic Messages 协议的模型；如果绑定的是某个封装好的 Agent，则受该 Agent 自身支持范围的限制。",
+    "ClawBot 不内置任何模型，也不提供 API Key，绑定二维码本身不需要配置模型。它能「支持」哪些模型，取决于你绑定的是什么服务：如果绑定的是自带 Key 的中转服务，则可以配置采用 OpenAI Chat Completions、OpenAI Responses 或 Anthropic Messages 协议的模型；如果绑定的是某个封装好的 Agent，则受该 Agent 自身支持范围、账号开通情况与上游接口的限制。",
   primaryKeyword: "微信 ClawBot 支持哪些模型",
   secondaryKeywords: [
     "微信 ClawBot 模型",
@@ -31,7 +31,7 @@ export const wechatClawbotModelsPage: SeoPage = {
 
 所以正确的问题是：**我要绑定的那一端，支持哪些模型？** 微伴这一端的答案是：提供三种协议的适配；模型和功能仍需测试确认。
 
-这也解释了一个常见困惑：有人在教程里看到「ClawBot 支持 GPT-4o、Claude、DeepSeek」，有人看到「只支持某一家」。两种说法可能都对 —— 它们描述的是各自绑定的服务，不是 ClawBot 本体。`,
+这也解释了一个常见困惑：有人在教程里看到「ClawBot 支持 GPT-4o、Claude、DeepSeek」，有人看到「只支持某一家」。两种说法可能都对 —— 它们描述的是各自绑定的服务，不是 ClawBot 本体。ClawBot 本身的入口、绑定与排错，见[微信 ClawBot 插件怎么用](/wechat-clawbot)。`,
     },
     {
       id: "protocols",

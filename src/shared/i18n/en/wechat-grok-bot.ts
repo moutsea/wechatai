@@ -96,7 +96,7 @@ Uploading an image alone incurs no image charge. When \`wechatai_finish\` succes
   related: [
     { label: "Ways to connect an agent to WeChat", href: "/wechat-agent" },
     { label: "Connect a Muse assistant to WeChat", href: "/wechat-muse" },
-    { label: "Compare WeChat AI options", href: "/wechat-ai-options" },
+    { label: "Compare WeChat AI options", href: "/wechat-ai#options" },
     { label: "Grok Bot developer guide", href: "/developers/grok" },
   ],
   updatedAt: "2026-12-06",

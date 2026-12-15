@@ -136,7 +136,7 @@ For connection methods, enforcement rules, Skill supply-chain risk, and a self-c
     { label: "Connect a Muse hosted assistant to WeChat", href: "/wechat-muse" },
     { label: "Which models ClawBot supports", href: "/wechat-clawbot-models" },
     { label: "WeChat AI with your own API key", href: "/bring-your-own-api-key" },
-    { label: "Compare WeChat AI connection options", href: "/wechat-ai-options" },
+    { label: "Compare WeChat AI connection options", href: "/wechat-ai#options" },
     { label: "Connecting WeChat (docs)", href: "/docs/wechat-connection" },
     { label: "WeChat command reference", href: "/docs/commands" },
     { label: "Troubleshooting FAQ", href: "/docs/faq" },

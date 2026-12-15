@@ -5,7 +5,6 @@ import { SITE_MAINTAINER } from "./site-info";
 import { PLUGIN_PROTOCOL_VERSION } from "./plugins";
 import { protocolLinks } from "./plugin-docs";
 import { SEO_PAGES } from "./seo-pages";
-import { wechatAiAnswerPages } from "./seo-content/wechat-ai-answers";
 import { BILLING_OFFERS } from "./billing-offers";
 import {
   PLAN_CREDIT_DEFAULTS,
@@ -74,9 +73,8 @@ ${grokGuideEntry}
 - [Grok Bot 接入微信](${SITE_URL}/wechat-grok-bot)：用已有 Bot 接收微信任务，排查未领取或已关闭的任务。
 - [微信接入 Muse](${SITE_URL}/wechat-muse): 连接 Muse 托管助理、切换插件与排查不回复。
 - [小薇：云端 AI 助手](${SITE_URL}/xiaowei): 不用部署，在微信交代任务、处理文件并接收结果；需要 Plus、自备模型 API Key 与 ClawBot 入口。
-- [微信 AI 方案对比](${SITE_URL}/wechat-ai-options): 官方内置、商业平台、开源自建、自带 Key 中转。
+- [微信 AI 方案对比](${SITE_URL}/wechat-ai#options): 官方内置、商业平台、开源自建、自带 Key 中转。
 - [价格与免费额度](${SITE_URL}/pricing): 套餐、credits 算法与免费版边界。
-${wechatAiAnswerPages.map((page) => `- [${page.h1}](${SITE_URL}${page.path}): ${page.answer}`).join("\n")}
 
 ## 插件开发
 

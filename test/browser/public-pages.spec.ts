@@ -80,7 +80,7 @@ const appMounted = (page: Page, url: string) =>
 const comparisons = [
   { entry: "/", path: "/compare/wechatai-vs-wechat-official-ai", heading: "微伴 vs 微信官方内置 AI" },
   { entry: "/pricing", path: "/compare/wechatai-vs-openclaw", heading: "微伴 vs 自建 OpenClaw" },
-  { entry: "/wechat-ai-options", path: "/compare/wechatai-vs-commercial-wechat-ai", heading: "微伴 vs 商业微信 AI 平台" },
+  { entry: "/wechat-ai", path: "/compare/wechatai-vs-commercial-wechat-ai", heading: "微伴 vs 商业微信 AI 平台" },
 ];
 
 for (const article of comparisons) {
@@ -89,7 +89,7 @@ for (const article of comparisons) {
     await page.goto(origin + article.entry);
     await mounted;
 
-    const indexLink = page.locator('a[href="/compare"]');
+    const indexLink = page.locator('a[href="/compare"]').first();
     const title = page.getByRole("heading", { level: 1 });
     await indexLink.click();
     await expect(page).toHaveURL(origin + "/compare");
@@ -112,8 +112,7 @@ for (const article of comparisons) {
 }
 
 for (const [path, section] of [
-  ["/wechat-ai-options", "#four"],
-  ["/wechat-ai-options", "#choose"],
+  ["/wechat-ai", "#options"],
   ["/", ".landing-faq"],
   ["/wechat-ai-ban-risk", ".seopage-related"],
 ]) {
@@ -128,6 +127,78 @@ for (const [path, section] of [
     await region.locator('a[href="/wechat-bot"]').click();
     await expect(page).toHaveURL(`${origin}/wechat-bot`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("微信机器人怎么弄：先选对路线");
+  });
+}
+
+for (const [path, privacyHeading] of [
+  ["/wechat-ai", "数据流向和隐私边界"],
+  ["/en/wechat-ai", "Data flow and privacy boundaries"],
+]) {
+  test(`opens the privacy section from ${path} #options`, async ({ page }) => {
+    const url = `${origin}${path}`;
+    const mounted = appMounted(page, `${url}#options`);
+    await page.goto(`${url}#options`);
+    await mounted;
+
+    const link = page.locator("#options").getByRole("link", { name: privacyHeading, exact: true });
+    await expect(link).toHaveAttribute("href", "#privacy");
+    await link.click();
+    await expect(page).toHaveURL(`${url}#privacy`);
+    await expect(
+      page.locator("#privacy").getByRole("heading", { name: privacyHeading, exact: true }),
+    ).toBeInViewport();
+  });
+}
+
+for (const [locale, compareLabel, compareHeading, imageDescription] of [
+  [
+    "ja",
+    "プラン比較",
+    "「WeChat AI」はふつう 3 つの別物を指します",
+    "ご自身の画像モデルで画像を生成",
+  ],
+  [
+    "ko",
+    "옵션 비교",
+    "「위챗 AI」는 보통 세 가지를 뜻합니다",
+    "직접 설정한 이미지 모델로 이미지 생성",
+  ],
+  [
+    "es",
+    "Comparar opciones",
+    "«IA para WeChat» suele significar tres cosas distintas",
+    "Genera imágenes con tu propio modelo de imagen",
+  ],
+  [
+    "pt",
+    "Comparar opções",
+    "“WeChat AI” costuma significar três coisas diferentes",
+    "Gera imagens com o seu modelo de imagem",
+  ],
+]) {
+  const home = `${origin}/${locale}`;
+  const guide = `${home}/wechat-ai`;
+
+  test(`WeChat AI homepage anchors: comparison in ${locale}`, async ({ page }) => {
+    const mounted = appMounted(page, home);
+    await page.goto(home);
+    await mounted;
+    await page.getByRole("contentinfo").getByRole("link", { name: compareLabel, exact: true }).click();
+    await expect(page).toHaveURL(`${guide}#what`);
+    await expect(
+      page.locator("#what").getByRole("heading", { name: compareHeading, exact: true }),
+    ).toBeInViewport();
+  });
+
+  test(`WeChat AI homepage anchors: image generation in ${locale}`, async ({ page }) => {
+    const mounted = appMounted(page, home);
+    await page.goto(home);
+    await mounted;
+    await page.locator("a.use-case-creative").click();
+    await expect(page).toHaveURL(`${guide}#what-you-can-do`);
+    const section = page.locator("#what-you-can-do");
+    await expect(section.getByRole("heading")).toBeInViewport();
+    await expect(section.getByRole("cell", { name: imageDescription, exact: true })).toBeVisible();
   });
 }
 
