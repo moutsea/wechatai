@@ -47,7 +47,8 @@ const tutorialLabelsEs: Record<string, string> = {
 };
 
 type LabelKey = "zh" | "en" | "ja" | "ko" | "es" | "pt";
-type FooterLink = { href: string; zh: string; en: string } & Partial<Record<LabelKey, string>>;
+type FooterLink = { href: string | ((locale: Locale) => string); zh: string; en: string } &
+  Partial<Record<LabelKey, string>>;
 type FooterGroup = Record<LabelKey, string> & { links: FooterLink[] };
 
 const footerGroups: FooterGroup[] = [
@@ -60,7 +61,16 @@ const footerGroups: FooterGroup[] = [
     es: "Producto",
     links: [
       { href: "/wechat-ai", zh: "微信 AI 助手", en: "WeChat AI assistant", ja: footerCopyJa.links.wechatAi, ko: linkLabelsKo.wechatAi, pt: linkLabelsPt.wechatAi, es: "Asistente de IA para WeChat" },
-      { href: "/wechat-ai#options", zh: "方案对比", en: "Compare options", ja: footerCopyJa.links.compare, ko: linkLabelsKo.compareOptions, pt: linkLabelsPt.compareOptions, es: "Comparar opciones" },
+      {
+        href: (locale) =>
+          locale === DEFAULT_LOCALE || locale === "en" ? "/wechat-ai#options" : "/wechat-ai#what",
+        zh: "方案对比",
+        en: "Compare options",
+        ja: footerCopyJa.links.compare,
+        ko: linkLabelsKo.compareOptions,
+        pt: linkLabelsPt.compareOptions,
+        es: "Comparar opciones",
+      },
       {
         href: "/pricing",
         zh: "价格与免费额度",
@@ -292,7 +302,7 @@ function FooterLinks({ links, label }: { links: FooterLink[]; label: LabelKey })
   const { locale } = useLocale();
   return links.map((link) => {
     if (!link[label]) return null;
-    const { href } = link;
+    const href = typeof link.href === "function" ? link.href(locale) : link.href;
     return href.startsWith("https://") || href.endsWith(".md") ? (
       <a key={href} href={href}>
         {link[label]}
