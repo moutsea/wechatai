@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { renderPublicPage } from "../src/client/prerender";
 import englishDocs from "../src/shared/i18n/en/docs";
@@ -378,5 +379,63 @@ describe("published English pages", () => {
       ...sitemap.matchAll(/<loc>https:\/\/wechatai\.app(\/(?:en|ja|ko|es|pt)[^<]*)<\/loc>/g),
     ].map(([, path]) => path);
     expect(localized.sort()).toEqual(expected);
+  });
+
+  it("lists both published DeepSeek tutorial links in the maintenance record", () => {
+    const guidePaths = ["/docs/getting-started", "/en/docs/getting-started"];
+    const links = guidePaths.map((path) => {
+      const deepseek = [...parse(path).querySelectorAll("#next a")].find((link) =>
+        link.textContent?.includes("DeepSeek"),
+      );
+      const href = deepseek?.getAttribute("href");
+      expect(href, path).toBeTruthy();
+      return href;
+    });
+    const record = readFileSync("internal-docs/英文侧收缩与步骤词内容.md", "utf8");
+    const listedLinks = [...record.matchAll(/^\| `([^`]+)` \| `([^`]+)` \|/gm)].map(
+      ([, zh, en]) => [zh, en],
+    );
+    expect(listedLinks).toContainEqual(links);
+  });
+
+  it("routes both getting-started guides to the maintained step tutorials in the same language", () => {
+    const cases = [
+      {
+        guide: "/docs/getting-started",
+        clawbot: "/wechat-clawbot#no-reply",
+        deepseek: "/docs/deepseek-in-wechat",
+        banRisk: "/wechat-ai-ban-risk",
+      },
+      {
+        guide: "/en/docs/getting-started",
+        clawbot: "/en/wechat-clawbot#no-reply",
+        deepseek: "/en/docs/deepseek-in-wechat",
+        banRisk: "/en/wechat-ai-ban-risk",
+      },
+    ] as const;
+
+    for (const item of cases) {
+      const guide = parse(item.guide);
+      expect(guide.querySelector(`#start a[href="${item.clawbot}"]`), item.guide).not.toBeNull();
+      expect(guide.querySelector(`#next a[href="${item.deepseek}"]`), item.guide).not.toBeNull();
+      expect(guide.querySelector(`#next a[href="${item.banRisk}"]`), item.guide).not.toBeNull();
+
+      const clawbot = parse(item.clawbot.split("#")[0]);
+      expect(clawbot.querySelector("#no-reply"), item.clawbot).not.toBeNull();
+      expect(parse(item.deepseek).querySelector("h1")?.textContent, item.deepseek).toContain(
+        "DeepSeek",
+      );
+      expect(parse(item.banRisk).querySelector("#self-check"), item.banRisk).not.toBeNull();
+    }
+
+    // English readers must not be sent to the Chinese copies of these pages.
+    const english = parse("/en/docs/getting-started");
+    for (const href of [
+      "/wechat-clawbot#no-reply",
+      "/docs/deepseek-in-wechat",
+      "/wechat-ai-ban-risk",
+    ]) {
+      expect(english.querySelector(`#start a[href="${href}"], #next a[href="${href}"]`)).toBeNull();
+    }
   });
 });
