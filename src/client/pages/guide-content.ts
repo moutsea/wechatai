@@ -132,7 +132,7 @@ Plus 到期或新任务暂停后，仍可查看保留的任务和请求停止。
 2. 在手机微信进入 **我 → 设置 → 插件 → 微信 ClawBot「详情」→ 连接新的 OpenClaw**，扫描微伴的二维码并确认。部分版本显示为「扫一扫」，无需安装 OpenClaw。`,
         afterIllustration: `3. 微伴显示「已连接」后，普通聊天选好当前渠道与模型；使用已有 Agent 时，先完成下一节的插件配置。随后在对应的微信会话发一句「你好」，收到回答就能继续聊了。
 
-**用手机看本站？** 请用电脑或另一台设备显示二维码，再用手机微信扫码。找不到入口或连接失败时，查看[连接微信教程](/docs/wechat-connection#connect)。`,
+**用手机看本站？** 请用电脑或另一台设备显示二维码，再用手机微信扫码。找不到入口或连接失败时，查看[连接微信教程](/docs/wechat-connection#connect)；绑定后发消息仍没有回复时，按 [ClawBot 入口、绑定与不回复排查](/wechat-clawbot#no-reply)逐项核对，不必先重新绑定。`,
       },
       {
         id: "next",
@@ -145,7 +145,9 @@ Plus 到期或新任务暂停后，仍可查看保留的任务和请求停止。
 3. 在微信发送 \`/use 快捷名\` 选用它。例如快捷名设为「画图」，发送 \`/use 画图\`，再描述想画的内容。`,
         afterIllustration: `**只想用一次？** 发送 \`@画图 画一只在窗边晒太阳的猫\`；发送 \`/exit\` 可回到普通模型聊天。快捷名以你保存的配置为准，网页启用插件不会自动切换微信当前会话。
 
-按需了解：[AI 生图（需生图模型）](/docs/image-generation) · [角色扮演](/docs/roleplay) · [小薇：处理文件与任务（仅 Plus）](/docs/cloud-agent)。已有 Agent 的连接方法见 [Muse](/developers/muse)、[Hermes](/developers/hermes)、[OpenClaw](/developers/openclaw)。`,
+按需了解：[AI 生图（需生图模型）](/docs/image-generation) · [角色扮演](/docs/roleplay) · [小薇：处理文件与任务（仅 Plus）](/docs/cloud-agent)。已有 Agent 的连接方法见 [Muse](/developers/muse)、[Hermes](/developers/hermes)、[OpenClaw](/developers/openclaw)。
+
+**按问题继续：** 把 [DeepSeek API Key 接进微信](/docs/deepseek-in-wechat) · [微信用 AI 会不会封号](/wechat-ai-ban-risk)。`,
       },
     ],
   },

@@ -110,7 +110,7 @@ Open the [workspace](/app) and go to “Channels & models” (“渠道与模型
 2. On your phone, open WeChat and go to **Me → Settings → Plugins → WeChat ClawBot “Details” → Connect a new OpenClaw** (“我 → 设置 → 插件 → 微信 ClawBot「详情」→ 连接新的 OpenClaw”). Scan Wechatai's QR code and confirm. Some versions label this “Scan” (“扫一扫”); OpenClaw does not need to be installed.`,
         afterIllustration: `3. Once Wechatai shows “Connected” (“已连接”), choose the current channel and model for normal chat. To use an existing Agent, finish the plugin setup in the next section first. Then send “Hello” in the matching WeChat conversation; when you get a reply, you can keep chatting.
 
-**Reading this on your phone?** Display the QR code on a computer or another device, then scan it with phone WeChat. If the entry is missing or the connection fails, see [Connect WeChat](/en/docs/wechat-connection#connect).`,
+**Reading this on your phone?** Display the QR code on a computer or another device, then scan it with phone WeChat. If the entry is missing or the connection fails, see [Connect WeChat](/en/docs/wechat-connection#connect). If a message still gets no reply after binding, work through the [ClawBot entry, binding and no-reply checks](/en/wechat-clawbot#no-reply) before rebinding.`,
       },
       {
         id: "next",
@@ -123,7 +123,9 @@ Open the [workspace](/app) and go to “Channels & models” (“渠道与模型
 3. In WeChat, send \`/use shortcut\` to select it. For example, with the shortcut “画图” (Draw), send \`/use 画图\`, then describe the image.`,
         afterIllustration: `**Only need it once?** Send \`@画图 draw a cat napping in the sun by the window\`. Send \`/exit\` to return to normal model chat. Shortcut names follow what you saved; enabling a plugin on the web does not switch the current WeChat session automatically.
 
-Learn as needed: [AI image generation (image model required)](/en/docs/image-generation) · [Roleplay](/en/docs/roleplay) · [Xiaowei: files and tasks (Plus only)](/en/docs/cloud-agent). To connect an existing Agent, see [Muse](/developers/muse), [Hermes](/developers/hermes) and [OpenClaw](/developers/openclaw).`,
+Learn as needed: [AI image generation (image model required)](/en/docs/image-generation) · [Roleplay](/en/docs/roleplay) · [Xiaowei: files and tasks (Plus only)](/en/docs/cloud-agent). To connect an existing Agent, see [Muse](/developers/muse), [Hermes](/developers/hermes) and [OpenClaw](/developers/openclaw).
+
+**Go by question:** [Connect a DeepSeek API key to WeChat](/en/docs/deepseek-in-wechat) · [Can using AI in WeChat get my account banned?](/en/wechat-ai-ban-risk).`,
       },
     ],
   },

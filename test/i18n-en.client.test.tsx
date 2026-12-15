@@ -379,4 +379,45 @@ describe("published English pages", () => {
     ].map(([, path]) => path);
     expect(localized.sort()).toEqual(expected);
   });
+
+  it("routes both getting-started guides to the maintained step tutorials in the same language", () => {
+    const cases = [
+      {
+        guide: "/docs/getting-started",
+        clawbot: "/wechat-clawbot#no-reply",
+        deepseek: "/docs/deepseek-in-wechat",
+        banRisk: "/wechat-ai-ban-risk",
+      },
+      {
+        guide: "/en/docs/getting-started",
+        clawbot: "/en/wechat-clawbot#no-reply",
+        deepseek: "/en/docs/deepseek-in-wechat",
+        banRisk: "/en/wechat-ai-ban-risk",
+      },
+    ] as const;
+
+    for (const item of cases) {
+      const guide = parse(item.guide);
+      expect(guide.querySelector(`#start a[href="${item.clawbot}"]`), item.guide).not.toBeNull();
+      expect(guide.querySelector(`#next a[href="${item.deepseek}"]`), item.guide).not.toBeNull();
+      expect(guide.querySelector(`#next a[href="${item.banRisk}"]`), item.guide).not.toBeNull();
+
+      const clawbot = parse(item.clawbot.split("#")[0]);
+      expect(clawbot.querySelector("#no-reply"), item.clawbot).not.toBeNull();
+      expect(parse(item.deepseek).querySelector("h1")?.textContent, item.deepseek).toContain(
+        "DeepSeek",
+      );
+      expect(parse(item.banRisk).querySelector("#self-check"), item.banRisk).not.toBeNull();
+    }
+
+    // English readers must not be sent to the Chinese copies of these pages.
+    const english = parse("/en/docs/getting-started");
+    for (const href of [
+      "/wechat-clawbot#no-reply",
+      "/docs/deepseek-in-wechat",
+      "/wechat-ai-ban-risk",
+    ]) {
+      expect(english.querySelector(`#start a[href="${href}"], #next a[href="${href}"]`)).toBeNull();
+    }
+  });
 });

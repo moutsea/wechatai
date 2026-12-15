@@ -1599,6 +1599,46 @@ test("English docs keep navigation, search, table of contents and pagination in 
   ).toBeVisible();
 });
 
+for (const item of [
+  {
+    guide: "/docs/getting-started",
+    clawbot: "/wechat-clawbot#no-reply",
+    deepseek: "/docs/deepseek-in-wechat",
+    banRisk: "/wechat-ai-ban-risk",
+  },
+  {
+    guide: "/en/docs/getting-started",
+    clawbot: "/en/wechat-clawbot#no-reply",
+    deepseek: "/en/docs/deepseek-in-wechat",
+    banRisk: "/en/wechat-ai-ban-risk",
+  },
+] as const) {
+  test(`getting-started guide reaches step tutorials in the same language: ${item.guide}`, async ({
+    page,
+  }) => {
+    const openGuide = async () => {
+      const mounted = appMounted(page, origin + item.guide);
+      await page.goto(origin + item.guide);
+      await mounted;
+    };
+
+    await openGuide();
+    await page.locator(`#start a[href="${item.clawbot}"]`).click();
+    await expect(page).toHaveURL(origin + item.clawbot);
+    await expect(page.locator("#no-reply")).toBeVisible();
+
+    await openGuide();
+    await page.locator(`#next a[href="${item.deepseek}"]`).click();
+    await expect(page).toHaveURL(origin + item.deepseek);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("DeepSeek");
+
+    await openGuide();
+    await page.locator(`#next a[href="${item.banRisk}"]`).click();
+    await expect(page).toHaveURL(origin + item.banRisk);
+    await expect(page.locator("#self-check")).toBeVisible();
+  });
+}
+
 test("keeps the original Xiaowei prompt in the English tutorial", async ({ page }) => {
   await page.goto(`${origin}/docs/wechat-ai-assistant`);
   const example = page.locator("#first-task pre code");
