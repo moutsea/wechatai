@@ -445,7 +445,7 @@ test("shows Korean read failures and keeps the tutorial target reachable", async
   await page.goto(origin + "/ko/app/credits");
   await page.locator(".credit-rules summary").click();
   const tutorial = page.getByRole("link", { name: "과금 안내 보기" });
-  await expect(tutorial).toHaveAttribute("href", "/docs/credits#metering");
+  await expect(tutorial).toHaveAttribute("href", "/en/docs/credits#metering");
 });
 
 test("anonymous sessions retain the Korean return URL with query and fragment", async ({

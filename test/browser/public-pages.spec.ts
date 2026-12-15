@@ -418,7 +418,7 @@ for (const [path, heading] of Object.entries(portuguesePages)) {
     );
     await expect(
       navigation.getByRole("link", { name: "Documentação", exact: true }),
-    ).toHaveAttribute("href", "/docs");
+    ).toHaveAttribute("href", "/en/docs");
     await expect(
       page.locator(".landing-footer").getByRole("link", { name: /Wechatai AI IN WECHAT Início/ }),
     ).toHaveAttribute("href", "/pt");
@@ -673,7 +673,7 @@ for (const width of [320, 360]) {
     }));
     expect(viewport).toEqual({ width, contentWidth: width });
     await tutorial.click();
-    await expect(page).toHaveURL(`${origin}/docs/deepseek-in-wechat`);
+    await expect(page).toHaveURL(`${origin}/en/docs/deepseek-in-wechat`);
   });
 }
 
@@ -2322,7 +2322,7 @@ test("serves the English homepage and pricing page without Chinese page copy", a
   );
   await expect(page.locator(".plan h3")).toHaveText(["Free", "Plus Monthly", "Plus Yearly"]);
   await expect(page.locator(".plan-year .plan-price-unit")).toHaveText("/ year");
-  await expect(page.locator('.seopage-related a[href="/wechat-muse"]')).toContainText(
+  await expect(page.locator('.seopage-related a[href="/en/wechat-muse"]')).toContainText(
     "Muse managed assistant for WeChat",
   );
   const estimate = page.locator(".pricing-estimate");
@@ -2367,7 +2367,7 @@ test("serves the Japanese homepage and pricing page without Chinese page copy", 
   await expect(page.locator("h1")).toHaveText("あなたの AI を、WeChat へ");
   await expect(page.locator("html")).toHaveAttribute("lang", "ja-JP");
   await expect(page.locator('.site-header-nav a[href="/ja/pricing"]')).toHaveText("料金");
-  await expect(page.locator('.site-header-nav a[href="/docs"]')).toHaveText("ドキュメント");
+  await expect(page.locator('.site-header-nav a[href="/en/docs"]')).toHaveText("ドキュメント");
   await expect(page.locator('.landing-footer a[href="/ja/pricing"]').first()).toHaveText(
     "料金と無料クレジット",
   );
@@ -2413,7 +2413,7 @@ test("serves the Japanese homepage and pricing page without Chinese page copy", 
   await expect(estimate).toHaveAttribute("open", "");
   await expect(estimate.locator(".cost-results")).toContainText("クレジット");
   await expect(page.locator('.pricing-breadcrumb a[href="/ja"]')).toHaveText("ホーム");
-  await expect(page.locator('.seopage-related a[href="/wechat-muse"]')).toContainText(
+  await expect(page.locator('.seopage-related a[href="/en/wechat-muse"]')).toContainText(
     "Muse マネージドアシスタント",
   );
   expect(withoutSwitcherLabels(await page.locator("body").innerText())).not.toMatch(
@@ -2494,7 +2494,7 @@ test("formats the Spanish account balance with the page language and existing pr
   await expect(balanceLink.getByText("12.346", { exact: true })).toBeVisible();
 });
 
-test("serves the Japanese landing pages with localized chrome and Chinese guide links", async ({
+test("serves the Japanese landing pages with localized chrome and English guide fallbacks", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 844 });
@@ -2511,10 +2511,10 @@ test("serves the Japanese landing pages with localized chrome and Chinese guide 
     CHINESE_RESIDUE,
   );
 
-  // The Chinese tutorial keeps its unprefixed URL and opens in Chinese.
-  await page.locator('.seopage-hero a[href="/docs/deepseek-in-wechat"]').first().click();
-  await expect(page).toHaveURL(`${origin}/docs/deepseek-in-wechat`);
-  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+  // The unpublished Japanese tutorial falls back to the English page, never Chinese.
+  await page.locator('.seopage-hero a[href="/en/docs/deepseek-in-wechat"]').first().click();
+  await expect(page).toHaveURL(`${origin}/en/docs/deepseek-in-wechat`);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
 
   // The prerendered trigger does nothing until the app mounts; wait for that
   // before opening the menu, here and after the full reload to English.
@@ -2573,11 +2573,11 @@ test("keeps the pricing query and fragment when the Japanese homepage links to a
   await expect(page.locator("#plan-month .plan-price-unit")).toHaveText("/ 月（人民元）");
 });
 
-test("keeps the Chinese guide fallback working from the Japanese homepage", async ({ page }) => {
+test("uses the English guide fallback from the Japanese homepage", async ({ page }) => {
   await page.goto(`${origin}/ja`);
   await page.locator(".steps-heading").getByRole("link", { name: "はじめかたガイドを読む" }).click();
-  await expect(page).toHaveURL(`${origin}/docs/getting-started`);
-  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+  await expect(page).toHaveURL(`${origin}/en/docs/getting-started`);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
 });
 
 test("keeps the signed-in Korean pricing account menu in Korean", async ({ page }) => {
@@ -2604,7 +2604,7 @@ test("serves the Korean homepage and pricing page without Chinese page copy", as
   await expect(page.locator("h1")).toContainText("당신의 AI를");
   await expect(page.locator("h1")).toContainText("위챗으로");
   await expect(page.locator('.site-header-nav a[href="/ko/pricing"]')).toHaveText("가격");
-  await expect(page.locator('.site-header-nav a[href="/docs"]')).toHaveText("문서");
+  await expect(page.locator('.site-header-nav a[href="/en/docs"]')).toHaveText("문서");
   await expect(
     page.locator('.landing-plan-year a[href="/ko/pricing?interval=year#plan-year"]').first(),
   ).toBeVisible();

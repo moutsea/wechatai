@@ -700,7 +700,7 @@ export function CloudTasks() {
                       to={
                         data.cloudAgent.ready
                           ? `${base}/${data.plan === "plus" ? "plugins" : "billing"}`
-                          : locale === "en" ? localizedHref(locale, "/docs/cloud-agent") : "/docs/cloud-agent"
+                          : localizedHref(locale, "/docs/cloud-agent")
                       }
                     >
                       {!data.cloudAgent.ready
@@ -746,7 +746,7 @@ export function CloudTasks() {
                 ]
               }
             </p>
-            <Link className="text-link" to={locale === "en" ? localizedHref(locale, "/docs/cloud-agent") : "/docs/cloud-agent"}>
+            <Link className="text-link" to={localizedHref(locale, "/docs/cloud-agent")}>
               {pageCopy["查看使用指南 "]}
               <ArrowUpRight size={14} />
             </Link>

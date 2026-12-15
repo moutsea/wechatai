@@ -95,7 +95,7 @@ describe("published Brazilian Portuguese pages", () => {
     const header = document.querySelector(".site-header-nav");
     expect(header?.querySelector('a[href="/pt"]')?.textContent).toBe("Início");
     expect(header?.querySelector('a[href="/pt/pricing"]')?.textContent).toBe("Preços");
-    expect(header?.querySelector('a[href="/docs"]')?.textContent).toBe("Documentação");
+    expect(header?.querySelector('a[href="/en/docs"]')?.textContent).toBe("Documentação");
     expect(header?.querySelector('a[href="/pt#how"]')).not.toBeNull();
 
     const footer = document.querySelector(".landing-footer");
@@ -103,7 +103,7 @@ describe("published Brazilian Portuguese pages", () => {
     expect(footer?.querySelector('a[href="/pt/wechat-ai"]')?.textContent).toBe(
       "Assistente de IA no WeChat",
     );
-    expect(footer?.querySelector('a[href="/docs"]')?.textContent).toBe(
+    expect(footer?.querySelector('a[href="/en/docs"]')?.textContent).toBe(
       "Documentação e tutoriais",
     );
 
@@ -189,7 +189,7 @@ describe("published Brazilian Portuguese pages", () => {
     expect(document.querySelector(".seopage-related h2")?.textContent).toBe(
       "Continue explorando",
     );
-    expect(document.querySelector('.seopage-related a[href="/wechat-muse"]')?.textContent).toContain(
+    expect(document.querySelector('.seopage-related a[href="/en/wechat-muse"]')?.textContent).toContain(
       "Assistente gerenciado Muse para WeChat",
     );
     expect(document.querySelector('.pricing-breadcrumb a[href="/pt"]')?.textContent).toBe("Início");
@@ -214,7 +214,7 @@ describe("published Brazilian Portuguese pages", () => {
       path: "/pt/wechat-bot",
       heading: "Como criar um bot para WeChat: escolha a rota certa primeiro",
       faq: 5,
-      related: "/wechat-ai-ban-risk",
+      related: "/en/wechat-ai-ban-risk",
       copyLabel: null,
     },
   ])(
@@ -242,7 +242,7 @@ describe("published Brazilian Portuguese pages", () => {
 
   it("keeps the DeepSeek language capability claim aligned with the Chinese source", () => {
     const doc = parse("/pt/wechat-ai");
-    const deepSeek = doc.querySelector('#models a[href="/docs/deepseek-in-wechat"]')?.closest("li");
+    const deepSeek = doc.querySelector('#models a[href="/en/docs/deepseek-in-wechat"]')?.closest("li");
     expect(deepSeek?.textContent).toMatch(/chinês/i);
     expect(deepSeek?.textContent).not.toMatch(/português/i);
   });

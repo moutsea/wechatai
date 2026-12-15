@@ -41,7 +41,7 @@ it("preserves dynamic task and public link suffixes using registered destination
     "/ko/pricing?interval=year#plan-year",
   );
   expect(localizedHref("ko", "/docs/credits?source=workspace#metering")).toBe(
-    "/docs/credits?source=workspace#metering",
+    "/en/docs/credits?source=workspace#metering",
   );
   expect(hasRegisteredTranslation("ko", "/app/unknown")).toBe(false);
   expect(hasRegisteredTranslation("ko", "/app/tasks/id/nested")).toBe(false);

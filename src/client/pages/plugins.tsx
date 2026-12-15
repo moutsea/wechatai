@@ -314,7 +314,7 @@ export function Plugins() {
           },
         )}
         action={
-          <Link className="text-link" to={locale === "en" ? localizedHref(locale, "/docs/ds-chat") : "/docs/ds-chat"}>
+          <Link className="text-link" to={localizedHref(locale, "/docs/ds-chat")}>
             {pageCopy["使用指南 "]}
             <ArrowRight size={15} />
           </Link>

@@ -9,6 +9,6 @@ it.each(["ja", "ko", "es", "pt"])(
       "text/html",
     );
     expect(doc.querySelector(".seopage-faq")?.textContent).not.toContain("](/wechat-clawbot)");
-    expect(doc.querySelector('.seopage-related a[href="/wechat-clawbot"]')).not.toBeNull();
+    expect(doc.querySelector('.seopage-related a[href="/en/wechat-clawbot"]')).not.toBeNull();
   },
 );

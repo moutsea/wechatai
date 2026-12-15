@@ -355,7 +355,7 @@ export function NotificationAccess({ plugin }: { plugin: NotificationPlugin }) {
       <div className="claw-command-panel">
         <div className="claw-command-heading">
           <strong>{pageCopy["HTTP 推送接口"]}</strong>
-          <Link to={locale === "en" ? localizedHref(locale, "/docs/notifications") : "/docs/notifications"} target="_blank">
+          <Link to={localizedHref(locale, "/docs/notifications")} target="_blank">
             {pageCopy["查看接入文档"]}
           </Link>
         </div>

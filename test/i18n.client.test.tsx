@@ -83,6 +83,20 @@ it("offers every published language from one trigger and marks the current one",
   expect(container.querySelectorAll("a")).toHaveLength(0);
 });
 
+it("keeps query strings and fragments when the user explicitly switches language", async () => {
+  registerTranslations("en", [sample], "fixture");
+  registerTranslations(
+    "es",
+    [{ ...sample, title: "Precios | Wechatai" }],
+    "fixture",
+  );
+  await act(async () => render("/pricing?interval=year#plan-year", <LanguageSwitcher />));
+
+  await act(async () => trigger().click());
+  expect(container.querySelector('a[href="/en/pricing?interval=year#plan-year"]')).not.toBeNull();
+  expect(container.querySelector('a[href="/es/pricing?interval=year#plan-year"]')).not.toBeNull();
+});
+
 it("opens from the current English page with the Chinese target and current state", async () => {
   registerTranslations("en", [sample], "fixture");
   await act(async () => render("/en/pricing", <LanguageSwitcher />));
