@@ -3,14 +3,10 @@ import { renderPublicPage } from "../src/client/prerender";
 import { hasRegisteredTranslation, type TranslationPage } from "../src/shared/i18n";
 import byok from "../src/shared/i18n/en/bring-your-own-api-key";
 import wechatAgent from "../src/shared/i18n/en/wechat-agent";
-import wechatOptions from "../src/shared/i18n/en/wechat-ai-options";
 import wechatBot from "../src/shared/i18n/en/wechat-bot";
 import wechatGlm from "../src/shared/i18n/en/wechat-glm";
 import wechatMuse from "../src/shared/i18n/en/wechat-muse";
 import wechatBanRisk from "../src/shared/i18n/en/wechat-ai-ban-risk";
-import wechatPrivacy from "../src/shared/i18n/en/wechat-ai-privacy";
-import wechatImage from "../src/shared/i18n/en/wechat-ai-image";
-import wechatPartner from "../src/shared/i18n/en/wechat-ai-partner";
 import wechatCharacterCard from "../src/shared/i18n/en/wechat-character-card";
 import compareOfficial from "../src/shared/i18n/en/compare-wechatai-vs-wechat-official-ai";
 import compareOpenclaw from "../src/shared/i18n/en/compare-wechatai-vs-openclaw";
@@ -19,14 +15,10 @@ import compareCommercial from "../src/shared/i18n/en/compare-wechatai-vs-commerc
 const translations = [
   byok,
   wechatAgent,
-  wechatOptions,
   wechatBot,
   wechatGlm,
   wechatMuse,
   wechatBanRisk,
-  wechatPrivacy,
-  wechatImage,
-  wechatPartner,
   wechatCharacterCard,
   compareOfficial,
   compareOpenclaw,
@@ -53,7 +45,7 @@ describe("prerendered English landing pages", () => {
         const cell = content.comparison.rows.flatMap((row) => row.values).find(Boolean);
         if (cell) expect(html).toContain(cell);
       }
-      if (content.comparison || page.path === "/wechat-ai-options") {
+      if (content.comparison) {
         const doc = new DOMParser().parseFromString(rendered, "text/html");
         const related = doc.querySelector(".seopage-related");
         expect(related?.querySelector('a[href="/compare"]')?.textContent).toBe("All comparisons");
@@ -67,17 +59,15 @@ describe("prerendered English landing pages", () => {
     });
   }
 
-  it("explains Free image saving and Plus-only web history in the guide and FAQ", () => {
-    const doc = new DOMParser().parseFromString(renderPublicPage("/en/wechat-ai-image"), "text/html");
-    const faq = [...doc.querySelectorAll("#faq details")].find(({ textContent }) =>
-      textContent?.startsWith("How long are generated images kept?"),
+  it("explains image understanding, generation, and retention on the merged main page", () => {
+    const doc = new DOMParser().parseFromString(renderPublicPage("/en/wechat-ai"), "text/html");
+    const section = doc.querySelector("#image")?.textContent ?? "";
+    expect.soft(section, "conditions").toMatch(/Image understanding requires Plus[\s\S]*vision input/);
+    expect.soft(section, "billing").toMatch(/5 credits per image plus prompt text/);
+    expect.soft(section, "retention").toMatch(
+      /Originals are kept for 30 days: Plus can view them in web conversation history, while Free users should save them in WeChat/,
     );
-    expect.soft(doc.querySelector("#how-it-works")?.textContent, "guide").toMatch(
-      /Free users can save generated images .* in WeChat\. Only Plus users can view .* in web conversation history for 30 days/,
-    );
-    expect.soft(faq?.querySelector("p")?.textContent, "retention FAQ").toMatch(
-      /Only Plus users can view .* in web conversation history .*30 days\. Free users can save generated images .* in WeChat/,
-    );
+    expect.soft(section, "no image-to-image").toMatch(/Image-to-image is not supported/);
   });
 
   it("keeps the Chinese source body for the unprefixed path", () => {
@@ -88,7 +78,7 @@ describe("prerendered English landing pages", () => {
     );
   });
 
-  it("states the public HTTPS domain and default port in both BYOK explanations", () => {
+  it("states the public HTTPS domain and default port in the BYOK explanation", () => {
     const byokDoc = new DOMParser().parseFromString(
       renderPublicPage("/en/bring-your-own-api-key"),
       "text/html",
@@ -96,16 +86,8 @@ describe("prerendered English landing pages", () => {
     const faq = [...byokDoc.querySelectorAll("#faq details")].find(({ textContent }) =>
       textContent?.startsWith("Can I connect my own model service?"),
     );
-    const optionsDoc = new DOMParser().parseFromString(
-      renderPublicPage("/en/wechat-ai-options"),
-      "text/html",
-    );
-    const option = [...optionsDoc.querySelectorAll("#byok li")].find(({ textContent }) =>
-      textContent?.startsWith("Model freedom."),
-    );
     const endpointRequirement = /must .*public HTTPS domain on the default port \(443\)/;
     expect.soft(faq?.querySelector("p")?.textContent, "BYOK FAQ").toMatch(endpointRequirement);
-    expect.soft(option?.textContent, "options comparison").toMatch(endpointRequirement);
   });
 
   it("warns that rebinding keeps story context unless the user starts a new story", () => {
@@ -155,13 +137,13 @@ describe("prerendered English landing pages", () => {
   });
 
   it("limits credential deletion to Wechatai and directs revocation to the issuer", () => {
-    const html = renderPublicPage("/en/wechat-ai-privacy");
+    const html = renderPublicPage("/en/wechat-ai");
     const doc = new DOMParser().parseFromString(html, "text/html");
-    const deletion = [...doc.querySelectorAll("#apikey li")].find(({ textContent }) =>
-      textContent?.startsWith("Deleting a channel or plugin"),
-    )?.textContent;
-    expect.soft(deletion).toMatch(/only removes .*credentials stored .* in Wechatai/);
-    expect.soft(deletion).toMatch(/does not delete .*copies .*AGT/);
-    expect.soft(deletion).toMatch(/invalidate the key, revoke it with its issuer/);
+    const section = doc.querySelector("#privacy")?.textContent ?? "";
+    expect.soft(section).toMatch(
+      /deleting a channel or plugin only removes the credentials stored for that configuration in Wechatai/i,
+    );
+    expect.soft(section).toMatch(/does not delete copies already sent to AGT/i);
+    expect.soft(section).toMatch(/invalidate a key, revoke it with its issuer/i);
   });
 });

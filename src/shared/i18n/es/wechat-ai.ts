@@ -161,7 +161,6 @@ Wechatai es un proyecto de código abierto con licencia MIT; el código es públ
       href: "/wechat-ai-ban-risk",
     },
     { label: "IA para WeChat con tu propia clave de API", href: "/bring-your-own-api-key" },
-    { label: "Comparar opciones de conexión", href: "/wechat-ai-options" },
     { label: "Precios y cuota gratuita", href: "/pricing" },
     { label: "Guía de inicio", href: "/docs/getting-started" },
     { label: "Referencia de comandos de WeChat", href: "/docs/commands" },

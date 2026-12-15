@@ -9,14 +9,10 @@ import { getPageSeo, renderSeoHead, renderSitemap } from "../src/shared/seo";
 import { SEO_PAGES } from "../src/shared/seo-pages";
 import byok from "../src/shared/i18n/en/bring-your-own-api-key";
 import wechatAgent from "../src/shared/i18n/en/wechat-agent";
-import wechatOptions from "../src/shared/i18n/en/wechat-ai-options";
 import wechatBot from "../src/shared/i18n/en/wechat-bot";
 import wechatGlm from "../src/shared/i18n/en/wechat-glm";
 import wechatMuse from "../src/shared/i18n/en/wechat-muse";
 import wechatBanRisk from "../src/shared/i18n/en/wechat-ai-ban-risk";
-import wechatPrivacy from "../src/shared/i18n/en/wechat-ai-privacy";
-import wechatImage from "../src/shared/i18n/en/wechat-ai-image";
-import wechatPartner from "../src/shared/i18n/en/wechat-ai-partner";
 import wechatCharacterCard from "../src/shared/i18n/en/wechat-character-card";
 import compareOfficial from "../src/shared/i18n/en/compare-wechatai-vs-wechat-official-ai";
 import compareOpenclaw from "../src/shared/i18n/en/compare-wechatai-vs-openclaw";
@@ -25,14 +21,10 @@ import compareCommercial from "../src/shared/i18n/en/compare-wechatai-vs-commerc
 const modules: readonly (readonly TranslationPage[])[] = [
   byok,
   wechatAgent,
-  wechatOptions,
   wechatBot,
   wechatGlm,
   wechatMuse,
   wechatBanRisk,
-  wechatPrivacy,
-  wechatImage,
-  wechatPartner,
   wechatCharacterCard,
   compareOfficial,
   compareOpenclaw,
@@ -44,14 +36,10 @@ const paths = translations.map((page) => page.path);
 const EXPECTED_PATHS = [
   "/bring-your-own-api-key",
   "/wechat-agent",
-  "/wechat-ai-options",
   "/wechat-bot",
   "/wechat-glm",
   "/wechat-muse",
   "/wechat-ai-ban-risk",
-  "/wechat-ai-privacy",
-  "/wechat-ai-image",
-  "/wechat-ai-partner",
   "/wechat-character-card",
   "/compare/wechatai-vs-wechat-official-ai",
   "/compare/wechatai-vs-openclaw",
@@ -88,9 +76,9 @@ function englishText(page: TranslationPage): string {
 afterEach(() => clearRegisteredTranslations());
 
 describe("English remaining landing pages", () => {
-  it("registers exactly the fourteen T4 pages with complete content", () => {
+  it("registers exactly the ten remaining T4 pages with complete content", () => {
     expect([...paths].sort()).toEqual([...EXPECTED_PATHS].sort());
-    expect(new Set(paths).size).toBe(14);
+    expect(new Set(paths).size).toBe(10);
     expect(paths).not.toContain("/pricing");
     for (const translation of translations) {
       const source = SEO_PAGES.find((page) => page.path === translation.path);
@@ -176,14 +164,14 @@ describe("English remaining landing pages", () => {
     }
   });
 
-  it("adds only the fourteen T4 URLs to the sitemap", () => {
+  it("adds only the ten remaining T4 URLs to the sitemap", () => {
     const before = renderSitemap();
     registerTranslations("en", translations, "T4 fixture");
     const after = renderSitemap();
     const added = after
       .split("\n")
       .filter((line) => line.includes("<loc>https://wechatai.app/en/") && !before.includes(line));
-    expect(added).toHaveLength(14);
+    expect(added).toHaveLength(10);
     for (const path of paths) {
       expect(after, path).toContain(`<loc>https://wechatai.app/en${path}</loc>`);
     }

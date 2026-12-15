@@ -80,7 +80,7 @@ const appMounted = (page: Page, url: string) =>
 const comparisons = [
   { entry: "/", path: "/compare/wechatai-vs-wechat-official-ai", heading: "微伴 vs 微信官方内置 AI" },
   { entry: "/pricing", path: "/compare/wechatai-vs-openclaw", heading: "微伴 vs 自建 OpenClaw" },
-  { entry: "/wechat-ai-options", path: "/compare/wechatai-vs-commercial-wechat-ai", heading: "微伴 vs 商业微信 AI 平台" },
+  { entry: "/wechat-ai", path: "/compare/wechatai-vs-commercial-wechat-ai", heading: "微伴 vs 商业微信 AI 平台" },
 ];
 
 for (const article of comparisons) {
@@ -89,7 +89,7 @@ for (const article of comparisons) {
     await page.goto(origin + article.entry);
     await mounted;
 
-    const indexLink = page.locator('a[href="/compare"]');
+    const indexLink = page.locator('a[href="/compare"]').first();
     const title = page.getByRole("heading", { level: 1 });
     await indexLink.click();
     await expect(page).toHaveURL(origin + "/compare");
@@ -112,8 +112,7 @@ for (const article of comparisons) {
 }
 
 for (const [path, section] of [
-  ["/wechat-ai-options", "#four"],
-  ["/wechat-ai-options", "#choose"],
+  ["/wechat-ai", "#options"],
   ["/", ".landing-faq"],
   ["/wechat-ai-ban-risk", ".seopage-related"],
 ]) {

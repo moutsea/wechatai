@@ -30,21 +30,11 @@ for (const section of ["billing", "credits"]) {
   dashboardLocales.set(`/ja/app/${section}`, LOCALE_DEFINITIONS.ja.htmlLang);
 }
 const htmlFile = (path) => (path === "/" ? "index.html" : `${path.slice(1)}.html`);
-const questionPages = [
-  ["/wechat-ai-how-to", "微信里怎么用 AI？", "想在微信里用自选 AI 模型"],
-  ["/wechat-ai-assistant-recommendations", "微信 AI 助手推荐", "微信 AI 助手可以按用途选"],
-  [
-    "/wechat-ai-without-subscription",
-    "不用订阅的微信 AI",
-    "在微信 ClawBot 单聊使用微伴的普通文字 AI",
-  ],
-];
 const agentIndexLinks = [
   "(https://wechatai.app/wechat-muse)",
   "(https://wechatai.app/developers/muse)",
   "(https://wechatai.app/developers/grok)",
   "(https://wechatai.app/wechat-grok-bot)",
-  ...questionPages.map(([path]) => `(https://wechatai.app${path})`),
 ];
 const agentMarkdownPaths = ["/agents.md", "/SKILL.md"];
 const workerDocuments = [
@@ -175,11 +165,6 @@ const landingPages = [
   ["wechat-glm.html", "https://wechatai.app/wechat-glm", "微信接入 GLM：用硅基流动渠道配置"],
   ["wechat-agent.html", "https://wechatai.app/wechat-agent", "把 Agent 接进微信，而不只是模型"],
   [
-    "wechat-ai-options.html",
-    "https://wechatai.app/wechat-ai-options",
-    "微信 AI 怎么选：四类方案的真实取舍",
-  ],
-  [
     "compare.html",
     "https://wechatai.app/compare",
     "微信 AI 对比：先看三类方案再选",
@@ -200,39 +185,13 @@ const landingPages = [
     "微伴 vs 商业微信 AI 平台：费用和模型归谁管",
   ],
   [
-    "wechat-ai-partner.html",
-    "https://wechatai.app/wechat-ai-partner",
-    "微信 AI 搭档：聊天框里的固定搭子",
-  ],
-  [
     "wechat-character-card.html",
     "https://wechatai.app/wechat-character-card",
     "微信角色卡导入教程：PNG、V2 JSON 与兼容说明",
   ],
   ["wechat-bot.html", "https://wechatai.app/wechat-bot", "微信机器人怎么弄：先选对路线"],
-  ["wechat-ai-image.html", "https://wechatai.app/wechat-ai-image", "在微信里生成图片：配置与计费"],
-  [
-    "wechat-ai-privacy.html",
-    "https://wechatai.app/wechat-ai-privacy",
-    "微信 AI 的隐私：三条链路逐个说清",
-  ],
-  ...questionPages.map(([path, heading]) => [
-    htmlFile(path),
-    `https://wechatai.app${path}`,
-    heading,
-  ]),
   ["pricing.html", "https://wechatai.app/pricing", "免费开始，按需升级 Plus"],
 ];
-const homeHtml = await read("index.html");
-for (const [path, heading, answer] of questionPages) {
-  const html = await read(htmlFile(path));
-  assert(homeHtml.includes(`href="${path}"`), `${path}: reachable from homepage`);
-  assert(html.includes(`<h1>${heading}</h1>`), `${path}: exact question is the primary heading`);
-  assert(
-    html.includes(`<p class="seopage-answer">${answer}`),
-    `${path}: direct answer in static HTML`,
-  );
-}
 publicPages.push(...landingPages);
 const publicTitles = new Set();
 const publicDescriptions = new Set();
@@ -464,7 +423,7 @@ const relatedSection = /<section\b[^>]*class="seopage-related"[^>]*>.*?<\/sectio
 for (const [file, html, region] of [
   ["index.html", await read("index.html"), /<p\b[^>]*class="landing-pricing-more"[^>]*>.*?<\/p>/s],
   ["pricing.html", pricingHtml, relatedSection],
-  ["wechat-ai-options.html", await read("wechat-ai-options.html"), relatedSection],
+  ["wechat-ai.html", await read("wechat-ai.html"), relatedSection],
 ]) {
   assert.match(
     html.match(region)?.[0] ?? "",
@@ -546,6 +505,35 @@ for (const path of publicPaths) {
     );
   }
 }
+const mergedWechatAiPaths = [
+  ["/wechat-ai-assistant-recommendations", "/wechat-ai"],
+  ["/wechat-ai-how-to", "/wechat-ai"],
+  ["/wechat-ai-image", "/wechat-ai"],
+  ["/wechat-ai-options", "/wechat-ai"],
+  ["/wechat-ai-partner", "/wechat-ai"],
+  ["/wechat-ai-privacy", "/wechat-ai"],
+  ["/wechat-ai-without-subscription", "/wechat-ai"],
+  ["/en/wechat-ai-image", "/en/wechat-ai"],
+  ["/en/wechat-ai-options", "/en/wechat-ai"],
+  ["/en/wechat-ai-partner", "/en/wechat-ai"],
+  ["/en/wechat-ai-privacy", "/en/wechat-ai"],
+];
+for (const [from, to] of mergedWechatAiPaths) {
+  for (const alias of [from, `${from}/`, `${from}.html`]) {
+    assert(
+      redirectRules.includes(`${alias} ${to} 301`),
+      `${alias}: permanent redirect to merged page`,
+    );
+    assert(
+      staticRuleIndex.get(`${alias} ${to} 301`) < dynamicStart,
+      `${alias}: merged redirect precedes the dynamic rules`,
+    );
+  }
+  await assert.rejects(
+    access(new URL(htmlFile(from), dir)),
+    `${from}: merged page is no longer prerendered`,
+  );
+}
 const docsIndex = await read("docs.html");
 for (const [file] of publicPages.filter(([file]) => file.startsWith("docs/"))) {
   assert(
@@ -614,7 +602,7 @@ for (const [file, marker] of [
   ["pricing.html", "pricing"],
   ["wechat-clawbot.html", "ClawBot"],
   ["wechat-agent.html", "Agent"],
-  ["wechat-ai-options.html", "options"],
+  ["wechat-ai.html", "WeChat AI"],
   ["compare/wechatai-vs-wechat-official-ai.html", "official comparison"],
   ["compare/wechatai-vs-openclaw.html", "OpenClaw comparison"],
   ["compare/wechatai-vs-commercial-wechat-ai.html", "commercial comparison"],
@@ -632,7 +620,7 @@ for (const href of [
   "/app/plugins",
   "/pricing",
   "/wechat-agent",
-  "/wechat-ai-options",
+  "/wechat-ai#options",
   "/compare/wechatai-vs-wechat-official-ai",
   "/compare/wechatai-vs-openclaw",
   "/compare/wechatai-vs-commercial-wechat-ai",

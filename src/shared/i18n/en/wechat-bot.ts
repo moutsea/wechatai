@@ -120,7 +120,7 @@ The test can be reduced to one sentence: **is the entry official, and does the a
   ],
   related: [
     { label: "Can using AI in WeChat get my account banned?", href: "/wechat-ai-ban-risk" },
-    { label: "Compare the ways to use AI in WeChat", href: "/wechat-ai-options" },
+    { label: "Compare the ways to use AI in WeChat", href: "/wechat-ai#options" },
     { label: "How to use the WeChat ClawBot plugin", href: "/wechat-clawbot" },
     { label: "Connect WeChat (docs)", href: "/docs/getting-started" },
     { label: "Pricing and free quota", href: "/pricing" },

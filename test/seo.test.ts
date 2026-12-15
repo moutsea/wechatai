@@ -149,19 +149,12 @@ describe("search indexing boundaries", () => {
       "https://wechatai.app/wechat-qwen",
       "https://wechatai.app/wechat-glm",
       "https://wechatai.app/wechat-agent",
-      "https://wechatai.app/wechat-ai-options",
       "https://wechatai.app/compare",
       "https://wechatai.app/compare/wechatai-vs-wechat-official-ai",
       "https://wechatai.app/compare/wechatai-vs-openclaw",
       "https://wechatai.app/compare/wechatai-vs-commercial-wechat-ai",
-      "https://wechatai.app/wechat-ai-partner",
       "https://wechatai.app/wechat-character-card",
       "https://wechatai.app/wechat-bot",
-      "https://wechatai.app/wechat-ai-image",
-      "https://wechatai.app/wechat-ai-privacy",
-      "https://wechatai.app/wechat-ai-how-to",
-      "https://wechatai.app/wechat-ai-assistant-recommendations",
-      "https://wechatai.app/wechat-ai-without-subscription",
       "https://wechatai.app/pricing",
       "https://wechatai.app/developers/plugins",
       "https://wechatai.app/developers/openclaw",
@@ -303,16 +296,16 @@ describe("comparison landing pages", () => {
     }
   });
 
-  it("links all three pairs from the options hub", () => {
-    const options = SEO_PAGES.find((page) => page.path === "/wechat-ai-options");
-    const hrefs = options?.related.map((link) => link.href) ?? [];
-    for (const page of pages) expect(hrefs).toContain(page.path);
+  it("links the comparison index from the merged main page options section", () => {
+    const main = SEO_PAGES.find((page) => page.path === "/wechat-ai");
+    const options = main?.sections.find((section) => section.id === "options");
+    expect(options?.body).toContain("](/compare)");
   });
 
   it("collects every pair on the index and links each pair back", () => {
     const index = SEO_PAGES.find((page) => page.path === "/compare");
     expect(index?.kind, "/compare").toBe("comparison");
-    expect(index?.related.map((link) => link.href)).toContain("/wechat-ai-options");
+    expect(index?.related.map((link) => link.href)).toContain("/wechat-ai#options");
     const sectionHrefs = index?.sections.flatMap((section) =>
       [...section.body.matchAll(/\]\((\/compare\/[^)#\s]+)\)/g)].map((match) => match[1]),
     );
@@ -583,9 +576,9 @@ describe("Muse discovery metadata and internal links", () => {
 
   it("links the landing page and technical guide in both directions", () => {
     for (const path of [
+      "/wechat-ai",
       "/wechat-clawbot",
       "/wechat-agent",
-      "/wechat-ai-options",
       "/compare/wechatai-vs-wechat-official-ai",
       "/compare/wechatai-vs-openclaw",
       "/compare/wechatai-vs-commercial-wechat-ai",
@@ -604,7 +597,7 @@ describe("Muse discovery metadata and internal links", () => {
       "/app/plugins",
       "/pricing",
       "/wechat-agent",
-      "/wechat-ai-options",
+      "/wechat-ai#options",
       "/compare/wechatai-vs-openclaw",
     ]) {
       expect(hrefs, href).toContain(href);

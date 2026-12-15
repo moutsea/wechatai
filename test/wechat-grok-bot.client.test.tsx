@@ -75,7 +75,7 @@ it.each(["", "/en"])("connects the %s discovery pages to the Grok Bot instructio
   expect(landing.querySelectorAll("#no-reply tbody tr")).toHaveLength(6);
   expect(landing.querySelectorAll("#faq details")).toHaveLength(5);
 
-  for (const source of ["/wechat-agent", "/wechat-ai-options", "/wechat-muse"]) {
+  for (const source of ["/wechat-agent", "/wechat-ai#options", "/wechat-muse"]) {
     const related = prefix + source;
     expect(page(related).querySelector(`.seopage-related a[href="${path}"]`), related).toBeTruthy();
     expect(landing.querySelector(`.seopage-related a[href="${related}"]`), related).toBeTruthy();

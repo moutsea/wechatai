@@ -158,7 +158,6 @@ O Wechatai é um projeto open source sob a licença MIT, com código público, e
     { label: "Como funciona o plugin WeChat ClawBot", href: "/wechat-clawbot" },
     { label: "Usar IA no WeChat pode bloquear minha conta?", href: "/wechat-ai-ban-risk" },
     { label: "WeChat AI com sua própria API key", href: "/bring-your-own-api-key" },
-    { label: "Comparar opções de conexão", href: "/wechat-ai-options" },
     { label: "Preços e cota grátis", href: "/pricing" },
     { label: "Primeiros passos", href: "/docs/getting-started" },
     { label: "Referência de comandos do WeChat", href: "/docs/commands" },

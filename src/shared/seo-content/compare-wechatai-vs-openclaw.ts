@@ -152,7 +152,7 @@ export const wechataiVsOpenclawPage: SeoPage = {
     { label: "全部对比", href: "/compare" },
     { label: "微伴 vs 微信官方内置 AI", href: "/compare/wechatai-vs-wechat-official-ai" },
     { label: "微伴 vs 商业微信 AI 平台", href: "/compare/wechatai-vs-commercial-wechat-ai" },
-    { label: "微信 AI 的几种接入方案对比", href: "/wechat-ai-options" },
+    { label: "微信 AI 的几种接入方案对比", href: "/wechat-ai#options" },
     { label: "价格与免费额度", href: "/pricing" },
   ],
   updatedAt: "2026-11-19",

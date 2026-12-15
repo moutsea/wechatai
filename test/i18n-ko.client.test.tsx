@@ -247,7 +247,7 @@ describe("published Korean pages", () => {
       "위챗 봇 만드는 방법: 먼저 경로를 고르세요",
     );
     expect(document.querySelectorAll("#faq details")).toHaveLength(5);
-    expect(document.querySelector('.seopage-related a[href="/wechat-ai-options"]')?.textContent)
+    expect(document.querySelector('.seopage-related a[href="/ko/wechat-ai"]')?.textContent)
       .toContain("위챗 AI 연결 방식 비교");
     expect(document.querySelector(".seopage-compare-table")).toBeNull();
     expect(document.body.textContent).toContain("ClawBot 플러그인");

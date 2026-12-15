@@ -230,7 +230,7 @@ const useCases = [
     title: "在微信里生成图片",
     description: "在微信里描述画面、接收图片；也可启用角色扮演，自定义人设与剧情。",
     note: "生图需配置图片模型，API 费用另付服务商",
-    href: "/wechat-ai-image",
+    href: "/wechat-ai#image",
     action: "探索 AI 生图",
     scene: CreativeScene,
   },

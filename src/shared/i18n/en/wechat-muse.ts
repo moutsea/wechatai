@@ -168,7 +168,7 @@ Credentials and the send queue live under \`~/hooks/state/wechatai-muse/<config 
     { label: "Muse guide", href: "/developers/muse" },
     { label: "Plugin library (sign in to add Muse)", href: "/app/plugins" },
     { label: "Connect an agent to WeChat", href: "/wechat-agent" },
-    { label: "How to choose WeChat AI", href: "/wechat-ai-options" },
+    { label: "How to choose WeChat AI", href: "/wechat-ai#options" },
     { label: "Wechatai vs the built-in WeChat AI", href: "/compare/wechatai-vs-wechat-official-ai" },
     { label: "Wechatai vs self-hosted OpenClaw", href: "/compare/wechatai-vs-openclaw" },
     { label: "Wechatai vs commercial WeChat AI platforms", href: "/compare/wechatai-vs-commercial-wechat-ai" },

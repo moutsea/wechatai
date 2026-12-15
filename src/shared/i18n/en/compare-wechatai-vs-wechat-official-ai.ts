@@ -71,7 +71,7 @@ const content: SeoPage = {
 
 Wechatai is an independent third-party service that can connect a chosen model API or an existing agent to WeChat ClawBot one-to-one chat. It does not supply model quota and is not affiliated with WeChat; before signing up, still confirm that the account has the ClawBot entry. The two are not interchangeable versions of one product; when comparing, first check whether your need falls within the built-in capabilities.
 
-If you have not chosen a route yet, see [WeChat AI options compared](/wechat-ai-options), then return here to check the differences between the built-in option and Wechatai.`,
+If you have not chosen a route yet, see [WeChat AI options compared](/wechat-ai#options), then return here to check the differences between the built-in option and Wechatai.`,
     },
     {
       id: "five-facts",
@@ -153,7 +153,7 @@ With Wechatai ordinary chat and Xiaowei, you manage the model key and provider b
   ],
   related: [
     { label: "Connect a hosted Muse assistant to WeChat", href: "/wechat-muse" },
-    { label: "WeChat AI options compared", href: "/wechat-ai-options" },
+    { label: "WeChat AI options compared", href: "/wechat-ai#options" },
     { label: "All comparisons", href: "/compare" },
     { label: "Wechatai vs self-hosted OpenClaw", href: "/compare/wechatai-vs-openclaw" },
     { label: "Wechatai vs commercial WeChat AI platforms", href: "/compare/wechatai-vs-commercial-wechat-ai" },

@@ -65,7 +65,7 @@ export const wechataiVsWechatAiPage: SeoPage = {
 
 微伴是独立第三方服务，可将自选模型 API 或已有 Agent 接到微信 ClawBot 单聊。它不提供模型额度，也不与微信官方存在隶属关系；注册前仍要确认账号有 ClawBot 入口。两者不是互相替代的同一款产品，比较时应先看需求是否落在官方能力范围内。
 
-如果你还没有决定走哪条路线，先看[微信 AI 的几种接入方案](/wechat-ai-options)，再回到这一页核对官方内置与微伴的差别。`,
+如果你还没有决定走哪条路线，先看[微信 AI 的几种接入方案](/wechat-ai#options)，再回到这一页核对官方内置与微伴的差别。`,
     },
     {
       id: "five-facts",
@@ -147,7 +147,7 @@ export const wechataiVsWechatAiPage: SeoPage = {
   ],
   related: [
     { label: "微信接入 Muse 托管助理", href: "/wechat-muse" },
-    { label: "微信 AI 的几种接入方案对比", href: "/wechat-ai-options" },
+    { label: "微信 AI 的几种接入方案对比", href: "/wechat-ai#options" },
     { label: "全部对比", href: "/compare" },
     { label: "微伴 vs 自建 OpenClaw", href: "/compare/wechatai-vs-openclaw" },
     { label: "微伴 vs 商业微信 AI 平台", href: "/compare/wechatai-vs-commercial-wechat-ai" },

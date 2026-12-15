@@ -60,7 +60,7 @@ const footerGroups: FooterGroup[] = [
     es: "Producto",
     links: [
       { href: "/wechat-ai", zh: "微信 AI 助手", en: "WeChat AI assistant", ja: footerCopyJa.links.wechatAi, ko: linkLabelsKo.wechatAi, pt: linkLabelsPt.wechatAi, es: "Asistente de IA para WeChat" },
-      { href: "/wechat-ai-options", zh: "方案对比", en: "Compare options", ja: footerCopyJa.links.compare, ko: linkLabelsKo.compareOptions, pt: linkLabelsPt.compareOptions, es: "Comparar opciones" },
+      { href: "/wechat-ai#options", zh: "方案对比", en: "Compare options", ja: footerCopyJa.links.compare, ko: linkLabelsKo.compareOptions, pt: linkLabelsPt.compareOptions, es: "Comparar opciones" },
       {
         href: "/pricing",
         zh: "价格与免费额度",

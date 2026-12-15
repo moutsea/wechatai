@@ -147,7 +147,7 @@ When comparing costs, count the device and upkeep, any cloud API fees, and Wecha
     { label: "Hermes guide", href: "/developers/hermes" },
     { label: "Using multiple OpenClaw instances in WeChat", href: "/docs/multiple-openclaw-in-wechat" },
     { label: "Notification webhooks", href: "/docs/notifications" },
-    { label: "Compare the ways to use AI in WeChat", href: "/wechat-ai-options" },
+    { label: "Compare the ways to use AI in WeChat", href: "/wechat-ai#options" },
     { label: "Plugin protocol and developer docs", href: "/developers/plugins" },
   ],
   updatedAt: "2026-12-06",

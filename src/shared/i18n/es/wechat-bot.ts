@@ -135,7 +135,7 @@ El criterio puede resumirse en una frase: **¿la entrada es oficial y la cuenta 
       label: "¿Puede provocar el bloqueo de mi cuenta usar IA en WeChat?",
       href: "/wechat-ai-ban-risk",
     },
-    { label: "Comparar formas de usar IA en WeChat", href: "/wechat-ai-options" },
+    { label: "Comparar formas de usar IA en WeChat", href: "/wechat-ai" },
     { label: "Cómo usar el plugin WeChat ClawBot", href: "/wechat-clawbot" },
     { label: "Conectar WeChat (documentación)", href: "/docs/getting-started" },
     { label: "Precios y cuota gratuita", href: "/pricing" },

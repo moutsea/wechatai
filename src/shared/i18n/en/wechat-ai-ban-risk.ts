@@ -72,10 +72,10 @@ When you receive a restriction notice, first check the specific reason, scope, d
 | Method | What it actually does | Where it sits under platform rules | Main risk |
 | --- | --- | --- | --- |
 | **Built-in** (such as WeChat ClawBot) | Scans to authorize through a plugin entry WeChat itself opens; messages are passed by the official interface | Does not bypass the client or simulate a protocol, so it is not the add-on behavior listed in clause 1.2.9 | Depends on later platform rule changes and the account's own behavior |
-| **Wechatai relay** | Also uses the official WeChat ClawBot entry; Wechatai relays messages in the cloud to the model or agent you configured | The access layer is an official channel; no client injection and no protocol simulation | Same as the official channel, plus evaluating the data boundary of a third-party relay (see the [privacy note](/wechat-ai-privacy)) |
+| **Wechatai relay** | Also uses the official WeChat ClawBot entry; Wechatai relays messages in the cloud to the model or agent you configured | The access layer is an official channel; no client injection and no protocol simulation | Same as the official channel, plus evaluating the data boundary of a third-party relay (see the [privacy note](/wechat-ai#privacy)) |
 | **Self-hosted open source** | Runs an open-source gateway, protocol library, or relay on your own device | Depends on the implementation: calling official interfaces is close to the official channel; simulating the client protocol, injection, or packet modification falls under the add-on definition | Environment maintenance, protocol changes, and disconnects; account risk is most direct with simulated protocols |
 
-**Wechatai is an official-channel implementation in the second group.** It scans to authorize through the official WeChat ClawBot plugin entry, installs no modified WeChat on your phone, injects no code, and simulates no client protocol. The risk on this path therefore does not come from bypassing the client but from two places: platform changes to the plugin channel's own rules, and your account's usage behavior. Supported models and protocol boundaries are in [which models ClawBot supports](/wechat-clawbot-models), and the trade-offs against other access methods are in [WeChat AI options compared](/wechat-ai-options).
+**Wechatai is an official-channel implementation in the second group.** It scans to authorize through the official WeChat ClawBot plugin entry, installs no modified WeChat on your phone, injects no code, and simulates no client protocol. The risk on this path therefore does not come from bypassing the client but from two places: platform changes to the plugin channel's own rules, and your account's usage behavior. Supported models and protocol boundaries are in [which models ClawBot supports](/wechat-clawbot-models), and the trade-offs against other access methods are in [WeChat AI options compared](/wechat-ai#options).
 
 "Open source" alone does not mean safe or non-compliant. Using open-source code to call official interfaces and using an open-source protocol library to simulate the client are different positions under the rules; evaluate how a project actually logs in and sends messages, not just whether its repository is public.
 
@@ -191,7 +191,7 @@ One account not being restricted yet does not make the same access method safe f
   related: [
     { label: "WeChat ClawBot plugin: entry, binding, and checks", href: "/wechat-clawbot" },
     { label: "Which models ClawBot supports", href: "/wechat-clawbot-models" },
-    { label: "Compare the ways to use AI in WeChat", href: "/wechat-ai-options" },
+    { label: "Compare the ways to use AI in WeChat", href: "/wechat-ai#options" },
     { label: "How to build a WeChat bot", href: "/wechat-bot" },
     { label: "WeChat AI with your own API key", href: "/bring-your-own-api-key" },
     { label: "Connect WeChat (docs)", href: "/docs/wechat-connection" },

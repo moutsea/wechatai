@@ -126,7 +126,7 @@ O critério pode ser resumido em uma frase: **a entrada é oficial e o comportam
   ],
   related: [
     { label: "Usar IA no WeChat pode bloquear minha conta?", href: "/wechat-ai-ban-risk" },
-    { label: "Comparar as formas de usar IA no WeChat", href: "/wechat-ai-options" },
+    { label: "Comparar as formas de usar IA no WeChat", href: "/wechat-ai" },
     { label: "Como usar o plugin WeChat ClawBot", href: "/wechat-clawbot" },
     { label: "Conectar o WeChat (documentação)", href: "/docs/getting-started" },
     { label: "Preços e cota grátis", href: "/pricing" },
