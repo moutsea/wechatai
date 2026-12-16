@@ -11,7 +11,7 @@ import { languageSwitcher, languageTriggerName, openLanguageMenu, selectLanguage
 const assets = new URL("../../dist/client/", import.meta.url);
 const origin = "http://public-pages.test";
 const {
-  module: { alternateLinks, locale404Probes, localePageGroups },
+  module: { alternateLinks, locale404Probes, localePageGroups, switcherLocales },
 } = await runnerImport<typeof LocaleExpectations>(
   fileURLToPath(new URL("../../scripts/locale-expectations.ts", import.meta.url)),
 );
@@ -216,7 +216,8 @@ const CHINESE_RESIDUE =
 for (const group of localePageGroups) {
   // Keep the Chinese homepage/pricing regressions and cover both sides of each registered group.
   if (group.length === 1 && !["/", "/pricing"].includes(group[0].path)) continue;
-  const switcherPages = group.filter((page) => page.indexable);
+  const menuLocales = switcherLocales(group);
+  const switcherPages = group.filter((page) => menuLocales.includes(page.locale));
   for (const expected of group) {
     const targets = switcherPages.filter((target) => target.path !== expected.path);
     test(`serves ${expected.path} with ${expected.htmlLang} metadata and published alternatives`, async ({
@@ -257,7 +258,7 @@ for (const group of localePageGroups) {
       const menu = await openLanguageMenu(page, expected.htmlLang, expected.label);
       await expect(menu.getByRole("menuitem")).toHaveCount(switcherPages.length);
       const current = menu.locator('[role="menuitem"][aria-current="true"]');
-      if (expected.indexable) {
+      if (menuLocales.includes(expected.locale)) {
         await expect(current).toHaveCount(1);
         await expect(current).toHaveAttribute("href", expected.path);
       } else {
@@ -1656,14 +1657,48 @@ test("English docs keep navigation, search, table of contents and pagination in 
 
 for (const item of [
   {
+    path: "/wechat-clawbot",
+    h1: "微信 ClawBot 找不到入口或扫码失败怎么排查",
+    overview: "/wechat-ai",
+    faq: "/docs/faq#no-reply",
+  },
+  {
+    path: "/en/wechat-clawbot",
+    h1: "WeChat ClawBot entry missing or QR scan failing: how to troubleshoot",
+    overview: "/en/wechat-ai",
+    faq: "/en/docs/faq#no-reply",
+  },
+]) {
+  test(`renders ClawBot troubleshooting page after client mount: ${item.path}`, async ({
+    page,
+  }) => {
+    const mounted = appMounted(page, origin + item.path);
+    await page.goto(origin + item.path);
+    await mounted;
+    await expect(
+      page.getByRole("heading", { level: 1, name: item.h1, exact: true }),
+    ).toBeVisible();
+    for (const id of ["entry", "missing", "scan", "scan-fail", "no-reply"]) {
+      await expect(page.locator(`#${id}`)).toBeVisible();
+    }
+    await expect(page.locator(`.seopage-related a[href="${item.overview}"]`)).toBeVisible();
+    await expect(page.locator(`#no-reply a[href="${item.faq}"]`)).toBeVisible();
+    await expect(page.locator("#faq details").first().locator("summary")).toBeVisible();
+  });
+}
+
+for (const item of [
+  {
     guide: "/docs/getting-started",
     clawbot: "/wechat-clawbot#no-reply",
+    faq: "/docs/faq#no-reply",
     deepseek: "/docs/deepseek-in-wechat",
     banRisk: "/wechat-ai-ban-risk",
   },
   {
     guide: "/en/docs/getting-started",
     clawbot: "/en/wechat-clawbot#no-reply",
+    faq: "/en/docs/faq#no-reply",
     deepseek: "/en/docs/deepseek-in-wechat",
     banRisk: "/en/wechat-ai-ban-risk",
   },
@@ -1681,6 +1716,7 @@ for (const item of [
     await page.locator(`#start a[href="${item.clawbot}"]`).click();
     await expect(page).toHaveURL(origin + item.clawbot);
     await expect(page.locator("#no-reply")).toBeVisible();
+    await expect(page.locator(`#no-reply a[href="${item.faq}"]`)).toBeVisible();
 
     await openGuide();
     await page.locator(`#next a[href="${item.deepseek}"]`).click();
@@ -2898,9 +2934,23 @@ for (const { locale, path, label, plusLabel } of [
   });
 }
 
-for (const { locale, path, linkPath } of [
-  { locale: "zh-CN", path: "/", linkPath: "/wechat-grok-bot" },
-  { locale: "en", path: "/en", linkPath: "/en/wechat-grok-bot" },
+for (const { locale, path, aiPath, aiLabel, grokPath, grokLabel } of [
+  {
+    locale: "zh-CN",
+    path: "/",
+    aiPath: "/wechat-ai",
+    aiLabel: "微信 AI 接入指南",
+    grokPath: "/wechat-grok-bot",
+    grokLabel: "接入自己的 Grok Bot",
+  },
+  {
+    locale: "en",
+    path: "/en",
+    aiPath: "/en/wechat-ai",
+    aiLabel: "WeChat AI setup guide",
+    grokPath: "/en/wechat-grok-bot",
+    grokLabel: "Connect your own Grok Bot",
+  },
 ]) {
   test(`keeps the use-case heading in the desktop first screen (${locale})`, async ({ page }) => {
     for (const viewport of [
@@ -2921,14 +2971,253 @@ for (const { locale, path, linkPath } of [
         const body = page.locator(".landing-copy > p.hero-body");
         await expect(body).not.toContainText("DeepSeek");
         expect(await body.textContent()).not.toContain("Grok Bot");
-        await expect(page.locator(".landing-copy > p.hero-link a")).toHaveAttribute(
-          "href",
-          linkPath,
-        );
+        const links = page.locator(".landing-copy > p.hero-link a");
+        await expect(links).toHaveCount(2);
+        await expect(links.nth(0)).toHaveAttribute("href", aiPath);
+        await expect(links.nth(0)).toHaveText(aiLabel);
+        await expect(links.nth(1)).toHaveAttribute("href", grokPath);
+        await expect(links.nth(1)).toHaveText(grokLabel);
       });
     }
   });
 }
+
+for (const { locale, path, aiPath, aiLabel, aiHeading, grokPath, grokLabel, grokHeading } of [
+  {
+    locale: "zh-CN",
+    path: "/",
+    aiPath: "/wechat-ai",
+    aiLabel: "微信 AI 接入指南",
+    aiHeading: "微信 AI：把你的大模型接进微信聊天",
+    grokPath: "/wechat-grok-bot",
+    grokLabel: "接入自己的 Grok Bot",
+    grokHeading: "把自己的 Grok Bot 接入微信",
+  },
+  {
+    locale: "en",
+    path: "/en",
+    aiPath: "/en/wechat-ai",
+    aiLabel: "WeChat AI setup guide",
+    aiHeading: "WeChat AI: bring your own model into WeChat chat",
+    grokPath: "/en/wechat-grok-bot",
+    grokLabel: "Connect your own Grok Bot",
+    grokHeading: "Connect your own Grok Bot to WeChat",
+  },
+]) {
+  test(`clicks the first-screen WeChat AI and Grok Bot entries on desktop and mobile (${locale})`, async ({
+    page,
+  }) => {
+    for (const viewport of [
+      { width: 1280, height: 720 },
+      { width: 390, height: 844 },
+    ]) {
+      await test.step(`${viewport.width}x${viewport.height}`, async () => {
+        await page.setViewportSize(viewport);
+        const mounted = appMounted(page, origin + path);
+        await page.goto(origin + path);
+        await mounted;
+
+        const aiLink = page.locator(`.landing-copy > p.hero-link a[href="${aiPath}"]`);
+        const grokLink = page.locator(`.landing-copy > p.hero-link a[href="${grokPath}"]`);
+        await expect(aiLink).toBeVisible();
+        await expect(aiLink).toHaveText(aiLabel);
+        await expect(grokLink).toBeVisible();
+        await expect(grokLink).toHaveText(grokLabel);
+        await expect(page.locator(".landing-hero .hero-actions .button").first()).toBeVisible();
+        await expect(page.locator(`.landing-footer a[href="${aiPath}"]`).first()).toBeAttached();
+
+        const aiBox = await aiLink.boundingBox();
+        const grokBox = await grokLink.boundingBox();
+        expect(aiBox).not.toBeNull();
+        expect(grokBox).not.toBeNull();
+        for (const box of [aiBox!, grokBox!]) {
+          expect(box.x).toBeGreaterThanOrEqual(0);
+          expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+          expect(box.y).toBeGreaterThanOrEqual(0);
+          expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+        }
+        const overlapX =
+          Math.min(aiBox!.x + aiBox!.width, grokBox!.x + grokBox!.width) -
+          Math.max(aiBox!.x, grokBox!.x);
+        const overlapY =
+          Math.min(aiBox!.y + aiBox!.height, grokBox!.y + grokBox!.height) -
+          Math.max(aiBox!.y, grokBox!.y);
+        expect(overlapX > 0 && overlapY > 0).toBe(false);
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+        ).toBe(true);
+
+        await aiLink.click();
+        await expect(page).toHaveURL(origin + aiPath);
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText(aiHeading);
+
+        const grokMounted = appMounted(page, origin + path);
+        await page.goto(origin + path);
+        await grokMounted;
+        await page.locator(`.landing-copy > p.hero-link a[href="${grokPath}"]`).click();
+        await expect(page).toHaveURL(origin + grokPath);
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText(grokHeading);
+      });
+    }
+  });
+}
+
+for (const item of [
+  {
+    source: "/wechat-deepseek",
+    href: "/wechat-ai",
+    label: "微信 AI 接入指南",
+    heading: "微信 AI：把你的大模型接进微信聊天",
+    lang: "zh-CN",
+  },
+  {
+    source: "/en/wechat-deepseek",
+    href: "/en/wechat-ai",
+    label: "WeChat AI setup guide",
+    heading: "WeChat AI: bring your own model into WeChat chat",
+    lang: "en",
+  },
+  {
+    source: "/docs/getting-started",
+    href: "/wechat-ai",
+    label: "微信 AI 接入指南",
+    heading: "微信 AI：把你的大模型接进微信聊天",
+    lang: "zh-CN",
+  },
+  {
+    source: "/en/docs/getting-started",
+    href: "/en/wechat-ai",
+    label: "WeChat AI setup guide",
+    heading: "WeChat AI: bring your own model into WeChat chat",
+    lang: "en",
+  },
+] as const) {
+  test(`clicks the WeChat AI overview link from ${item.source}`, async ({ page }) => {
+    const mounted = appMounted(page, origin + item.source);
+    await page.goto(origin + item.source);
+    await mounted;
+
+    const link = page.locator(`main a[href="${item.href}"]`, { hasText: item.label });
+    await expect(link).toHaveCount(1);
+    await link.click();
+    await expect(page).toHaveURL(origin + item.href);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(item.heading);
+
+    const response = await page.goto(origin + item.href);
+    expect(response?.status()).toBe(200);
+    await expect(page.locator("html")).toHaveAttribute("lang", item.lang);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(item.heading);
+  });
+}
+
+for (const item of [
+  {
+    source: "/wechat-gpt",
+    href: "/wechat-ai#options",
+    label: "微信 AI 的几种接入方案",
+    hash: "options",
+    heading: "四种接入方式与选择依据",
+    lang: "zh-CN",
+  },
+  {
+    source: "/en/wechat-gpt",
+    href: "/en/wechat-ai#options",
+    label: "WeChat AI connection options",
+    hash: "options",
+    heading: "Four access approaches and how to choose",
+    lang: "en",
+  },
+  {
+    source: "/wechat-ai-ban-risk",
+    href: "/wechat-ai#options",
+    label: "微信 AI 的几种接入方案对比",
+    hash: "options",
+    heading: "四种接入方式与选择依据",
+    lang: "zh-CN",
+  },
+  {
+    source: "/en/wechat-ai-ban-risk",
+    href: "/en/wechat-ai#options",
+    label: "WeChat AI options compared",
+    hash: "options",
+    heading: "Four access approaches and how to choose",
+    lang: "en",
+  },
+  {
+    source: "/wechat-ai-ban-risk",
+    href: "/wechat-ai#privacy",
+    label: "隐私说明",
+    hash: "privacy",
+    heading: "数据流向和隐私边界",
+    lang: "zh-CN",
+  },
+  {
+    source: "/en/wechat-ai-ban-risk",
+    href: "/en/wechat-ai#privacy",
+    label: "privacy note",
+    hash: "privacy",
+    heading: "Data flow and privacy boundaries",
+    lang: "en",
+  },
+  {
+    source: "/compare/wechatai-vs-wechat-official-ai",
+    href: "/wechat-ai#options",
+    label: "微信 AI 的几种接入方案",
+    hash: "options",
+    heading: "四种接入方式与选择依据",
+    lang: "zh-CN",
+  },
+  {
+    source: "/en/compare/wechatai-vs-wechat-official-ai",
+    href: "/en/wechat-ai#options",
+    label: "WeChat AI options compared",
+    hash: "options",
+    heading: "Four access approaches and how to choose",
+    lang: "en",
+  },
+] as const) {
+  test(`follows the existing WeChat AI body link ${item.href} from ${item.source}`, async ({
+    page,
+  }) => {
+    const mounted = appMounted(page, origin + item.source);
+    await page.goto(origin + item.source);
+    await mounted;
+
+    const link = page.locator(
+      `.seopage-prose > section[id]:not(#faq) a[href="${item.href}"]`,
+      { hasText: item.label },
+    );
+    await expect(link).toHaveCount(1);
+    await link.click();
+    await expect(page).toHaveURL(origin + item.href);
+    await expect(page.locator(`#${item.hash} h2`)).toHaveText(item.heading);
+
+    const response = await page.reload();
+    expect(response?.status()).toBe(200);
+    await expect(page.locator("html")).toHaveAttribute("lang", item.lang);
+    await expect(page.locator(`#${item.hash} h2`)).toHaveText(item.heading);
+  });
+}
+
+test("keeps footer and related WeChat AI entries separately clickable", async ({ page }) => {
+  const mounted = appMounted(page, origin + "/");
+  await page.goto(origin + "/");
+  await mounted;
+  await page.locator('.landing-footer a[href="/wechat-ai"]').first().click();
+  await expect(page).toHaveURL(origin + "/wechat-ai");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "微信 AI：把你的大模型接进微信聊天",
+  );
+
+  const compareMounted = appMounted(page, origin + "/compare/wechatai-vs-wechat-official-ai");
+  await page.goto(origin + "/compare/wechatai-vs-wechat-official-ai");
+  await compareMounted;
+  await page.locator('.seopage-related a[href="/wechat-ai"]').click();
+  await expect(page).toHaveURL(origin + "/wechat-ai");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "微信 AI：把你的大模型接进微信聊天",
+  );
+});
 
 test("keeps the mobile homepage CTA and counts in the first screen", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -3013,3 +3302,80 @@ test("does not put account numbers in the prerendered homepage", async () => {
     expect(html).not.toContain("Registered users");
   }
 });
+
+for (const item of [
+  {
+    htmlLang: "zh-CN",
+    qwen: "/wechat-qwen",
+    kimi: "/wechat-kimi",
+    h1: "微信接入 Kimi：从 KimiSeek 一键导入开始",
+    models: "/wechat-clawbot-models",
+  },
+  {
+    htmlLang: "en",
+    qwen: "/en/wechat-qwen",
+    kimi: "/en/wechat-kimi",
+    h1: "Connect Kimi to WeChat: start with KimiSeek one-click import",
+    models: "/en/wechat-clawbot-models",
+  },
+  {
+    htmlLang: "ja-JP",
+    qwen: "/ja/wechat-qwen",
+    kimi: "/ja/wechat-kimi",
+    h1: "KimiSeek で Kimi を WeChat に接続する方法",
+    models: "/en/wechat-clawbot-models",
+  },
+  {
+    htmlLang: "ko-KR",
+    qwen: "/ko/wechat-qwen",
+    kimi: "/ko/wechat-kimi",
+    h1: "KimiSeek로 Kimi를 WeChat에 연결하는 방법",
+    models: "/en/wechat-clawbot-models",
+  },
+  {
+    htmlLang: "es",
+    qwen: "/es/wechat-qwen",
+    kimi: "/es/wechat-kimi",
+    h1: "Conectar Kimi a WeChat mediante KimiSeek",
+    models: "/en/wechat-clawbot-models",
+  },
+  {
+    htmlLang: "pt-BR",
+    qwen: "/pt/wechat-qwen",
+    kimi: "/pt/wechat-kimi",
+    h1: "Como conectar o Kimi ao WeChat pelo KimiSeek",
+    models: "/en/wechat-clawbot-models",
+  },
+]) {
+  test(`follows the Qwen Kimi link, updates robots and restores them on ${item.qwen}`, async ({
+    page,
+  }) => {
+    const mounted = page.waitForRequest("**/api/auth/get-session");
+    await page.goto(`${origin}${item.qwen}`);
+    await mounted;
+
+    await page.locator(`.seopage-related a[href="${item.kimi}"]`).click();
+    await expect(page).toHaveURL(`${origin}${item.kimi}`);
+    await expect(page.locator("h1")).toHaveText(item.h1);
+    await expect(page.locator("html")).toHaveAttribute("lang", item.htmlLang);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      `https://wechatai.app${item.kimi}`,
+    );
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      "noindex, follow",
+    );
+
+    await page.locator(`.seopage-related a[href="${item.models}"]`).click();
+    await expect(page).toHaveURL(`${origin}${item.models}`);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      `https://wechatai.app${item.models}`,
+    );
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      "index, follow, max-image-preview:large",
+    );
+  });
+}

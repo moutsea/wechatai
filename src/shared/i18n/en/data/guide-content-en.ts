@@ -125,7 +125,7 @@ Open the [workspace](/app) and go to “Channels & models” (“渠道与模型
 
 Learn as needed: [AI image generation (image model required)](/en/docs/image-generation) · [Roleplay](/en/docs/roleplay) · [Xiaowei: files and tasks (Plus only)](/en/docs/cloud-agent). To connect an existing Agent, see [Muse](/developers/muse), [Hermes](/developers/hermes) and [OpenClaw](/developers/openclaw).
 
-**Go by question:** [Connect a DeepSeek API key to WeChat](/en/docs/deepseek-in-wechat) · [Can using AI in WeChat get my account banned?](/en/wechat-ai-ban-risk).`,
+**Go by question:** [Connect a DeepSeek API key to WeChat](/en/docs/deepseek-in-wechat) · [Can using AI in WeChat get my account banned?](/en/wechat-ai-ban-risk) · [WeChat AI setup guide](/en/wechat-ai).`,
       },
     ],
   },

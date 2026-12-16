@@ -281,6 +281,8 @@ describe("published Korean pages", () => {
     }
     expect(sitemap).not.toContain("https://wechatai.app/ko/docs");
     expect(sitemap).not.toContain("https://wechatai.app/ko/wechat-gpt");
+    expect(sitemap).not.toContain("https://wechatai.app/ko/wechat-kimi");
+    expect(sitemap).not.toContain("https://wechatai.app/wechat-kimi");
 
     for (const path of ["/ko/docs", "/ko/wechat-gpt"]) {
       const seo = getPageSeo(path);

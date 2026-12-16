@@ -319,6 +319,10 @@ export function Landing() {
             <p className="hero-body">{copy.hero.body}</p>
             {(locale === "zh-CN" || locale === "en") && (
               <p className="hero-link">
+                <Link to={localizedHref(locale, "/wechat-ai")}>
+                  {locale === "en" ? "WeChat AI setup guide" : "微信 AI 接入指南"}
+                  <ArrowRight size={15} aria-hidden="true" />
+                </Link>
                 <Link to={localizedHref(locale, "/wechat-grok-bot")}>
                   {locale === "en" ? "Connect your own Grok Bot" : "接入自己的 Grok Bot"}
                   <ArrowRight size={15} aria-hidden="true" />

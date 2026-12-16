@@ -61,7 +61,6 @@ const content: SeoPage = {
   related: [
     { label: "Modelos disponibles en ClawBot", href: "/wechat-clawbot-models" },
     { label: "Qwen en WeChat", href: "/wechat-qwen" },
-    { label: "Kimi en WeChat", href: "/wechat-kimi" },
     { label: "Proveedores de modelos y formas de conexión", href: "/docs/model-providers" },
     { label: "Canales y modelos", href: "/docs/channels-models" },
     { label: "Precios y créditos", href: "/pricing" },

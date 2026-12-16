@@ -5,21 +5,22 @@ import {
   AVAILABLE_LOCALES,
   DEFAULT_LOCALE,
   LOCALE_DEFINITIONS,
-  isRetiredPublicTranslation,
+  alternateLocales,
   localizedPath,
   registeredTranslationsForPath,
   type Locale,
 } from "../src/shared/i18n";
-import { PUBLIC_PATHS, SITE_URL } from "../src/shared/seo";
+import { getPageSeo, PUBLIC_PATHS, SITE_URL } from "../src/shared/seo";
 
 function expectedPage(locale: Locale, sourcePath: string, lastmod?: string) {
   const path = localizedPath(locale, sourcePath);
   return {
     ...LOCALE_DEFINITIONS[locale],
+    locale,
     path,
     canonical: `${SITE_URL}${path}`,
     lastmod,
-    indexable: !isRetiredPublicTranslation(locale, sourcePath),
+    indexable: getPageSeo(path).indexable,
   };
 }
 
@@ -47,6 +48,11 @@ export function alternateLinks(
     ...indexable.map(({ htmlLang, canonical }) => [htmlLang, canonical]),
     ["x-default", indexable[0].canonical],
   ];
+}
+
+/** Locales offered in the public language menu for this page group. */
+export function switcherLocales(group: (typeof localePageGroups)[number]) {
+  return alternateLocales(group[0].path);
 }
 
 const publishedPaths = new Set(localePageGroups.flat().map(({ path }) => path));

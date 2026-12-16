@@ -138,17 +138,31 @@ describe("published English pages", () => {
   });
 
   it.each([
-    ["/", "/wechat-grok-bot", "接入自己的 Grok Bot"],
-    ["/en", "/en/wechat-grok-bot", "Connect your own Grok Bot"],
-  ])("renders the Grok Bot link as its own row on %s", (path, href, label) => {
+    [
+      "/",
+      "/wechat-ai",
+      "微信 AI 接入指南",
+      "/wechat-grok-bot",
+      "接入自己的 Grok Bot",
+    ],
+    [
+      "/en",
+      "/en/wechat-ai",
+      "WeChat AI setup guide",
+      "/en/wechat-grok-bot",
+      "Connect your own Grok Bot",
+    ],
+  ])("renders the topic links as their own row on %s", (path, aiHref, aiLabel, grokHref, grokLabel) => {
     const document = parse(path);
     expect(document.querySelector(".landing-copy > p.hero-body")?.textContent).not.toContain(
       "Grok Bot",
     );
-    const link = document.querySelector(".landing-copy > p.hero-link a");
-    expect(link?.getAttribute("href")).toBe(href);
-    expect(link?.textContent).toBe(label);
-    expect(link?.closest(".hero-body")).toBeNull();
+    const links = [...document.querySelectorAll<HTMLAnchorElement>(".landing-copy > p.hero-link a")];
+    expect(links.map((link) => [link.getAttribute("href"), link.textContent])).toEqual([
+      [aiHref, aiLabel],
+      [grokHref, grokLabel],
+    ]);
+    for (const link of links) expect(link.closest(".hero-body")).toBeNull();
   });
 
   it("shows Xiaowei task examples based on documented file and document tasks", () => {
@@ -378,11 +392,15 @@ describe("published English pages", () => {
       (path) => path === "/es" || path === "/pt" || path.startsWith("/es/") || path.startsWith("/pt/"),
     );
     expect(retired).toHaveLength(18);
+    const deindexed = ["/en/wechat-kimi", "/ja/wechat-kimi", "/ko/wechat-kimi"];
     const sitemap = renderSitemap();
     const localized = [
       ...sitemap.matchAll(/<loc>https:\/\/wechatai\.app(\/(?:en|ja|ko|es|pt)[^<]*)<\/loc>/g),
     ].map(([, path]) => path);
-    expect(localized.sort()).toEqual(expected.filter((path) => !retired.includes(path)));
+    expect(localized.sort()).toEqual(
+      expected.filter((path) => !retired.includes(path) && !deindexed.includes(path)),
+    );
+    expect(sitemap).not.toContain("<loc>https://wechatai.app/wechat-kimi</loc>");
   });
 
   it("lists both published DeepSeek tutorial links in the maintenance record", () => {
@@ -426,6 +444,17 @@ describe("published English pages", () => {
 
       const clawbot = parse(item.clawbot.split("#")[0]);
       expect(clawbot.querySelector("#no-reply"), item.clawbot).not.toBeNull();
+      const englishPrefix = item.guide.startsWith("/en/") ? "/en" : "";
+      expect(
+        clawbot.querySelector(`#no-reply a[href="${englishPrefix}/docs/faq#no-reply"]`),
+        item.clawbot,
+      ).not.toBeNull();
+      expect(
+        clawbot.querySelector(
+          `#no-reply a[href="${englishPrefix}/docs/wechat-connection#reconnect"]`,
+        ),
+        item.clawbot,
+      ).not.toBeNull();
       expect(parse(item.deepseek).querySelector("h1")?.textContent, item.deepseek).toContain(
         "DeepSeek",
       );

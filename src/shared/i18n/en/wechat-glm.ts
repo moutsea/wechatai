@@ -111,7 +111,6 @@ Switch models with \`/wx models\` to list numbers and \`/wx model <number>\` to 
   related: [
     { label: "Which models WeChat ClawBot supports", href: "/wechat-clawbot-models" },
     { label: "Using Qwen in WeChat", href: "/wechat-qwen" },
-    { label: "Using Kimi in WeChat", href: "/wechat-kimi" },
     { label: "Model providers and access methods", href: "/docs/model-providers" },
     { label: "Channel and model configuration", href: "/docs/channels-models" },
     { label: "Pricing and free quota", href: "/pricing" },

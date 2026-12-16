@@ -31,7 +31,7 @@ import {
   DEFAULT_LOCALE,
   hasRegisteredTranslation,
   indexableTranslationsForPath,
-  isRetiredPublicTranslation,
+  isPublicPageIndexable,
   LOCALE_DEFINITIONS,
   DASHBOARD_PATH,
   localizedPath,
@@ -800,7 +800,7 @@ function translatedPageSeo(path: string, translation: RegisteredTranslation): Pa
     ? seoLandingPage(content, canonical, htmlLang, locale)
     : basePageSeo(path, locale);
   if (!base.indexable) return notFoundPageSeo();
-  const retired = isRetiredPublicTranslation(locale, path);
+  const deindexed = !isPublicPageIndexable(locale, path);
   return {
     ...base,
     title,
@@ -809,8 +809,8 @@ function translatedPageSeo(path: string, translation: RegisteredTranslation): Pa
     ogLocale,
     // Keep the self-canonical and full translation, but let the crawler drop
     // the URL on its next visit instead of hiding the page from users.
-    indexable: !retired,
-    alternates: retired ? undefined : pageAlternates(path),
+    indexable: !deindexed,
+    alternates: deindexed ? undefined : pageAlternates(path),
   };
 }
 
@@ -850,7 +850,11 @@ export function getPageSeo(pathname: string, locale: Locale = DEFAULT_LOCALE): P
     if (!translation || !publicPathSet.has(normalized)) return notFoundPageSeo();
     return translatedPageSeo(normalized, translation);
   }
-  return withAlternates(basePageSeo(normalized), normalized);
+  const source = basePageSeo(normalized);
+  if (!isPublicPageIndexable(DEFAULT_LOCALE, normalized)) {
+    return { ...source, indexable: false, alternates: undefined };
+  }
+  return withAlternates(source, normalized);
 }
 
 function escapeHtml(value: string) {
@@ -963,8 +967,11 @@ export function publishedLocalizedPaths(): string[] {
 export function renderSitemap() {
   const entries = PUBLIC_PATHS.flatMap((path) => {
     const modified = pageLastModified(path);
+    const source = isPublicPageIndexable(DEFAULT_LOCALE, path)
+      ? [`  <url><loc>${SITE_URL}${path}</loc>${modified ? `<lastmod>${modified}</lastmod>` : ""}</url>`]
+      : [];
     return [
-      `  <url><loc>${SITE_URL}${path}</loc>${modified ? `<lastmod>${modified}</lastmod>` : ""}</url>`,
+      ...source,
       ...indexableTranslationsForPath(path).map(
         (translation) =>
           `  <url><loc>${SITE_URL}${localizedPath(translation.locale, path)}</loc><lastmod>${translation.updatedAt}</lastmod></url>`,

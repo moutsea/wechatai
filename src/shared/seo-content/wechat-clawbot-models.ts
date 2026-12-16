@@ -156,7 +156,6 @@ export const wechatClawbotModelsPage: SeoPage = {
     { label: "在微信里使用 DeepSeek", href: "/wechat-deepseek" },
     { label: "在微信里使用 Claude", href: "/wechat-claude" },
     { label: "用自己的 xAI Key 在微信里使用 Grok", href: "/wechat-grok" },
-    { label: "在微信里使用 Kimi", href: "/wechat-kimi" },
     { label: "在微信里使用通义千问", href: "/wechat-qwen" },
     { label: "在微信里使用 GLM", href: "/wechat-glm" },
     { label: "价格与免费额度", href: "/pricing" },

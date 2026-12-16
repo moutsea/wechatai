@@ -34,7 +34,7 @@ export const wechatDeepseekPage: SeoPage = {
 | 免费吗？ | 微伴 Free 一次性赠送 500 credits 中转额度；DeepSeek API 由服务商另行计费，不是免费模型额度。 |
 | 从哪里开始？ | 已有 Key 且微信有入口，直接看[带截图的配置教程](/docs/deepseek-in-wechat)；找不到入口，先看[ClawBot 检查说明](/wechat-clawbot)。 |
 
-微伴是多模型接入工具，DeepSeek 是其中一种选择。使用后仍可配置 Claude、GPT 或其他兼容模型，按需要切换；不同模型的会话上下文不会自动互通。`,
+微伴是多模型接入工具，DeepSeek 是其中一种选择。使用后仍可配置 Claude、GPT 或其他兼容模型，按需要切换；不同模型的会话上下文不会自动互通。想先比较不同接入路线，见[微信 AI 接入指南](/wechat-ai)。`,
     },
 
     {

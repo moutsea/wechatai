@@ -65,18 +65,23 @@ describe("English model landing pages", () => {
     registerTranslations("en", translations, "T3 fixture");
     for (const translation of translations) {
       const path = `/en${translation.path}`;
+      const deindexed = translation.path === "/wechat-kimi";
       const seo = getPageSeo(path);
-      expect(seo.indexable, path).toBe(true);
+      expect(seo.indexable, path).toBe(!deindexed);
       expect(seo.canonical, path).toBe(`https://wechatai.app${path}`);
       expect(seo.htmlLang, path).toBe("en");
       expect(seo.ogLocale, path).toBe("en_US");
       expect(seo.title, path).toBe(translation.title);
       expect(seo.description, path).toBe(translation.description);
-      expect(seo.alternates, path).toEqual([
-        { hreflang: "zh-CN", href: `https://wechatai.app${translation.path}` },
-        { hreflang: "en", href: `https://wechatai.app${path}` },
-        { hreflang: "x-default", href: `https://wechatai.app${translation.path}` },
-      ]);
+      if (deindexed) {
+        expect(seo.alternates, path).toBeUndefined();
+      } else {
+        expect(seo.alternates, path).toEqual([
+          { hreflang: "zh-CN", href: `https://wechatai.app${translation.path}` },
+          { hreflang: "en", href: `https://wechatai.app${path}` },
+          { hreflang: "x-default", href: `https://wechatai.app${translation.path}` },
+        ]);
+      }
 
       const graph = (seo.structuredData?.["@graph"] ?? []) as Array<Record<string, unknown>>;
       const webPage = graph.find((node) => node["@type"] === "WebPage");
@@ -108,20 +113,30 @@ describe("English model landing pages", () => {
         })),
       });
 
-      expect(renderSeoHead(seo), path).toContain('hreflang="x-default"');
+      const head = renderSeoHead(seo);
+      if (deindexed) {
+        expect(head, path).toContain('content="noindex, follow"');
+        expect(head, path).not.toContain("hreflang");
+      } else {
+        expect(head, path).toContain('hreflang="x-default"');
+      }
     }
   });
 
-  it("adds only the registered model URLs to the sitemap", () => {
+  it("adds only the registered indexable model URLs to the sitemap", () => {
     const before = renderSitemap();
     registerTranslations("en", translations, "T3 fixture");
     const after = renderSitemap();
     const added = after
       .split("\n")
       .filter((line) => line.includes(`<loc>https://wechatai.app/en/`) && !before.includes(line));
-    expect(added).toHaveLength(paths.length);
+    expect(added).toHaveLength(paths.length - 1);
     for (const path of paths) {
-      expect(after, path).toContain(`<loc>https://wechatai.app/en${path}</loc>`);
+      if (path === "/wechat-kimi") {
+        expect(after, path).not.toContain(`<loc>https://wechatai.app/en${path}</loc>`);
+      } else {
+        expect(after, path).toContain(`<loc>https://wechatai.app/en${path}</loc>`);
+      }
     }
   });
 
