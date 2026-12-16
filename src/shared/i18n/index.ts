@@ -70,6 +70,37 @@ export function normalizePath(pathname: string): string {
   return pathname.split(/[?#]/, 1)[0].replace(/\/+$/, "") || "/";
 }
 
+/**
+ * Public Spanish and Portuguese pages retired from search. Their URLs keep
+ * serving the complete translation for bookmarks, price-plan returns and
+ * inbound links, but no longer appear in the sitemap, hreflang or language
+ * menus. Workspace paths are deliberately absent: login and billing returns
+ * still switch the dashboard locale.
+ */
+export const RETIRED_PUBLIC_TRANSLATION_PATHS = [
+  "/",
+  "/pricing",
+  "/wechat-ai",
+  "/wechat-bot",
+  "/wechat-deepseek",
+  "/wechat-claude",
+  "/wechat-glm",
+  "/wechat-kimi",
+  "/wechat-qwen",
+] as const;
+
+const retiredPublicTranslationPaths: ReadonlySet<string> = new Set(
+  RETIRED_PUBLIC_TRANSLATION_PATHS,
+);
+
+export function isRetiredPublicSourcePath(path: string): boolean {
+  return retiredPublicTranslationPaths.has(normalizePath(path));
+}
+
+export function isRetiredPublicTranslation(locale: Locale, path: string): boolean {
+  return (locale === "es" || locale === "pt") && isRetiredPublicSourcePath(path);
+}
+
 export function localizedPath(locale: Locale, path: string): string {
   const normalized = normalizePath(path);
   const prefix = localePrefix(locale);
@@ -174,9 +205,16 @@ export function registeredTranslationsForPath(path: string): readonly Registered
   });
 }
 
+/** Registered translations that may still be indexed and offered as alternates. */
+export function indexableTranslationsForPath(path: string): readonly RegisteredTranslation[] {
+  return registeredTranslationsForPath(path).filter(
+    (page) => !isRetiredPublicTranslation(page.locale, path),
+  );
+}
+
 /** Locales with a registered translation for this path, including the Chinese source. */
 export function alternateLocales(path: string): readonly Locale[] {
-  const translated = registeredTranslationsForPath(path).map((page) => page.locale);
+  const translated = indexableTranslationsForPath(path).map((page) => page.locale);
   return translated.length ? [DEFAULT_LOCALE, ...translated] : [];
 }
 
