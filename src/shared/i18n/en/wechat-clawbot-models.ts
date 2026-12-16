@@ -163,7 +163,6 @@ Wechatai's ordinary model chat and the optional [Xiaowei](/docs/cloud-agent) bot
     { label: "Using DeepSeek in WeChat", href: "/wechat-deepseek" },
     { label: "Using Claude in WeChat", href: "/wechat-claude" },
     { label: "Use Grok in WeChat with your own xAI key", href: "/wechat-grok" },
-    { label: "Using Kimi in WeChat", href: "/wechat-kimi" },
     { label: "Using Qwen in WeChat", href: "/wechat-qwen" },
     { label: "Using GLM in WeChat", href: "/wechat-glm" },
     { label: "Pricing and free quota", href: "/pricing" },

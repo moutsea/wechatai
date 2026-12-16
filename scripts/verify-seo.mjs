@@ -213,7 +213,12 @@ for (const [file, canonical, text] of publicPages) {
   publicTitles.add(title);
   publicDescriptions.add(description);
   assert(html.includes(`rel="canonical" href="${canonical}"`), `${file}: canonical`);
-  assert(html.includes('content="index, follow, max-image-preview:large"'), `${file}: indexable`);
+  if (localeByPath.get(new URL(canonical).pathname)?.indexable ?? true) {
+    assert(html.includes('content="index, follow, max-image-preview:large"'), `${file}: indexable`);
+  } else {
+    assert(html.includes('content="noindex, follow"'), `${file}: noindex`);
+    assert(!html.includes('content="index, follow'), `${file}: not indexable`);
+  }
   assert(html.includes(text), `${file}: body exists before JavaScript`);
   assert(html.includes('href="/register"'), `${file}: usable registration link`);
   assert(!html.includes('id="root"></div>'), `${file}: not an empty SPA shell`);
@@ -945,7 +950,6 @@ for (const agent of ["Bingbot", "*"]) {
 }
 const translations = localePageGroups.flatMap(([, ...translated]) => translated);
 const indexableTranslations = translations.filter((page) => page.indexable);
-const retiredTranslations = translations.filter((page) => !page.indexable);
 const retiredPaths = ["/es", "/pt"]
   .flatMap((prefix) =>
     [
@@ -961,10 +965,21 @@ const retiredPaths = ["/es", "/pt"]
     ].map((path) => `${prefix}${path}`),
   )
   .sort();
+const deindexedModelPaths = [
+  "/wechat-kimi",
+  "/en/wechat-kimi",
+  "/ja/wechat-kimi",
+  "/ko/wechat-kimi",
+  "/es/wechat-kimi",
+  "/pt/wechat-kimi",
+];
 assert.deepEqual(
-  retiredTranslations.map(({ path }) => path).sort(),
-  retiredPaths,
-  "retired translations: exactly the nine Spanish and Portuguese public pages",
+  translations
+    .filter((page) => !page.indexable)
+    .map(({ path }) => path)
+    .sort(),
+  [...new Set([...retiredPaths, ...deindexedModelPaths.filter((path) => path !== "/wechat-kimi")])].sort(),
+  "non-indexable translations: retired Spanish/Portuguese pages plus the deindexed Kimi translations",
 );
 for (const locale of ["en", "ja", "ko", "es", "pt"]) {
   for (const model of ["claude", "kimi", "qwen", "glm"]) {
@@ -975,7 +990,9 @@ for (const locale of ["en", "ja", "ko", "es", "pt"]) {
 assert.deepEqual(
   [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url).sort(),
   [
-    ...publicPages.map(([, canonical]) => canonical),
+    ...publicPages
+      .filter(([, canonical]) => localeByPath.get(new URL(canonical).pathname)?.indexable ?? true)
+      .map(([, canonical]) => canonical),
     ...indexableTranslations.map(({ canonical }) => canonical),
     ...agentMarkdownPaths.map((path) => `https://wechatai.app${path}`),
   ].sort(),
@@ -985,6 +1002,12 @@ for (const path of retiredPaths) {
   assert(
     !sitemap.includes(`<loc>https://wechatai.app${path}</loc>`),
     `${path}: retired page stays out of the sitemap`,
+  );
+}
+for (const path of deindexedModelPaths) {
+  assert(
+    !sitemap.includes(`<loc>https://wechatai.app${path}</loc>`),
+    `${path}: deindexed page stays out of the sitemap`,
   );
 }
 const localizedFiles = (await readdir(dir, { recursive: true })).filter(
@@ -1176,14 +1199,20 @@ if (process.argv[2]) {
           : expectedLocale?.htmlLang ?? defaultLocale.htmlLang
     );
     assert(html.includes(`<html lang="${htmlLang}">`), `${path}: HTML lang`);
+    if (expectedLocale) {
+      assert(
+        html.includes(`rel="canonical" href="https://wechatai.app${path}"`),
+        `${path}: self canonical`,
+      );
+    }
     if (expectedLocale?.indexable) {
       assert(
         html.includes(`property="og:locale" content="${expectedLocale.ogLocale}"`),
         `${path}: og locale`,
       );
     } else if (expectedLocale) {
-      assert(html.includes('content="noindex, follow"'), `${path}: retired page noindex`);
-      assert(!html.includes('property="og:locale"'), `${path}: retired page without og locale`);
+      assert(html.includes('content="noindex, follow"'), `${path}: noindex page`);
+      assert(!html.includes('property="og:locale"'), `${path}: noindex without og locale`);
     } else {
       assert.match(response.headers.get("x-robots-tag") || "", /noindex/, `${path}: header`);
       assert(html.includes('content="noindex, follow"'), `${path}: noindex HTML`);

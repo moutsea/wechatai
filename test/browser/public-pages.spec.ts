@@ -11,7 +11,7 @@ import { languageSwitcher, languageTriggerName, openLanguageMenu, selectLanguage
 const assets = new URL("../../dist/client/", import.meta.url);
 const origin = "http://public-pages.test";
 const {
-  module: { alternateLinks, locale404Probes, localePageGroups },
+  module: { alternateLinks, locale404Probes, localePageGroups, switcherLocales },
 } = await runnerImport<typeof LocaleExpectations>(
   fileURLToPath(new URL("../../scripts/locale-expectations.ts", import.meta.url)),
 );
@@ -216,7 +216,8 @@ const CHINESE_RESIDUE =
 for (const group of localePageGroups) {
   // Keep the Chinese homepage/pricing regressions and cover both sides of each registered group.
   if (group.length === 1 && !["/", "/pricing"].includes(group[0].path)) continue;
-  const switcherPages = group.filter((page) => page.indexable);
+  const menuLocales = switcherLocales(group);
+  const switcherPages = group.filter((page) => menuLocales.includes(page.locale));
   for (const expected of group) {
     const targets = switcherPages.filter((target) => target.path !== expected.path);
     test(`serves ${expected.path} with ${expected.htmlLang} metadata and published alternatives`, async ({
@@ -257,7 +258,7 @@ for (const group of localePageGroups) {
       const menu = await openLanguageMenu(page, expected.htmlLang, expected.label);
       await expect(menu.getByRole("menuitem")).toHaveCount(switcherPages.length);
       const current = menu.locator('[role="menuitem"][aria-current="true"]');
-      if (expected.indexable) {
+      if (menuLocales.includes(expected.locale)) {
         await expect(current).toHaveCount(1);
         await expect(current).toHaveAttribute("href", expected.path);
       } else {
@@ -3301,3 +3302,80 @@ test("does not put account numbers in the prerendered homepage", async () => {
     expect(html).not.toContain("Registered users");
   }
 });
+
+for (const item of [
+  {
+    htmlLang: "zh-CN",
+    qwen: "/wechat-qwen",
+    kimi: "/wechat-kimi",
+    h1: "微信接入 Kimi：从 KimiSeek 一键导入开始",
+    models: "/wechat-clawbot-models",
+  },
+  {
+    htmlLang: "en",
+    qwen: "/en/wechat-qwen",
+    kimi: "/en/wechat-kimi",
+    h1: "Connect Kimi to WeChat: start with KimiSeek one-click import",
+    models: "/en/wechat-clawbot-models",
+  },
+  {
+    htmlLang: "ja-JP",
+    qwen: "/ja/wechat-qwen",
+    kimi: "/ja/wechat-kimi",
+    h1: "KimiSeek で Kimi を WeChat に接続する方法",
+    models: "/en/wechat-clawbot-models",
+  },
+  {
+    htmlLang: "ko-KR",
+    qwen: "/ko/wechat-qwen",
+    kimi: "/ko/wechat-kimi",
+    h1: "KimiSeek로 Kimi를 WeChat에 연결하는 방법",
+    models: "/en/wechat-clawbot-models",
+  },
+  {
+    htmlLang: "es",
+    qwen: "/es/wechat-qwen",
+    kimi: "/es/wechat-kimi",
+    h1: "Conectar Kimi a WeChat mediante KimiSeek",
+    models: "/en/wechat-clawbot-models",
+  },
+  {
+    htmlLang: "pt-BR",
+    qwen: "/pt/wechat-qwen",
+    kimi: "/pt/wechat-kimi",
+    h1: "Como conectar o Kimi ao WeChat pelo KimiSeek",
+    models: "/en/wechat-clawbot-models",
+  },
+]) {
+  test(`follows the Qwen Kimi link, updates robots and restores them on ${item.qwen}`, async ({
+    page,
+  }) => {
+    const mounted = page.waitForRequest("**/api/auth/get-session");
+    await page.goto(`${origin}${item.qwen}`);
+    await mounted;
+
+    await page.locator(`.seopage-related a[href="${item.kimi}"]`).click();
+    await expect(page).toHaveURL(`${origin}${item.kimi}`);
+    await expect(page.locator("h1")).toHaveText(item.h1);
+    await expect(page.locator("html")).toHaveAttribute("lang", item.htmlLang);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      `https://wechatai.app${item.kimi}`,
+    );
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      "noindex, follow",
+    );
+
+    await page.locator(`.seopage-related a[href="${item.models}"]`).click();
+    await expect(page).toHaveURL(`${origin}${item.models}`);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      `https://wechatai.app${item.models}`,
+    );
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      "index, follow, max-image-preview:large",
+    );
+  });
+}
