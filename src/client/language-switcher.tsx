@@ -1,7 +1,12 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ChevronDown } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
-import { DASHBOARD_PATH, LOCALE_DEFINITIONS, localizedPath } from "../shared/i18n";
+import {
+  DASHBOARD_PATH,
+  LOCALE_DEFINITIONS,
+  isRetiredPublicSourcePath,
+  localizedPath,
+} from "../shared/i18n";
 import { languageCopy as languageCopyKo } from "../shared/i18n/ko/copy/site-header";
 import { headerCopy as headerCopyJa } from "../shared/i18n/ja/copy/site-header";
 import { languageCopy as languageCopyPt } from "../shared/i18n/pt/copy/site-header";
@@ -17,8 +22,11 @@ export function LanguageSwitcher() {
   const { locale, path, alternates } = useLocale();
   const { search, hash } = useLocation();
   const dashboard = path === DASHBOARD_PATH || path.startsWith(`${DASHBOARD_PATH}/`);
+  // Retired public pages keep their language-group state when a visitor
+  // switches to one of the remaining languages; other marketing pages keep
+  // dropping unrelated query strings.
   const suffix =
-    dashboard || alternates.includes("pt") || alternates.includes("es") ? search + hash : "";
+    dashboard || isRetiredPublicSourcePath(path) ? search + hash : "";
   const [open, setOpen] = useState(false);
   // The menu hangs from the trigger's right edge unless that would cross the
   // viewport's left edge, e.g. when a wrapped header puts the trigger on the left.

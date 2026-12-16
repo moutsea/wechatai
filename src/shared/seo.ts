@@ -30,6 +30,8 @@ import { DEVELOPER_PAGES_EN } from "./i18n/en/developer-pages";
 import {
   DEFAULT_LOCALE,
   hasRegisteredTranslation,
+  indexableTranslationsForPath,
+  isRetiredPublicTranslation,
   LOCALE_DEFINITIONS,
   DASHBOARD_PATH,
   localizedPath,
@@ -763,13 +765,14 @@ function notFoundPageSeo(): PageSeo {
 }
 
 /**
- * One page group lists every published language, including itself, plus an
- * x-default that points at the unprefixed Chinese source.
+ * One page group lists every indexable language, including itself, plus an
+ * x-default that points at the unprefixed Chinese source. Retired translations
+ * stay reachable but are not advertised to crawlers or in the language menu.
  */
 function pageAlternates(path: string): PageAlternate[] {
   const locales = [
     DEFAULT_LOCALE,
-    ...registeredTranslationsForPath(path).map((page) => page.locale),
+    ...indexableTranslationsForPath(path).map((page) => page.locale),
   ];
   if (locales.length < 2) return [];
   return [
@@ -797,13 +800,17 @@ function translatedPageSeo(path: string, translation: RegisteredTranslation): Pa
     ? seoLandingPage(content, canonical, htmlLang, locale)
     : basePageSeo(path, locale);
   if (!base.indexable) return notFoundPageSeo();
+  const retired = isRetiredPublicTranslation(locale, path);
   return {
     ...base,
     title,
     description,
     htmlLang,
     ogLocale,
-    alternates: pageAlternates(path),
+    // Keep the self-canonical and full translation, but let the crawler drop
+    // the URL on its next visit instead of hiding the page from users.
+    indexable: !retired,
+    alternates: retired ? undefined : pageAlternates(path),
   };
 }
 
@@ -958,7 +965,7 @@ export function renderSitemap() {
     const modified = pageLastModified(path);
     return [
       `  <url><loc>${SITE_URL}${path}</loc>${modified ? `<lastmod>${modified}</lastmod>` : ""}</url>`,
-      ...registeredTranslationsForPath(path).map(
+      ...indexableTranslationsForPath(path).map(
         (translation) =>
           `  <url><loc>${SITE_URL}${localizedPath(translation.locale, path)}</loc><lastmod>${translation.updatedAt}</lastmod></url>`,
       ),

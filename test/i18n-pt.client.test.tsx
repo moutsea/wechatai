@@ -54,38 +54,53 @@ function hanResidue(document: Document) {
 const pageGroups = ["/", "/pricing", "/wechat-ai", "/wechat-bot", "/wechat-deepseek"];
 
 describe("published Brazilian Portuguese pages", () => {
-  it.each(pageGroups)("serves the full published language group for %s", (source) => {
-    const suffix = source === "/" ? "" : source;
-    const group = [
-      { path: source, lang: "zh-CN", ogLocale: "zh_CN" },
-      { path: `/en${suffix}`, lang: "en", ogLocale: "en_US" },
-      { path: `/ja${suffix}`, lang: "ja-JP", ogLocale: "ja_JP" },
-      { path: `/ko${suffix}`, lang: "ko-KR", ogLocale: "ko_KR" },
-      { path: `/es${suffix}`, lang: "es", ogLocale: "es_ES" },
-      { path: `/pt${suffix}`, lang: "pt-BR", ogLocale: "pt_BR" },
-    ];
-    const expected = [
-      ...group.map(({ lang, path }) => [lang, `${SITE_URL}${path}`]),
-      ["x-default", `${SITE_URL}${source}`],
-    ];
-    for (const { path, lang, ogLocale } of group) {
-      const document = parse(path);
-      expect(document.documentElement.lang, path).toBe(lang);
-      expect(document.querySelector('meta[property="og:locale"]')?.getAttribute("content"), path)
-        .toBe(ogLocale);
-      expect(
-        [...document.querySelectorAll('link[rel="canonical"]')].map((link) =>
-          link.getAttribute("href"),
-        ),
-        path,
-      ).toEqual([`${SITE_URL}${path}`]);
-      const alternates = [...document.querySelectorAll('link[rel="alternate"][hreflang]')].map(
-        (link) => [link.getAttribute("hreflang"), link.getAttribute("href")],
-      );
-      expect(alternates, path).toEqual(expected);
-      if (lang === "pt-BR") expect(hanResidue(document), path).toEqual([]);
-    }
-  });
+  it.each(pageGroups)(
+    "retires Spanish and Portuguese while keeping the remaining group for %s",
+    (source) => {
+      const suffix = source === "/" ? "" : source;
+      const retained = [
+        { path: source, lang: "zh-CN", ogLocale: "zh_CN" },
+        { path: `/en${suffix}`, lang: "en", ogLocale: "en_US" },
+        { path: `/ja${suffix}`, lang: "ja-JP", ogLocale: "ja_JP" },
+        { path: `/ko${suffix}`, lang: "ko-KR", ogLocale: "ko_KR" },
+      ];
+      const expected = [
+        ...retained.map(({ lang, path }) => [lang, `${SITE_URL}${path}`]),
+        ["x-default", `${SITE_URL}${source}`],
+      ];
+      for (const { path, lang, ogLocale } of retained) {
+        const document = parse(path);
+        expect(document.documentElement.lang, path).toBe(lang);
+        expect(document.querySelector('meta[property="og:locale"]')?.getAttribute("content"), path)
+          .toBe(ogLocale);
+        expect(
+          [...document.querySelectorAll('link[rel="canonical"]')].map((link) =>
+            link.getAttribute("href"),
+          ),
+          path,
+        ).toEqual([`${SITE_URL}${path}`]);
+        const alternates = [...document.querySelectorAll('link[rel="alternate"][hreflang]')].map(
+          (link) => [link.getAttribute("hreflang"), link.getAttribute("href")],
+        );
+        expect(alternates, path).toEqual(expected);
+      }
+      for (const path of [`/es${suffix}`, `/pt${suffix}`]) {
+        const document = parse(path);
+        expect(
+          [...document.querySelectorAll('link[rel="canonical"]')].map((link) =>
+            link.getAttribute("href"),
+          ),
+          path,
+        ).toEqual([`${SITE_URL}${path}`]);
+        expect(document.querySelectorAll('link[rel="alternate"][hreflang]'), path).toHaveLength(0);
+        expect(document.querySelector('meta[name="robots"]')?.getAttribute("content"), path).toBe(
+          "noindex, follow",
+        );
+        expect(document.querySelector('meta[property="og:locale"]'), path).toBeNull();
+        if (path.startsWith("/pt")) expect(hanResidue(document), path).toEqual([]);
+      }
+    },
+  );
 
   it("renders the complete Portuguese homepage and keeps only registered links under /pt", async () => {
     const document = parse("/pt");
@@ -133,8 +148,6 @@ describe("published Brazilian Portuguese pages", () => {
       ["Inglês", "/en", "en"],
       ["Japonês", "/ja", "ja-JP"],
       ["Coreano", "/ko", "ko-KR"],
-      ["Espanhol", "/es", "es"],
-      ["Português", "/pt", "pt-BR"],
     ]);
     await switcher.close();
   });

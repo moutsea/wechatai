@@ -826,6 +826,28 @@ for (const agent of ["Bingbot", "*"]) {
   assert(robotsBlocked(agent, "/docs?from=navigation"), `${agent}: query docs blocked`);
 }
 const translations = localePageGroups.flatMap(([, ...translated]) => translated);
+const indexableTranslations = translations.filter((page) => page.indexable);
+const retiredTranslations = translations.filter((page) => !page.indexable);
+const retiredPaths = ["/es", "/pt"]
+  .flatMap((prefix) =>
+    [
+      "",
+      "/pricing",
+      "/wechat-ai",
+      "/wechat-bot",
+      "/wechat-deepseek",
+      "/wechat-claude",
+      "/wechat-glm",
+      "/wechat-kimi",
+      "/wechat-qwen",
+    ].map((path) => `${prefix}${path}`),
+  )
+  .sort();
+assert.deepEqual(
+  retiredTranslations.map(({ path }) => path).sort(),
+  retiredPaths,
+  "retired translations: exactly the nine Spanish and Portuguese public pages",
+);
 for (const locale of ["en", "ja", "ko", "es", "pt"]) {
   for (const model of ["claude", "kimi", "qwen", "glm"]) {
     const path = `/${locale}/wechat-${model}`;
@@ -836,11 +858,17 @@ assert.deepEqual(
   [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url).sort(),
   [
     ...publicPages.map(([, canonical]) => canonical),
-    ...translations.map(({ canonical }) => canonical),
+    ...indexableTranslations.map(({ canonical }) => canonical),
     ...agentMarkdownPaths.map((path) => `https://wechatai.app${path}`),
   ].sort(),
-  "sitemap: exactly the public pages, registered translations and agent Markdown URLs",
+  "sitemap: exactly the public pages, indexable translations and agent Markdown URLs",
 );
+for (const path of retiredPaths) {
+  assert(
+    !sitemap.includes(`<loc>https://wechatai.app${path}</loc>`),
+    `${path}: retired page stays out of the sitemap`,
+  );
+}
 const localizedFiles = (await readdir(dir, { recursive: true })).filter(
   (file) => file.endsWith(".html") && splitLocalePath(`/${file.slice(0, -5)}`),
 );
@@ -850,11 +878,23 @@ assert.deepEqual(
   "localized HTML: exactly the registered public URLs and private dashboard shells",
 );
 for (const group of localePageGroups) {
+  const switcherPages = group.filter((page) => page.indexable);
   for (const expected of group) {
-    const { path, htmlLang, ogLocale, canonical, lastmod } = expected;
+    const { path, htmlLang, ogLocale, canonical, lastmod, indexable } = expected;
     const html = await read(htmlFile(path));
     assert(html.includes(`<html lang="${htmlLang}">`), `${path}: HTML lang`);
-    assert(html.includes(`property="og:locale" content="${ogLocale}"`), `${path}: og:locale`);
+    if (indexable) {
+      assert(html.includes(`property="og:locale" content="${ogLocale}"`), `${path}: og:locale`);
+    } else {
+      assert(
+        html.includes('content="noindex, follow"'),
+        `${path}: retired page keeps the noindex robots output`,
+      );
+      assert(
+        !html.includes('property="og:locale"'),
+        `${path}: retired page does not advertise a social locale`,
+      );
+    }
     assert.deepEqual(
       [...html.matchAll(/<link rel="canonical" href="([^"]+)"/g)].map(([, href]) => href),
       [canonical],
@@ -864,10 +904,10 @@ for (const group of localePageGroups) {
       [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/g)].map(
         ([, lang, href]) => [lang, href],
       ),
-      alternateLinks(group),
-      `${path}: hreflang lists exactly the published page group`,
+      alternateLinks(group, path),
+      `${path}: hreflang lists exactly the indexable page group`,
     );
-    if (group.length === 1) {
+    if (switcherPages.length === 1) {
       assert(
         !html.includes('class="site-language"'),
         `${path}: no switcher without a published translation`,
@@ -923,15 +963,34 @@ for (const group of localePageGroups) {
       );
     }
     if (lastmod) {
-      assert(
-        sitemap.includes(`<loc>${canonical}</loc><lastmod>${lastmod}</lastmod>`),
-        `${path}: lastmod`,
-      );
       assert.equal((html.match(/<h1\b/g) || []).length, 1, `${path}: rendered page heading`);
       assert(!html.includes("这个页面没有找到。"), `${path}: not the 404 page`);
-      assert(html.includes('content="index, follow, max-image-preview:large"'), `${path}: indexable`);
+      if (indexable) {
+        assert(
+          sitemap.includes(`<loc>${canonical}</loc><lastmod>${lastmod}</lastmod>`),
+          `${path}: lastmod`,
+        );
+        assert(
+          html.includes('content="index, follow, max-image-preview:large"'),
+          `${path}: indexable`,
+        );
+      } else {
+        assert(
+          !sitemap.includes(`<loc>${canonical}</loc>`),
+          `${path}: retired page keeps its complete body but leaves the sitemap`,
+        );
+      }
     }
   }
+}
+// Chinese-only pages must not advertise a retired translation either. The
+// group loop above checks the exact hreflang set on every multilingual page.
+for (const [file] of publicPages) {
+  const html = await read(file);
+  assert(
+    !/hreflang="(?:es|pt(?:-BR)?)"/.test(html),
+    `${file}: no retired hreflang`,
+  );
 }
 const image = await readFile(new URL("og-image.png", dir));
 assert.equal(image.subarray(1, 4).toString(), "PNG");
@@ -999,11 +1058,14 @@ if (process.argv[2]) {
           : expectedLocale?.htmlLang ?? defaultLocale.htmlLang
     );
     assert(html.includes(`<html lang="${htmlLang}">`), `${path}: HTML lang`);
-    if (expectedLocale) {
+    if (expectedLocale?.indexable) {
       assert(
         html.includes(`property="og:locale" content="${expectedLocale.ogLocale}"`),
         `${path}: og locale`,
       );
+    } else if (expectedLocale) {
+      assert(html.includes('content="noindex, follow"'), `${path}: retired page noindex`);
+      assert(!html.includes('property="og:locale"'), `${path}: retired page without og locale`);
     } else {
       assert.match(response.headers.get("x-robots-tag") || "", /noindex/, `${path}: header`);
       assert(html.includes('content="noindex, follow"'), `${path}: noindex HTML`);

@@ -55,23 +55,22 @@ describe("Brazilian Portuguese translations", () => {
     }
   });
 
-  it("serves pt-BR metadata, self canonical, cross-links, breadcrumbs and FAQ schema", () => {
+  it("serves retired pt-BR pages with a self canonical, breadcrumbs and FAQ schema", () => {
     registerTranslations("pt", translations, "T10 fixture");
     for (const translation of translations) {
       const path = `/pt${translation.path === "/" ? "" : translation.path}`;
       const seo = getPageSeo(path);
-      expect(seo.indexable, path).toBe(true);
+      expect(seo.indexable, path).toBe(false);
       expect(seo.canonical, path).toBe(`https://wechatai.app${path}`);
       expect(seo.htmlLang, path).toBe("pt-BR");
       expect(seo.ogLocale, path).toBe("pt_BR");
       expect(seo.title, path).toBe(translation.title);
       expect(seo.description, path).toBe(translation.description);
-      expect(seo.alternates, path).toEqual([
-        { hreflang: "zh-CN", href: `https://wechatai.app${translation.path}` },
-        { hreflang: "pt-BR", href: `https://wechatai.app${path}` },
-        { hreflang: "x-default", href: `https://wechatai.app${translation.path}` },
-      ]);
-      expect(renderSeoHead(seo), path).toContain('hreflang="x-default"');
+      expect(seo.alternates, path).toBeUndefined();
+      const head = renderSeoHead(seo);
+      expect(head, path).toContain('content="noindex, follow"');
+      expect(head, path).not.toContain("hreflang");
+      expect(head, path).not.toContain('property="og:locale"');
 
       const graph = (seo.structuredData?.["@graph"] ?? []) as Array<Record<string, unknown>>;
       const webPage = graph.find(
@@ -140,31 +139,19 @@ describe("Brazilian Portuguese translations", () => {
     expect(application.featureList).toContain("Use sua própria API key e endpoint de modelo");
   });
 
-  it("adds exactly the five Portuguese URLs to the sitemap and keeps existing lastmods", () => {
+  it("keeps retired Portuguese URLs prerendered but out of the sitemap", () => {
     const before = renderSitemap();
     registerTranslations("pt", translations, "T10 fixture");
     const after = renderSitemap();
-    const beforeLines = new Set(before.split("\n"));
-    const added = after
-      .split("\n")
-      .filter((line) => line.includes("<url>") && !beforeLines.has(line));
-    const addedPaths = added
-      .map((line) => /<loc>https:\/\/wechatai\.app([^<]*)<\/loc>/.exec(line)?.[1])
-      .sort();
-    expect(addedPaths).toEqual([
+    expect(after).toBe(before);
+    for (const path of [
       "/pt",
       "/pt/pricing",
       "/pt/wechat-ai",
       "/pt/wechat-bot",
       "/pt/wechat-deepseek",
-    ]);
-    for (const line of before.split("\n").filter((value) => value.includes("<url>"))) {
-      expect(after, line).toContain(line);
-    }
-    for (const path of addedPaths) {
-      expect(after, path).toContain(
-        `<loc>https://wechatai.app${path}</loc><lastmod>2026-11-21</lastmod>`,
-      );
+    ]) {
+      expect(after, path).not.toContain(`<loc>https://wechatai.app${path}</loc>`);
     }
     expect(pageLastModified("/pt/wechat-ai")).toBe("2026-11-21");
     expect(publishedLocalizedPaths().sort()).toEqual(

@@ -4,7 +4,13 @@ import {
   registerTranslations,
   type TranslationPage,
 } from "../src/shared/i18n";
-import { getPageSeo, pageLastModified, renderSeoHead, renderSitemap } from "../src/shared/seo";
+import {
+  getPageSeo,
+  pageLastModified,
+  publishedLocalizedPaths,
+  renderSeoHead,
+  renderSitemap,
+} from "../src/shared/seo";
 import { SEO_PAGES } from "../src/shared/seo-pages";
 import esPages from "../src/shared/i18n/es/pages";
 import esWechatAi from "../src/shared/i18n/es/wechat-ai";
@@ -44,40 +50,40 @@ describe("Spanish translations", () => {
     }
   });
 
-  it("serves Spanish metadata, canonical and the full hreflang group", () => {
+  it("serves retired Spanish pages with a self canonical and noindex", () => {
     registerTranslations("en", enTranslations, "T9 fixture");
     registerTranslations("es", esTranslations, "T9 fixture");
     for (const path of ["/", "/pricing", "/wechat-ai", "/wechat-deepseek"]) {
       const esPath = path === "/" ? "/es" : `/es${path}`;
       const seo = getPageSeo(esPath);
-      expect(seo.indexable, esPath).toBe(true);
+      expect(seo.indexable, esPath).toBe(false);
       expect(seo.canonical, esPath).toBe(`https://wechatai.app${esPath}`);
       expect(seo.htmlLang, esPath).toBe("es");
       expect(seo.ogLocale, esPath).toBe("es_ES");
-      expect(seo.alternates, esPath).toEqual([
-        { hreflang: "zh-CN", href: `https://wechatai.app${path}` },
-        { hreflang: "en", href: `https://wechatai.app/en${path === "/" ? "" : path}` },
-        { hreflang: "es", href: `https://wechatai.app${esPath}` },
-        { hreflang: "x-default", href: `https://wechatai.app${path}` },
-      ]);
+      expect(seo.alternates, esPath).toBeUndefined();
       const head = renderSeoHead(seo);
-      expect(head, esPath).toContain('og:locale" content="es_ES"');
+      expect(head, esPath).toContain('content="noindex, follow"');
       expect(head, esPath).toContain(`rel="canonical" href="https://wechatai.app${esPath}"`);
-      expect(head, esPath).toContain(`hreflang="es" href="https://wechatai.app${esPath}"`);
-      expect(head, esPath).toContain(`hreflang="x-default" href="https://wechatai.app${path}"`);
+      expect(head, esPath).not.toContain("hreflang");
+      expect(head, esPath).not.toContain('property="og:locale"');
+      expect(head, esPath).not.toContain('property="og:url"');
     }
-    // The Chinese and English pages point back at the Spanish translation.
-    expect(getPageSeo("/wechat-ai").alternates).toContainEqual({
-      hreflang: "es",
-      href: "https://wechatai.app/es/wechat-ai",
-    });
-    expect(getPageSeo("/en/wechat-ai").alternates).toContainEqual({
-      hreflang: "es",
-      href: "https://wechatai.app/es/wechat-ai",
-    });
+    // Retained pages keep their own group but never advertise the retired one.
+    for (const path of ["/wechat-ai", "/en/wechat-ai"]) {
+      const alternates = getPageSeo(path).alternates;
+      expect(alternates, path).not.toContainEqual({
+        hreflang: "es",
+        href: "https://wechatai.app/es/wechat-ai",
+      });
+      expect(alternates, path).toEqual([
+        { hreflang: "zh-CN", href: "https://wechatai.app/wechat-ai" },
+        { hreflang: "en", href: "https://wechatai.app/en/wechat-ai" },
+        { hreflang: "x-default", href: "https://wechatai.app/wechat-ai" },
+      ]);
+    }
   });
 
-  it("publishes reciprocal Chinese, English, Japanese, Spanish and Portuguese WeChat bot pages", async () => {
+  it("keeps reciprocal Chinese, English, Japanese and Korean bot pages while retiring Spanish", async () => {
     // Load production discovery only here; the other cases own their registry fixtures.
     await import("../src/shared/i18n/load");
     const pages = [
@@ -85,8 +91,6 @@ describe("Spanish translations", () => {
       { hreflang: "en", href: "https://wechatai.app/en/wechat-bot" },
       { hreflang: "ja-JP", href: "https://wechatai.app/ja/wechat-bot" },
       { hreflang: "ko-KR", href: "https://wechatai.app/ko/wechat-bot" },
-      { hreflang: "es", href: "https://wechatai.app/es/wechat-bot" },
-      { hreflang: "pt-BR", href: "https://wechatai.app/pt/wechat-bot" },
     ];
     for (const { href } of pages) {
       const seo = getPageSeo(new URL(href).pathname);
@@ -96,6 +100,16 @@ describe("Spanish translations", () => {
         ...pages,
         { hreflang: "x-default", href: pages[0].href },
       ]);
+    }
+    for (const href of [
+      "https://wechatai.app/es/wechat-bot",
+      "https://wechatai.app/pt/wechat-bot",
+    ]) {
+      const seo = getPageSeo(new URL(href).pathname);
+      expect(seo.indexable, href).toBe(false);
+      expect(seo.canonical, href).toBe(href);
+      expect(seo.alternates, href).toBeUndefined();
+      expect(renderSeoHead(seo), href).toContain('content="noindex, follow"');
     }
   });
 
@@ -149,21 +163,18 @@ describe("Spanish translations", () => {
     expect(service.offers.map((offer) => offer.price)).toEqual([0, 9.9, 88]);
   });
 
-  it("adds exactly five URLs to the sitemap without touching existing entries", () => {
+  it("keeps retired Spanish URLs prerendered but out of the sitemap", () => {
     const before = renderSitemap();
-    const beforeEntries = new Map(
-      before
-        .split("\n")
-        .filter((line) => line.includes("<loc>"))
-        .map((line) => [line.match(/<loc>(.*?)<\/loc>/)![1]!, line]),
-    );
     registerTranslations("es", esTranslations, "T9 fixture");
     const after = renderSitemap();
-    const afterLines = after.split("\n").filter((line) => line.includes("<loc>"));
-    const added = afterLines.filter(
-      (line) => !beforeEntries.has(line.match(/<loc>(.*?)<\/loc>/)![1]!),
-    );
-    expect(added).toHaveLength(5);
+    expect(after).toBe(before);
+    expect(publishedLocalizedPaths().sort()).toEqual([
+      "/es",
+      "/es/pricing",
+      "/es/wechat-ai",
+      "/es/wechat-bot",
+      "/es/wechat-deepseek",
+    ]);
     for (const path of [
       "/es",
       "/es/pricing",
@@ -171,11 +182,8 @@ describe("Spanish translations", () => {
       "/es/wechat-bot",
       "/es/wechat-deepseek",
     ]) {
-      expect(after, path).toContain(`<loc>https://wechatai.app${path}</loc>`);
+      expect(after, path).not.toContain(`<loc>https://wechatai.app${path}</loc>`);
       expect(pageLastModified(path), path).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    }
-    for (const [url, line] of beforeEntries) {
-      expect(after, url).toContain(line);
     }
   });
 

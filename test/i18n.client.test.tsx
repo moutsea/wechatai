@@ -86,15 +86,15 @@ it("offers every published language from one trigger and marks the current one",
 it("keeps query strings and fragments when the user explicitly switches language", async () => {
   registerTranslations("en", [sample], "fixture");
   registerTranslations(
-    "es",
-    [{ ...sample, title: "Precios | Wechatai" }],
+    "ja",
+    [{ ...sample, title: "料金 | Wechatai" }],
     "fixture",
   );
   await act(async () => render("/pricing?interval=year#plan-year", <LanguageSwitcher />));
 
   await act(async () => trigger().click());
   expect(container.querySelector('a[href="/en/pricing?interval=year#plan-year"]')).not.toBeNull();
-  expect(container.querySelector('a[href="/es/pricing?interval=year#plan-year"]')).not.toBeNull();
+  expect(container.querySelector('a[href="/ja/pricing?interval=year#plan-year"]')).not.toBeNull();
 });
 
 it("opens from the current English page with the Chinese target and current state", async () => {

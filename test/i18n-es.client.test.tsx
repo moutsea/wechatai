@@ -144,6 +144,30 @@ describe("published Spanish pages", () => {
     expect(deepseek.querySelector('a[href="/en/docs/deepseek-in-wechat"]')).not.toBeNull();
   });
 
+  it("keeps every Spanish retired page complete but noindex with a self canonical", () => {
+    for (const path of [
+      "/es",
+      "/es/pricing",
+      "/es/wechat-ai",
+      "/es/wechat-bot",
+      "/es/wechat-deepseek",
+      "/es/wechat-claude",
+      "/es/wechat-glm",
+      "/es/wechat-kimi",
+      "/es/wechat-qwen",
+    ]) {
+      const seo = getPageSeo(path);
+      expect(seo.indexable, path).toBe(false);
+      expect(seo.canonical, path).toBe(`https://wechatai.app${path}`);
+      const head = renderSeoHead(seo);
+      expect(head, path).toContain('content="noindex, follow"');
+      expect(head, path).not.toContain("hreflang");
+      const body = renderPublicPage(path);
+      expect(body, path).not.toContain("这个页面没有找到。");
+      expect(body, path).toContain("<h1");
+    }
+  });
+
   it("renders the not-found page for unregistered Spanish paths", () => {
     for (const path of ["/es/docs", "/es/docs/getting-started", "/es/wechat-muse"]) {
       const seo = getPageSeo(path);

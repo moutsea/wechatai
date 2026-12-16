@@ -216,7 +216,9 @@ const CHINESE_RESIDUE =
 for (const group of localePageGroups) {
   // Keep the Chinese homepage/pricing regressions and cover both sides of each registered group.
   if (group.length === 1 && !["/", "/pricing"].includes(group[0].path)) continue;
+  const switcherPages = group.filter((page) => page.indexable);
   for (const expected of group) {
+    const targets = switcherPages.filter((target) => target.path !== expected.path);
     test(`serves ${expected.path} with ${expected.htmlLang} metadata and published alternatives`, async ({
       page,
     }) => {
@@ -225,13 +227,21 @@ for (const group of localePageGroups) {
       expect(response?.status()).toBe(200);
       await mounted;
       await expect(page.locator("html")).toHaveAttribute("lang", expected.htmlLang);
-      await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute(
-        "content",
-        expected.ogLocale,
-      );
+      if (expected.indexable) {
+        await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute(
+          "content",
+          expected.ogLocale,
+        );
+      } else {
+        await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+          "content",
+          "noindex, follow",
+        );
+        await expect(page.locator('meta[property="og:locale"]')).toHaveCount(0);
+      }
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", expected.canonical);
       const alternates = page.locator('link[rel="alternate"][hreflang]');
-      const links = alternateLinks(group);
+      const links = alternateLinks(group, expected.path);
       await expect(alternates).toHaveCount(links.length);
       for (const [lang, href] of links) {
         await expect(alternates.and(page.locator(`[hreflang="${lang}"]`))).toHaveAttribute(
@@ -239,17 +249,20 @@ for (const group of localePageGroups) {
           href,
         );
       }
-      const targets = group.filter((target) => target !== expected);
-      if (!targets.length) {
+      if (switcherPages.length < 2) {
         await expect(page.locator(".site-language")).toHaveCount(0);
         return;
       }
 
       const menu = await openLanguageMenu(page, expected.htmlLang, expected.label);
-      await expect(menu.getByRole("menuitem")).toHaveCount(group.length);
+      await expect(menu.getByRole("menuitem")).toHaveCount(switcherPages.length);
       const current = menu.locator('[role="menuitem"][aria-current="true"]');
-      await expect(current).toHaveCount(1);
-      await expect(current).toHaveAttribute("href", expected.path);
+      if (expected.indexable) {
+        await expect(current).toHaveCount(1);
+        await expect(current).toHaveAttribute("href", expected.path);
+      } else {
+        await expect(current).toHaveCount(0);
+      }
 
       const korean = expected.htmlLang === "ko-KR";
       for (const { htmlLang, label, path } of targets) {
@@ -280,7 +293,9 @@ for (const group of localePageGroups) {
         await page.getByRole("button", { name: "Abrir menu", exact: true }).click();
         const mobile = page.locator(".site-mobile-menu.is-open:visible");
         const mobileMenu = await openLanguageMenu(mobile, "pt-BR", "Português");
-        await expect(mobileMenu.locator('[role="menuitem"][hreflang]')).toHaveCount(group.length);
+        await expect(mobileMenu.locator('[role="menuitem"][hreflang]')).toHaveCount(
+          switcherPages.length,
+        );
         for (const { htmlLang, path } of targets) {
           const link = mobileMenu.getByRole("menuitem", {
             name: portugueseLanguageNames[htmlLang],
@@ -295,31 +310,71 @@ for (const group of localePageGroups) {
   }
 }
 
+test("keeps Spanish and Portuguese out of the mobile public language menu", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mounted = page.waitForRequest("**/api/auth/get-session");
+  await page.goto(`${origin}/es/wechat-bot`);
+  await mounted;
+  await page.getByRole("button", { name: "Abrir el menú", exact: true }).click();
+  const mobile = page.locator(".site-mobile-menu.is-open:visible");
+  const menu = await openLanguageMenu(mobile, "es", "Español");
+  await expect(menu.getByRole("menuitem")).toHaveCount(4);
+  await expect(menu.getByRole("menuitem", { name: "Español", exact: true })).toHaveCount(0);
+  await expect(menu.getByRole("menuitem", { name: "Português", exact: true })).toHaveCount(0);
+  await expect(menu.getByRole("menuitem", { name: "中文", exact: true })).toHaveAttribute(
+    "href",
+    "/wechat-bot",
+  );
+  await expect(menu.getByRole("menuitem", { name: "English", exact: true })).toHaveAttribute(
+    "href",
+    "/en/wechat-bot",
+  );
+});
+
 for (const [suffix, selector, attribute, value] of [
   ["?interval=year#plan-year", "#plan-year", "aria-current", "true"],
   ["#estimate", ".pricing-estimate", "open", ""],
 ]) {
-  test(`preserves pricing state when switching to Spanish from /pricing${suffix}`, async ({
+  test(`preserves pricing state when switching to Japanese from /pricing${suffix}`, async ({
     page,
   }) => {
     const mounted = page.waitForRequest("**/api/auth/get-session");
     await page.goto(`${origin}/pricing${suffix}`);
     await mounted;
 
-    const target = `/es/pricing${suffix}`;
+    const target = `/ja/pricing${suffix}`;
     const menu = await openLanguageMenu(page, "zh-CN", "中文");
     const destinationMounted = appMounted(page, origin + target);
-    await selectLanguage(menu, { name: "Español", href: target, hreflang: "es" });
+    await selectLanguage(menu, { name: "日本語", href: target, hreflang: "ja-JP" });
     await destinationMounted;
     await expect(page).toHaveURL(`${origin}${target}`);
-    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    await expect(page.locator("html")).toHaveAttribute("lang", "ja-JP");
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Empieza gratis y pasa a Plus cuando necesites más",
+        name: "無料で始めて、必要に応じて Plus へ",
         exact: true,
       }),
     ).toBeVisible();
+    await expect(page.locator(selector)).toHaveAttribute(attribute, value);
+  });
+
+  test(`preserves pricing state when leaving a retired Spanish page${suffix}`, async ({
+    page,
+  }) => {
+    const mounted = page.waitForRequest("**/api/auth/get-session");
+    await page.goto(`${origin}/es/pricing${suffix}`);
+    await mounted;
+
+    const target = `/en/pricing${suffix}`;
+    const menu = await openLanguageMenu(page, "es", "Español");
+    await expect(menu.getByRole("menuitem", { name: "Español", exact: true })).toHaveCount(0);
+    await expect(menu.getByRole("menuitem", { name: "Português", exact: true })).toHaveCount(0);
+    const destinationMounted = appMounted(page, origin + target);
+    await selectLanguage(menu, { name: "English", href: target, hreflang: "en" });
+    await destinationMounted;
+    await expect(page).toHaveURL(`${origin}${target}`);
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.locator(selector)).toHaveAttribute(attribute, value);
   });
 }
@@ -2523,9 +2578,11 @@ test("serves the Japanese landing pages with localized chrome and English guide 
   await japaneseMounted;
   await expect(page.locator("h1")).toHaveText("WeChat ボットの作り方：まず経路を選ぶ");
   const jaMenu = await openLanguageMenu(page, "ja-JP", "日本語");
-  await expect(jaMenu.getByRole("menuitem", { name: "Español", exact: true })).toHaveAttribute(
+  await expect(jaMenu.getByRole("menuitem", { name: "Español", exact: true })).toHaveCount(0);
+  await expect(jaMenu.getByRole("menuitem", { name: "Português", exact: true })).toHaveCount(0);
+  await expect(jaMenu.getByRole("menuitem", { name: "한국어", exact: true })).toHaveAttribute(
     "href",
-    "/es/wechat-bot",
+    "/ko/wechat-bot",
   );
   await expect(jaMenu.getByRole("menuitem", { name: "中文", exact: true })).toHaveAttribute(
     "href",

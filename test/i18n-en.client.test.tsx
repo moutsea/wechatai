@@ -374,11 +374,15 @@ describe("published English pages", () => {
       "/pt/wechat-qwen",
     ].sort();
     expect(publishedLocalizedPaths().sort()).toEqual(expected);
+    const retired = expected.filter(
+      (path) => path === "/es" || path === "/pt" || path.startsWith("/es/") || path.startsWith("/pt/"),
+    );
+    expect(retired).toHaveLength(18);
     const sitemap = renderSitemap();
     const localized = [
       ...sitemap.matchAll(/<loc>https:\/\/wechatai\.app(\/(?:en|ja|ko|es|pt)[^<]*)<\/loc>/g),
     ].map(([, path]) => path);
-    expect(localized.sort()).toEqual(expected);
+    expect(localized.sort()).toEqual(expected.filter((path) => !retired.includes(path)));
   });
 
   it("lists both published DeepSeek tutorial links in the maintenance record", () => {
