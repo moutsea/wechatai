@@ -9,13 +9,6 @@ import {
 import { localizedHref } from "../src/client/locale";
 import { renderPublicPage } from "../src/client/prerender";
 
-/**
- * The only published pair with no English page. English compare pages keep
- * the Chinese comparison index; product needs to confirm whether that index
- * should be translated, removed, or left as the explicit exception.
- */
-const KNOWN_DOUBLE_MISSING: Record<string, true> = { "/compare": true };
-
 const NON_CONTENT_PREFIXES = [
   "/app",
   "/register",
@@ -76,9 +69,6 @@ describe("public content link language", () => {
             violations.push(`${pagePath} -> ${href} targets an unregistered ${target.locale} page`);
           continue;
         }
-        // An unprefixed link is the Chinese source. English is the final public
-        // fallback, so only the documented double-missing exception may stay there.
-        if (page.locale === "en" && KNOWN_DOUBLE_MISSING[path]) continue;
         violations.push(`${pagePath} -> ${href} has no ${page.locale} or English page`);
       }
     }

@@ -44,12 +44,14 @@ describe("prerendered English landing pages", () => {
         expect(html).toContain(content.comparison.note);
         const cell = content.comparison.rows.flatMap((row) => row.values).find(Boolean);
         if (cell) expect(html).toContain(cell);
-      }
-      if (content.comparison) {
         const doc = new DOMParser().parseFromString(rendered, "text/html");
         const related = doc.querySelector(".seopage-related");
-        expect(related?.querySelector('a[href="/compare"]')?.textContent).toBe("All comparisons");
-        expect(related?.querySelector('a[href="/en/compare"]')).toBeNull();
+        expect(doc.querySelector('a[href="/compare"], a[href="/en/compare"]')).toBeNull();
+        for (const other of [compareOfficial[0], compareOpenclaw[0], compareCommercial[0]]) {
+          if (other.path !== page.path) {
+            expect(related?.querySelector(`a[href="/en${other.path}"]`)).toBeTruthy();
+          }
+        }
       }
       // The pricing page belongs to T2: link it in English only once it is registered.
       const pricing = hasRegisteredTranslation("en", "/pricing")
