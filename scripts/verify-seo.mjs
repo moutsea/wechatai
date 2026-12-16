@@ -5,6 +5,13 @@ import { runnerImport } from "vite";
 import { AVAILABLE_LOCALES, DASHBOARD_PATH, DEFAULT_LOCALE, LOCALE_DEFINITIONS, localizedPath, splitLocalePath } from "../src/shared/i18n/index.ts";
 import { museGuide } from "../src/shared/muse-docs.ts";
 
+// GitHub displays .github/README.md ahead of the root README on the repository home page.
+await assert.rejects(
+  access(new URL("../.github/README.md", import.meta.url)),
+  { code: "ENOENT" },
+  "GitHub must display the root README with the WeChat AI link",
+);
+
 // Verify the actual deployable output; metadata-only tests cannot catch an empty SPA shell.
 const dir = new URL("../dist/client/", import.meta.url);
 const read = (name) => readFile(new URL(name, dir), "utf8");

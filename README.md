@@ -6,7 +6,7 @@
 
 自带模型 API，把日常对话、联网问答、个人助理和自己的 Agent 放进微信。
 
-[在线使用](https://wechatai.app) · [使用文档](https://wechatai.app/docs) · [插件协议](https://wechatai.app/developers/plugins) · [反馈问题](https://github.com/moutsea/wechatai/issues)
+[在线使用](https://wechatai.app) · [WeChat AI](https://wechatai.app/en/wechat-ai) · [使用文档](https://wechatai.app/docs) · [插件协议](https://wechatai.app/developers/plugins) · [反馈问题](https://github.com/moutsea/wechatai/issues)
 
 ![微伴 Wechatai](public/og-image.png)
 
