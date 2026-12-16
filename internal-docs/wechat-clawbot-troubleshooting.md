@@ -46,3 +46,9 @@
   - `pnpm exec playwright test --config test/browser/playwright.config.ts public-pages.spec.ts -g "renders ClawBot troubleshooting page after client mount|getting-started guide reaches step tutorials"`：4 个浏览器用例通过（两版客户端渲染与两版指南深链）。
 - 入口联验状态（W6）：待核对。远端 `main` 仍为 `7fb629d555f1910e0ec93e124c4907ff1edf0fa6`，远端分支未见 SEO-W6 交付分支；构建产物中英首页主导航仍只有首页/价格/文档/如何使用（Home/Pricing/Docs/How it works），首屏主推链接仍指向 Grok Bot，没有指向 `/wechat-ai`、`/en/wechat-ai` 的主推入口；页脚已有微信 AI 链接。按卡面要求不把页脚存在当作主推验收，待 W6 合入后重跑中英首页及桌面/移动主导航联验。
 - 剩余限制与验收边界：已做本地预渲染、SEO 校验、单元/客户端/浏览器测试（外部 API 使用既有 fake API），未做生产部署与生产 HTTP 验收；合并与部署由「部署与验收」负责。无微信投递或持久化变更。当前环境 Node `v22.18.0` 低于 `engines` 的 `>=22.19.0`（仅警告，相关检查均通过）。
+
+## PR #99 返工记录（2026-12-16）
+
+- 中英摘要由共用 SEO 模板渲染到 `.seopage-answer`。两处摘要源文案把待确认和扫码失败合并为重新取码条件，与连接页 `scanned` 状态和排障表冲突。摘要现在指引已扫码用户回手机微信确认，二维码过期或扫不出时回「微信连接」选中原链接重新取码再扫。
+- `pnpm test:client test/wechat-clawbot-troubleshooting.client.test.tsx` 通过两版正常公开路由验证渲染摘要。修前新增的中英两例失败，原有五例通过。修后七例通过。Lint 和类型检查通过。
+- W6 的 PR #98 在本次核对时仍开放，头提交 `d894ed3` 增加了两版首屏的微信 AI 链接，桌面和移动共用的 `NAV` 尚无此入口。待 W6 合入后，从 `/`、`/en` 联验首屏与两端主导航的同语言微信 AI 链接，并复验 ClawBot 排障入口和首页受保护的 SEO 字段。

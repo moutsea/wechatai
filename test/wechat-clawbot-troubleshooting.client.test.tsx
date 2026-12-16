@@ -44,6 +44,24 @@ const cases = [
 ] as const;
 
 describe("ClawBot entry and scan troubleshooting pages", () => {
+  it.each([
+    {
+      path: "/wechat-clawbot",
+      confirmation: /已扫码但待确认时，回到手机微信完成确认。/,
+      retry: /二维码过期或确实扫不出时，在「微信连接」选中原链接重新获取二维码再扫。/,
+    },
+    {
+      path: "/en/wechat-clawbot",
+      confirmation: /If you have scanned the code and confirmation is pending, complete it on your phone in WeChat\./,
+      retry: /If the QR code expires or cannot be scanned, select the original link under WeChat connection and generate a new QR code\./,
+    },
+  ])("$path distinguishes pending confirmation from a failed scan in its summary", (item) => {
+    const document = new DOMParser().parseFromString(renderPublicPage(item.path), "text/html");
+    const summary = document.querySelector(".seopage-answer")?.textContent ?? "";
+    expect(summary).toMatch(item.confirmation);
+    expect(summary).toMatch(item.retry);
+  });
+
   it.each(cases)("$path focuses on entry, missing entry, and scan failure", (item) => {
     const seo = getPageSeo(item.path);
     expect(seo.indexable).toBe(true);
