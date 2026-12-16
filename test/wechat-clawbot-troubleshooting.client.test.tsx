@@ -10,6 +10,13 @@ const cases = [
     overviewHref: "/wechat-ai",
     faqHref: "/docs/faq#no-reply",
     reconnectHref: "/docs/wechat-connection#reconnect",
+    qrFaq: "二维码过期或扫不出来，需要新建链接吗？",
+    qrRetry: {
+      confirm: /已扫码但待确认时，先回手机微信完成确认/,
+      regenerate: /二维码还有效但确实扫不出时，点击「重新生成二维码」/,
+      expired: /页面提示二维码已过期时，点击「获取二维码」/,
+      originalLink: /选中原链接/,
+    },
     markers: [
       /我 → 设置 → 功能 → 插件 → 微信 ClawBot/,
       /更新微信/,
@@ -29,6 +36,13 @@ const cases = [
     overviewHref: "/en/wechat-ai",
     faqHref: "/en/docs/faq#no-reply",
     reconnectHref: "/en/docs/wechat-connection#reconnect",
+    qrFaq: "The QR code expired or will not scan. Do I need a new link?",
+    qrRetry: {
+      confirm: /If you have scanned the code and confirmation is pending, finish confirming in WeChat on your phone first/,
+      regenerate: /If the QR code is still valid but will not scan, click “Generate new QR code”/,
+      expired: /If the page says the QR code has expired, click “Get QR code”/,
+      originalLink: /select the original link/i,
+    },
     markers: [
       /Me → Settings → Features → Plugins → WeChat ClawBot/,
       /fully quit and reopen/,
@@ -122,6 +136,24 @@ describe("ClawBot entry and scan troubleshooting pages", () => {
         answer: entry.acceptedAnswer.text,
       })),
     );
+  });
+
+  it.each(cases)("$path gives the correct action for each QR code state", (item) => {
+    const document = new DOMParser().parseFromString(renderPublicPage(item.path), "text/html");
+    const faq = [...document.querySelectorAll("#faq details")].find(
+      (details) => details.querySelector("summary")?.textContent === item.qrFaq,
+    );
+    const surfaces = {
+      FAQ: faq?.querySelector("p")?.textContent ?? "",
+      "step four": document.querySelector(".seopage-steps > li:nth-child(4) small")?.textContent ?? "",
+    };
+
+    for (const [surface, copy] of Object.entries(surfaces)) {
+      expect.soft(copy, surface).toMatch(item.qrRetry.confirm);
+      expect.soft(copy, surface).toMatch(item.qrRetry.regenerate);
+      expect.soft(copy, surface).toMatch(item.qrRetry.expired);
+      expect.soft(copy, surface).toMatch(item.qrRetry.originalLink);
+    }
   });
 
   it("keeps the bilingual page alternates and llms summary aligned", () => {

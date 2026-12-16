@@ -39,8 +39,8 @@ const content: SeoPage = {
       text: "In phone WeChat, open Plugins → WeChat ClawBot and use Scan, or open Details → Connect a new OpenClaw. Scan the QR code and confirm on the phone. If WeChat shows a number, enter it on the Wechatai page and submit.",
     },
     {
-      title: "Generate a new code after expiry or failure",
-      text: "If the QR code expires, cannot be scanned, or binding does not finish, return to WeChat connection, select the original link, and generate a new QR code. Old codes and screenshots cannot be reused. Continue with the scan-failure checks below if it still fails.",
+      title: "Check the scan status",
+      text: "If you have scanned the code and confirmation is pending, finish confirming in WeChat on your phone first. If you need to scan again, select the original link under WeChat connection. If the QR code is still valid but will not scan, click “Generate new QR code”. If the page says the QR code has expired, click “Get QR code”. Scan the new code. Old QR codes and screenshots cannot be reused. Continue with the scan-failure checks below if it still fails.",
     },
   ],
   sections: [
@@ -73,8 +73,8 @@ The entry is rolled out by WeChat in batches at the account level: on the same W
       title: "What to do when scanning fails or the QR code expires",
       body: `| What you see | What to do |
 | --- | --- |
-| The page says “QR code expired”, or the code has been displayed for a while | Under [WeChat connection](/app/wechat), select the original link, click Get QR code to generate a new code, then scan again inside the WeChat ClawBot plugin. Old QR codes and screenshots cannot be reused, and you do not need to create a new link. |
-| The phone does not react or cannot recognize the code | Make sure the full QR code is visible and the screen is bright enough, then adjust the distance and retry. When displaying the code on another device, avoid glare or cropping. If it still fails, generate a new code on the page. |
+| The page says the QR code has expired | Under [WeChat connection](/app/wechat), select the original link, click Get QR code to generate a new code, then scan again inside the WeChat ClawBot plugin. Old QR codes and screenshots cannot be reused, and you do not need to create a new link. |
+| The QR code is still valid but will not scan | Make sure the full QR code is visible and the screen is bright enough, then adjust the distance and retry. When displaying the code on another device, avoid glare or cropping. If it still fails, click “Generate new QR code” on the original link. |
 | The page stays at “Scanned, confirm on your phone” | Complete the confirmation on phone WeChat; the page does not show Connected until confirmation is finished. |
 | The ordinary Scan or camera scan does not open binding | Close the ordinary scanner and use Scan or Details → Connect a new OpenClaw inside Plugins → WeChat ClawBot. Wechatai can bind only through the plugin entry. |
 | You switched WeChat accounts or authorization expired | Use the WeChat account you plan to use every day. If authorization has expired or the connection has expired, select the original link under [WeChat connection](/app/wechat) and generate a new QR code to scan again. |
@@ -105,7 +105,7 @@ The entry is rolled out by WeChat in batches at the account level: on the same W
     {
       question: "The QR code expired or will not scan. Do I need a new link?",
       answer:
-        "No. Under WeChat connection, select the original link, click Get QR code to generate a new code, and scan again. Old QR codes and screenshots cannot be reused. If the page says Scanned, confirm on your phone, finish the confirmation on the phone first.",
+        "No. If you have scanned the code and confirmation is pending, finish confirming in WeChat on your phone first. If you need to scan again, select the original link under WeChat connection. If the QR code is still valid but will not scan, click “Generate new QR code”. If the page says the QR code has expired, click “Get QR code”. Scan the new code. Old QR codes and screenshots cannot be reused.",
     },
     {
       question: "Do I need a model or API key before scanning?",
