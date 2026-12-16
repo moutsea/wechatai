@@ -687,7 +687,7 @@ export function PluginConfiguration({
                             {pageCopy["查看云端任务"]}
                           </Link>
                           {" · "}
-                          <Link to={locale === "en" ? localizedHref(locale, "/docs/cloud-agent") : "/docs/cloud-agent"}>{pageCopy["使用指南"]}</Link>
+                          <Link to={localizedHref(locale, "/docs/cloud-agent")}>{pageCopy["使用指南"]}</Link>
                         </dd>
                       </div>
                       <div>

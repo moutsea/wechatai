@@ -39,8 +39,8 @@ describe("published Korean pages", () => {
     const header = document.querySelector(".site-header-nav");
     expect(header?.querySelector('a[href="/ko"]')?.textContent).toBe("홈");
     expect(header?.querySelector('a[href="/ko/pricing"]')?.textContent).toBe("가격");
-    // /ko/docs is not registered, so the header keeps the real Chinese URL.
-    expect(header?.querySelector('a[href="/docs"]')?.textContent).toBe("문서");
+    // /ko/docs is not registered, so the header falls back to the English docs page.
+    expect(header?.querySelector('a[href="/en/docs"]')?.textContent).toBe("문서");
     expect(header?.querySelector('a[href="/ko#how"]')).not.toBeNull();
 
     const image = document.querySelector(".hero-connections img");
@@ -186,7 +186,7 @@ describe("published Korean pages", () => {
       "연결 조건을 확인하고 위챗 AI 설정을 시작하세요",
     );
     expect(document.querySelector('.seopage-related a[href="/ko/wechat-deepseek"]')).not.toBeNull();
-    expect(document.querySelector('.seopage-related a[href="/wechat-gpt"]')).not.toBeNull();
+    expect(document.querySelector('.seopage-related a[href="/en/wechat-gpt"]')).not.toBeNull();
     expect(document.querySelector('.seopage-hero a[href="/ko/pricing#estimate"]')).not.toBeNull();
     expect(document.querySelectorAll("#faq details")).toHaveLength(6);
     expect(document.querySelector("#faq summary")?.textContent).toContain(
@@ -228,7 +228,7 @@ describe("published Korean pages", () => {
       "DeepSeek 위챗 가이드 보기",
     );
     expect(document.querySelector(".seopage-actions a")?.getAttribute("href")).toBe(
-      "/docs/deepseek-in-wechat",
+      "/en/docs/deepseek-in-wechat",
     );
     const pricing = document.querySelector('.seopage-actions a[href="/ko/pricing#estimate"]');
     expect(pricing?.textContent).toBe("먼저 사용 비용 예측");

@@ -47,7 +47,7 @@ describe("published Spanish pages", () => {
     const header = document.querySelector(".site-header-nav");
     expect(header?.querySelector('a[href="/es"]')?.textContent).toBe("Inicio");
     expect(header?.querySelector('a[href="/es/pricing"]')?.textContent).toBe("Precios");
-    expect(header?.querySelector('a[href="/docs"]')?.textContent).toBe("Documentación");
+    expect(header?.querySelector('a[href="/en/docs"]')?.textContent).toBe("Documentación");
     expect(header?.querySelector('a[href="/es#how"]')).not.toBeNull();
 
     const footer = document.querySelector(".landing-footer");
@@ -57,7 +57,7 @@ describe("published Spanish pages", () => {
     expect(footer?.querySelector('a[href="/es/wechat-ai"]')?.textContent).toBe(
       "Asistente de IA para WeChat",
     );
-    expect(footer?.querySelector('a[href="/docs"]')?.textContent).toBe(
+    expect(footer?.querySelector('a[href="/en/docs"]')?.textContent).toBe(
       "Documentación y tutoriales",
     );
     expect(footer?.querySelector(".landing-footer-title")?.textContent).toBe("Producto");
@@ -132,16 +132,16 @@ describe("published Spanish pages", () => {
       label: "Usar DeepSeek en WeChat",
     });
     expect(related).toContainEqual({ href: "/es/pricing", label: "Precios y cuota gratuita" });
-    expect(related).toContainEqual({ href: "/wechat-gpt", label: "Usar GPT en WeChat" });
+    expect(related).toContainEqual({ href: "/en/wechat-gpt", label: "Usar GPT en WeChat" });
     expect(related).toContainEqual({
-      href: "/docs/getting-started",
+      href: "/en/docs/getting-started",
       label: "Guía de inicio",
     });
 
     const deepseek = parse("/es/wechat-deepseek");
     expect(deepseek.querySelector('a[href="/es/pricing#estimate"]')).not.toBeNull();
     expect(deepseek.querySelector('a[href="/es/pricing"]')).not.toBeNull();
-    expect(deepseek.querySelector('a[href="/docs/deepseek-in-wechat"]')).not.toBeNull();
+    expect(deepseek.querySelector('a[href="/en/docs/deepseek-in-wechat"]')).not.toBeNull();
   });
 
   it("renders the not-found page for unregistered Spanish paths", () => {

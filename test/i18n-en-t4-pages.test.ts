@@ -93,7 +93,7 @@ describe("English remaining landing pages", () => {
     }
   });
 
-  it("keeps executable commands verbatim and related destinations unchanged", () => {
+  it("keeps executable commands verbatim and preserves related destinations with an English comparison route", () => {
     for (const translation of translations) {
       const source = SEO_PAGES.find((page) => page.path === translation.path)!;
       expect(
@@ -103,7 +103,11 @@ describe("English remaining landing pages", () => {
       expect(
         translation.content?.related.map((link) => link.href),
         translation.path,
-      ).toEqual(source.related.map((link) => link.href));
+      ).toEqual(
+        source.related
+          .map((link) => link.href)
+          .filter((href) => !(COMPARE_PATHS.includes(translation.path) && href === "/compare")),
+      );
     }
   });
 

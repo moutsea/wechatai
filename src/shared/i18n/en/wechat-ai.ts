@@ -142,7 +142,7 @@ Wechatai is an MIT-licensed open-source project with public code, and you can al
 
 Check four things together: **whether the model can be replaced, whether fees are separate, who sees the data, and whether the access channel and account rules are acceptable**. Open source or hosted alone does not tell you the risk.
 
-Wechatai is the fourth approach and uses the official WeChat ClawBot plugin channel. It supports OpenAI Chat Completions, OpenAI Responses, and Anthropic Messages. Protocol compatibility does not mean every model, tool, or attachment works; verify the specific model with your key, account, and upstream endpoint. See [Data flow and privacy boundaries](#privacy). Pair-by-pair differences are in [WeChat AI comparisons](/compare), and account risk is in [can using AI in WeChat get my account banned](/wechat-ai-ban-risk). If you have not chosen an access route yet, see [how to build a WeChat bot: choose the route first](/wechat-bot).`,
+Wechatai is the fourth approach and uses the official WeChat ClawBot plugin channel. It supports OpenAI Chat Completions, OpenAI Responses, and Anthropic Messages. Protocol compatibility does not mean every model, tool, or attachment works; verify the specific model with your key, account, and upstream endpoint. See [Data flow and privacy boundaries](#privacy) and [can using AI in WeChat get my account banned](/wechat-ai-ban-risk). If you have not chosen an access route yet, see [how to build a WeChat bot: choose the route first](/wechat-bot).`,
     },
     {
       id: "image",
@@ -243,7 +243,6 @@ The full data scope and deletion entries are in the [privacy policy](/privacy); 
     { label: "How the WeChat ClawBot plugin works", href: "/wechat-clawbot" },
     { label: "Can using AI in WeChat get my account banned?", href: "/wechat-ai-ban-risk" },
     { label: "WeChat AI with your own API key", href: "/bring-your-own-api-key" },
-    { label: "WeChat AI comparisons", href: "/compare" },
     { label: "Image understanding and generation", href: "/docs/image-generation" },
     { label: "Roleplay and personas", href: "/docs/roleplay" },
     { label: "Privacy policy", href: "/privacy" },

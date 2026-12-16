@@ -286,7 +286,7 @@ export function LandingSteps({ startAction }: { startAction: ReactNode }) {
       </div>
       <p className="steps-alternatives">
         {copy.alternativesPrefix}
-        <Link to="/wechat-agent">{copy.alternativesAgent}</Link>
+        <Link to={localizedHref(locale, "/wechat-agent")}>{copy.alternativesAgent}</Link>
         {copy.alternativesMiddle}
         <Link to={localizedHref(locale, "/docs/notifications")}>
           {copy.alternativesNotifications}

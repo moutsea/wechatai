@@ -101,12 +101,12 @@ describe("published Japanese pages", () => {
     },
   );
 
-  it("localizes the homepage shell and prefixes only registered targets", () => {
+  it("localizes the homepage shell and falls back to English for unpublished targets", () => {
     const document = parse("/ja");
     const header = document.querySelector(".site-header-nav");
     expect(header?.querySelector('a[href="/ja"]')?.textContent).toBe("ホーム");
     expect(header?.querySelector('a[href="/ja/pricing"]')?.textContent).toBe("料金");
-    expect(header?.querySelector('a[href="/docs"]')?.textContent).toBe("ドキュメント");
+    expect(header?.querySelector('a[href="/en/docs"]')?.textContent).toBe("ドキュメント");
     expect(header?.querySelector('a[href="/ja#how"]')).not.toBeNull();
 
     const switcher = document.querySelector(".site-language");
@@ -121,10 +121,11 @@ describe("published Japanese pages", () => {
     expect(footer?.querySelector('a[href="/ja/pricing"]')?.textContent).toBe(
       "料金と無料クレジット",
     );
-    expect(footer?.querySelector('a[href="/docs"]')?.textContent).toBe(
+    expect(footer?.querySelector('a[href="/en/docs"]')?.textContent).toBe(
       "ドキュメントとチュートリアル",
     );
-    expect(footer?.querySelector('a[href="/terms"]')).not.toBeNull();
+    expect(footer?.querySelector('a[href="/en/terms"]')).not.toBeNull();
+    expect(footer?.querySelector('a[href="/en/privacy"]')).not.toBeNull();
   });
 
   it("keeps prices in CNY and links the registered pricing routes with query and fragment", () => {
@@ -264,8 +265,8 @@ describe("published Japanese pages", () => {
     );
     expect(document.body.textContent).not.toMatch(CHINESE_RESIDUE);
 
-    // Chinese guides stay on their unprefixed paths; only the registered pages get a prefix.
-    const guide = document.querySelector('.seopage-prose a[href="/docs/deepseek-in-wechat"]');
+    // Japanese guides fall back to the same English page, never to Chinese.
+    const guide = document.querySelector('.seopage-prose a[href="/en/docs/deepseek-in-wechat"]');
     if (path === "/ja/wechat-deepseek") expect(guide).not.toBeNull();
     expect(document.querySelector('[href="/ja/docs"]')).toBeNull();
 

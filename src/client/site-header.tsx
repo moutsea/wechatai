@@ -6,7 +6,7 @@ import { useAuth } from "./auth";
 import { LoadErrorBoundary, reloadPage } from "./load-error-boundary";
 import { LanguageSwitcher } from "./language-switcher";
 import { localizedHref, useLocale } from "./locale";
-import { DEFAULT_LOCALE, hasRegisteredTranslation, localizedPath, type Locale } from "../shared/i18n";
+import { DEFAULT_LOCALE, type Locale } from "../shared/i18n";
 import { headerCopy as headerCopyKo, navLabels as navLabelsKo } from "../shared/i18n/ko/copy/site-header";
 import { headerCopy as headerCopyJa } from "../shared/i18n/ja/copy/site-header";
 import { headerCopy as headerCopyPt, navLabels as navLabelsPt } from "../shared/i18n/pt/copy/site-header";
@@ -131,22 +131,12 @@ export function SiteHeader({ active, extra }: SiteHeaderProps) {
   const [open, setOpen] = useState(false);
   const menuId = useId();
 
-  // Prefer the translated target only when that exact page is published;
-  // otherwise keep the existing Chinese link instead of producing a 404 prefix.
-  const localeHref = (to: string) => {
-    if (locale === DEFAULT_LOCALE) return to;
-    const [targetPath, targetHash] = to.split("#");
-    const base = targetPath || "/";
-    if (!hasRegisteredTranslation(locale, base)) return to;
-    return `${localizedPath(locale, base)}${targetHash ? `#${targetHash}` : ""}`;
-  };
-
   const links = (
     <>
       {NAV.map((item) => (
         <Link
           key={item.to}
-          to={localeHref(item.to)}
+          to={localizedHref(locale, item.to)}
           aria-current={current === item.match ? "page" : undefined}
         >
           {item[navLabelKey]}
@@ -176,7 +166,7 @@ export function SiteHeader({ active, extra }: SiteHeaderProps) {
           <span className="visually-hidden" role="alert">
             {copy.menuFailed}
           </span>
-          <a href={localeHref("/app")}>{copy.workspaceFallback}</a>
+          <a href={localizedHref(locale, "/app")}>{copy.workspaceFallback}</a>
           <button
             type="button"
             className="icon-button"
@@ -191,7 +181,7 @@ export function SiteHeader({ active, extra }: SiteHeaderProps) {
     >
       <Suspense
         fallback={
-          <Link className="button small" to={localeHref("/app")}>
+          <Link className="button small" to={localizedHref(locale, "/app")}>
             {copy.workspace}
           </Link>
         }
@@ -212,7 +202,7 @@ export function SiteHeader({ active, extra }: SiteHeaderProps) {
   return (
     <header className="site-header">
       <div className="site-header-inner">
-        <Link to={localeHref("/")}>
+        <Link to={localizedHref(locale, "/")}>
           <SiteBrand latin={latin} />
           <span className="visually-hidden">{copy.home}</span>
         </Link>
@@ -250,7 +240,7 @@ export function SiteHeader({ active, extra }: SiteHeaderProps) {
         {NAV.map((item) => (
           <Link
             key={item.to}
-            to={localeHref(item.to)}
+            to={localizedHref(locale, item.to)}
             aria-current={current === item.match ? "page" : undefined}
           >
             {item[navLabelKey]}

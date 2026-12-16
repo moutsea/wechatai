@@ -212,7 +212,7 @@ describe("published English pages", () => {
       "Estimate your text usage first",
     );
     expect(document.querySelector(".seopage-related h2")?.textContent).toBe("Continue exploring");
-    expect(document.querySelector('.seopage-related a[href="/wechat-muse"]')?.textContent).toContain(
+    expect(document.querySelector('.seopage-related a[href="/en/wechat-muse"]')?.textContent).toContain(
       "Muse managed assistant for WeChat",
     );
     expect(document.querySelector('.pricing-breadcrumb a[href="/en"]')?.textContent).toBe("Home");
