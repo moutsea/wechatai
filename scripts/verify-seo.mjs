@@ -13,6 +13,18 @@ const {
 } = await runnerImport(fileURLToPath(new URL("./locale-expectations.ts", import.meta.url)));
 const localeByPath = new Map(localePageGroups.flat().map((page) => [page.path, page]));
 const publicPaths = [...localeByPath.keys()];
+const englishInventoryFile = "internal-docs/英文核心页维护清单.md";
+const englishInventory = await readFile(new URL(`../${englishInventoryFile}`, import.meta.url), "utf8");
+// Both maintained and frozen pages belong in the public registry and sitemap.
+const englishInventoryPaths = Array.from(
+  englishInventory.matchAll(/^\| +`(\/en(?:\/[a-z0-9-]+)*)` +\| +(?:核心|停更) +\|/gm),
+  ([, path]) => path,
+);
+assert.deepEqual(
+  publicPaths.filter((path) => splitLocalePath(path)?.locale === "en").sort(),
+  englishInventoryPaths.sort(),
+  `English public paths must match ${englishInventoryFile}. Register only listed core pages and preserve listed frozen URLs.`,
+);
 const dashboardLocales = new Map(
   AVAILABLE_LOCALES.filter((locale) => locale !== DEFAULT_LOCALE).map((locale) => [
     localizedPath(locale, DASHBOARD_PATH), LOCALE_DEFINITIONS[locale].htmlLang,
