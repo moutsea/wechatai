@@ -22,7 +22,7 @@ const localeByPath = new Map(localePageGroups.flat().map((page) => [page.path, p
 const publicPaths = [...localeByPath.keys()];
 const englishInventoryFile = "internal-docs/英文核心页维护清单.md";
 const englishInventory = await readFile(new URL(`../${englishInventoryFile}`, import.meta.url), "utf8");
-// Both maintained and frozen pages belong in the public registry and sitemap.
+// Both maintained and frozen pages belong in the public registry, including noindex frozen URLs.
 const englishInventoryPaths = Array.from(
   englishInventory.matchAll(/^\| +`(\/en(?:\/[a-z0-9-]+)*)` +\| +(?:核心|停更) +\|/gm),
   ([, path]) => path,
