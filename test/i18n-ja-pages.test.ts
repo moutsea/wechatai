@@ -125,14 +125,40 @@ describe("Japanese landing pages", () => {
     expect(getPageSeo("/ja/docs").indexable).toBe(false);
   });
 
-  it("localizes only links whose page has a registered translation", () => {
+  it("prefers the current language, then the same English page, and preserves suffixes", () => {
     registerTranslations("ja", translations, "T7 fixture");
+    registerTranslations(
+      "en",
+      [
+        {
+          path: "/docs/commands",
+          title: "WeChat command reference | Wechatai",
+          description: "Commands for models, plugins and sessions.",
+          updatedAt: "2026-11-20",
+        },
+        {
+          path: "/wechat-claude",
+          title: "Connect Claude to WeChat | Wechatai",
+          description: "Connect Claude to WeChat with an Anthropic API key.",
+          updatedAt: "2026-11-20",
+        },
+      ],
+      "T7 English fallback fixture",
+    );
+
     expect(localizedHref("ja", "/wechat-bot")).toBe("/ja/wechat-bot");
     expect(localizedHref("ja", "/wechat-ai#cost")).toBe("/ja/wechat-ai#cost");
     expect(localizedHref("ja", "/wechat-claude?from=guide#long-context")).toBe(
-      "/wechat-claude?from=guide#long-context",
+      "/en/wechat-claude?from=guide#long-context",
     );
-    expect(localizedHref("ja", "/docs/commands")).toBe("/docs/commands");
+    expect(localizedHref("ja", "/docs/commands?ref=footer#flags")).toBe(
+      "/en/docs/commands?ref=footer#flags",
+    );
+    // Neither language publishes the target: keep the source path, not a made-up prefix.
+    expect(localizedHref("ja", "/docs/unknown")).toBe("/docs/unknown");
+    // Workspace routes never fall back across languages.
+    expect(localizedHref("ja", "/app/tasks/task-1")).toBe("/app/tasks/task-1");
+    expect(localizedHref("ja", "/register")).toBe("/register?returnTo=%2Fja%2Fapp");
     expect(localizedHref("zh-CN", "/wechat-bot")).toBe("/wechat-bot");
   });
 });

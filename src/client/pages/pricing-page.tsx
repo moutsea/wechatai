@@ -88,8 +88,8 @@ export function PricingPage({ page, children }: { page: SeoPage; children?: Reac
             <CostEstimator />
           </details>
           <p className="pricing-help">
-            <Link to="/contact">{copy.help}</Link>
-            <Link to="/terms">{copy.terms}</Link>
+            <Link to={localizedPublicHref(locale, "/contact")}>{copy.help}</Link>
+            <Link to={localizedPublicHref(locale, "/terms")}>{copy.terms}</Link>
           </p>
         </section>
         <SeoRelated links={content.related} />

@@ -196,6 +196,22 @@ export function hasRegisteredTranslation(locale: Locale, path: string): boolean 
   return registeredTranslation(locale, path) !== undefined;
 }
 
+/**
+ * Public content link destination: the current language when that exact page
+ * is published, otherwise the same page in English.
+ *
+ * Returns undefined when neither exists. Callers must keep the original
+ * source path in that case instead of inventing a URL or silently assuming a
+ * Chinese fallback is acceptable.
+ */
+export function localizedContentPath(locale: Locale, path: string): string | undefined {
+  if (locale === DEFAULT_LOCALE) return normalizePath(path);
+  if (hasRegisteredTranslation(locale, path)) return localizedPath(locale, path);
+  if (locale !== "en" && hasRegisteredTranslation("en", path))
+    return localizedPath("en", path);
+  return undefined;
+}
+
 export function registeredTranslationsForPath(path: string): readonly RegisteredTranslation[] {
   const normalized = normalizePath(path);
   return AVAILABLE_LOCALES.flatMap((locale) => {

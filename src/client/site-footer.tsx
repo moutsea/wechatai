@@ -3,12 +3,7 @@ import { ChevronDown } from "lucide-react";
 import { SiteBrand } from "./site-header";
 import { DOC_TUTORIALS, docPath } from "../shared/docs";
 import { AGENT_MARKDOWN_PATHS } from "../shared/agent-doc-paths";
-import {
-  DEFAULT_LOCALE,
-  hasRegisteredTranslation,
-  localizedPath,
-  type Locale,
-} from "../shared/i18n";
+import { DEFAULT_LOCALE, type Locale } from "../shared/i18n";
 import {
   footerCopy as footerCopyKo,
   groupLabels as groupLabelsKo,
@@ -25,7 +20,7 @@ import {
   linkLabels as linkLabelsPt,
   tutorialLabels as tutorialLabelsPt,
 } from "../shared/i18n/pt/copy/site-footer";
-import { useLocale } from "./locale";
+import { localizedHref, useLocale } from "./locale";
 
 const footerLabel = (article: { title: string; navTitle?: string }) =>
   article.navTitle ?? article.title;
@@ -288,15 +283,6 @@ const quickLinks: FooterLink[] = [
   es: "Código abierto en GitHub",
   },
 ];
-
-/** Only registered localized pages get a prefix; other links stay real. */
-function localizedHref(locale: Locale, href: string) {
-  if (locale === DEFAULT_LOCALE) return href;
-  const [beforeHash, hash] = href.split("#");
-  const base = beforeHash || "/";
-  if (!hasRegisteredTranslation(locale, base)) return href;
-  return `${localizedPath(locale, base)}${hash ? `#${hash}` : ""}`;
-}
 
 function FooterLinks({ links, label }: { links: FooterLink[]; label: LabelKey }) {
   const { locale } = useLocale();
