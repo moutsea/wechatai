@@ -5,6 +5,13 @@ import { runnerImport } from "vite";
 import { AVAILABLE_LOCALES, DASHBOARD_PATH, DEFAULT_LOCALE, LOCALE_DEFINITIONS, localizedPath, splitLocalePath } from "../src/shared/i18n/index.ts";
 import { museGuide } from "../src/shared/muse-docs.ts";
 
+// GitHub displays .github/README.md ahead of the root README on the repository home page.
+await assert.rejects(
+  access(new URL("../.github/README.md", import.meta.url)),
+  { code: "ENOENT" },
+  "GitHub must display the root README with the WeChat AI link",
+);
+
 // Verify the actual deployable output; metadata-only tests cannot catch an empty SPA shell.
 const dir = new URL("../dist/client/", import.meta.url);
 const read = (name) => readFile(new URL(name, dir), "utf8");
@@ -120,7 +127,7 @@ const landingPages = [
   [
     "wechat-clawbot.html",
     "https://wechatai.app/wechat-clawbot",
-    "微信 ClawBot 插件：入口、绑定与不回复排查",
+    "微信 ClawBot 找不到入口或扫码失败怎么排查",
   ],
   [
     "wechat-muse.html",
@@ -325,12 +332,64 @@ for (const [file, marker] of [
   assert(!html.includes("这个页面没有找到。"), `${file}: not the 404 page`);
 }
 
-const englishClawbot = await read("en/wechat-clawbot.html");
-assert.match(
-  englishClawbot.match(/<ul class="seopage-highlights">.*?<\/ul>/s)?.[0] ?? "",
-  /Binding takes about 30 seconds/,
-  "ClawBot: binding duration, not link expiry",
-);
+for (const [
+  file,
+  heading,
+  faqHref,
+  reconnectHref,
+  overviewHref,
+  markers,
+] of [
+  [
+    "wechat-clawbot.html",
+    "微信 ClawBot 找不到入口或扫码失败怎么排查",
+    "/docs/faq#no-reply",
+    "/docs/wechat-connection#reconnect",
+    "/wechat-ai",
+    [/插件内扫码/, /用手机浏览微伴时/, /重新获取/],
+  ],
+  [
+    "en/wechat-clawbot.html",
+    "WeChat ClawBot entry missing or QR scan failing: how to troubleshoot",
+    "/en/docs/faq#no-reply",
+    "/en/docs/wechat-connection#reconnect",
+    "/en/wechat-ai",
+    [
+      /scan and confirm it inside WeChat ClawBot/,
+      /browsing Wechatai on your phone/,
+      /generate a new QR code/,
+    ],
+  ],
+]) {
+  const html = await read(file);
+  const canonicalPath = file === "wechat-clawbot.html" ? "/wechat-clawbot" : "/en/wechat-clawbot";
+  assert(html.includes(`<h1>${heading}</h1>`), `${file}: troubleshooting heading`);
+  for (const id of ["entry", "missing", "scan", "scan-fail", "no-reply"]) {
+    assert(html.includes(`id="${id}"`), `${file}: section ${id}`);
+  }
+  const noReply = html.match(/<section id="no-reply">[\s\S]*?<\/section>/)?.[0] ?? "";
+  assert(noReply.includes(`href="${faqHref}"`), `${file}: no-reply links to same-language FAQ`);
+  assert(
+    noReply.includes(`href="${reconnectHref}"`),
+    `${file}: no-reply links to same-language connection troubleshooting`,
+  );
+  assert(!noReply.includes("<table"), `${file}: no-reply stays a short pointer`);
+  assert(
+    html.includes(`class="seopage-related"`) && html.includes(`href="${overviewHref}"`),
+    `${file}: same-language WeChat AI overview link`,
+  );
+  for (const marker of markers) {
+    assert(marker.test(html), `${file}: troubleshooting content ${marker}`);
+  }
+  assert(
+    html.includes('content="index, follow, max-image-preview:large"'),
+    `${file}: indexable troubleshooting page`,
+  );
+  assert(
+    html.includes(`rel="canonical" href="https://wechatai.app${canonicalPath}"`),
+    `${file}: self canonical`,
+  );
+}
 
 const englishClawbotModels = await read("en/wechat-clawbot-models.html");
 assert.deepEqual(
@@ -365,6 +424,65 @@ assert.match(
 );
 
 const englishWechatAi = await read("en/wechat-ai.html");
+// Both language homepages lead from the first screen to their own WeChat AI overview.
+for (const [file, href, label, grokHref, grokLabel] of [
+  ["index.html", "/wechat-ai", "微信 AI 接入指南", "/wechat-grok-bot", "接入自己的 Grok Bot"],
+  [
+    "en.html",
+    "/en/wechat-ai",
+    "WeChat AI setup guide",
+    "/en/wechat-grok-bot",
+    "Connect your own Grok Bot",
+  ],
+]) {
+  const html = await read(file);
+  const heroLinks = html.match(/<p class="hero-link">(.*?)<\/p>/s)?.[0] ?? "";
+  assert(heroLinks.includes(`href="${href}"`), `${file}: WeChat AI hero link`);
+  assert(heroLinks.includes(label), `${file}: WeChat AI hero label`);
+  assert(heroLinks.includes(`href="${grokHref}"`), `${file}: Grok Bot hero link kept`);
+  assert(heroLinks.includes(grokLabel), `${file}: Grok Bot hero label kept`);
+}
+// New body links point to the same-language overview; the Grok, risk and comparison pages
+// already linked to its #options and #privacy sections before this change.
+for (const [file, href, label] of [
+  ["wechat-deepseek.html", "/wechat-ai", "微信 AI 接入指南"],
+  ["en/wechat-deepseek.html", "/en/wechat-ai", "WeChat AI setup guide"],
+  ["docs/getting-started.html", "/wechat-ai", "微信 AI 接入指南"],
+  ["en/docs/getting-started.html", "/en/wechat-ai", "WeChat AI setup guide"],
+]) {
+  const html = await read(file);
+  assert(
+    new RegExp(`<a\\b[^>]*\\bhref="${href}"[^>]*>${label}</a>`).test(html),
+    `${file}: WeChat AI overview body link`,
+  );
+}
+for (const [file, answerLead, firstQuestion] of [
+  ["wechat-ai.html", "微信 AI 指的是在微信内直接调用大模型", "微信 AI 是微信官方功能吗？"],
+  [
+    "en/wechat-ai.html",
+    "WeChat AI means calling a large language model directly inside WeChat",
+    "Is WeChat AI an official WeChat feature?",
+  ],
+]) {
+  const html = await read(file);
+  assert(html.includes(answerLead), `${file}: direct answer defines WeChat AI`);
+  const faqSection = html.match(/<section[^>]+id="faq"[^>]*>.*?<\/section>/s)?.[0] ?? "";
+  assert(faqSection.includes(firstQuestion), `${file}: visible FAQ first question`);
+  const faqGraph = JSON.parse(
+    html.match(/<script type="application\/ld\+json" data-seo>(.*?)<\/script>/)[1],
+  )["@graph"].find((item) => item["@type"] === "FAQPage");
+  assert(faqGraph, `${file}: FAQPage structured data`);
+  assert.equal(
+    [...faqSection.matchAll(/<details\b/g)].length,
+    faqGraph.mainEntity.length,
+    `${file}: visible FAQ count matches JSON-LD`,
+  );
+  assert.equal(faqGraph.mainEntity[0].name, firstQuestion, `${file}: FAQPage first question`);
+  assert(
+    faqSection.includes(faqGraph.mainEntity[0].acceptedAnswer.text),
+    `${file}: visible FAQ answer matches JSON-LD`,
+  );
+}
 const aiDescription = englishWechatAi.match(/<meta name="description" content="([^"]+)"/)?.[1];
 assert(aiDescription, "WeChat AI: English meta description");
 assert.match(aiDescription, /Xiaowei uses your own model/, "WeChat AI: bring-your-own model");

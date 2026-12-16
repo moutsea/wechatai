@@ -67,6 +67,16 @@ describe("public plugin developer resources", () => {
     }
   });
 
+  it("keeps the internal WeChat AI link-weight document out of public discovery", async () => {
+    for (const path of ["/llms.txt", LLMS_FULL_PATH, "/api/docs", PLUGIN_MARKDOWN_PATH]) {
+      const response = await request(path, undefined, {} as Env);
+      const text = await response.text();
+      expect(text, path).not.toMatch(
+        /主入口与内链权重|e977b362|wechat-ai-49c|首屏与正文链接共用一份目标清单/,
+      );
+    }
+  });
+
   it("returns real Markdown and plain discovery text instead of a login page or SPA", async () => {
     const markdown = await request(PLUGIN_MARKDOWN_PATH, undefined, {} as Env);
     expect(markdown.headers.get("content-type")).toBe("text/markdown; charset=utf-8");

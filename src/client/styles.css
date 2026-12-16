@@ -2725,6 +2725,10 @@ code {
   max-width: 560px;
 }
 .landing-copy > p.hero-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
   margin-top: 12px;
   font-size: var(--text-sm);
   line-height: 1.8;
