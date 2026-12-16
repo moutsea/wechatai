@@ -26,3 +26,23 @@
 评估阶段已静态核对双语数据、`test/i18n-en.client.test.tsx`、`test/browser/public-pages.spec.ts` 的锚点契约及构建断言。本文仅存仓库根 `internal-docs/`，公开文档使用 `DOC_ARTICLES` 和 `EN_DOC_ARTICLES` 显式注册，本文不注册、不进入文档 bundle 或 `/api/docs`。
 
 开发阶段运行上述相关用例及 `pnpm build`（postbuild 含预渲染与 SEO 校验），检查产物无本文标题或任务 ID。重活串行，先查负载和 MemAvailable，已有重活或可用内存低于 2 GiB 时等待并说明。PR 记录本地结果、入口联验状态和剩余限制。评估阶段未运行功能构建、外部服务模拟或生产验收，无微信投递或持久化变更。
+
+## 开发交付记录（2026-12-16）
+
+- 基线：`origin/main` `7fb629d555f1910e0ec93e124c4907ff1edf0fa6`；开工前本分支最新提交 `7518eace5d57e67ec490835935a4ef76a007ba66`。无阻塞前驱。
+- 根因与改动：原页是通用插件教程，首屏、步骤和 FAQ 分散在模型、绑定、不回复、账号安全；按卡面收窄为入口检查、入口缺失、插件内扫码与二维码过期排障三个问题。删除无关教程和营销卖点，不承诺开通或绕过入口。
+- 实际改动：
+  - `src/shared/seo-content/wechat-clawbot.ts`、`src/shared/i18n/en/wechat-clawbot.ts`：重写中英标题、描述、H1、首段、直答、步骤、章节和 FAQ；两版增加入口/缺失/插件内扫码/扫码失败/`#no-reply` 短转引，关联同语言 `/wechat-ai` 总览。
+  - `src/shared/llms-docs.ts`：同步 ClawBot 页旧摘要为入口检查、缺失入口处理、插件内扫码与二维码过期排查。
+  - `scripts/verify-seo.mjs`：用两版排障 H1、章节、内容标记、同语言 `#no-reply` 帮助链接、同语言总览链接、自指 canonical 和可收录标记替换旧中文 H1/英文绑定用时断言。
+  - `test/wechat-clawbot-troubleshooting.client.test.tsx`：新增双语页面内容、FAQ 与 FAQPage 同源、语言互链、同语言总览和 `llms.txt` 摘要回归；扩展 `test/i18n-en.client.test.tsx` 与 `test/browser/public-pages.spec.ts` 的 `#no-reply` 深链/客户端渲染断言。
+- 共用链路：两版共用 `SeoPageView`、`src/shared/seo.ts` 的 TDK/canonical/hreflang/FAQPage/站点地图、`localizedPublicHref` 同语言链接、入门指南 `#no-reply` 深链和 `llms-docs`。首页、导航和主推文案未改动。
+- 本地验证（均在最后一次代码改动后执行）：
+  - `pnpm lint`：通过。
+  - `pnpm typecheck`：通过。仓库未提交 `.dev.vars`/`env.d.ts`，先按本地初始化生成忽略文件 `node scripts/setup-local.mjs && pnpm cf-typegen` 后通过。
+  - `pnpm exec vitest run --config vitest.client.config.ts test/wechat-clawbot-troubleshooting.client.test.tsx test/i18n-en.client.test.tsx`：2 个文件、24 个用例通过。
+  - `pnpm exec vitest run test/seo.test.ts test/i18n-en-pages.test.ts`：2 个文件、41 个用例通过。
+  - `pnpm build`：通过；预渲染 140 个公开页，postbuild 输出 `SEO checks passed: rendered pages, metadata, indexing boundaries and social image.`。产物 `dist/client/wechat-clawbot.html`、`dist/client/en/wechat-clawbot.html` 均为 200 静态页、自指 canonical、`zh-CN`/`en`/`x-default` hreflang、`index, follow, max-image-preview:large`，站点地图包含两 URL 且 lastmod 为 `2026-12-16`；可见 FAQ 与 FAQPage 同源；`#no-reply` 仅保留短转引，分别指向 `/docs/faq#no-reply`、`/en/docs/faq#no-reply` 与同语言连接排查锚点；产物未包含本文标题或任务 ID。
+  - `pnpm exec playwright test --config test/browser/playwright.config.ts public-pages.spec.ts -g "renders ClawBot troubleshooting page after client mount|getting-started guide reaches step tutorials"`：4 个浏览器用例通过（两版客户端渲染与两版指南深链）。
+- 入口联验状态（W6）：待核对。远端 `main` 仍为 `7fb629d555f1910e0ec93e124c4907ff1edf0fa6`，远端分支未见 SEO-W6 交付分支；构建产物中英首页主导航仍只有首页/价格/文档/如何使用（Home/Pricing/Docs/How it works），首屏主推链接仍指向 Grok Bot，没有指向 `/wechat-ai`、`/en/wechat-ai` 的主推入口；页脚已有微信 AI 链接。按卡面要求不把页脚存在当作主推验收，待 W6 合入后重跑中英首页及桌面/移动主导航联验。
+- 剩余限制与验收边界：已做本地预渲染、SEO 校验、单元/客户端/浏览器测试（外部 API 使用既有 fake API），未做生产部署与生产 HTTP 验收；合并与部署由「部署与验收」负责。无微信投递或持久化变更。当前环境 Node `v22.18.0` 低于 `engines` 的 `>=22.19.0`（仅警告，相关检查均通过）。

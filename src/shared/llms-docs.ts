@@ -62,7 +62,7 @@ export const llmsText = `# Wechatai · 微伴
 
 ${grokGuideEntry}
 - [微信 AI 助手](${SITE_URL}/wechat-ai): 微信 AI 是什么、能做什么、怎么接入。
-- [微信 ClawBot 插件](${SITE_URL}/wechat-clawbot): 插件入口、扫一扫绑定步骤、不回复排查。
+- [微信 ClawBot 插件](${SITE_URL}/wechat-clawbot): 入口检查、找不到入口的处理、插件内扫码与二维码过期排查。
 - [ClawBot 支持哪些模型](${SITE_URL}/wechat-clawbot-models): ClawBot 是通道不是模型，支持范围取决于绑定端。
 - [微信用 AI 会不会封号](${SITE_URL}/wechat-ai-ban-risk): 官方外挂定义、分级处罚机制、三类接法风险差异与自查清单。
 - [自带 API Key](${SITE_URL}/bring-your-own-api-key): 为什么不买 token、Key 怎么存、账单谁付。

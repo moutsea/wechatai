@@ -1656,14 +1656,48 @@ test("English docs keep navigation, search, table of contents and pagination in 
 
 for (const item of [
   {
+    path: "/wechat-clawbot",
+    h1: "微信 ClawBot 找不到入口或扫码失败怎么排查",
+    overview: "/wechat-ai",
+    faq: "/docs/faq#no-reply",
+  },
+  {
+    path: "/en/wechat-clawbot",
+    h1: "WeChat ClawBot entry missing or QR scan failing: how to troubleshoot",
+    overview: "/en/wechat-ai",
+    faq: "/en/docs/faq#no-reply",
+  },
+]) {
+  test(`renders ClawBot troubleshooting page after client mount: ${item.path}`, async ({
+    page,
+  }) => {
+    const mounted = appMounted(page, origin + item.path);
+    await page.goto(origin + item.path);
+    await mounted;
+    await expect(
+      page.getByRole("heading", { level: 1, name: item.h1, exact: true }),
+    ).toBeVisible();
+    for (const id of ["entry", "missing", "scan", "scan-fail", "no-reply"]) {
+      await expect(page.locator(`#${id}`)).toBeVisible();
+    }
+    await expect(page.locator(`.seopage-related a[href="${item.overview}"]`)).toBeVisible();
+    await expect(page.locator(`#no-reply a[href="${item.faq}"]`)).toBeVisible();
+    await expect(page.locator("#faq details").first().locator("summary")).toBeVisible();
+  });
+}
+
+for (const item of [
+  {
     guide: "/docs/getting-started",
     clawbot: "/wechat-clawbot#no-reply",
+    faq: "/docs/faq#no-reply",
     deepseek: "/docs/deepseek-in-wechat",
     banRisk: "/wechat-ai-ban-risk",
   },
   {
     guide: "/en/docs/getting-started",
     clawbot: "/en/wechat-clawbot#no-reply",
+    faq: "/en/docs/faq#no-reply",
     deepseek: "/en/docs/deepseek-in-wechat",
     banRisk: "/en/wechat-ai-ban-risk",
   },
@@ -1681,6 +1715,7 @@ for (const item of [
     await page.locator(`#start a[href="${item.clawbot}"]`).click();
     await expect(page).toHaveURL(origin + item.clawbot);
     await expect(page.locator("#no-reply")).toBeVisible();
+    await expect(page.locator(`#no-reply a[href="${item.faq}"]`)).toBeVisible();
 
     await openGuide();
     await page.locator(`#next a[href="${item.deepseek}"]`).click();
