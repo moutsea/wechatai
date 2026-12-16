@@ -360,6 +360,65 @@ assert.match(
 );
 
 const englishWechatAi = await read("en/wechat-ai.html");
+// Both language homepages lead from the first screen to their own WeChat AI overview.
+for (const [file, href, label, grokHref, grokLabel] of [
+  ["index.html", "/wechat-ai", "微信 AI 接入指南", "/wechat-grok-bot", "接入自己的 Grok Bot"],
+  [
+    "en.html",
+    "/en/wechat-ai",
+    "WeChat AI setup guide",
+    "/en/wechat-grok-bot",
+    "Connect your own Grok Bot",
+  ],
+]) {
+  const html = await read(file);
+  const heroLinks = html.match(/<p class="hero-link">(.*?)<\/p>/s)?.[0] ?? "";
+  assert(heroLinks.includes(`href="${href}"`), `${file}: WeChat AI hero link`);
+  assert(heroLinks.includes(label), `${file}: WeChat AI hero label`);
+  assert(heroLinks.includes(`href="${grokHref}"`), `${file}: Grok Bot hero link kept`);
+  assert(heroLinks.includes(grokLabel), `${file}: Grok Bot hero label kept`);
+}
+// New body links point to the same-language overview; the Grok, risk and comparison pages
+// already linked to its #options and #privacy sections before this change.
+for (const [file, href, label] of [
+  ["wechat-deepseek.html", "/wechat-ai", "微信 AI 接入指南"],
+  ["en/wechat-deepseek.html", "/en/wechat-ai", "WeChat AI setup guide"],
+  ["docs/getting-started.html", "/wechat-ai", "微信 AI 接入指南"],
+  ["en/docs/getting-started.html", "/en/wechat-ai", "WeChat AI setup guide"],
+]) {
+  const html = await read(file);
+  assert(
+    new RegExp(`<a\\b[^>]*\\bhref="${href}"[^>]*>${label}</a>`).test(html),
+    `${file}: WeChat AI overview body link`,
+  );
+}
+for (const [file, answerLead, firstQuestion] of [
+  ["wechat-ai.html", "微信 AI 指的是在微信内直接调用大模型", "微信 AI 是微信官方功能吗？"],
+  [
+    "en/wechat-ai.html",
+    "WeChat AI means calling a large language model directly inside WeChat",
+    "Is WeChat AI an official WeChat feature?",
+  ],
+]) {
+  const html = await read(file);
+  assert(html.includes(answerLead), `${file}: direct answer defines WeChat AI`);
+  const faqSection = html.match(/<section[^>]+id="faq"[^>]*>.*?<\/section>/s)?.[0] ?? "";
+  assert(faqSection.includes(firstQuestion), `${file}: visible FAQ first question`);
+  const faqGraph = JSON.parse(
+    html.match(/<script type="application\/ld\+json" data-seo>(.*?)<\/script>/)[1],
+  )["@graph"].find((item) => item["@type"] === "FAQPage");
+  assert(faqGraph, `${file}: FAQPage structured data`);
+  assert.equal(
+    [...faqSection.matchAll(/<details\b/g)].length,
+    faqGraph.mainEntity.length,
+    `${file}: visible FAQ count matches JSON-LD`,
+  );
+  assert.equal(faqGraph.mainEntity[0].name, firstQuestion, `${file}: FAQPage first question`);
+  assert(
+    faqSection.includes(faqGraph.mainEntity[0].acceptedAnswer.text),
+    `${file}: visible FAQ answer matches JSON-LD`,
+  );
+}
 const aiDescription = englishWechatAi.match(/<meta name="description" content="([^"]+)"/)?.[1];
 assert(aiDescription, "WeChat AI: English meta description");
 assert.match(aiDescription, /Xiaowei uses your own model/, "WeChat AI: bring-your-own model");

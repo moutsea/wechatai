@@ -147,7 +147,7 @@ Plus 到期或新任务暂停后，仍可查看保留的任务和请求停止。
 
 按需了解：[AI 生图（需生图模型）](/docs/image-generation) · [角色扮演](/docs/roleplay) · [小薇：处理文件与任务（仅 Plus）](/docs/cloud-agent)。已有 Agent 的连接方法见 [Muse](/developers/muse)、[Hermes](/developers/hermes)、[OpenClaw](/developers/openclaw)。
 
-**按问题继续：** 把 [DeepSeek API Key 接进微信](/docs/deepseek-in-wechat) · [微信用 AI 会不会封号](/wechat-ai-ban-risk)。`,
+**按问题继续：** 把 [DeepSeek API Key 接进微信](/docs/deepseek-in-wechat) · [微信用 AI 会不会封号](/wechat-ai-ban-risk) · [微信 AI 接入指南](/wechat-ai)。`,
       },
     ],
   },

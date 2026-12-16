@@ -39,7 +39,7 @@ const content: SeoPage = {
 | Is it free? | Wechatai Free includes 500 relay credits total; the DeepSeek API is billed separately by the provider and is not a free model quota. |
 | Where do I start? | If you already have a key and the WeChat entry, go straight to the [screenshot setup tutorial](/docs/deepseek-in-wechat). If the entry is missing, read the [ClawBot check](/wechat-clawbot) first. |
 
-Wechatai is a multi-model connection tool, and DeepSeek is one option. You can still configure Claude, GPT, or other compatible models and switch as needed; context does not move between models automatically.`,
+Wechatai is a multi-model connection tool, and DeepSeek is one option. You can still configure Claude, GPT, or other compatible models and switch as needed; context does not move between models automatically. To compare access routes first, see the [WeChat AI setup guide](/wechat-ai).`,
     },
     {
       id: "three-paths",

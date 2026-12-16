@@ -138,17 +138,31 @@ describe("published English pages", () => {
   });
 
   it.each([
-    ["/", "/wechat-grok-bot", "接入自己的 Grok Bot"],
-    ["/en", "/en/wechat-grok-bot", "Connect your own Grok Bot"],
-  ])("renders the Grok Bot link as its own row on %s", (path, href, label) => {
+    [
+      "/",
+      "/wechat-ai",
+      "微信 AI 接入指南",
+      "/wechat-grok-bot",
+      "接入自己的 Grok Bot",
+    ],
+    [
+      "/en",
+      "/en/wechat-ai",
+      "WeChat AI setup guide",
+      "/en/wechat-grok-bot",
+      "Connect your own Grok Bot",
+    ],
+  ])("renders the topic links as their own row on %s", (path, aiHref, aiLabel, grokHref, grokLabel) => {
     const document = parse(path);
     expect(document.querySelector(".landing-copy > p.hero-body")?.textContent).not.toContain(
       "Grok Bot",
     );
-    const link = document.querySelector(".landing-copy > p.hero-link a");
-    expect(link?.getAttribute("href")).toBe(href);
-    expect(link?.textContent).toBe(label);
-    expect(link?.closest(".hero-body")).toBeNull();
+    const links = [...document.querySelectorAll<HTMLAnchorElement>(".landing-copy > p.hero-link a")];
+    expect(links.map((link) => [link.getAttribute("href"), link.textContent])).toEqual([
+      [aiHref, aiLabel],
+      [grokHref, grokLabel],
+    ]);
+    for (const link of links) expect(link.closest(".hero-body")).toBeNull();
   });
 
   it("shows Xiaowei task examples based on documented file and document tasks", () => {
