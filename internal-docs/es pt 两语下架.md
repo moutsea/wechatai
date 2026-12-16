@@ -39,7 +39,8 @@
 
 ### 基线与依赖
 
-- 分支 `feature/es-pt-f2p` 原评估 HEAD `b2e5ae5`，已 fast-forward 到本地 `origin/main` `bb980b3`。该基线含 #93（`8546707`）、#95（`3ff4264`）、#94（`bb980b3`）。
+- 分支 `feature/es-pt-f2p` 原评估 HEAD `b2e5ae5`，先 fast-forward 到 `origin/main` `bb980b3`（含 #93 `8546707`、#95 `3ff4264`、#94 `bb980b3`），随后按同仓串行规则等待 #96 合入 `5303d5a`，再把最新 `main` 合并进本分支。
+- #96 同时改了公开内链、`src/shared/i18n/index.ts` 和多个 i18n 测试；合并无文本冲突，只把 #96 新增的显式切换用例目标从西班牙语改为日语，以继续验证保留语言的查询参数与锚点。
 - 首次安装前 `node_modules` 只有 `.pnpm` 缓存，`vite` 无法解析；执行 `pnpm install --frozen-lockfile` 后恢复。
 - `pnpm typecheck` 需要本地生成的 `env.d.ts`；执行 `pnpm cf-typegen` 并创建未入库的 `.dev.vars` 后通过。
 
@@ -57,13 +58,12 @@
 | --- | --- |
 | `pnpm lint` | 通过 |
 | `pnpm typecheck` | 通过 |
-| `pnpm vitest run` | 118 个文件、2690 项通过 |
-| `pnpm test:client` | 51 个文件、573 项通过 |
+| `pnpm vitest run` | 119 个文件、2692 项通过 |
+| `pnpm test:client` | 51 个文件、574 项通过 |
 | `pnpm build` | 预渲染 140 个公开页面；`verify-seo` 静态检查通过 |
 | sitemap | 142 → 124 条 `<loc>`；恰好删除 18 条，新增 0 条，其余行逐字一致 |
 | 本地预览 `node scripts/verify-seo.mjs http://127.0.0.1:5186` | 通过（HTTP 200、HTML lang、robots、canonical、别名 301、404） |
-| 浏览器公开页组 | 138 项通过；另有下架页切换、404、移动端菜单 40 项通过 |
-| 浏览器工作台 | 葡萄牙语 24 项、西班牙语 42 项通过 |
+| 全量浏览器套件 | 566 项通过（含公开页组、下架页、菜单、404 与两语工作台） |
 
 逐页抽检：`/es`、`/pt`、`/es/pricing`、`/pt/wechat-qwen` 等均返回 200，`<html lang>` 正确，canonical 自指，robots 为 `noindex, follow`，无 hreflang；`/es/docs`、`/pt/docs` 为真实 404；尾斜杠 301 回到无斜杠 URL。
 
@@ -71,6 +71,5 @@
 
 ### 剩余限制
 
-- 未合并、未部署；生产响应和搜索引擎实际退索引需上线后重抓验证。
+- PR 仅保持 OPEN，等待人工合并；不合并、不部署。生产响应和搜索引擎实际退索引需上线后重抓验证。
 - 已收录 URL 的移除时间取决于搜索引擎重抓，本次只保证抓取时读到 `noindex, follow`。
-- 全量浏览器套件未逐文件跑完，已覆盖公开页组、下架页、移动菜单、404 和两语工作台。
