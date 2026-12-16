@@ -440,6 +440,17 @@ describe("published English pages", () => {
 
       const clawbot = parse(item.clawbot.split("#")[0]);
       expect(clawbot.querySelector("#no-reply"), item.clawbot).not.toBeNull();
+      const englishPrefix = item.guide.startsWith("/en/") ? "/en" : "";
+      expect(
+        clawbot.querySelector(`#no-reply a[href="${englishPrefix}/docs/faq#no-reply"]`),
+        item.clawbot,
+      ).not.toBeNull();
+      expect(
+        clawbot.querySelector(
+          `#no-reply a[href="${englishPrefix}/docs/wechat-connection#reconnect"]`,
+        ),
+        item.clawbot,
+      ).not.toBeNull();
       expect(parse(item.deepseek).querySelector("h1")?.textContent, item.deepseek).toContain(
         "DeepSeek",
       );

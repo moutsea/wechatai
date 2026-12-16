@@ -127,7 +127,7 @@ const landingPages = [
   [
     "wechat-clawbot.html",
     "https://wechatai.app/wechat-clawbot",
-    "微信 ClawBot 插件：入口、绑定与不回复排查",
+    "微信 ClawBot 找不到入口或扫码失败怎么排查",
   ],
   [
     "wechat-muse.html",
@@ -327,12 +327,64 @@ for (const [file, marker] of [
   assert(!html.includes("这个页面没有找到。"), `${file}: not the 404 page`);
 }
 
-const englishClawbot = await read("en/wechat-clawbot.html");
-assert.match(
-  englishClawbot.match(/<ul class="seopage-highlights">.*?<\/ul>/s)?.[0] ?? "",
-  /Binding takes about 30 seconds/,
-  "ClawBot: binding duration, not link expiry",
-);
+for (const [
+  file,
+  heading,
+  faqHref,
+  reconnectHref,
+  overviewHref,
+  markers,
+] of [
+  [
+    "wechat-clawbot.html",
+    "微信 ClawBot 找不到入口或扫码失败怎么排查",
+    "/docs/faq#no-reply",
+    "/docs/wechat-connection#reconnect",
+    "/wechat-ai",
+    [/插件内扫码/, /用手机浏览微伴时/, /重新获取/],
+  ],
+  [
+    "en/wechat-clawbot.html",
+    "WeChat ClawBot entry missing or QR scan failing: how to troubleshoot",
+    "/en/docs/faq#no-reply",
+    "/en/docs/wechat-connection#reconnect",
+    "/en/wechat-ai",
+    [
+      /scan and confirm it inside WeChat ClawBot/,
+      /browsing Wechatai on your phone/,
+      /generate a new QR code/,
+    ],
+  ],
+]) {
+  const html = await read(file);
+  const canonicalPath = file === "wechat-clawbot.html" ? "/wechat-clawbot" : "/en/wechat-clawbot";
+  assert(html.includes(`<h1>${heading}</h1>`), `${file}: troubleshooting heading`);
+  for (const id of ["entry", "missing", "scan", "scan-fail", "no-reply"]) {
+    assert(html.includes(`id="${id}"`), `${file}: section ${id}`);
+  }
+  const noReply = html.match(/<section id="no-reply">[\s\S]*?<\/section>/)?.[0] ?? "";
+  assert(noReply.includes(`href="${faqHref}"`), `${file}: no-reply links to same-language FAQ`);
+  assert(
+    noReply.includes(`href="${reconnectHref}"`),
+    `${file}: no-reply links to same-language connection troubleshooting`,
+  );
+  assert(!noReply.includes("<table"), `${file}: no-reply stays a short pointer`);
+  assert(
+    html.includes(`class="seopage-related"`) && html.includes(`href="${overviewHref}"`),
+    `${file}: same-language WeChat AI overview link`,
+  );
+  for (const marker of markers) {
+    assert(marker.test(html), `${file}: troubleshooting content ${marker}`);
+  }
+  assert(
+    html.includes('content="index, follow, max-image-preview:large"'),
+    `${file}: indexable troubleshooting page`,
+  );
+  assert(
+    html.includes(`rel="canonical" href="https://wechatai.app${canonicalPath}"`),
+    `${file}: self canonical`,
+  );
+}
 
 const englishClawbotModels = await read("en/wechat-clawbot-models.html");
 assert.deepEqual(
