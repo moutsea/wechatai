@@ -378,11 +378,15 @@ describe("published English pages", () => {
       (path) => path === "/es" || path === "/pt" || path.startsWith("/es/") || path.startsWith("/pt/"),
     );
     expect(retired).toHaveLength(18);
+    const deindexed = ["/en/wechat-kimi", "/ja/wechat-kimi", "/ko/wechat-kimi"];
     const sitemap = renderSitemap();
     const localized = [
       ...sitemap.matchAll(/<loc>https:\/\/wechatai\.app(\/(?:en|ja|ko|es|pt)[^<]*)<\/loc>/g),
     ].map(([, path]) => path);
-    expect(localized.sort()).toEqual(expected.filter((path) => !retired.includes(path)));
+    expect(localized.sort()).toEqual(
+      expected.filter((path) => !retired.includes(path) && !deindexed.includes(path)),
+    );
+    expect(sitemap).not.toContain("<loc>https://wechatai.app/wechat-kimi</loc>");
   });
 
   it("lists both published DeepSeek tutorial links in the maintenance record", () => {

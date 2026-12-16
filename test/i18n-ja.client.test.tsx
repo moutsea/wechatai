@@ -393,7 +393,14 @@ describe("published Japanese pages", () => {
       "/ja/wechat-qwen",
     ]);
     const sitemap = renderSitemap();
-    for (const path of japanese) expect(sitemap).toContain(`<loc>${SITE_URL}${path}</loc>`);
+    for (const path of japanese) {
+      if (path === "/ja/wechat-kimi") {
+        expect(sitemap, path).not.toContain(`<loc>${SITE_URL}${path}</loc>`);
+      } else {
+        expect(sitemap, path).toContain(`<loc>${SITE_URL}${path}</loc>`);
+      }
+    }
+    expect(sitemap).not.toContain(`<loc>${SITE_URL}/wechat-kimi</loc>`);
   });
 
   it("publishes no other Japanese path", () => {

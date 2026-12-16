@@ -47,7 +47,13 @@ describe("search indexing boundaries", () => {
     expect(getPageSeo("/guide/?utm_source=wechat#commands").canonical).toBe(
       "https://wechatai.app/docs/getting-started",
     );
-    for (const path of PUBLIC_PATHS) expect(getPageSeo(path).indexable).toBe(true);
+    for (const path of PUBLIC_PATHS) expect(getPageSeo(path).indexable, path).toBe(path !== "/wechat-kimi");
+    const kimi = getPageSeo("/wechat-kimi");
+    expect(kimi.indexable).toBe(false);
+    expect(kimi.canonical).toBe("https://wechatai.app/wechat-kimi");
+    const kimiHead = renderSeoHead(kimi);
+    expect(kimiHead).toContain('content="noindex, follow"');
+    expect(kimiHead).not.toContain('property="og:locale"');
   });
 
   it("preserves old guide sections while removing the duplicate page from search", () => {
@@ -145,7 +151,6 @@ describe("search indexing boundaries", () => {
       "https://wechatai.app/wechat-claude",
       "https://wechatai.app/wechat-gpt",
       "https://wechatai.app/wechat-grok",
-      "https://wechatai.app/wechat-kimi",
       "https://wechatai.app/wechat-qwen",
       "https://wechatai.app/wechat-glm",
       "https://wechatai.app/wechat-agent",
@@ -234,10 +239,16 @@ describe("query landing pages", () => {
     for (const page of SEO_PAGES) {
       const seo = getPageSeo(`${page.path}/?utm_source=wechat`);
       const canonical = `https://wechatai.app${page.path}`;
+      const head = renderSeoHead(seo);
       expect(seo.canonical).toBe(canonical);
-      expect(seo.indexable).toBe(true);
+      expect(seo.indexable, page.path).toBe(page.path !== "/wechat-kimi");
       expect(seo.title).toContain(page.title);
-      expect(renderSeoHead(seo)).toContain('content="index, follow, max-image-preview:large"');
+      if (page.path === "/wechat-kimi") {
+        expect(head).toContain('content="noindex, follow"');
+        expect(head).not.toContain('content="index, follow');
+      } else {
+        expect(head).toContain('content="index, follow, max-image-preview:large"');
+      }
       const graph = seo.structuredData?.["@graph"] as Array<Record<string, unknown>>;
       const breadcrumb = graph.find((item) => item["@type"] === "BreadcrumbList");
       expect(breadcrumb?.itemListElement).toEqual([

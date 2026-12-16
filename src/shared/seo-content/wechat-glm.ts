@@ -106,7 +106,6 @@ export const wechatGlmPage: SeoPage = {
   related: [
     { label: "微信 ClawBot 支持哪些模型", href: "/wechat-clawbot-models" },
     { label: "在微信里使用 Qwen", href: "/wechat-qwen" },
-    { label: "在微信里使用 Kimi", href: "/wechat-kimi" },
     { label: "模型服务商与接入方式", href: "/docs/model-providers" },
     { label: "渠道与模型配置", href: "/docs/channels-models" },
     { label: "价格与免费额度", href: "/pricing" },
