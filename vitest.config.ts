@@ -24,7 +24,7 @@ export default defineConfig({
           PRO_DEEPSEEK_API_KEY: "managed-text-test",
           PRO_IMAGE_API_KEY: "managed-image-test",
           PRO_IMAGE_MODEL: "private-image-model-test",
-          PRO_IMAGE_BASE_URL: "https://image.example.com",
+          PRO_IMAGE_BASE_URL: "https://image.example.com/v1",
           STRIPE_SECRET_KEY: "",
           STRIPE_WEBHOOK_SECRET: "",
           STRIPE_PORTAL_CONFIG_ID: "",

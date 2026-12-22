@@ -30,12 +30,15 @@ export function appendProTerms(terms: ProTerm[], now: number, months: 1 | 12) {
   return { terms: active, extension: start - from };
 }
 
-export const managedOrigin = "https://api.deepseek.com";
+// Keep the platform credential pinned to CostPer1M, independent of user-owned channels.
+export const managedBaseUrl = "https://api.costper1m.com/v1";
+// The rolling alias can omit cache usage. This revision reports prompt_tokens_details.cached_tokens.
+const managedChatModel = "deepseek-v4.1-flash-1214";
 
 export function managedReady(env: Env, service?: "chat" | "image") {
   try {
     if (service !== "image") {
-      validateModelBaseUrl(env, managedOrigin);
+      validateModelBaseUrl(env, managedBaseUrl);
       if (!secret(env, "PRO_DEEPSEEK_API_KEY")) return false;
     }
     if (service !== "chat") {
@@ -56,10 +59,10 @@ export function managedModel(image = false): ResolvedModel {
     channelId: BUILTIN_CHANNEL_ID,
     channelName: "微伴内置",
     kind: image ? "image" : "text",
-    model: image ? name : "deepseek-flash",
+    model: image ? name : managedChatModel,
     name,
     description: "Pro 内置，费用已含在 credits 中",
-    baseUrl: image ? "" : managedOrigin,
+    baseUrl: image ? "" : managedBaseUrl,
     protocol: "chat-completions",
     hasKey: true,
     encryptedKey: "",
@@ -143,7 +146,7 @@ export class ManagedMeter {
     this.wallet.holdManaged(this.id, inputCost + output * 16);
     const request: Record<string, unknown> = {
       ...body,
-      model: "deepseek-flash",
+      model: managedChatModel,
       max_tokens: output,
       thinking: { type: "disabled" },
     };

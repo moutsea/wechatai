@@ -1031,7 +1031,7 @@ describe("isolated Stripe fulfillment", () => {
           const calls = mockManagedModels();
           expect(await sendWechat(account, "你好")).toBe("测试回复");
           expect(await sendWechat(account, "@画图 一朵花")).toContain("/api/assets/");
-          expect(calls).toEqual(["api.deepseek.com", "image.example.com"]);
+          expect(calls).toEqual(["api.costper1m.com", "image.example.com"]);
           expect((await account.snapshot()).wallet.subscription).toBe(49780);
         } finally {
           await runInDurableObject(account, async (_, state) => {

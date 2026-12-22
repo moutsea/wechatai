@@ -31,12 +31,14 @@ export function mockManagedModels(
         return Response.json({ Answer: [{ type: 1, data: "1.1.1.1" }] });
       calls.push(u.hostname);
       const body = JSON.parse(String(init.body));
-      if (u.hostname === "api.deepseek.com") {
+      if (u.hostname === "api.costper1m.com") {
+        expect(u.pathname).toBe("/v1/chat/completions");
         expect(new Headers(init.headers).get("authorization")).toBe("Bearer managed-text-test");
-        expect(body.model).toBe("deepseek-flash");
+        expect(body.model).toBe("deepseek-v4.1-flash-1214");
         return Response.json({ choices: [{ message: { content: "测试回复" } }], usage });
       }
       expect(u.hostname).toBe("image.example.com");
+      expect(u.pathname).toBe("/v1/images/generations");
       expect(body.model).toBe("private-image-model-test");
       expect(new Headers(init.headers).get("authorization")).toBe("Bearer managed-image-test");
       return fail

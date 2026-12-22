@@ -29,6 +29,7 @@ STRIPE_PLUS_YEARLY_PRICE_ID=
 # Pro checkout is disabled until the managed endpoints, keys and price IDs are configured.
 STRIPE_PRO_MONTHLY_PRICE_ID=
 STRIPE_PRO_YEARLY_PRICE_ID=
+# Pro text requests are pinned to CostPer1M, independent of user-linked channels.
 PRO_DEEPSEEK_API_KEY=
 PRO_IMAGE_API_KEY=
 PRO_IMAGE_BASE_URL=

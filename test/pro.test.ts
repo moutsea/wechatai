@@ -130,7 +130,7 @@ describe("Pro", () => {
     const img = await send(s, "@画图 蓝色的小鸟", "b");
     expect(img).toContain("/api/assets/");
     expect(await send(s, "@画图 蓝色的小鸟", "b")).toBe(img);
-    expect(calls).toEqual(["api.deepseek.com", "image.example.com"]);
+    expect(calls).toEqual(["api.costper1m.com", "image.example.com"]);
     const after = await s.snapshot();
     expect(after.wallet.balance).toBe(50280);
     expect(after.wallet.spentToday).toBe(220);
@@ -158,6 +158,36 @@ describe("Pro", () => {
     const s = await create();
     await expect(send(s, "你好")).rejects.toThrow("用量异常");
     expect((await s.snapshot()).wallet.balance).toBe(50500);
+  });
+  it.each([
+    [64, 0, 2, 0.288],
+    [925, 896, 34, 0.732],
+  ])(
+    "meters CostPer1M's nested usage with %i input and %i cached tokens",
+    async (input, cached, output, spent) => {
+      mock(false, {
+        prompt_tokens: input,
+        prompt_tokens_details: { cached_tokens: cached, cache_write_tokens: 0 },
+        completion_tokens: output,
+        completion_tokens_details: { reasoning_tokens: output - 2 },
+        total_tokens: input + output,
+      });
+      const s = await create();
+      expect(await send(s, "你好")).toBe("测试回复");
+      expect((await s.snapshot()).wallet.spentToday).toBe(spent);
+    },
+  );
+  it("releases the reservation on a platform balance error without asking Pro users to pay the provider", async () => {
+    const s = await create();
+    vi.stubGlobal("fetch", async (url: string) =>
+      new URL(url).hostname === "cloudflare-dns.com"
+        ? Response.json({ Answer: [{ type: 1, data: "1.1.1.1" }] })
+        : Response.json({ error: { code: "insufficient_balance" } }, { status: 402 }),
+    );
+    await expect(send(s, "你好")).rejects.toThrow(
+      "内置聊天暂不可用，请稍后重试。本次未扣 credits。",
+    );
+    expect((await s.snapshot()).wallet).toMatchObject({ balance: 50500, spentToday: 0 });
   });
   it("uses actual cached input and completion counts, including reasoning exactly once", async () => {
     mock(false, {

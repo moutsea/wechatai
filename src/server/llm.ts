@@ -1,4 +1,4 @@
-import { managedMeter, managedOrigin, type MeteredModel } from "./managed";
+import { managedMeter, managedBaseUrl, type MeteredModel } from "./managed";
 import { BUILTIN_CHAT_ID } from "../shared/credits";
 import { activityFetch, executionId, executionSignal } from "./execution-context";
 import { z } from "zod";
@@ -279,7 +279,7 @@ export async function requestModel(
   const meter = (assistant as MeteredModel)[managedMeter];
   if (
     assistant.id === BUILTIN_CHAT_ID &&
-    (!meter || assistant.baseUrl !== managedOrigin || executionId())
+    (!meter || assistant.baseUrl !== managedBaseUrl || executionId())
   )
     throw new AppError("managed_unavailable", "内置聊天暂不可用，请稍后重试。", 503);
   if (meter) body = meter.prepare(body, maxOutput);
