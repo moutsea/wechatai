@@ -123,12 +123,18 @@ async function click(label: string) {
 const dialog = () => container.querySelector("dialog")!;
 const checkoutCalls = () => request.mock.calls.filter(([path]) => path === "/billing/checkout");
 
-it("opens Plus cards for a Free user's cloud plugin without creating a configuration", async () => {
+it("opens Plus and Pro cards for a Free user's cloud plugin without creating a configuration", async () => {
   await mount();
   await click("配置 小薇");
-  expect(dialog().textContent).toContain("开通 Plus，解锁小薇");
-  expect(dialog().textContent).toContain("1000 credits");
+  expect(dialog().textContent).toContain("升级会员，解锁小薇");
+  expect(dialog().textContent).toContain("1,000 credits");
   expect(dialog().textContent).toContain("Plus 不包含模型 API 费用");
+  expect(dialog().querySelector(".plugin-upgrade-plan.pro h3")?.textContent).toContain(
+    "免 API Key",
+  );
+  expect(dialog().querySelector(".plugin-upgrade-description strong")?.textContent).toBe(
+    "无需配置 AI 渠道，即开即用",
+  );
   expect(dialog().textContent).toContain("使用小薇需先配置自己的模型 API Key");
   const note = dialog().querySelector(".plugin-upgrade-note")!;
   const plans = dialog().querySelector(".plugin-upgrade-plans")!;
@@ -163,18 +169,21 @@ it("keeps editing the first Free plugin available and offers Plus when adding an
   expect(container.querySelector(".plugin-upgrade-plans")).toBeNull();
   await click("关闭");
   await click("添加另一组配置");
-  expect(dialog().textContent).toContain("开通 Plus，配置更多插件");
+  expect(dialog().textContent).toContain("升级会员，配置更多插件");
   expect(container.querySelectorAll("dialog")).toHaveLength(1);
 });
 
 it.each([
   ["Plus 月付", "plus_monthly", 9.9],
   ["Plus 年付", "plus_yearly", 88],
+  ["Pro 月付", "pro_monthly", 99],
+  ["Pro 年付", "pro_yearly", 888],
 ] as const)(
   "charges the offer displayed on the %s card and preserves the plugin",
   async (name, offerId, price) => {
     await mount();
     await click("配置 小薇");
+    await click(name.includes("月付") ? "月付" : "年付");
     const card = dialog().querySelector(`article[aria-label="${name}"]`)!;
     expect(card.querySelector(".plugin-upgrade-price strong")?.textContent).toBe(`¥${price}`);
     await act(async () => card.querySelector<HTMLButtonElement>("button")!.click());
@@ -221,11 +230,13 @@ it("retries catalog failures and prevents purchases of unavailable offers", asyn
   expect(dialog().textContent).toContain("方案加载失败");
   catalog.offers[0].enabled = false;
   await click("重新加载");
+  await click("月付");
   const monthly = dialog().querySelector<HTMLButtonElement>(
     'article[aria-label="Plus 月付"] button',
   )!;
   expect(monthly.disabled).toBe(true);
   expect(monthly.textContent).toBe("暂未开放购买");
+  await click("年付");
   expect(
     dialog().querySelector<HTMLButtonElement>('article[aria-label="Plus 年付"] button')!.disabled,
   ).toBe(false);
@@ -278,7 +289,8 @@ it("returns to the selected paused configuration after a verified Plus purchase"
   });
   await mount("/app/plugins?plugin=wechatai%2Fopenclaw&config=second");
   await click("修改配置");
-  expect(dialog().textContent).toContain("开通 Plus，配置更多插件");
+  expect(dialog().textContent).toContain("升级会员，配置更多插件");
+  await click("月付");
   await click("开通月付 Plus");
   data.plan = "plus";
   await mount("/app/billing?checkout=success&session_id=cs_upgrade");
@@ -314,21 +326,22 @@ it.each([
   async (label, offerId, interval) => {
     await mount();
     await click("配置 小薇");
+    await click(`${label}付`);
     await click(`开通${label}付 Plus`);
     await mount(`/app/billing?checkout=cancelled&offer=${offerId}`);
     const selected = container.querySelector('.billing-interval [aria-pressed="true"]')!;
     expect(selected.textContent).toContain(`${label}付`);
-    expect(container.querySelector(".plus-plan .plan-price")?.textContent).toContain(
+    expect(container.querySelector(".plan-plus .plan-price")?.textContent).toContain(
       interval === "month" ? "9.90" : "88.00",
     );
-    await click("升级 Plus");
+    await click(`升级 Plus · ${label}付`);
     expect(checkoutCalls()).toHaveLength(2);
     expect(checkoutCalls()[1][1]).toMatchObject({ body: JSON.stringify({ offerId }) });
     const back = [...container.querySelectorAll("a")].find((link) =>
       link.textContent?.includes("返回插件配置"),
     )!;
     await act(async () => back.click());
-    expect(dialog().textContent).toContain("开通 Plus，解锁小薇");
+    expect(dialog().textContent).toContain("升级会员，解锁小薇");
     expect(dialog().querySelector("form")).toBeNull();
     await click("暂时不用");
     expect(container.querySelector(".plugin-upgrade-plans")).toBeNull();
@@ -338,17 +351,18 @@ it.each([
   },
 );
 
-it.each(["credits_5000", "credits_20000", "credits_50000"])(
-  "also preserves the %s credit pack after cancelling payment",
-  async (offerId) => {
-    await mount(`/app/billing?checkout=cancelled&offer=${offerId}`);
-    expect(
-      container.querySelector<HTMLInputElement>('input[name="credits-pack"]:checked')?.value,
-    ).toBe(offerId);
-    await click("补充额度");
-    expect(checkoutCalls()[0][1]).toMatchObject({ body: JSON.stringify({ offerId }) });
-  },
-);
+it.each([
+  ["credits_5000", "9.90"],
+  ["credits_20000", "29.00"],
+  ["credits_50000", "59.00"],
+])("also preserves the %s credit pack after cancelling payment", async (offerId, amount) => {
+  await mount(`/app/billing?checkout=cancelled&offer=${offerId}`);
+  expect(
+    container.querySelector<HTMLInputElement>('input[name="credits-pack"]:checked')?.value,
+  ).toBe(offerId);
+  await click(`补充额度 · ¥${amount}`);
+  expect(checkoutCalls()[0][1]).toMatchObject({ body: JSON.stringify({ offerId }) });
+});
 
 it("creates a separate configuration after upgrading instead of editing the existing agent", async () => {
   const first = plugin("first");
@@ -395,13 +409,14 @@ it("still requires Plus when returning to a restricted edit after cancelling pay
   data.plugins = [plugin("first"), plugin("second")];
   await mount("/app/plugins?plugin=wechatai%2Fopenclaw&config=second");
   await click("修改配置");
+  await click("月付");
   await click("开通月付 Plus");
   await mount("/app/billing?checkout=cancelled&offer=plus_monthly");
   const back = [...container.querySelectorAll("a")].find((link) =>
     link.textContent?.includes("返回插件配置"),
   )!;
   await act(async () => back.click());
-  expect(dialog().textContent).toContain("开通 Plus，配置更多插件");
+  expect(dialog().textContent).toContain("升级会员，配置更多插件");
   expect(dialog().querySelector("form")).toBeNull();
   expect(request.mock.calls.every(([path]) => String(path).startsWith("/billing/"))).toBe(true);
 });
@@ -420,16 +435,18 @@ it("uses Korean fixed plan titles and accessible names in the Free upgrade modal
   await mount("/ko/app/plugins?plugin=wechatai%2Fcloud-agent&action=create");
   const plans = [...dialog().querySelectorAll(".plugin-upgrade-plan")];
   expect(plans.map((plan) => plan.querySelector("h3")?.textContent)).toEqual([
-    "Plus 월간 결제",
-    "Plus 연간 결제",
+    "Plus",
+    "Pro · 키 불필요",
   ]);
-  expect(plans.map((plan) => plan.getAttribute("aria-label"))).toEqual([
-    "Plus 월간 결제",
-    "Plus 연간 결제",
-  ]);
+  expect(plans.map((plan) => plan.getAttribute("aria-label"))).toEqual(["Plus 연간", "Pro 연간"]);
   expect(
     plans.map((plan) => plan.querySelector(".plugin-upgrade-price strong")?.textContent),
-  ).toEqual(["¥9.9", "¥88"]);
+  ).toEqual(["¥88", "¥888"]);
+  await click("월간");
+  expect(plans.map((plan) => plan.getAttribute("aria-label"))).toEqual(["Plus 월간", "Pro 월간"]);
+  expect(
+    plans.map((plan) => plan.querySelector(".plugin-upgrade-price strong")?.textContent),
+  ).toEqual(["¥9.9", "¥99"]);
   expect(dialog().textContent).not.toMatch(/\p{Script=Han}/u);
 });
 
@@ -437,6 +454,7 @@ it.each(["cancelled", "success"])(
   "keeps Korean plugin checkout and %s continuation in the workspace",
   async (result) => {
     await mount("/ko/app/plugins?plugin=wechatai%2Fcloud-agent&action=create");
+    await click("월간");
     await click("월간 Plus 가입");
     expect(JSON.parse(checkoutCalls()[0][1].body)).toEqual({
       offerId: "plus_monthly",
@@ -452,7 +470,7 @@ it.each(["cancelled", "success"])(
       result === "success" ? "이전 플러그인 설정 계속하기" : "플러그인 설정으로 돌아가기",
     );
     if (result === "cancelled") {
-      await click("Plus 업그레이드");
+      await click("Plus 업그레이드 · 월간");
       expect(JSON.parse(checkoutCalls()[1][1].body)).toEqual({
         offerId: "plus_monthly",
         returnPath: "/ko/app/billing",
@@ -485,4 +503,42 @@ it("passes Korean return intent when opening subscription management", async () 
     expect.objectContaining({ body: JSON.stringify({ returnPath: "/ko/app/billing" }) }),
   );
   expect(window.location.assign).toHaveBeenCalledWith("https://billing.stripe.com/test-portal");
+});
+
+it("keeps the cancelled monthly offer after dismissing the payment notice", async () => {
+  await mount("/app/billing?checkout=cancelled&offer=pro_monthly");
+  await click("关闭支付提示");
+  expect(container.querySelector(".plan-pro .plan-price")?.textContent).toContain("99.00");
+  await click("升级 Pro · 月付");
+  expect(checkoutCalls()[0][1]).toMatchObject({ body: JSON.stringify({ offerId: "pro_monthly" }) });
+});
+
+it("keeps top-ups outside the three plans and changes both checkout offers on a shared toggle", async () => {
+  await mount("/app/billing?checkout=cancelled&offer=pro_monthly");
+  expect(container.querySelectorAll(".plans .plan")).toHaveLength(3);
+  expect(container.querySelector(".credit-topup .credit-pack-options")).not.toBeNull();
+  expect(container.querySelector(".plan-pro .plan-price")?.textContent).toContain("99.00");
+  expect(container.querySelector(".plan-plus .plan-price")?.textContent).toContain("9.90");
+  await click("年付");
+  expect(container.querySelector(".plan-pro .plan-price")?.textContent).toContain("888.00");
+  expect(container.querySelector(".plan-plus .plan-price")?.textContent).toContain("88.00");
+  expect(checkoutCalls()).toHaveLength(0);
+  await click("升级 Pro · 年付");
+  expect(checkoutCalls()[0][1]).toMatchObject({ body: JSON.stringify({ offerId: "pro_yearly" }) });
+});
+
+it("links directly to WeChat after returning from a paid Pro checkout", async () => {
+  data.plan = "pro";
+  data.wallet.subscription = 50000;
+  const previous = request.getMockImplementation()!;
+  request.mockImplementation(async (path, options) =>
+    path.startsWith("/billing/checkout-status?")
+      ? { status: "paid", kind: "pro", credits: 0 }
+      : previous(path, options),
+  );
+  await mount("/app/billing?checkout=success&offer=pro_yearly&session_id=cs_paid");
+  const notice = container.querySelector(".billing-notice.success")!;
+  expect(notice.textContent).toContain("Pro 已生效");
+  expect(notice.querySelector("a")?.getAttribute("href")).toBe("/app/wechat");
+  expect(container.querySelector(".balance-breakdown")?.textContent).toContain("50,000");
 });

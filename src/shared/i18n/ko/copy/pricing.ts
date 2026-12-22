@@ -38,7 +38,7 @@ export const pricingCopy = {
       {
         question: "멤버십 요금에 모델 비용이 포함되나요?",
         answer:
-          "아니요. 멤버십과 크레딧은 Wechatai의 플랫폼 서비스에 사용됩니다. 일반 채팅, 이미지 생성, Xiaowei는 직접 설정한 모델 API를 사용하며 모델 요금은 서비스 제공자가 별도로 청구합니다. 기존 Muse, Hermes, OpenClaw 설정은 각자의 모델과 요금 설정을 유지합니다.",
+          "Pro에서는 모델 API 키 없이 크레딧으로 내장 채팅과 이미지 생성을 이용할 수 있습니다. 직접 연결한 모델과 Xiaowei에는 API 키가 필요하며 제공업체가 별도로 요금을 청구합니다. 기존 Muse, Hermes, OpenClaw 설정은 유지됩니다.",
         guide: { label: "모델 설정 알아보기", href: "/docs/channels-models" },
       },
       {
@@ -70,7 +70,7 @@ export const pricingCopy = {
       {
         question: "시작 전에 무엇을 준비해야 하나요?",
         answer:
-          "먼저 휴대폰 위챗에 ClawBot 메뉴가 있는지 확인하세요. Wechatai가 계정에 이 메뉴를 열어 줄 수는 없습니다. 일반 채팅과 Xiaowei에는 모델 API 키가 필요하고 이미지 생성에는 이미지 모델과 플러그인이 필요합니다. 휴대폰으로 스캔할 때는 컴퓨터나 다른 기기에서 QR 코드를 표시하세요.",
+          "휴대폰 위챗에 ClawBot 메뉴가 있는지 확인하세요. Pro는 다른 기기에 표시된 QR 코드를 스캔하면 바로 채팅과 이미지 생성을 이용할 수 있습니다. 직접 연결한 모델과 Xiaowei에는 API 키가 필요합니다.",
         guide: { label: "시작 가이드 보기", href: "/docs/getting-started" },
       },
     ],

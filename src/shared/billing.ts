@@ -3,7 +3,7 @@ import { BILLING_OFFERS } from "./billing-offers";
 
 export const BILLING_SERVICE = "wechatai";
 // Calendar months in Beijing time; Jan 31 renews to the last day of February.
-export function extendMembership(from: number, months: 1 | 12) {
+export function extendMembership(from: number, months: number) {
   const offset = 8 * 60 * 60 * 1000;
   const date = new Date(from + offset);
   const day = date.getUTCDate();
@@ -16,7 +16,7 @@ export function extendMembership(from: number, months: 1 | 12) {
 export type BillingOfferId = (typeof BILLING_OFFERS)[number]["id"];
 export type BillingOffer = {
   id: BillingOfferId;
-  kind: "plus" | "credits";
+  kind: "plus" | "pro" | "credits";
   name: string;
   price: number;
   currency: "cny";
@@ -34,6 +34,6 @@ export type SubscriptionInfo = {
 } | null;
 export type CheckoutStatus = {
   status: "pending" | "paid" | "expired" | "failed";
-  kind: "plus" | "credits";
+  kind: "plus" | "pro" | "credits";
   credits: number;
 };

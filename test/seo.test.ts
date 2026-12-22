@@ -322,7 +322,10 @@ describe("comparison landing pages", () => {
     );
     expect(sectionHrefs).toEqual(pages.map((page) => page.path));
     for (const page of pages) {
-      expect(page.related.map((link) => link.href), page.path).toContain("/compare");
+      expect(
+        page.related.map((link) => link.href),
+        page.path,
+      ).toContain("/compare");
     }
   });
 });
@@ -391,7 +394,7 @@ describe("organization and application structured data", () => {
     });
     expect(String(offers[0].description)).toContain(`${WECHAT_LINK_LIMITS.free} 个微信链接`);
     expect(String(offers[0].description)).toContain(`${PLUGIN_LIMITS.free} 个插件`);
-    const plans = BILLING_OFFERS.filter((offer) => offer.kind === "plus");
+    const plans = BILLING_OFFERS.filter((offer) => offer.kind !== "credits");
     const paid = offers.slice(1);
     expect(paid).toHaveLength(plans.length);
     plans.forEach((plan, index) => {
@@ -403,11 +406,11 @@ describe("organization and application structured data", () => {
     });
   });
 
-  it("publishes free and Plus offers with unit price specifications on /pricing", () => {
+  it("publishes free, Plus and Pro offers with unit price specifications on /pricing", () => {
     const service = nodeOf("/pricing", "Service")!;
     expect(service.provider).toEqual({ "@id": "https://wechatai.app/#organization" });
     const offers = service.offers as Array<Record<string, unknown>>;
-    const plans = BILLING_OFFERS.filter((offer) => offer.kind === "plus");
+    const plans = BILLING_OFFERS.filter((offer) => offer.kind !== "credits");
     expect(offers).toHaveLength(plans.length + 1);
     expect(offers[0]).toMatchObject({
       name: "免费版",
@@ -476,7 +479,7 @@ describe("published prices stay in sync with billing", () => {
   });
 
   it("quotes every Plus offer and the credit limits in each index billing section", () => {
-    const offersByInterval = offers.filter((offer) => offer.kind === "plus");
+    const offersByInterval = offers.filter((offer) => offer.kind !== "credits");
     const quotes = offersByInterval.map(
       (offer) => `¥${offer.amount / 100}/${offer.interval === "month" ? "月" : "年"}`,
     );

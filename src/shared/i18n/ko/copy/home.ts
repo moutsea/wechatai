@@ -130,7 +130,7 @@ export const homeCopy = {
     {
       question: "모델 API 키를 직접 준비해야 하나요?",
       answer:
-        "일반 모델 채팅과 Xiaowei에는 Wechatai에 직접 준비한 모델 API 키를 설정해야 하며 모델 요금은 서비스 제공자가 별도로 청구합니다. 기존 Muse, Hermes, OpenClaw 연결은 각자의 모델 설정을 그대로 사용합니다. 서비스 알림만 받는 경우에는 모델 키가 필요하지 않습니다.",
+        "Pro에서는 모델 API 키 없이 크레딧으로 내장 채팅과 이미지 생성을 이용할 수 있습니다. 직접 연결한 모델과 Xiaowei에는 API 키가 필요하며 제공업체가 별도로 요금을 청구합니다. 기존 Muse, Hermes, OpenClaw 설정은 유지됩니다.",
       guide: { href: "/docs/channels-models", label: "API 키와 모델 설정 가이드 보기" },
     },
     {

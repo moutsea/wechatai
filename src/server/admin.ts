@@ -173,9 +173,9 @@ function snapshotCoverageColumn() {
 function accountCountsQuery(db: D1DatabaseSession, now: number, additionalColumns: string) {
   return db
     .prepare(`SELECT COUNT(*) users, COUNT(s.user_id) synced,
-      COALESCE(SUM(${value("planUntil")}>?),0) plus, ${additionalColumns}
+      COALESCE(SUM(${value("planUntil")}>? AND COALESCE(${value("proUntil")},0)<=?),0) plus, COALESCE(SUM(${value("proUntil")}>?),0) pro, ${additionalColumns}
       FROM user u LEFT JOIN admin_account_stats s ON s.user_id=u.id`)
-    .bind(now);
+    .bind(now,now,now);
 }
 
 export function summarySnapshotReason(users: number, synced: number, legacySnapshots: number) {
@@ -291,11 +291,19 @@ export async function adminUsers(
   const pageRequested = /^\d{1,6}$/.test(input.page || "") ? Math.max(1, Number(input.page)) : 1;
   const filters = ["(u.email LIKE ? ESCAPE '\\' OR u.name LIKE ? ESCAPE '\\')"];
   const args: (string | number)[] = [`%${q}%`, `%${q}%`];
-  if (["free", "plus"].includes(input.plan || "")) {
+  if (input.plan === "pro") {
+    filters.push(`${value("proUntil")}>?`);
+    args.push(Date.now());
+  } else if (["free", "plus"].includes(input.plan || "")) {
     filters.push(
       `s.user_id IS NOT NULL AND ${value("planUntil")} ${input.plan === "plus" ? ">" : "<="} ?`,
     );
-    args.push(Date.now());
+    const now = Date.now();
+    args.push(now);
+    if (input.plan === "plus") {
+      filters.push(`COALESCE(${value("proUntil")},0)<=?`);
+      args.push(now);
+    }
   }
   const where = filters.join(" AND ");
   const db = env.DB.withSession("first-primary");
@@ -312,7 +320,7 @@ export async function adminUsers(
     await db
       .prepare(`SELECT u.id,u.name,u.email,(${createdMillis}) createdAt,
       EXISTS(SELECT 1 FROM admin_user a WHERE a.user_id=u.id AND (a.expires_at IS NULL OR a.expires_at>?)) isAdmin, s.synced_at syncedAt,
-      ${["planUntil", "links", "connected", "requests", "failedRequests", "lastFailureAt", "lastFailureCode", "lastFailureStatus", "credits", "lastActiveAt"].map((k) => `${value(k)} ${k}`).join(",")},
+      ${["planUntil", "proUntil", "links", "connected", "requests", "failedRequests", "lastFailureAt", "lastFailureCode", "lastFailureStatus", "credits", "lastActiveAt"].map((k) => `${value(k)} ${k}`).join(",")},
       (SELECT COALESCE(SUM(amount),0)/100.0 FROM billing_order o WHERE o.user_id=u.id AND o.mode=? AND o.status='paid' AND o.currency='cny') paidAmount
       FROM user u LEFT JOIN admin_account_stats s ON s.user_id=u.id WHERE ${where}
       ORDER BY (${createdMillis}) DESC,u.id DESC LIMIT 20 OFFSET ?`)

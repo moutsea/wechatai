@@ -2251,128 +2251,19 @@ code {
   display: inline;
   font-weight: 400;
 }
-.plans-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
-  margin-bottom: 28px;
-}
-.plan-card {
-  padding: 25px;
-  display: flex;
-  flex-direction: column;
-  position: relative;
-}
-.plan-icon {
-  width: 45px;
-  height: 45px;
-  display: grid;
-  place-items: center;
-  border-radius: 12px;
-  background: var(--surface-soft);
-  color: var(--ink);
-}
-.plan-card h2 {
-  font-size: 23px;
-  letter-spacing: 0;
-  margin-top: 18px;
-}
-.plan-card > p {
-  font-size: var(--text-sm);
-  color: var(--muted);
-  margin-top: 9px;
-}
-.plan-price {
-  font-size: 31px;
-  font-weight: 500;
-  margin: 27px 0 24px;
-  color: var(--green);
-  line-height: 1.3;
-}
-.plan-price small {
-  font-size: var(--text-sm);
-  font-weight: 400;
-  color: var(--muted);
-  margin-left: 10px;
-}
-.plan-price.pending-price {
-  font-size: 23px;
-  color: var(--green);
-}
-.plan-card ul {
-  list-style: none;
-  padding: 0;
-  margin: 0 0 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-  font-size: var(--text-sm);
-  color: var(--muted);
-}
-.plan-card li {
-  display: flex;
-  gap: 9px;
-  align-items: flex-start;
-  line-height: 1.6;
-}
-.plan-card li svg {
-  color: var(--green);
-}
-.plan-card-bottom {
-  margin-top: auto;
-  padding-top: 16px;
-}
 .current-plan {
   display: flex;
   justify-content: center;
   align-items: center;
   gap: 8px;
   width: 100%;
-  padding: 12px;
+  padding: 8px 12px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--sage);
   color: var(--green);
   font-size: var(--text-sm);
   border-color: var(--line-strong);
-}
-.plus-plan {
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  border-color: var(--ink);
-}
-.plus-plan .plan-icon {
-  background: var(--lime);
-  color: var(--on-lime);
-}
-.recommended-label {
-  position: absolute;
-  right: 18px;
-  top: 0;
-  transform: translateY(-50%);
-  font-size: var(--text-sm);
-  background: var(--dark-surface);
-  color: var(--lime);
-  padding: 6px 12px;
-  border-radius: 12px;
-}
-.topup-amount {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  background: var(--surface-soft);
-  border-radius: 8px;
-  padding: 12px 15px;
-  margin-bottom: 24px;
-  color: var(--muted);
-}
-.topup-amount strong {
-  font-weight: 500;
-  font-size: 25px;
-}
-.topup-amount span {
-  font-size: var(--text-sm);
 }
 .billing-rule {
   display: flex;
@@ -3067,12 +2958,6 @@ code {
   .session-readonly > span {
     display: none;
   }
-  .plans-grid {
-    gap: 13px;
-  }
-  .plan-card {
-    padding: 22px 19px;
-  }
   .landing-hero {
     gap: 40px;
   }
@@ -3137,33 +3022,6 @@ code {
   }
   .binding-actions {
     flex-wrap: wrap;
-  }
-  .plans-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-  .plans-grid > .plan-card:last-child {
-    grid-column: 1/-1;
-    display: grid;
-    grid-template-columns: 1fr 1.2fr;
-    column-gap: 30px;
-  }
-  .plans-grid > .plan-card:last-child .plan-icon {
-    display: none;
-  }
-  .plans-grid > .plan-card:last-child > h2 {
-    margin-top: 0;
-  }
-  .plans-grid > .plan-card:last-child > .plan-card-bottom {
-    grid-column: 2;
-    grid-row: 4;
-  }
-  .plans-grid > .plan-card:last-child > ul {
-    grid-column: 2;
-    grid-row: 1/4;
-    margin: 8px 0;
-  }
-  .plans-grid > .plan-card:last-child .topup-amount {
-    grid-column: 1;
   }
   .billing-summary {
     grid-template-columns: 1fr 1.1fr;
@@ -3544,9 +3402,6 @@ code {
   .balance-breakdown small {
     font-size: var(--text-sm);
   }
-  .plan-card {
-    padding: 25px 22px;
-  }
   .ledger-head,
   .ledger-row {
     grid-template-columns: 2fr 1fr 1fr;
@@ -3903,35 +3758,6 @@ code {
   .balance-breakdown b {
     font-size: var(--text-lg);
   }
-  .plans-grid {
-    grid-template-columns: 1fr;
-  }
-  .plans-grid > .plan-card:last-child {
-    display: flex;
-    grid-column: auto;
-  }
-  .plan-card {
-    padding: 28px;
-  }
-  .plan-card > p {
-    font-size: var(--text-sm);
-  }
-  .plan-card ul {
-    font-size: var(--text-sm);
-    gap: 17px;
-  }
-  .plan-card-bottom .button {
-    font-size: var(--text-sm);
-  }
-  .plans-grid > .plan-card:last-child > .plan-icon {
-    display: grid;
-  }
-  .plans-grid > .plan-card:last-child > h2 {
-    margin-top: 18px;
-  }
-  .plans-grid > .plan-card:last-child > ul {
-    margin-bottom: 22px;
-  }
   .history-locked {
     padding: 23px;
     justify-content: center;
@@ -3965,8 +3791,6 @@ code {
 .session-item p,
 .session-detail-head p,
 .session-readonly,
-.plan-card > p,
-.plan-card ul,
 .billing-rule p,
 .ledger-description,
 .auth-form > p {
@@ -4417,44 +4241,54 @@ code {
     margin-bottom: 12px;
   }
 }
-.billing-interval {
+.credit-topup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px 24px;
+  padding: 24px;
+  margin-top: 32px;
+}
+.credit-topup h2 {
   display: flex;
-  gap: 4px;
-  padding: 4px;
-  margin: 18px 0;
-  border: 1px solid var(--line);
-  border-radius: 9px;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--text-lg);
 }
-.billing-interval button {
-  flex: 1;
-  padding: 9px 5px;
+.credit-topup p {
   font-size: var(--text-sm);
-  background: transparent;
-  border: 0;
-  border-radius: 6px;
   color: var(--muted);
-  cursor: pointer;
-}
-.billing-interval button[aria-pressed="true"] {
-  background: var(--lime);
-  color: var(--on-lime);
-  font-weight: 600;
-}
-.plan-card .billing-renewal-note {
-  font-size: var(--text-sm);
-  line-height: 1.8;
-  margin-top: -10px;
+  line-height: 1.65;
+  margin: 8px 0 0;
 }
 .credit-pack-options {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
   border: 0;
   padding: 0;
-  margin: 4px 0 20px;
+  margin: 0;
   min-width: 0;
 }
-.credit-pack-options legend {
-  font-size: var(--text-sm);
-  color: var(--muted);
-  margin-bottom: 10px;
+.credit-topup .button {
+  grid-area: 1/2;
+  min-height: 44px;
+}
+@media (max-width: 1040px) {
+  .credit-topup {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 20px;
+    gap: 16px;
+  }
+  .credit-topup .button {
+    grid-area: auto;
+  }
+  .credit-pack-options {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
 }
 .credit-pack-options label {
   display: flex;
@@ -4464,7 +4298,7 @@ code {
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 11px 10px;
-  margin-bottom: 7px;
+  min-height: 48px;
   cursor: pointer;
   font-size: var(--text-sm);
 }
@@ -4778,11 +4612,14 @@ code {
     font-size: var(--text-sm);
   }
 }
-/* 首页套餐对比：免费、月付与年付并排，价格和权益来自共享常量。 */
+/* 首页套餐区与定价页共用会员卡片。 */
 .landing-pricing {
   width: var(--container-w);
   margin-inline: auto;
   padding: 36px 0 8px;
+}
+.landing-pricing-head {
+  text-align: center;
 }
 .landing-pricing-head h2 {
   margin: 0 0 10px;
@@ -4795,164 +4632,9 @@ code {
   line-height: 1.7;
   color: var(--muted);
 }
-.landing-pricing-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
-  align-items: stretch;
-}
-.landing-plan {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding: 28px;
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  background: #fff;
-}
-.landing-plan-plus {
-  border-color: #b9d9c3;
-  background: #f1f8f1;
-  box-shadow: 0 12px 28px #08783e0a;
-}
-.landing-plan-year {
-  color: var(--on-green);
-  border-color: #214f3a;
-  background: #163b2c;
-  box-shadow: 0 14px 34px #163b2c24;
-}
-.landing-plan-badge {
-  display: inline-block;
-  padding: 5px 10px;
-  border-radius: 6px;
-  color: var(--muted);
-  background: var(--surface-soft);
-  font-size: var(--text-sm);
-  line-height: 1.7;
-}
-.landing-plan-plus .landing-plan-badge {
-  color: var(--green);
-  background: #dceedd;
-}
-.landing-plan-year .landing-plan-badge {
-  color: var(--on-lime);
-  background: var(--lime);
-}
-.landing-plan h3 {
-  margin: 18px 0 6px;
-  font-size: 22px;
-  font-weight: 600;
-}
-.landing-plan-description {
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.landing-plan-price {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 24px 0 6px;
-  line-height: 1.2;
-}
-.landing-plan-price strong {
-  font-size: 44px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-.landing-plan-price span {
-  font-size: var(--text-sm);
-  color: var(--muted);
-}
-.landing-plan-note {
-  min-height: 24px;
-  color: var(--muted);
-  font-size: var(--text-sm);
-  line-height: 1.8;
-}
-.landing-plan ul {
-  display: flex;
-  flex-direction: column;
-  gap: 13px;
-  margin: 24px 0 28px;
-  padding-top: 24px;
-  border-top: 1px solid #dfe6df;
-  padding-left: 0;
-  list-style: none;
-}
-.landing-plan li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 30px;
-  font-size: var(--text-base);
-  line-height: 1.7;
-}
-.landing-plan li svg {
-  flex: none;
-  color: var(--green);
-}
-.landing-plan li strong {
-  font-size: 21px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.landing-plan-plus li strong {
-  color: var(--green);
-}
-.landing-plan li.landing-plan-unavailable,
-.landing-plan-unavailable svg {
-  color: #737b76;
-}
-.landing-plan-xiaowei img {
-  flex-shrink: 0;
-  border: 1px solid #cfdfd4;
-  border-radius: 8px;
-}
-.landing-plan-xiaowei a {
-  text-underline-offset: 4px;
-}
-.landing-plan-xiaowei a:hover {
-  text-decoration: underline;
-}
-.landing-plan li.landing-plan-xiaowei strong {
-  font-size: var(--text-base);
-}
-.landing-plan .landing-plan-action {
-  width: 100%;
-  min-height: 48px;
-  margin-top: auto;
-  padding-inline: 12px;
-  font-size: var(--text-base);
-}
-.landing-plan-month .landing-plan-action {
-  color: var(--on-green);
-  background: var(--green);
-  border-color: var(--green);
-}
-.landing-plan-month .landing-plan-action:hover {
-  background: var(--green-hover);
-}
-.landing-plan-year .landing-plan-description,
-.landing-plan-year .landing-plan-price span,
-.landing-plan-year .landing-plan-note {
-  color: #c3d8c9;
-}
-.landing-plan-year ul {
-  border-color: #40604e;
-}
-.landing-plan-year li svg,
-.landing-plan-year li strong {
-  color: var(--lime);
-}
-.landing-pricing-note {
-  margin: 22px 0 0;
-  color: var(--muted);
-  font-size: var(--text-sm);
-  line-height: 1.9;
-}
 .landing-pricing-more {
   display: flex;
+  justify-content: center;
   flex-wrap: wrap;
   gap: 8px 24px;
   margin: 16px 0 0;
@@ -4969,32 +4651,6 @@ code {
 }
 .landing-pricing-more a:hover {
   text-decoration: underline;
-}
-.landing-plan-mobile-plus {
-  display: none;
-}
-.landing-plan-switch {
-  display: flex;
-  gap: 6px;
-  padding: 5px;
-  margin-bottom: 16px;
-  border: 1px solid #759e83;
-  border-radius: 10px;
-}
-.landing-plan-switch button {
-  flex: 1;
-  min-height: 44px;
-  padding: 8px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: inherit;
-  font-size: var(--text-base);
-}
-.landing-plan-switch button[aria-pressed="true"] {
-  color: var(--on-lime);
-  background: var(--lime);
-  font-weight: 600;
 }
 .landing-privacy {
   width: var(--container-w);
@@ -5243,31 +4899,6 @@ code {
   text-underline-offset: 4px;
 }
 @media (max-width: 900px) {
-  .landing-pricing-grid {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-  .landing-plan {
-    padding: 22px;
-  }
-  .landing-plan-month:not(.landing-plan-mobile-plus),
-  .landing-plan-year:not(.landing-plan-mobile-plus) {
-    display: none;
-  }
-  .landing-plan-mobile-plus {
-    display: flex;
-  }
-  .landing-plan h3 {
-    margin-top: 12px;
-  }
-  .landing-plan-price {
-    margin-top: 16px;
-  }
-  .landing-plan ul {
-    gap: 8px;
-    margin: 18px 0 22px;
-    padding-top: 18px;
-  }
   .landing-faq {
     grid-template-columns: 1fr;
     gap: 24px;

@@ -26,7 +26,7 @@ import {
 import { IMAGE_WAITING_MESSAGE, waitingMessageDefaults } from "../../shared/waiting-message";
 import { WaitingMessageField } from "./waiting-message-field";
 import { modelKind, modelKindLabels } from "../../shared/model-kind";
-import { IMAGE_CREDITS } from "../../shared/credits";
+import { IMAGE_CREDITS, BUILTIN_CHAT_ID } from "../../shared/credits";
 
 export function ImagePluginEditor({
   plugin,
@@ -42,6 +42,7 @@ export function ImagePluginEditor({
     locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
 
   const { data, request, refresh, notify } = useApp();
+  const models = data?.assistants.filter((a) => a.id !== BUILTIN_CHAT_ID) ?? [];
   const editSchema = imageGenerationInputSchema.safeExtend({
     shortcut: pluginShortcutForEdit(plugin === "new" ? undefined : plugin.shortcut),
   });
@@ -49,10 +50,10 @@ export function ImagePluginEditor({
     plugin === "new"
       ? {
           name: pageCopy["AI 生图"],
-          shortcut: pageCopy["画图"],
+          shortcut: data?.imageShortcut===pageCopy["画图"] ? "自备画图" : pageCopy["画图"],
           modelId:
-            data?.assistants.find((a) => modelKind(a) === "image")?.id ??
-            data?.assistants[0]?.id ??
+            models.find((a) => modelKind(a) === "image")?.id ??
+            models[0]?.id ??
             "",
           enabled: true,
           ...waitingMessageDefaults(workspaceLabel(locale, IMAGE_WAITING_MESSAGE)),
@@ -65,7 +66,7 @@ export function ImagePluginEditor({
   const keepingLegacyShortcut =
     isLegacyNumericShortcut(previousShortcut) && form.shortcut === previousShortcut;
   if (!data) return null;
-  const selected = data.assistants.find((a) => a.id === form.modelId);
+  const selected = models.find((a) => a.id === form.modelId);
   const update = <K extends keyof ImageGenerationInput>(key: K, value: ImageGenerationInput[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
   async function save(event: FormEvent) {
@@ -148,9 +149,9 @@ export function ImagePluginEditor({
             >
               {(["image", "text", "other"] as const).map(
                 (kind) =>
-                  data.assistants.some((a) => modelKind(a) === kind) && (
-                    <optgroup key={kind} label={workspaceLabel(locale, modelKindLabels[kind])}>
-                      {data.assistants
+                  models.some((a) => modelKind(a) === kind) && (
+                    <optgroup key={kind} label={modelKindLabels[kind]}>
+                      {models
                         .filter((a) => modelKind(a) === kind)
                         .map((a) => (
                           <option key={a.id} value={a.id}>

@@ -1,3 +1,4 @@
+import { plansCopy } from "./membership-plans";
 import { ledgerNote, workspaceCredits, workspaceLabel } from "../workspace-copy";
 import { localizedHref, useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/credits-page";
@@ -20,7 +21,17 @@ import {
 export function Credits() {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ja" ? jaCopy : locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
+    locale === "ja"
+      ? jaCopy
+      : locale === "ko"
+        ? koCopy
+        : locale === "pt"
+          ? ptCopy
+          : locale === "es"
+            ? esCopy
+            : locale === "en"
+              ? enCopy
+              : sourceCopy;
 
   const { data, base } = useApp();
   if (!data) return null;
@@ -54,14 +65,33 @@ export function Credits() {
                 <strong>{ledgerNote(locale, l.note)}</strong>
                 {l.meter && (
                   <small>
-                    {pageCopy["平台计量 · "]}
-                    {l.meter.inputTokens.toLocaleString(locale === "ja" ? "ja-JP" : locale === "es" ? locale : undefined)}
-                    {pageCopy[" 输入 /"]}{" "}
-                    {l.meter.outputTokens.toLocaleString(locale === "ja" ? "ja-JP" : locale === "es" ? locale : undefined)}
-                    {pageCopy[" 输出"]}
-                    {l.meter.outputImages > 0 &&
-                      formatCopy(pageCopy[" / {value0} 张图片"], { value0: l.meter.outputImages })}
-                    <span title={l.meter.tokenizerVersion}>{pageCopy[" · 规则 v1"]}</span>
+                    {l.meter.policyVersion === "builtin-image-v1" ? (
+                      locale === "zh-CN" ? (
+                        "内置生图 · 1 张，含提示词"
+                      ) : (
+                        formatCopy(pageCopy[" / {value0} 张图片"], { value0: 1 }).replace(
+                          /^ *\/ */,
+                          "",
+                        )
+                      )
+                    ) : (
+                      <>
+                        {l.meter.policyVersion === "builtin-flash-v1"
+                          ? "DeepSeek Flash · "
+                          : pageCopy["平台计量 · "]}
+                        {l.meter.inputTokens.toLocaleString(locale)}
+                        {l.meter.policyVersion === "builtin-flash-v1" &&
+                          locale === "zh-CN" &&
+                          `（缓存命中 ${l.meter.cachedTokens.toLocaleString()}）`}
+                        {pageCopy[" 输入 /"]} {l.meter.outputTokens.toLocaleString(locale)}
+                        {pageCopy[" 输出"]}
+                        {l.meter.outputImages > 0 &&
+                          formatCopy(pageCopy[" / {value0} 张图片"], {
+                            value0: l.meter.outputImages,
+                          })}
+                        <span title={l.meter.tokenizerVersion}>{pageCopy[" · 规则 v1"]}</span>
+                      </>
+                    )}
                   </small>
                 )}
               </div>
@@ -88,12 +118,25 @@ export function Credits() {
                 )[l.kind] || l.kind}
               </span>
               <time dateTime={new Date(l.createdAt).toISOString()}>
-                {new Date(l.createdAt).toLocaleString(locale === "ja" ? "ja-JP" : locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "en" ? "en-US" : "zh-CN", {
-                  month: "2-digit",
-                  day: "2-digit",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
+                {new Date(l.createdAt).toLocaleString(
+                  locale === "ja"
+                    ? "ja-JP"
+                    : locale === "ko"
+                      ? "ko-KR"
+                      : locale === "pt"
+                        ? "pt-BR"
+                        : locale === "es"
+                          ? "es-ES"
+                          : locale === "en"
+                            ? "en-US"
+                            : "zh-CN",
+                  {
+                    month: "2-digit",
+                    day: "2-digit",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  },
+                )}
               </time>
               <b className={l.amount > 0 ? "credit-positive" : ""}>
                 {l.amount > 0 ? "+" : ""}
@@ -112,6 +155,29 @@ export function Credits() {
             <CreditCard size={23} />
           </span>
           <div>
+            {locale !== "zh-CN" ? (
+              <>
+                <h3>Pro</h3>
+                <p>{plansCopy(locale).proDescription}</p>
+                <p>{plansCopy(locale).common}</p>
+              </>
+            ) : (
+              <>
+                <h3>Pro 内置模型</h3>
+                <p>
+                  与自备模型共用
+                  credits，优先消耗最早到期的额度。内置聊天按服务商实际用量计算，（未命中缓存的输入
+                  + 缓存命中输入 × 0.02 + 输出 × 4）÷ 250，每轮合计后向上取整到 0.001 credit。3,000
+                  个未命中输入和 500 个输出消耗 20 credits。
+                </p>
+                <p>
+                  前沿顶级生图模型每张 200
+                  credits，已含提示词。使用内置服务时会先预留额度，成功后按实际用量结算，失败释放预留。加油包不包含
+                  Pro 会员资格。
+                </p>
+                <h3>自备模型</h3>
+              </>
+            )}
             <p>
               {
                 pageCopy[

@@ -77,7 +77,7 @@ Bot 上传图片后，只有成功提交最终结果且其中采用了图片，�
       {
         id: "prepare",
         title: "开始前：准备好会员、模型和微信",
-        body: `小薇目前面向 **Plus 会员**，还需要以下准备：
+        body: `小薇目前面向 **Plus 和 Pro 会员**，还需要以下准备：
 
 1. **可用的模型 API Key**：先在[渠道与模型](/app/channels)接入服务商，导入一个支持工具调用的文本模型。[查看配置教程](/docs/channels-models)。
 2. **微信 ClawBot 入口**：在手机微信「我 → 设置 → 插件」中找到微信 ClawBot，找不到时先更新微信。[查看扫码连接步骤](/docs/wechat-connection#connect)。

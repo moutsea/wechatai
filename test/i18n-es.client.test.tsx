@@ -66,9 +66,9 @@ describe("published Spanish pages", () => {
     expect(document.querySelector(".landing-faq summary")?.textContent).toContain(
       "¿Necesito mi propia clave de API?",
     );
-    expect(document.querySelectorAll(".landing-plan")).toHaveLength(4);
+    expect(document.querySelectorAll(".landing-pricing .plan")).toHaveLength(3);
     expect(
-      document.querySelector('.landing-plan-year a[href="/es/pricing?interval=year#plan-year"]'),
+      document.querySelector('.landing-pricing .plan-plus a[href="/es/pricing?interval=year#plan-year"]'),
     ).not.toBeNull();
     expect(document.querySelector(".hero-connections img")?.getAttribute("alt")).toContain(
       "conectados con líneas a WeChat abajo",
@@ -88,14 +88,14 @@ describe("published Spanish pages", () => {
       "Empieza gratis y pasa a Plus cuando necesites más",
     );
     const planTitles = [...document.querySelectorAll(".plan h3")].map((node) => node.textContent);
-    expect(planTitles).toEqual(["Gratis", "Plus mensual", "Plus anual"]);
-    expect(document.querySelector(".plan-year .plan-price strong")?.textContent).toBe("¥88");
-    expect(document.querySelector(".plan-year .plan-price-unit")?.textContent).toBe("/ año");
+    expect(planTitles).toEqual(["Gratis", "Plus", "Pro"]);
+    expect(document.querySelector(".plan-plus .plan-price strong")?.textContent).toBe("¥88");
+    expect(document.querySelector(".plan-plus .plan-price-unit")?.textContent).toBe("/ año");
     expect(document.querySelectorAll(".pricing-faq details")).toHaveLength(8);
     expect(document.querySelector(".pricing-estimate summary")?.textContent).toContain(
       "Calcular mi uso diario",
     );
-    expect(document.querySelector(".plan-highlights")?.textContent).toContain("500 en total");
+    expect(document.querySelector(".plan-free .plan-highlights dd")?.textContent).toBe("500");
     expect(document.querySelector("#estimate")?.textContent).toContain("Uso de Wechatai / día");
     expect(document.querySelector("#estimate")?.textContent).toContain(
       "Gratis incluye 500 en total; Plus incluye 1000 al día.",

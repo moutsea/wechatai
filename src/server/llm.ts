@@ -1,3 +1,5 @@
+import { managedMeter, managedOrigin, type MeteredModel } from "./managed";
+import { BUILTIN_CHAT_ID } from "../shared/credits";
 import { activityFetch, executionId, executionSignal } from "./execution-context";
 import { z } from "zod";
 import type { Assistant, Protocol } from "../shared/types";
@@ -274,11 +276,18 @@ export async function requestModel(
       },
       timeoutMs,
     );
+  const meter = (assistant as MeteredModel)[managedMeter];
+  if (
+    assistant.id === BUILTIN_CHAT_ID &&
+    (!meter || assistant.baseUrl !== managedOrigin || executionId())
+  )
+    throw new AppError("managed_unavailable", "内置聊天暂不可用，请稍后重试。", 503);
+  if (meter) body = meter.prepare(body, maxOutput);
   let response = await send(body);
   let failure: Record<string, unknown> | undefined;
   // Older compatible providers reject the newer limit before running inference.
   // Retry only this explicit validation error, sharing the original time budget.
-  if (response.status === 400 && assistant.protocol === "chat-completions") {
+  if (!meter && response.status === 400 && assistant.protocol === "chat-completions") {
     failure = object(await readJson(response, 64_000).catch(() => ({})));
     const error = object(failure.error);
     const message = typeof error.message === "string" ? error.message : "";
@@ -301,6 +310,13 @@ export async function requestModel(
       if (toolRequest && [400, 422].includes(response.status) && rejectsTools(failure))
         throw new UnsupportedToolsError();
     } else await response.body?.cancel();
+    if (meter)
+      throw new AppError(
+        "model_http_error",
+        "内置聊天暂不可用，请稍后重试。本次未扣 credits。",
+        502,
+        response.status,
+      );
     if (response.status >= 300 && response.status < 400)
       throw new AppError(
         "model_redirect",
@@ -318,8 +334,9 @@ export async function requestModel(
       response.status,
     );
   }
-  // Untrusted upstream usage is deliberately never passed into the billing path.
+  // Only the fixed, platform-owned endpoint can supply billable usage.
   const result = await readJson(response);
+  meter?.record(result);
   // Timings only: prompts, keys, provider URLs and user/model identifiers stay private.
   console.info(
     JSON.stringify({

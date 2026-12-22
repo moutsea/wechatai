@@ -130,7 +130,7 @@ export const homeCopy = {
     {
       question: "自分で API キーを用意する必要がありますか？",
       answer:
-        "通常のモデルチャットと小薇（Xiaowei）を利用するには、Wechatai にご自身のモデル API キーを設定してください。モデル利用料は各プロバイダーに別途お支払いいただきます。既存の Muse・Hermes・OpenClaw を接続する場合は、それぞれのモデル設定をそのまま使用します。サービス通知の受信だけならモデルのキーは不要です。",
+        "Pro の内蔵チャットと画像生成は API キー不要で、クレジットのみを消費します。ご自身のモデルと小薇（Xiaowei）にはモデル API キーが必要で、料金はプロバイダーに別途支払います。既存の Muse・Hermes・OpenClaw では各サービスの設定を引き継ぎます。",
       guide: { href: "/docs/channels-models", label: "API キーとモデル設定のガイドを見る" },
     },
     {

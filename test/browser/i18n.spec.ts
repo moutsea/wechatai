@@ -75,9 +75,9 @@ test.beforeEach(async ({ page }) => {
 test("the application takes over a registered route and switches back to Chinese", async ({
   page,
 }) => {
-  const chineseHeading = page.getByRole("heading", { name: "免费开始，按需升级 Plus" });
+  const chineseHeading = page.getByRole("heading", { name: "免费开始，按需升级 Plus 或 Pro" });
   const englishHeading = page.getByRole("heading", {
-    name: "Start free, upgrade to Plus when you need more",
+    name: "Start free, upgrade to Plus or Pro",
   });
   await page.goto(`${origin}/pricing`);
   const chineseMenu = await openLanguageMenu(page, "zh-CN", "中文");

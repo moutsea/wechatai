@@ -126,9 +126,9 @@ describe("published Brazilian Portuguese pages", () => {
     expect(document.querySelector(".landing-faq summary")?.textContent).toContain(
       "Preciso da minha própria API key?",
     );
-    expect(document.querySelectorAll(".landing-plan")).toHaveLength(4);
+    expect(document.querySelectorAll(".landing-pricing .plan")).toHaveLength(3);
     expect(
-      document.querySelector('.landing-plan-year a[href="/pt/pricing?interval=year#plan-year"]'),
+      document.querySelector('.landing-pricing .plan-plus a[href="/pt/pricing?interval=year#plan-year"]'),
     ).not.toBeNull();
     const hero = document.querySelector(".hero-connections img");
     expect(hero?.getAttribute("src")).toBe("/images/landing/ai-wechat-connections-en.webp");
@@ -189,9 +189,9 @@ describe("published Brazilian Portuguese pages", () => {
     );
 
     const planTitles = [...document.querySelectorAll(".plan h3")].map((node) => node.textContent);
-    expect(planTitles).toEqual(["Free", "Plus Mensal", "Plus Anual"]);
-    expect(document.querySelector(".plan-year .plan-price strong")?.textContent).toBe("¥88");
-    expect(document.querySelector(".plan-year .plan-price-unit")?.textContent).toBe("/ ano");
+    expect(planTitles).toEqual(["Free", "Plus", "Pro"]);
+    expect(document.querySelector(".plan-plus .plan-price strong")?.textContent).toBe("¥88");
+    expect(document.querySelector(".plan-plus .plan-price-unit")?.textContent).toBe("/ ano");
     expect(document.querySelectorAll(".pricing-faq details")).toHaveLength(8);
     expect(document.querySelector(".pricing-estimate summary")?.textContent).toContain(
       "Estimar meu uso diário",

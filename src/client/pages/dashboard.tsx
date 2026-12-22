@@ -16,9 +16,10 @@ import {
 import { useApp } from "../context";
 import { Empty, relativeTime, renderCommandCopy, SectionTitle } from "../ui";
 import { ChannelIcon } from "../channel-icon";
-import { membershipExpiry } from "../membership";
+import { membershipExpiry, proChatIntro } from "../membership";
 import { formatCredits, type ChatSession } from "../../shared/types";
 import { shanghaiDay } from "../../shared/analytics";
+import { plansCopy } from "./membership-plans";
 import { ActivationChecklist, DashboardOnboarding } from "./dashboard-onboarding";
 import { trackFunnel } from "../analytics-client";
 import { localizedHref, useLocale } from "../locale";
@@ -31,9 +32,10 @@ export function Dashboard() {
   const source = dashboardCopy["zh-CN"].dashboard;
   const reminderRemaining = data?.plan === "plus" ? data.wallet.daily : data?.wallet.freeRemaining;
   const reminderGrant = data?.plan === "plus" ? data.wallet.dailyGrant : data?.wallet.freeTotal;
-  const reminderKey = data && lowDailyAllowance(reminderRemaining ?? 0, reminderGrant ?? 0)
-    ? JSON.stringify([user.email, data.plan, shanghaiDay()])
-    : null;
+  const reminderKey =
+    data && data.plan !== "pro" && lowDailyAllowance(reminderRemaining ?? 0, reminderGrant ?? 0)
+      ? JSON.stringify([user.email, data.plan, shanghaiDay()])
+      : null;
   const claim = useRef<{ key: string; result: Promise<{ show: boolean }> } | null>(null);
   const [shownFor, setShownFor] = useState<string | null>(null);
   useEffect(() => {
@@ -45,10 +47,14 @@ export function Dashboard() {
         result: request<{ show: boolean }>("/dashboard/topup-reminder", { method: "POST" }),
       };
     }
-    void claim.current.result.then(({ show }) => {
-      if (active && show) setShownFor(reminderKey);
-    }).catch(() => {});
-    return () => { active = false; };
+    void claim.current.result
+      .then(({ show }) => {
+        if (active && show) setShownFor(reminderKey);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, [reminderKey, request]);
   const credits = (amount: number) => formatCredits(amount, locale);
   const count = (amount: number) => amount.toLocaleString(locale);
@@ -68,7 +74,7 @@ export function Dashboard() {
   useEffect(() => {
     setSessions(null);
     setSessionsError(false);
-    if (data?.plan !== "plus") return;
+    if (!data || data.plan === "free") return;
     const controller = new AbortController();
     void request<ChatSession[]>("/sessions", { signal: controller.signal })
       .then((result) => {
@@ -80,7 +86,7 @@ export function Dashboard() {
     return () => controller.abort();
   }, [request, data?.plan, data?.stats.sessions, sessionsRetry]);
   useEffect(() => {
-    if (!data || data.plan === "plus" || !data.stats.sessions) return;
+    if (!data || data.plan !== "free" || !data.stats.sessions) return;
     if (paywallSeen.current) return;
     paywallSeen.current = true;
     trackFunnel("paywall_view", { surface: "dashboard_recent" });
@@ -122,10 +128,16 @@ export function Dashboard() {
           <p>{copy.tagline}</p>
         </div>
         <div className="dashboard-actions">
-          <DashboardOnboarding data={data} />
+          {data.plan === "pro" ? (
+            <Link className="button" to={`${base}/wechat`}>
+              {connected ? "管理微信连接" : "扫码连接微信"}
+            </Link>
+          ) : (
+            <DashboardOnboarding data={data} />
+          )}
           <Link className="button secondary" to={`${base}/channels?new=1`}>
             <Plus size={16} />
-            {copy.addChannel}
+            {data.plan === "pro" && locale === "zh-CN" ? "添加自备渠道" : copy.addChannel}
           </Link>
         </div>
       </div>
@@ -136,7 +148,15 @@ export function Dashboard() {
             {copy.bannerKicker}
           </div>
           <h2>{copy.bannerTitle}</h2>
-          <p>{connected ? copy.bannerConnected : copy.bannerWaiting}</p>
+          <p>
+            {data.plan === "pro"
+              ? locale === "zh-CN"
+                ? proChatIntro(data, connected)
+                : plansCopy(locale).proLead
+              : connected
+                ? copy.bannerConnected
+                : copy.bannerWaiting}
+          </p>
           <Link to={`${base}/wechat`}>
             {connected ? copy.viewMyConnection : copy.connectMyWechat}
             <ArrowRight size={17} />
@@ -153,18 +173,24 @@ export function Dashboard() {
         </div>
       </section>
       <div className="stats-grid dashboard-stats">
-        <article className={`stat-card membership-stat ${data.plan === "plus" ? "is-plus" : ""}`}>
+        <article className={`stat-card membership-stat ${data.plan !== "free" ? "is-plus" : ""}`}>
           <div>
             <span>{copy.membership}</span>
             <Crown size={18} aria-hidden="true" />
           </div>
           <strong>
-            {data.plan === "plus" ? "Plus" : "Free"}
-            <small>{data.plan === "plus" ? copy.plusAccount : copy.freeAccount}</small>
+            {data.plan === "pro" ? "Pro" : data.plan !== "free" ? "Plus" : "Free"}
+            <small>
+              {data.plan === "pro"
+                ? copy.plusAccount.replace("Plus", "Pro")
+                : data.plan !== "free"
+                  ? copy.plusAccount
+                  : copy.freeAccount}
+            </small>
           </strong>
           <p>
             <span>
-              {data.plan === "plus" ? (
+              {data.plan !== "free" ? (
                 <time
                   dateTime={new Date(data.planUntil).toISOString()}
                   title={formatCopy(copy.expiresBeijing, {
@@ -182,7 +208,7 @@ export function Dashboard() {
               )}
             </span>
             <Link to={localizedHref(locale, `${base}/billing`)}>
-              {data.plan === "plus" ? copy.renew : copy.upgrade}
+              {data.plan !== "free" ? copy.renew : copy.upgrade}
               <ArrowUpRight size={12} aria-hidden="true" />
             </Link>
           </p>
@@ -270,7 +296,9 @@ export function Dashboard() {
                 <span>
                   <Plus size={22} />
                 </span>
-                <strong>{copy.addChannel}</strong>
+                <strong>
+                  {data.plan === "pro" && locale === "zh-CN" ? "添加自备渠道" : copy.addChannel}
+                </strong>
                 <p>{copy.addChannelHelp}</p>
               </Link>
             )}
@@ -291,7 +319,7 @@ export function Dashboard() {
                     </Link>
                   }
                 />
-              ) : data.plan !== "plus" ? (
+              ) : data.plan === "free" ? (
                 <div className="history-locked">
                   <span className="lock-icon">
                     <LockKeyhole size={23} />
@@ -390,7 +418,9 @@ export function Dashboard() {
                   ? copy.currentEntry
                   : copy.currentChannel}
               </span>
-              <strong>{entryName}</strong>
+              <strong>
+                {data.plan === "pro" && !currentSession ? "DeepSeek Flash" : entryName}
+              </strong>
             </div>
             <div className="connection-detail">
               <span>
@@ -398,7 +428,9 @@ export function Dashboard() {
                   ? copy.currentAgent
                   : copy.currentModel}
               </span>
-              <strong>{assistantName}</strong>
+              <strong>
+                {data.plan === "pro" && !currentSession ? "DeepSeek Flash" : assistantName}
+              </strong>
             </div>
             <div className="connection-detail">
               <span>{copy.lastMessage}</span>

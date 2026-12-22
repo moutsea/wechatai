@@ -126,6 +126,7 @@ export function readAdminAccountStats(
     lastFailureStatus: lastFailure?.lastFailureStatus ?? null,
     sampledAt: now,
     planUntil,
+    proUntil: setting<{ end: number }[]>("proTerms", []).at(-1)?.end ?? 0,
     links: links.length,
     connected,
     daily,

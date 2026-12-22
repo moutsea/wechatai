@@ -21,10 +21,10 @@ vi.mock("../src/shared/billing-offers", async (importOriginal) => {
 });
 
 it("publishes a changed monthly offer in both indexes without retaining the old quote", () => {
-  expect.soft(llmsText.match(/¥[\d.]+\/月/g), "short index").toEqual(["¥10.5/月"]);
+  expect.soft(llmsText.match(/¥[\d.]+\/月/g), "short index").toEqual(["¥10.5/月", "¥99/月"]);
   const [, fullPriceFacts] = llmsFullText.split("## 价格事实\n");
   expect
     .soft(fullPriceFacts?.match(/¥[\d.]+\/月/g), "full index price facts")
-    .toEqual(["¥10.5/月"]);
-  expect([...new Set(llmsFullText.match(/¥[\d.]+\/月/g))]).toEqual(["¥10.5/月"]);
+    .toEqual(["¥10.5/月", "¥99/月"]);
+  expect([...new Set(llmsFullText.match(/¥[\d.]+\/月/g))]).toEqual(["¥10.5/月", "¥99/月"]);
 });

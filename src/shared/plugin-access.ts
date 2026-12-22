@@ -1,4 +1,4 @@
-export const PLUGIN_LIMITS = { free: 1, plus: null } as const;
+export const PLUGIN_LIMITS = { free: 1, plus: null, pro: null } as const;
 
 export type PluginAccessIssue = {
   code:
@@ -20,13 +20,16 @@ export function pluginLimitIssue(planUntil: number, now = Date.now()): PluginAcc
   };
 }
 
-export function canAddPlugin(plan: "free" | "plus", count: number) {
+export function canAddPlugin(plan: "free" | "plus" | "pro", count: number) {
   const limit = PLUGIN_LIMITS[plan];
   return limit === null || count < limit;
 }
 
 // Reuse this set when checking a whole list instead of searching it for each ID.
-export function availablePluginIds(plan: "free" | "plus", plugins: readonly { id: string }[]) {
+export function availablePluginIds(
+  plan: "free" | "plus" | "pro",
+  plugins: readonly { id: string }[],
+) {
   const limit = PLUGIN_LIMITS[plan];
   return new Set((limit === null ? plugins : plugins.slice(0, limit)).map((plugin) => plugin.id));
 }
@@ -34,7 +37,7 @@ export function availablePluginIds(plan: "free" | "plus", plugins: readonly { id
 // Configurations are ordered by creation in the account store. Disabled entries
 // still occupy a slot; downgrading preserves data without granting extra slots.
 export function pluginAvailable(
-  plan: "free" | "plus",
+  plan: "free" | "plus" | "pro",
   plugins: readonly { id: string }[],
   id: string,
 ) {

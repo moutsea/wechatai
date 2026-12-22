@@ -104,6 +104,12 @@ export async function accountForAdmin(env: Env, ownerId: string, grant: AdminGra
   };
 }
 
+// Account-level Go cutover does not yet support WeChat model execution.
+export async function requireManagedAccount(env: Env, ownerId: string) {
+  if (await lookupRoute(env, "owner_id", ownerId))
+    throw new AppError("pro_unavailable", "此账号暂不支持内置模型，无法开通 Pro", 409);
+}
+
 export async function applyAccountPayment(
   env: Env,
   ownerId: string,
@@ -111,6 +117,8 @@ export async function applyAccountPayment(
 ) {
   const route = await lookupRoute(env, "owner_id", ownerId);
   if (!route) return env.ACCOUNTS.getByName(ownerId).applyPayment(event);
+  if (event.kind === "pro")
+    throw new AppError("pro_unavailable", "Pro 订单需在原账户后端补发", 503);
   await routedCommand(env, route, { scope: "billing" })("applyPayment", [event]);
 }
 

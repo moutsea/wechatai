@@ -41,7 +41,7 @@ export const pricingCopy = {
       {
         question: "Does the membership include model fees?",
         answer:
-          "No. Membership and credits cover Wechatai's platform service. Regular chat, image generation, and Xiaowei use the model API you configure, and model fees are billed separately by the provider. Existing Muse, Hermes, and OpenClaw setups keep their own model and billing configuration.",
+          "Pro includes chat and image generation without an API key. Your own models and Xiaowei require a model API key and are billed separately by the provider. Existing Muse, Hermes and OpenClaw connections keep their own settings.",
         guide: { label: "Learn about model setup", href: "/docs/channels-models" },
       },
       {
@@ -73,7 +73,7 @@ export const pricingCopy = {
       {
         question: "What do I need before I start?",
         answer:
-          "First make sure your phone's WeChat has the ClawBot entry; Wechatai cannot enable it for your account. Regular chat and Xiaowei also need a model API key; image generation needs an image model and plugin. When scanning on a phone, show the QR code from a computer or another device.",
+          "Check that your phone has WeChat ClawBot. With Pro, scan the QR code on another screen to start chatting and generating images. To use your own models or Xiaowei, prepare your model API key.",
         guide: { label: "Read the getting-started guide", href: "/docs/getting-started" },
       },
     ],
@@ -151,7 +151,7 @@ export const pricingCopy = {
     common:
       "All plans include model chat, AI image generation, role-play, and free service notifications.",
     fineprint:
-      `Plus is a one-time purchase with no auto-renewal; monthly and yearly include the same benefits. Plus credits are granted daily and do not roll over. Free receives ${PLAN_CREDIT_DEFAULTS.free} credits once, and unused balance carries across days.`,
+      `One-time payment, no auto-renewal. Plus credits reset daily and Pro credits reset monthly. Free receives ${PLAN_CREDIT_DEFAULTS.free} credits once, and unused balance carries across days.`,
     checked: "Prices checked on",
   },
   estimator: {

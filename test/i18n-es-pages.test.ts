@@ -151,16 +151,18 @@ describe("Spanish translations", () => {
       name: string;
       offers: Array<{ name: string; price: number; priceCurrency: string }>;
     };
-    expect(service.name).toBe("Wechatai Gratis y Plus");
+    expect(service.name).toBe("Wechatai Gratis, Plus y Pro");
     expect(service.offers.map((offer) => offer.name)).toEqual([
       "Gratis",
       "Plus mensual",
       "Plus anual",
+      "Pro mensual",
+      "Pro anual",
     ]);
     for (const offer of service.offers) {
       expect(offer.priceCurrency).toBe("CNY");
     }
-    expect(service.offers.map((offer) => offer.price)).toEqual([0, 9.9, 88]);
+    expect(service.offers.map((offer) => offer.price)).toEqual([0, 9.9, 88, 99, 888]);
   });
 
   it("keeps retired Spanish URLs prerendered but out of the sitemap", () => {

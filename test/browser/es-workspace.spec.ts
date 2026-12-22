@@ -783,7 +783,7 @@ test("ledger and billing localize the same quantities and currency", async ({ pa
   );
   expect(defaultRows.map((row) => row.amount)).toEqual(["-0.548", "+1,000"]);
   expect(defaultRows.map((row) => row.time)).toEqual(localized.map((row) => row.time));
-  const priceOffers = ["plus_yearly", "credits_5000"].map((id) =>
+  const priceOffers = ["plus_yearly", "pro_yearly", "credits_5000"].map((id) =>
     BILLING_OFFERS.find((offer) => offer.id === id)!,
   );
   const prices = (locale: string) =>
@@ -798,6 +798,7 @@ test("ledger and billing localize the same quantities and currency", async ({ pa
   await expect(planPrices).toContainText(prices("es-ES")[0]);
   await expect(page.locator(".plan-price").nth(2)).toContainText(prices("es-ES")[1]);
   await expect(page.locator(".credit-pack-options")).toContainText("5.000 credits");
+  await expect(page.locator(".credit-pack-options strong").first()).toContainText(prices("es-ES")[2]);
   await page.goto(`${origin}/app/billing`);
   await expect(page.locator(".billing-page")).toBeVisible();
   await expect(planPrices).toContainText(prices("zh-CN")[0]);
@@ -983,16 +984,16 @@ for (const flow of ["checkout", "portal", "plugin", "pricing"]) {
       ).toBeVisible();
     if (flow === "plugin") {
       await page.getByRole("button", { name: "Configurar Xiaowei", exact: true }).click();
-      await expect(page.getByRole("heading", { name: "Plus anual", exact: true })).toBeVisible();
-      await expect(page.getByRole("heading", { name: "Plus mensual", exact: true })).toBeVisible();
+      await expect(page.getByRole("article", { name: "Plus anual", exact: true })).toBeVisible();
+      await expect(page.getByRole("article", { name: "Pro anual", exact: true })).toBeVisible();
       await spanishUi(page);
       await page.getByRole("button", { name: "Activar Plus anual", exact: true }).click();
     } else if (flow === "pricing") {
-      await page.locator(".plan-year button.plan-cta").click();
+      await page.locator(".plan-plus button.plan-cta").click();
     } else {
       await page
         .getByRole("button", {
-          name: flow === "portal" ? "Gestionar suscripción" : "Renovar Plus",
+          name: flow === "portal" ? "Gestionar suscripción" : "Renovar Plus · Anual",
           exact: true,
         })
         .click();
@@ -1021,7 +1022,7 @@ for (const flow of ["checkout", "portal", "plugin", "pricing"]) {
       await expect(page).toHaveURL(`${origin}/es/app/billing?source=fixture&offer=plus_yearly#plans`);
       await returnLink.click();
       await expect(page).toHaveURL(`${origin}/es/app/plugins?plugin=wechatai%2Fcloud-agent&action=create`);
-      await expect(page.getByRole("heading", { name: "Plus anual", exact: true })).toBeVisible();
+      await expect(page.getByRole("article", { name: "Plus anual", exact: true })).toBeVisible();
       expect(
         await page.evaluate(() => sessionStorage.getItem("wechatai:plugin-upgrade:alex@example.test")),
       ).toBeNull();

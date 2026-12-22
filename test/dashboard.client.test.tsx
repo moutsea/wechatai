@@ -96,6 +96,32 @@ it("claims the Free reminder again after Beijing midnight without remounting", a
   expect(state.request).toHaveBeenLastCalledWith("/dashboard/topup-reminder", { method: "POST" });
 });
 
+it("takes new Pro users directly to WeChat without asking for an AI provider", async () => {
+  const data = state.data!;
+  data.plan = "pro";
+  data.defaultModelId = "builtin-flash";
+  data.currentSession = null;
+  data.imageShortcut = "微伴画图";
+  data.onboardingDismissedAt = 0;
+  data.channels = [];
+  data.connections = [];
+  data.connection.status = "disconnected";
+  data.stats.messages = 0;
+  state.request.mockResolvedValue([]);
+  await render();
+  expect(container.querySelector("dialog")).toBeNull();
+  const primary = container.querySelector(".dashboard-actions a")!;
+  expect(primary.textContent).toContain("扫码连接微信");
+  expect(primary.getAttribute("href")).toBe("/app/wechat");
+  const banner = container.querySelector(".welcome-banner")!;
+  expect(banner.textContent).toContain("无需配置 AI 渠道，不用算 Token，只看 credits 余额");
+  expect(banner.textContent).toContain("@微伴画图");
+  data.defaultModelId = "custom";
+  await render();
+  expect(banner.textContent).toContain("已有会话保留原配置");
+  expect(banner.textContent).not.toContain("只看 credits 余额");
+});
+
 it("shows each recorded milestone independently and keeps completed steps available", async () => {
   const data = state.data!;
   const progress = data.activation!;

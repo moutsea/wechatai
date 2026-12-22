@@ -30,6 +30,23 @@ import {
 import { admitCloudAgentTask } from "./cloud-agent-admission";
 import { PLAN_CREDIT_DEFAULTS, lowDailyAllowance, TOPUP_PATH } from "../shared/credits";
 import {
+  appendProTerms,
+  type ProTerm,
+  managedModel,
+  ManagedMeter,
+  managedMeter,
+  requireManaged,
+} from "./managed";
+import { secret as serviceSecret } from "./config";
+import {
+  BUILTIN_CHANNEL_ID,
+  BUILTIN_CHAT_ID,
+  BUILTIN_IMAGE_ID,
+  BUILTIN_IMAGE_NAME,
+  BUILTIN_IMAGE_CREDITS,
+  PRO_MONTHLY_CREDITS,
+} from "../shared/credits";
+import {
   PLUGIN_LIMITS,
   availablePluginIds,
   pluginLimitIssue,
@@ -665,6 +682,7 @@ export class PersonalAccount extends DurableObject<Env> {
           );
       }
       this.wallet.init();
+      this.wallet.releaseInterrupted();
       this.cloud.init();
       this.membershipReminders.init();
       this.claw.init();
@@ -1349,6 +1367,14 @@ export class PersonalAccount extends DurableObject<Env> {
       role === "inviter" ? "邀请好友奖励 · 永久有效" : "受邀注册奖励 · 永久有效",
     );
   }
+  private proTerm() {
+    const now = Date.now();
+    return this.getSetting<ProTerm[]>("proTerms", []).find((t) => t.start <= now && now < t.end);
+  }
+  private membershipEnd() {
+    const last = this.getSetting<ProTerm[]>("proTerms", []).at(-1);
+    return last && last.end > Date.now() ? last.end : this.getSetting("planUntil", 0);
+  }
   private plan() {
     return this.getSetting("planUntil", 0) > Date.now() ? "plus" : "free";
   }
@@ -1357,6 +1383,7 @@ export class PersonalAccount extends DurableObject<Env> {
       throw new AppError("plus_required", "网页会话记录与管理是 Plus 会员功能", 403);
   }
   private pluginAvailable(id: string) {
+    if (id === BUILTIN_IMAGE_ID) return !!this.proTerm();
     const limit = PLUGIN_LIMITS[this.plan()];
     return limit === null
       ? !!this.sql.exec("SELECT 1 FROM plugins WHERE id=?", id).toArray().length
@@ -1476,7 +1503,33 @@ export class PersonalAccount extends DurableObject<Env> {
       return { ...p, recordScope: p.recordScope ?? "shared" };
     return p;
   }
+  private managedImagePlugin(): Extract<StoredPlugin, { pluginId: "wechatai/image-generation" }> {
+    const shortcuts = new Set(
+      [...this.plugins(), ...this.assistants()].map((item) => item.shortcut),
+    );
+    let shortcut = "画图";
+    for (let index = 1; shortcuts.has(shortcut); index++)
+      shortcut = index === 1 ? "微伴画图" : "微伴画图" + index;
+    return {
+      id: BUILTIN_IMAGE_ID,
+      pluginId: "wechatai/image-generation",
+      version: "1.2.0",
+      createdAt: 0,
+      modelId: BUILTIN_IMAGE_ID,
+      name: BUILTIN_IMAGE_NAME,
+      shortcut,
+      enabled: true,
+      encryptedKey: "",
+      ...waitingMessageDefaults(IMAGE_WAITING_MESSAGE),
+    };
+  }
+  private chatPlugins() {
+    const plugins = this.plugins();
+    if (this.proTerm()) plugins.push(this.managedImagePlugin());
+    return plugins;
+  }
   private findPlugin(id: string) {
+    if (id === BUILTIN_IMAGE_ID && this.proTerm()) return this.managedImagePlugin();
     const row = this.sql
       .exec<{ data: string }>("SELECT data FROM plugins WHERE id=?", id)
       .toArray()[0];
@@ -1734,6 +1787,15 @@ export class PersonalAccount extends DurableObject<Env> {
         input.enabled ||
         (isCloudAgent(previous) && input.modelId !== previous.modelId)
       ) {
+        if (
+          input.modelId === BUILTIN_CHAT_ID ||
+          (!input.modelId && this.defaultChatModel()?.id === BUILTIN_CHAT_ID)
+        )
+          throw new AppError(
+            "cloud_model_required",
+            "小薇需要自备 API，请在插件中选择自备文本模型。",
+            422,
+          );
         if (input.modelId) this.textAssistant(input.modelId);
         else if (!this.defaultChatModel())
           throw new AppError(
@@ -1938,6 +2000,8 @@ export class PersonalAccount extends DurableObject<Env> {
       const input = imageGenerationInputSchema
         .safeExtend({ shortcut: editableShortcut })
         .parse(raw && typeof raw === "object" ? { ...previous, ...raw } : raw);
+      if (input.modelId === BUILTIN_IMAGE_ID || input.modelId === BUILTIN_CHAT_ID)
+        throw new AppError("builtin_readonly", "内置生图已启用，无需配置。", 403);
       this.assistant(input.modelId);
       if (previous && "modelId" in previous && previous.modelId !== input.modelId)
         throw new AppError("plugin_model_identity", "更换模型请新建配置，以保留会话归属");
@@ -2240,9 +2304,26 @@ export class PersonalAccount extends DurableObject<Env> {
     this.setSetting("kimiseekBalance", result.balance);
     return result.balance;
   }
+  private chatChannels() {
+    const channels = this.channels();
+    if (this.proTerm())
+      channels.push({
+        id: BUILTIN_CHANNEL_ID,
+        name: "微伴内置",
+        description: "Pro",
+        protocol: "chat-completions",
+        baseUrl: managedModel().baseUrl,
+        createdAt: 0,
+        color: "sage",
+        hasKey: true,
+        encryptedKey: "",
+        keyContext: "",
+      });
+    return channels;
+  }
   private assistants() {
     const channels = new Map(this.channels().map((c) => [c.id, c]));
-    return this.sql
+    const models = this.sql
       .exec<{ data: string }>("SELECT data FROM assistants ORDER BY rowid")
       .toArray()
       .map((r) => {
@@ -2251,6 +2332,8 @@ export class PersonalAccount extends DurableObject<Env> {
         if (!channel) throw new AppError("channel_missing", "模型所属渠道不存在", 404);
         return resolveModel(model, channel);
       });
+    if (this.proTerm()) models.unshift(managedModel());
+    return models;
   }
   private defaultChatSession(connectionId: string, models = this.assistants()) {
     const modelIds = new Set(models.filter(isChatModel).map((model) => model.id));
@@ -2278,6 +2361,15 @@ export class PersonalAccount extends DurableObject<Env> {
     return visible;
   }
   private assistant(id: string | null) {
+    if (id === BUILTIN_CHAT_ID || id === BUILTIN_IMAGE_ID) {
+      if (!this.proTerm())
+        throw new AppError(
+          "pro_required",
+          "Pro 已到期，请续费或通过 /wx channels 切换到自备模型。",
+          403,
+        );
+      return managedModel(id === BUILTIN_IMAGE_ID);
+    }
     const a = this.assistants().find((a) => a.id === id);
     if (!a) throw new AppError("assistant_missing", "找不到这个模型配置", 404);
     return a;
@@ -2598,7 +2690,11 @@ export class PersonalAccount extends DurableObject<Env> {
       const until = this.getSetting("planUntil", 0);
       throw new AppError(
         "connection_paused",
-        (until > 0 && until <= Date.now() ? "你的 Plus 会员到期了，" : "") +
+        (until > 0 && until <= Date.now()
+          ? this.getSetting<ProTerm[]>("proTerms", []).at(-1)?.end === until
+            ? "你的 Pro 会员到期了，"
+            : "你的 Plus 会员到期了，"
+          : "") +
           `这个微信连接暂时不能聊天。\n\n免费版只能用 ${WECHAT_LINK_LIMITS.free} 个微信连接，第一个连接还能正常聊天。想继续用这个，可以续费 Plus，或在网页删除其他连接，只保留这个。\n\n聊天记录和绑定都还在。`,
         403,
       );
@@ -2738,7 +2834,7 @@ export class PersonalAccount extends DurableObject<Env> {
   }
   // Operator-only backfill through the internal scheduler service binding.
   async registerMembershipReminders(): Promise<ReminderSchedule> {
-    this.membershipReminders.sync(this.getSetting("planUntil", 0), Date.now(), true);
+    this.membershipReminders.sync(this.membershipEnd(), Date.now(), true);
     await this.flushMembershipSchedule(true);
     if (this.membershipReminders.pendingSync()) {
       await this.scheduleRecovery();
@@ -2774,7 +2870,7 @@ export class PersonalAccount extends DurableObject<Env> {
       );
   }
   private async deliverMembershipReminders() {
-    this.membershipReminders.sync(this.getSetting("planUntil", 0));
+    this.membershipReminders.sync(this.membershipEnd());
     for (const reminder of this.membershipReminders.due()) {
       let job = reminder;
       const target = this.membershipReminderTarget(job);
@@ -2795,7 +2891,9 @@ export class PersonalAccount extends DurableObject<Env> {
         job.days === 7
           ? "如果想继续用所有微信连接和插件，可以提前续费，剩余时间会一起顺延。"
           : "到期后，免费版可以用 1 个微信连接和 1 个插件，其余会暂停。聊天记录和绑定都还在。\n\n想继续用的话，可以提前续费，剩余时间会一起顺延。";
-      const text = `${intro}\n\n${detail}\n\n[续费 Plus](${new URL("/app/billing", publicSiteUrl(this.env))})`;
+      const text = this.proTerm()
+        ? `你的 Pro 将于 ${expires}到期，届时内置聊天和生图将暂停，充值和邀请积分保留。${this.getSetting("planUntil", 0) > job.planUntil ? "剩余 Plus 权益会接续生效。" : ""}\n\n[续费 Pro](${new URL("/app/billing", publicSiteUrl(this.env))})`
+        : `${intro}\n\n${detail}\n\n[续费 Plus](${new URL("/app/billing", publicSiteUrl(this.env))})`;
       const claimed = this.membershipReminders.claim(
         job,
         {
@@ -2808,10 +2906,7 @@ export class PersonalAccount extends DurableObject<Env> {
       job = claimed;
       try {
         const credentials = await this.deliveryCredentials(target.encryptedCredentials!);
-        if (
-          this.getSetting("planUntil", 0) !== job.planUntil ||
-          !this.membershipReminders.isCurrent(job)
-        )
+        if (this.membershipEnd() !== job.planUntil || !this.membershipReminders.isCurrent(job))
           continue;
         const latest = this.membershipReminderTarget(job);
         if (!latest || latest.encryptedCredentials !== target.encryptedCredentials) {
@@ -2841,7 +2936,7 @@ export class PersonalAccount extends DurableObject<Env> {
         );
       }
     }
-    this.membershipReminders.sync(this.getSetting("planUntil", 0));
+    this.membershipReminders.sync(this.membershipEnd());
   }
   // Internal preflight for the HTTP account quota. HMAC validity alone does not
   // prove that a credential is still active after rotation or revocation.
@@ -3400,7 +3495,7 @@ export class PersonalAccount extends DurableObject<Env> {
     // Release idle polls before registry/network synchronization can delay stop intent.
     const cloudWake = this.cloudNextAt();
     if (cloudWake !== null && cloudWake <= Date.now()) this.wakeWechat();
-    this.membershipReminders.sync(this.getSetting("planUntil", 0));
+    this.membershipReminders.sync(this.membershipEnd());
     await this.flushMembershipSchedule();
     this.attachments.expire();
     this.pruneExecution();
@@ -3511,12 +3606,22 @@ export class PersonalAccount extends DurableObject<Env> {
   }
   private refreshWallet() {
     this.wallet.reap();
-    if (this.plan() === "plus") this.wallet.daily(this.planGrants().plus);
+    const term = this.proTerm();
+    if (term) {
+      this.wallet.grant(
+        "pro:" + term.start,
+        "subscription",
+        PRO_MONTHLY_CREDITS * 1000,
+        term.end,
+        "Pro 每月赠送",
+      );
+    } else if (this.plan() === "plus") this.wallet.daily(this.planGrants().plus);
     else this.grantFreeAllowance();
   }
   private claimTopupReminder() {
     const { day } = dayWindow();
     if (this.getSetting("topupReminderDay", "") === day) return false;
+    if (this.proTerm()) return false;
     const plan = this.plan();
     const kind = plan === "plus" ? "daily" : "free";
     const grant = plan === "plus"
@@ -3589,6 +3694,7 @@ export class PersonalAccount extends DurableObject<Env> {
     const cloudModel = isCloudAgent(currentPlugin)
       ? this.cloudModel(currentPlugin, selectedConnectionId, assistants)
       : undefined;
+    const term = this.proTerm();
     const buckets = this.wallet.buckets();
     const window = dayWindow();
     const totals = this.sql
@@ -3605,7 +3711,17 @@ export class PersonalAccount extends DurableObject<Env> {
       currentSessionId: this.linkSetting(l.id, "current", ""),
     }));
     return {
-      plan: this.plan(),
+      plan: term ? "pro" : this.plan(),
+      ...(!term &&
+      this.getSetting<ProTerm[]>("proTerms", []).at(-1)?.end === this.getSetting("planUntil", 0)
+        ? { expiredPro: true }
+        : {}),
+      ...(term
+        ? {
+            accessUntil: this.getSetting("planUntil", 0),
+            imageShortcut: this.managedImagePlugin().shortcut,
+          }
+        : {}),
       onboardingDismissedAt: this.getSetting("dashboardOnboardingDismissedAt", 0),
       activation: readActivationMilestones(this.getSetting.bind(this)),
       firstReplyNoticePending: this.getSetting("firstReplyNoticePending", false),
@@ -3616,7 +3732,7 @@ export class PersonalAccount extends DurableObject<Env> {
         grokBotEnabled(this.env, this.ctx.id.toString()) ||
         this.plugins().some((p) => p.pluginId === "wechatai/grok"),
       cloudAgent: this.cloudStatus(),
-      planUntil: this.getSetting("planUntil", 0),
+      planUntil: this.membershipEnd(),
       channels: this.channels().map((c) => this.publicChannel(c)),
       assistants: assistants.map((a) => this.publicAssistant(a)),
       defaultModelId: this.defaultChatModel(assistants, selectedConnectionId)?.id ?? null,
@@ -3668,9 +3784,9 @@ export class PersonalAccount extends DurableObject<Env> {
               "SELECT amount / 1000.0 AS credits FROM credit_ledger WHERE id = 'grant:free:total'",
             )
             .toArray()[0]?.credits ?? this.planGrants().free,
-        dailyGrant: this.plan() === "plus" ? this.planGrants().plus : 0,
+        dailyGrant: !term && this.plan() === "plus" ? this.planGrants().plus : 0,
         dailyGrants: { free: 0, plus: this.planGrants().plus },
-        resetsAt: this.plan() === "plus" ? window.end : null,
+        resetsAt: term ? term.end : this.plan() === "plus" ? window.end : null,
         spentToday: totals.spent / 1000,
       },
       stats: {
@@ -3715,6 +3831,13 @@ export class PersonalAccount extends DurableObject<Env> {
         typeof payload === "object" && payload !== null
           ? ({ ...payload } as Record<string, unknown>)
           : {};
+      if (
+        (p.id === BUILTIN_IMAGE_ID || p.id === BUILTIN_CHAT_ID) &&
+        (action.endsWith(".save") ||
+          action.endsWith(".delete") ||
+          (action.startsWith("plugin.") && action !== "plugin.activate"))
+      )
+        throw new AppError("builtin_readonly", "内置服务由微伴管理，无需编辑。", 403);
       // An older client omitting the new field must not remove an existing input cap.
       if (
         ["assistant.save", "model.save"].includes(action) &&
@@ -4484,7 +4607,7 @@ export class PersonalAccount extends DurableObject<Env> {
     if (model) this.setLinkSetting(connectionId, `lastModel:${model.channelId}`, model.id);
   }
   private activateChannel(id: string, connectionId = this.selectedLink()) {
-    this.channel(id);
+    if (id !== BUILTIN_CHANNEL_ID) this.channel(id);
     const models = this.assistants().filter((a) => a.channelId === id && isChatModel(a));
     const last = this.linkSetting(connectionId, `lastModel:${id}`, "");
     const model = models.find((a) => a.id === last) ?? models[0];
@@ -4758,6 +4881,14 @@ export class PersonalAccount extends DurableObject<Env> {
         onImagePending,
       );
     this.textAssistant(a.id);
+    const managed = a.id === BUILTIN_CHAT_ID;
+    const meter = managed
+      ? new ManagedMeter(this.wallet, id, () => requireManaged(this.env, !!this.proTerm()))
+      : undefined;
+    if (meter) {
+      requireManaged(this.env, !!this.proTerm());
+      a = Object.assign({ ...a }, { [managedMeter]: meter });
+    }
     const personalConnectionId =
       plugin?.pluginId === "wechatai/personal-assistant"
         ? this.personalRecordConnection(plugin, s?.connectionId ?? this.selectedLink())
@@ -4788,6 +4919,7 @@ export class PersonalAccount extends DurableObject<Env> {
     }
     if (
       !savedRun &&
+      !managed &&
       (personalDraft || executionId() === id) &&
       s &&
       this.sql.exec("SELECT id FROM inbox WHERE id=? AND state='pending'", id).toArray().length
@@ -4844,7 +4976,9 @@ export class PersonalAccount extends DurableObject<Env> {
     if (this.wallet.balance() <= 0)
       throw new AppError(
         "insufficient_credits",
-        "Credits 余额不足，请前往“会员与 credits”开通 Plus 或购买加油包",
+        this.proTerm()
+          ? "Credits 余额不足，请充值或等待下个会员周期。"
+          : "Credits 余额不足，请前往“会员与 credits”开通 Plus 或购买加油包",
         402,
       );
     const cap = a.maxCredits > 0 ? Math.floor(a.maxCredits * 1000) : Number.MAX_SAFE_INTEGER;
@@ -4879,7 +5013,9 @@ export class PersonalAccount extends DurableObject<Env> {
     });
     try {
       await this.scheduleRecovery();
-      const apiKey = await decrypt(this.env, a.encryptedKey, `${this.ctx.id}:${a.keyContext}`);
+      const apiKey = managed
+        ? serviceSecret(this.env, "PRO_DEEPSEEK_API_KEY")
+        : await decrypt(this.env, a.encryptedKey, `${this.ctx.id}:${a.keyContext}`);
       const searchKey = plugin?.encryptedKey
         ? await decrypt(this.env, plugin.encryptedKey, `${this.ctx.id}:plugin:${plugin.id}`)
         : "";
@@ -5067,8 +5203,8 @@ export class PersonalAccount extends DurableObject<Env> {
               throw new AppError("summary_limit", "本次上下文整理已达到处理上限");
             summaryCalls++;
             const result = await invoke({ ...a, systemPrompt: summaryPrompt }, input, output, true);
-            // Compaction is internal work, not a billable plugin result. Persist its
-            // cursor even if a later answer fails so successful work is reusable.
+            // No separate ledger entry for compaction. The managed meter includes
+            // its usage in the successful turn. Reuse the cursor across retries.
             const saved = { text: result.text, throughId, updatedAt: Date.now() };
             this.sql.exec(
               "INSERT INTO context_summaries VALUES (?, ?, ?, ?) ON CONFLICT(sessionId) DO UPDATE SET text = excluded.text, throughId = excluded.throughId, updatedAt = excluded.updatedAt",
@@ -5138,15 +5274,28 @@ export class PersonalAccount extends DurableObject<Env> {
             personalConnectionId,
           );
         }
-        const units = this.wallet.charge(id, result.units, cap);
+        const units = meter
+          ? this.wallet.finishManaged(id, meter.units)
+          : this.wallet.charge(id, result.units, cap);
+        if (meter) {
+          result.inputTokens = meter.inputTokens;
+          result.outputTokens = meter.outputTokens;
+        }
         if (attachmentBatch)
           this.attachments.clear(attachmentBatch.connectionId, attachmentBatch.token);
-        const meter = {
+        const meteringRecord = {
           policyVersion: result.policyVersion,
           tokenizerVersion: result.tokenizerVersion,
           inputTokens: result.inputTokens,
           outputTokens: result.outputTokens,
           outputImages: result.outputImages,
+          ...(meter
+            ? {
+                policyVersion: "builtin-flash-v1",
+                tokenizerVersion: "deepseek-usage",
+                cachedTokens: meter.cachedTokens,
+              }
+            : {}),
           units,
         };
         this.sql.exec(
@@ -5167,7 +5316,7 @@ export class PersonalAccount extends DurableObject<Env> {
                 ? webResearchManifest.version
                 : llmChatManifest.version,
           plugin?.id ?? a.id,
-          JSON.stringify(meter),
+          JSON.stringify(meteringRecord),
           Date.now(),
         );
         const limitNotice = previewLocale === "en"
@@ -5176,7 +5325,7 @@ export class PersonalAccount extends DurableObject<Env> {
         const note =
           (omitted ? "\n\n提示：部分较早的上下文本次未能带入，原始聊天记录仍然保留。" : "") +
           (result.truncated ? `\n\n${limitNotice}` : "");
-        const reply = { text: result.text + note, cost: units / 1000 };
+        const reply = { text: result.text + note + this.balanceNotice(units), cost: units / 1000 };
         if (s) {
           this.sql.exec("UPDATE inbox SET sessionId = ? WHERE id = ?", s.id, id);
           this.sql.exec(
@@ -5241,6 +5390,7 @@ export class PersonalAccount extends DurableObject<Env> {
         throw error;
       }
       this.ctx.storage.transactionSync(() => {
+        if (meter) this.wallet.finishManaged(id);
         this.sql.exec("UPDATE runs SET status = 'failed' WHERE id = ? AND status = 'running'", id);
         recordCallFailure(this.sql, id, error);
         this.personalRuns.remove(id);
@@ -5261,6 +5411,20 @@ export class PersonalAccount extends DurableObject<Env> {
     const result = await this.media.read(id);
     return result ? assetDownload(id, result.asset, result.body) : missingAsset();
   }
+  private balanceNotice(units: number) {
+    if (!this.proTerm()) return "";
+    const left = this.wallet.balance();
+    for (const percent of [5, 20]) {
+      const threshold = PRO_MONTHLY_CREDITS * 10 * percent;
+      if (left <= threshold && left + units > threshold)
+        return (
+          "\n\n剩余 " +
+          (left / 1000).toLocaleString("zh-CN") +
+          " credits。可发送 /wx balance 查询，或在会员页充值。"
+        );
+    }
+    return "";
+  }
   private async runImage(
     id: string,
     model: StoredAssistant,
@@ -5273,6 +5437,10 @@ export class PersonalAccount extends DurableObject<Env> {
     onPending?: (text: string) => Promise<void>,
   ): Promise<{ text: string; cost: number; images: string[] }> {
     this.requirePluginSlot(plugin.id);
+    const managed = plugin.id === BUILTIN_IMAGE_ID;
+    if (managed) requireManaged(this.env, !!this.proTerm(), "image");
+    if (managed !== (model.id === BUILTIN_IMAGE_ID) || model.id === BUILTIN_CHAT_ID)
+      throw new AppError("model_type", "生图配置不可用", 422);
     if (modelImages(prompt).length || attachmentBatch)
       throw new AppError(
         "image_text_only",
@@ -5296,6 +5464,7 @@ export class PersonalAccount extends DurableObject<Env> {
         throw new AppError("context_changed", "会话已变更，请重新发送", 409);
     };
     this.ctx.storage.transactionSync(() => {
+      if (managed) this.wallet.holdManaged(id, BUILTIN_IMAGE_CREDITS * 1000);
       this.sql.exec(
         "INSERT INTO runs (id,sessionId,status,createdAt) VALUES (?,?,'running',?) ON CONFLICT(id) DO UPDATE SET status='running' WHERE status='interrupted'",
         id,
@@ -5332,11 +5501,19 @@ export class PersonalAccount extends DurableObject<Env> {
     });
     try {
       await this.scheduleRecovery();
-      const key = await decrypt(this.env, model.encryptedKey, `${this.ctx.id}:${model.keyContext}`);
+      const key = managed
+        ? serviceSecret(this.env, "PRO_IMAGE_API_KEY")
+        : await decrypt(this.env, model.encryptedKey, `${this.ctx.id}:${model.keyContext}`);
       checkpoint();
       const result = await invokeImageGeneration(
         this.env,
-        model,
+        managed
+          ? {
+              ...model,
+              model: serviceSecret(this.env, "PRO_IMAGE_MODEL"),
+              baseUrl: serviceSecret(this.env, "PRO_IMAGE_BASE_URL"),
+            }
+          : model,
         key,
         { ...plugin, hasKey: true },
         prompt.content,
@@ -5353,7 +5530,9 @@ export class PersonalAccount extends DurableObject<Env> {
       return this.ctx.storage.transactionSync(() => {
         const cap =
           model.maxCredits > 0 ? Math.floor(model.maxCredits * 1000) : Number.MAX_SAFE_INTEGER;
-        const units = this.wallet.charge(id, result.units, cap);
+        const units = managed
+          ? this.wallet.finishManaged(id, BUILTIN_IMAGE_CREDITS * 1000)
+          : this.wallet.charge(id, result.units, cap);
         this.media.commit(result.assetId);
         const { assetId, truncated: _truncated, estimated: _estimated, ...meter } = result;
         this.sql.exec(
@@ -5362,7 +5541,11 @@ export class PersonalAccount extends DurableObject<Env> {
           plugin.pluginId,
           plugin.version,
           plugin.id,
-          JSON.stringify({ ...meter, units }),
+          JSON.stringify({
+            ...meter,
+            units,
+            ...(managed ? { policyVersion: "builtin-image-v1" } : {}),
+          }),
           Date.now(),
         );
         const alt = previewLocale === "en" ? generatedImageAlt : "AI 生成图片";
@@ -5410,12 +5593,15 @@ export class PersonalAccount extends DurableObject<Env> {
         this.sql.exec("UPDATE runs SET status='interrupted' WHERE id=?", id);
         throw error;
       }
+      if (managed) this.wallet.finishManaged(id);
       this.sql.exec("UPDATE runs SET status = 'failed' WHERE id = ?", id);
       recordCallFailure(this.sql, id, error);
       this.sql.exec(
         "UPDATE output_assets SET committed = -1, expiresAt = 0 WHERE runId = ? AND committed = 0",
         id,
       );
+      if (managed)
+        throw new AppError("image_upstream", "内置生图未完成，本次未扣 credits。请稍后重试。", 502);
       if (error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name))
         throw new AppError(
           "image_timeout",
@@ -5731,7 +5917,7 @@ export class PersonalAccount extends DurableObject<Env> {
     const currentId = this.linkSetting(connectionId, "current", "");
     const currentSession = this.sessions(connectionId).find((s) => s.id === currentId);
     let messagePlugin = currentSession?.pluginInstanceId
-      ? this.plugins().find((p) => p.id === currentSession.pluginInstanceId)
+      ? this.chatPlugins().find((p) => p.id === currentSession.pluginInstanceId)
       : undefined;
     const hostText = platformCommand(
       text,
@@ -5754,12 +5940,18 @@ export class PersonalAccount extends DurableObject<Env> {
           const noSession = defaultModel
             ? "当前还没有会话。发送 /wx new 新建普通模型会话，或发送 /use 快捷名 进入插件。"
             : "当前未使用插件或模型。请先在网页添加文本模型，或发送 /use 快捷名 进入已配置的插件。";
-          if (command[0] === "/help") return wechatHelp(publicSiteUrl(this.env));
+          if (command[0] === "/help")
+            return (
+              wechatHelp(publicSiteUrl(this.env)) +
+              (this.proTerm()
+                ? `\n\nPro 内置生图：@${this.managedImagePlugin().shortcut} 画面描述，每张 ${BUILTIN_IMAGE_CREDITS} credits。`
+                : "")
+            );
           if (command[0] === "/status") {
             const session = this.sessions(connectionId).find((s) => s.id === currentId);
             if (!session) return noSession;
             if (session?.pluginInstanceId) {
-              const plugin = this.plugins().find((p) => p.id === session.pluginInstanceId);
+              const plugin = this.chatPlugins().find((p) => p.id === session.pluginInstanceId);
               return plugin
                 ? `**当前插件**\n\n- 名称：${plugin.name}${!this.pluginAvailable(plugin.id) ? "（超出套餐上限，已暂停）" : plugin.enabled ? "" : "（已停用）"}\n- 快捷名：@${plugin.shortcut}`
                 : "当前插件已删除。发送 /exit 返回普通模型。";
@@ -5805,7 +5997,7 @@ export class PersonalAccount extends DurableObject<Env> {
             return `${action}「${s.title}」｜${this.assistant(s.assistantId).name}。`;
           }
           if (command[0] === "/plugins" || (command[0] === "/use" && !command[1])) {
-            const plugins = this.plugins();
+            const plugins = this.chatPlugins();
             const availableIds = availablePluginIds(this.plan(), plugins);
             const activePlugin = this.sessions(connectionId).find(
               (s) => s.id === currentId,
@@ -5821,7 +6013,7 @@ export class PersonalAccount extends DurableObject<Env> {
               .replace(/^[@＠]/, "");
             if (/^\p{N}+$/u.test(alias))
               return "/use 只支持插件别名，不支持编号或纯数字别名。发送 /wx plugins 查看别名；已有纯数字别名请在网页修改。";
-            const plugins = this.plugins();
+            const plugins = this.chatPlugins();
             const matches = plugins.filter((p) => p.shortcut.toLowerCase() === alias.toLowerCase());
             if (matches.length > 1)
               return "有多个插件使用了相同别名，请在网页修改为不同别名后再使用 /use。";
@@ -5859,6 +6051,7 @@ export class PersonalAccount extends DurableObject<Env> {
             return `${action}「${p.name}」。${usage}\n\n- @其他快捷名 内容：仅本次调用，不改变当前默认插件\n- /use 其他别名：直接切换，无需先退出\n- /exit：退出插件，优先恢复之前的普通模型会话；没有可用会话时新建${hadStory ? "" : this.roleGreeting(story)}`;
           }
           if (command[0] === "/balance") {
+            this.refreshWallet();
             const balance = this.wallet.balance() / 1000;
             return balance < 0
               ? `当前余额：${balance.toFixed(3)} credits。欠额将从后续赠送、充值或会员额度中自动抵扣。`
@@ -5869,7 +6062,7 @@ export class PersonalAccount extends DurableObject<Env> {
               a.id === this.sessions(connectionId).find((s) => s.id === currentId)?.assistantId,
           );
           if (command[0] === "/channels") {
-            const channels = this.channels();
+            const channels = this.chatChannels();
             this.setLinkSetting(
               connectionId,
               "channelList",
@@ -5883,16 +6076,16 @@ export class PersonalAccount extends DurableObject<Env> {
             const ids = this.linkSetting<string[]>(
               connectionId,
               "channelList",
-              this.channels().map((c) => c.id),
+              this.chatChannels().map((c) => c.id),
             );
-            const channel = this.channels().find((c) => c.id === ids[Number(command[1]) - 1]);
+            const channel = this.chatChannels().find((c) => c.id === ids[Number(command[1]) - 1]);
             if (!channel) return "渠道编号无效，请发送 /wx channels 查看。";
             const s = this.activateChannel(channel.id, connectionId);
             const a = this.assistant(s.assistantId);
             return `已切换到渠道「${channel.name}」｜${a.name}（${a.model}）\n发送 /wx models 查看该渠道下的模型。`;
           }
           const channelId =
-            currentModel?.channelId ?? defaultModel?.channelId ?? this.channels()[0]?.id;
+            currentModel?.channelId ?? defaultModel?.channelId ?? this.chatChannels()[0]?.id;
           const available = assistants.filter((a) => a.channelId === channelId && isChatModel(a));
           if (command[0] === "/models") {
             this.setLinkSetting(connectionId, "modelList", {
@@ -6057,7 +6250,7 @@ export class PersonalAccount extends DurableObject<Env> {
     if (mention) {
       this.busy();
       const { handle } = mention;
-      const plugins = this.plugins();
+      const plugins = this.chatPlugins();
       const alias = handle.toLowerCase();
       const modelMatches = handle
         ? assistants.filter((a) => a.shortcut.toLowerCase() === alias)
@@ -6308,7 +6501,10 @@ export class PersonalAccount extends DurableObject<Env> {
     )
       return false;
     try {
-      await sendText(credentials, token, delivery.clientId, welcomeGuide(publicSiteUrl(this.env)));
+      const guide = this.proTerm()
+        ? `微信已连接！Pro 已内置 DeepSeek Flash，直接发消息即可聊天。已有会话保留原模型，发送 /wx channels 可切换到「微伴内置」。\n\n发送「@${this.managedImagePlugin().shortcut} 一幅山水画」可用${BUILTIN_IMAGE_NAME}，每张 ${BUILTIN_IMAGE_CREDITS} credits。\n\n发送 /wx balance 查余额，/wx help 查看更多用法。`
+        : welcomeGuide(publicSiteUrl(this.env));
+      await sendText(credentials, token, delivery.clientId, guide);
       // Keep the same client ID across retries and restarts, including a lost send acknowledgement.
       if (
         this.linkSetting<GuideDelivery | null>(connectionId, "guideDelivery", null)?.clientId ===
@@ -6637,7 +6833,7 @@ export class PersonalAccount extends DurableObject<Env> {
                 });
               if (
                 this.linkEnabled(connectionId) &&
-                (this.execution.enabled() || this.execution.turn(pending.id))
+                ((!this.proTerm() && this.execution.enabled()) || this.execution.turn(pending.id))
               ) {
                 const scope = this.execution.scope(pending.id, connectionId, link.generation);
                 if (scope.generation !== link.generation || scope.deadline <= Date.now())
@@ -7073,7 +7269,7 @@ export class PersonalAccount extends DurableObject<Env> {
     event:
       | {
           id: string;
-          kind: "membership";
+          kind: "membership" | "pro";
           months: 1 | 12;
         }
       | {
@@ -7085,7 +7281,7 @@ export class PersonalAccount extends DurableObject<Env> {
         },
   ) {
     if (
-      event.kind === "membership"
+      "months" in event
         ? event.months !== 1 && event.months !== 12
         : !Number.isSafeInteger(event.units) || event.units < 0 || !Number.isFinite(event.expires)
     )
@@ -7101,7 +7297,23 @@ export class PersonalAccount extends DurableObject<Env> {
           event.expires,
           "Credits 充值",
         );
-      } else if (event.kind === "membership") {
+      } else if (event.kind === "pro") {
+        const now = Date.now();
+        const { terms, extension } = appendProTerms(
+          this.getSetting<ProTerm[]>("proTerms", []),
+          now,
+          event.months,
+        );
+        this.setSetting("proTerms", terms);
+        this.setSetting("planUntil", Math.max(now, this.getSetting("planUntil", 0)) + extension);
+        // The monthly grant replaces any unspent daily allowance immediately.
+        this.sql.exec(
+          "UPDATE credit_buckets SET expires=? WHERE kind='daily' AND expires>?",
+          now,
+          now,
+        );
+        this.refreshWallet();
+      } else if ("months" in event) {
         // Extend and deduplicate inside one transaction so concurrent purchases cannot lose time.
         this.setSetting(
           "planUntil",

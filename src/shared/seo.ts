@@ -226,10 +226,10 @@ function softwareApplicationOffers(locale: Locale = DEFAULT_LOCALE) {
   const spanish = locale === "es";
   const copy =
     japanese || korean || portuguese || spanish ? pricingCopyFor(locale)?.plans : undefined;
-  const plans = BILLING_OFFERS.filter((offer) => offer.kind === "plus").map((offer) => {
+  const plans = BILLING_OFFERS.filter((offer) => offer.kind !== "credits").map((offer) => {
     const price = offer.amount / 100;
     const name = offer.interval === "year" ? "Plus Yearly" : "Plus Monthly";
-    const localizedName = english ? name : copy?.offerName(offer.interval) ?? offer.name;
+    const localizedName = (english ? name : copy?.offerName(offer.interval) ?? offer.name).replace("Plus",offer.kind==="pro"?"Pro":"Plus");
     return {
       "@type": "Offer",
       name: localizedName,
@@ -372,16 +372,16 @@ function seoLandingPage(
                 "@type": "Service",
                 "@id": `${SITE_URL}${page.path}#plans`,
                 name: english
-                  ? "Wechatai Free and Plus"
+                  ? "Wechatai Free, Plus and Pro"
                   : japanese
                     ? pricingCopyJa.seo.serviceName
                     : portuguese
                       ? seoCopyPt.serviceName
                       : spanish
-                        ? "Wechatai Gratis y Plus"
+                        ? "Wechatai Gratis, Plus y Pro"
                       : korean
                         ? seoCopyKo.serviceName
-                        : `${SITE_NAME} 免费版与 Plus`,
+                        : `${SITE_NAME} 免费版、Plus 与 Pro`,
                 serviceType: english
                   ? "WeChat AI integration service"
                   : japanese

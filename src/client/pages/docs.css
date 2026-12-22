@@ -1698,7 +1698,11 @@
   padding: 24px;
   background: #fafcfb;
 }
-.docs-membership-plan-plus {
+.docs-membership-plan-pro {
+  grid-column: 1/-1;
+}
+.docs-membership-plan-plus,
+.docs-membership-plan-pro {
   border-color: #91c9a8;
   background: #eef8f1;
 }

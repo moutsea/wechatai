@@ -16,6 +16,7 @@ import {
 import { useState, type FormEvent } from "react";
 import { Cloud } from "lucide-react";
 import { Link } from "react-router-dom";
+import { BUILTIN_CHAT_ID } from "../../shared/credits";
 import { isChatModel } from "../../shared/model-compatibility";
 import { useApp } from "../context";
 import { Modal } from "../ui";
@@ -72,7 +73,9 @@ export function CloudAgentEditor({
     isLegacyNumericShortcut(previousShortcut) && form.shortcut === previousShortcut;
   if (!data) return null;
   const availability = cloudAgentAvailabilityIssue(data.plan, data.cloudAgent);
-  const textModels = data.assistants.filter(isChatModel);
+  const textModels = data.assistants.filter(
+    (model) => model.id !== BUILTIN_CHAT_ID && isChatModel(model),
+  );
   const defaultModel = resolveCloudAgentModel({ modelId: "" }, textModels, data.defaultModelId);
   const model = resolveCloudAgentModel(form, textModels, data.defaultModelId);
   const missingModel = (plugin === "new" || form.enabled) && !model;

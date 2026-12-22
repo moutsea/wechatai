@@ -18,6 +18,7 @@ import { Modal, renderCommandCopy } from "../ui";
 import { localizedHref, useLocale } from "../locale";
 import { LanguageSwitcher } from "../language-switcher";
 import { dashboardCopy } from "../../shared/i18n/dashboard";
+import { plansCopy } from "./membership-plans";
 import { dashboardSetupProgress, shouldShowDashboardOnboarding } from "../../shared/onboarding";
 import type { Snapshot } from "../../shared/types";
 import {
@@ -75,7 +76,15 @@ export function ActivationChecklist({ data }: { data: Snapshot }) {
   const milestones = data.activation;
   if (!milestones) return null;
   const steps = [
-    [milestones.firstModelTestAt, copy.setupModelTest, data.channels.length ? "/channels" : "/channels?new=1"],
+    ...(data.plan === "pro"
+      ? []
+      : [
+          [
+            milestones.firstModelTestAt,
+            copy.setupModelTest,
+            data.channels.length ? "/channels" : "/channels?new=1",
+          ] as const,
+        ]),
     [milestones.firstWechatConnectedAt, copy.setupWechat, "/wechat"],
     [milestones.firstWechatReplyAt, copy.setupFirstReply, "/wechat"],
   ] as const;
@@ -220,7 +229,25 @@ export function DashboardOnboarding({ data }: { data: Snapshot }) {
                 </div>
                 {purpose === "model" && (
                   <>
-                    <p className="onboarding-explainer">{copy.modelSetup}</p>
+                    {!modelReady && (
+                      <button
+                        type="button"
+                        className="button onboarding-connect"
+                        disabled={saving || kimiseek.busy}
+                        onClick={() => void dismiss(`${base}/billing#plan-pro`)}
+                      >
+                        {locale === "zh-CN"
+                          ? "了解 Pro · 免 API Key，扫码即用"
+                          : `Pro · ${plansCopy(locale).proBadge}`}{" "}
+                        <ArrowRight size={16} />
+                      </button>
+                    )}
+                    <p className="onboarding-explainer">
+                      {!modelReady &&
+                        locale === "zh-CN" &&
+                        "用 Pro 聊天和生图，无需配置 AI 渠道或计算 Token，只看 credits 余额。"}
+                      {copy.modelSetup}
+                    </p>
                     <button
                       className="button onboarding-connect"
                       disabled={saving || kimiseek.busy}

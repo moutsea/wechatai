@@ -123,7 +123,7 @@ export const homeCopy = {
     {
       question: "¿Necesito mi propia clave de API?",
       answer:
-        "El chat normal con modelos y Xiaowei necesitan tu propia clave de API del modelo configurada en Wechatai; las tarifas del modelo las factura el proveedor por separado. Si conectas una instalación existente de Muse, Hermes u OpenClaw, conserva su propia configuración de modelo. Las notificaciones de servicio no necesitan clave de modelo.",
+        "Pro incluye chat y generación de imágenes sin clave de API. Solo se descuentan créditos. Los modelos propios y Xiaowei requieren tu clave de API y el proveedor cobra por separado. Muse, Hermes y OpenClaw mantienen sus ajustes.",
       guide: { href: "/docs/channels-models", label: "Ver la guía de claves de API y modelos" },
     },
     {

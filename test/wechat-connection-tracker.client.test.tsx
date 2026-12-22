@@ -93,6 +93,27 @@ async function click(label: string) {
   await act(async () => element!.click());
 }
 
+it("shows Pro QR setup for new chats and preserves an active plugin's instructions", async () => {
+  links({ a: "disconnected" });
+  snapshot.plan = "pro";
+  snapshot.channels = [];
+  snapshot.assistants = [
+    { ...snapshot.assistants[0], id: "builtin-flash", channelId: "builtin", kind: "text" },
+  ];
+  snapshot.defaultModelId = "builtin-flash";
+  const current = snapshot.currentSession!;
+  snapshot.currentSession = null;
+  snapshot.imageShortcut = "画图";
+  await mount();
+  expect(container.textContent).toContain("无需配置 AI 渠道，不用算 Token");
+  expect(container.textContent).toContain("获取二维码");
+  expect(container.textContent).not.toContain("普通模型聊天尚未就绪");
+  snapshot.currentSession = { ...current, pluginInstanceId: "agent" };
+  await click("refresh");
+  expect(container.textContent).toContain("已有会话保留原配置");
+  expect(container.textContent).not.toContain("只看 credits 余额");
+});
+
 describe("workspace WeChat connection events", () => {
   it("does not report an existing connection on initial load, remount, refresh or page revisit", async () => {
     links({ a: "connected" });

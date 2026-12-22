@@ -22,15 +22,15 @@ const packs = BILLING_OFFERS.filter((offer) => offer.kind === "credits")
 export const pricingCopy = {
   seo: {
     title: `料金：初回のみ ${PLAN_CREDIT_DEFAULTS.free} クレジット無料、Plus は${monthlyPrice}`,
-    description: `Wechatai の無料プランと Plus を比較：毎日のクレジット、WeChat 接続、プラグイン、添付ファイル、小薇（Xiaowei）。無料プランは初回のみ ${PLAN_CREDIT_DEFAULTS.free} クレジット、Plus は${monthlyPrice}、または${yearlyPrice}の 1 回払いで、自動更新はありません。モデルの API 利用料は別途です。`,
-    serviceName: "Wechatai 無料プランと Plus",
+    description: `Wechatai の無料プラン、Plus と Pro を比較：毎日のクレジット、WeChat 接続、プラグイン、添付ファイル、小薇（Xiaowei）。無料プランは初回のみ ${PLAN_CREDIT_DEFAULTS.free} クレジット、Plus は${monthlyPrice}、または${yearlyPrice}の 1 回払いで、自動更新はありません。モデルの API 利用料は別途です。`,
+    serviceName: "Wechatai 無料プラン、Plus と Pro",
     serviceType: "WeChat AI 連携サービス",
     freeOfferDescription: `初回のみ ${PLAN_CREDIT_DEFAULTS.free} クレジットを進呈し、WeChat 接続 ${WECHAT_LINK_LIMITS.free} 件とプラグイン設定 ${PLUGIN_LIMITS.free} 件が含まれます。`,
     eyebrow: "料金とプラン",
-    h1: "無料で始めて、必要に応じて Plus へ",
-    lede: "無料プランで日常の質問に対応できます。Plus ではクレジットと小薇（Xiaowei）がさらに充実します。モデルの API キーはご自身で用意し、モデル利用料は各プロバイダーに別途お支払いいただきます。",
+    h1: "無料で始めて、必要に応じて Plus または Pro へ",
+    lede: "無料プランで日常の質問に対応できます。Plus ではクレジットと小薇（Xiaowei）がさらに充実します。Pro なら API キーなしで内蔵チャットと画像生成を利用できます。",
     answer:
-      "無料プランで日常の質問に対応できます。Plus ではクレジットと小薇（Xiaowei）がさらに充実します。モデルの API キーはご自身で用意し、モデル利用料は各プロバイダーに別途お支払いいただきます。",
+      "無料プランで日常の質問に対応できます。Plus ではクレジットと小薇（Xiaowei）がさらに充実します。Pro なら API キーなしで内蔵チャットと画像生成を利用できます。",
     primaryKeyword: "WeChat AI 料金",
     secondaryKeywords: [
       "Wechatai 料金",
@@ -42,7 +42,7 @@ export const pricingCopy = {
       {
         question: "会員プランにモデル利用料は含まれますか？",
         answer:
-          "含まれません。会員プランとクレジットは Wechatai のプラットフォームサービスの利用枠です。通常のチャット、画像生成、小薇（Xiaowei）は設定したモデル API を使用し、モデル利用料は各プロバイダーに別途お支払いいただきます。既存の Muse・Hermes・OpenClaw は、それぞれのモデルと料金設定をそのまま使用します。",
+          "Pro の内蔵チャットと画像生成は API キー不要で、クレジットのみを消費します。ご自身のモデルと小薇（Xiaowei）にはモデル API キーが必要で、料金はプロバイダーに別途支払います。既存の Muse・Hermes・OpenClaw では各サービスの設定を引き継ぎます。",
         guide: { label: "モデル設定について知る", href: "/docs/channels-models" },
       },
       {
@@ -74,7 +74,7 @@ export const pricingCopy = {
       {
         question: "利用を始める前に何を用意すればよいですか？",
         answer:
-          "まず、お使いのスマートフォンの WeChat に ClawBot の入口があることをご確認ください。Wechatai 側で入口を開設することはできません。通常のチャットと小薇（Xiaowei）にはモデルの API キーも必要です。画像生成には画像モデルとプラグインが必要です。スマートフォンでスキャンする場合は、パソコンや別の端末で QR コードを表示してください。",
+          "スマートフォンの WeChat に ClawBot の入口があることをご確認ください。Pro では別の端末に表示した QR コードを読み取るだけでチャットと画像生成を利用できます。ご自身のモデルと小薇には API キーが必要です。",
         guide: { label: "はじめかたガイドを読む", href: "/docs/getting-started" },
       },
     ],
@@ -91,7 +91,7 @@ export const pricingCopy = {
     terms: "利用規約",
   },
   plans: {
-    title: "無料プランと Plus の比較",
+    title: "無料プラン、Plus と Pro の比較",
     free: {
       name: "無料プラン",
       badge: "気軽に開始",

@@ -86,15 +86,15 @@ export const EN_GUIDE_CONTENT: Record<(typeof DOC_GUIDES)[number]["slug"], DocCo
 
 The website handles configuration. WeChat is where you use it day to day. You do not install Wechatai on a computer or keep it running.
 
-**Before you start:** confirm that your phone's WeChat has **Me → Settings → Plugins → WeChat ClawBot** (“我 → 设置 → 插件 → 微信 ClawBot”). If the entry is missing, update WeChat to the latest version. Normal model chat also needs an API key from your provider (not a chat-site password).
+**Before you start:** confirm that your phone's WeChat has **Me → Settings → Plugins → WeChat ClawBot** (“我 → 设置 → 插件 → 微信 ClawBot”). If the entry is missing, update WeChat to the latest version. Pro includes built-in chat and images. Custom models require the API key from your provider.
 
-Model API charges come from the provider and are separate from Wechatai credits. [Learn about costs](/en/docs/credits).`,
+Custom model API charges come from the provider and are separate from Wechatai credits. [Learn about costs](/en/docs/credits).`,
       },
       {
         id: "prepare",
         title: "2. Configure a model",
         illustration: "channel-setup",
-        body: `Wechatai does not supply the large language model. Before chatting, connect a model provider and use the **API key** that provider gives you.
+        body: `With Pro, skip to [Connect WeChat](/en/docs/wechat-connection). For your own model, connect your provider using its **API key**.
 
 Supported providers include DeepSeek, SiliconFlow, OpenAI and Anthropic, plus third-party channels compatible with the OpenAI or Anthropic protocols. [See supported providers and connection options](/en/docs/model-providers).
 
@@ -131,7 +131,7 @@ Learn as needed: [AI image generation (image model required)](/en/docs/image-gen
   },
   "model-providers": {
     intro:
-      "Wechatai connects AI to WeChat; it does not supply the large language model. Model chat requires a provider you choose, and that provider bills the model API usage.",
+      "Pro includes chat and image generation without a key. This guide covers custom models, billed by the provider you choose.",
     sections: [
       {
         id: "providers",
@@ -176,7 +176,7 @@ When adding a channel, choose “Custom (third-party channel / other protocol)�
         id: "configure",
         title: "1. Add a model channel",
         illustration: "channel-form",
-        body: `A channel is the connection configuration for a model provider. Wechatai does not supply the model: use the **API key** from the provider, not a chat-site password.
+        body: `A channel is the connection configuration for a model provider. For a custom model, use the **API key** from the provider, not a chat-site password.
 
 1. Open [Channels & models](/app/channels), click “Add channel” (“添加渠道”) and choose a provider.
 2. Enter the API key and click “Save and fetch models” (“保存并获取模型”). Preset channels fill in the endpoint and protocol automatically.
@@ -511,8 +511,8 @@ Check Xiaowei's status and results on [Cloud tasks](/app/tasks).`,
     sections: [
       {
         id: "plans",
-        title: "1. Free or Plus?",
-        body: `Start with Free to configure a model and connect WeChat. Choose Plus when you need attachments, Xiaowei or multiple WeChat links.`,
+        title: "1. Free, Plus or Pro?",
+        body: `Pro includes DeepSeek Flash and a top-tier image model without an API key. You get 50,000 credits each month instead of daily grants, with no rollover. For your own API, start with Free to configure a model and connect WeChat. Choose Plus when you need attachments, Xiaowei or multiple WeChat links.`,
         illustration: "membership-plans",
         afterIllustration: `Plus monthly and yearly plans have the same benefits, and **neither includes model API fees**. Xiaowei uses the model you configure; see [Xiaowei limits](/en/docs/cloud-agent#limits) for execution counts and current availability.
 
@@ -535,13 +535,15 @@ After Plus expires, the account returns to Free. Configuration and records are k
       {
         id: "metering",
         title: "2. How many credits does one use cost?",
-        body: `**Text is billed by input and reply length**, rounded up to 0.001 credit:
+        body: `**Built-in Pro chat** uses (uncached input + cached input × 0.02 + output × 4) ÷ 250, rounded up to 0.001 credit per turn. Built-in images cost 200 credits each including the prompt. Failed turns release reserved credits.
+
+**With your own API, text is billed by input and reply length**, rounded up to 0.001 credit:
 
 \`credits = (input tokens + output tokens × ${OUTPUT_TOKEN_WEIGHT}) ÷ ${TOKENS_PER_CREDIT.toLocaleString("en-US")}\`
 
 A token is a unit of text the model processes; it is not the same as a character count. Input also includes the system prompt actually sent, conversation history and attachment text.`,
         illustration: "credit-example",
-        afterIllustration: `- **Image billing**: AI image generation and images returned by Xiaowei cost ${IMAGE_CREDITS} credits each; prompts and reply text are billed separately. Uploading images, previews and repeated delivery are not charged as result images, and related model API fees remain with the provider.
+        afterIllustration: `- **Image billing**: Custom image generation and images returned by Xiaowei cost ${IMAGE_CREDITS} credits each; prompts and reply text are billed separately. Uploading images, previews and repeated delivery are not charged as result images, and related model API fees remain with the provider.
 - **No credits charged**: attachment staging, platform commands such as status and session switching, and the notification webhook. Real tests of models and plugins are billed normally.
 
 Want an estimate for your usage? Try the [usage estimator](/pricing#estimate).`,
@@ -552,7 +554,7 @@ Want an estimate for your usage? Try the [usage estimator](/pricing#estimate).`,
 
 Xiaowei bills input and final reply text, plus ${IMAGE_CREDITS} credits per returned image; non-image files are not charged extra. Failed tasks, tasks needing clarification and confirmed cancellations are not charged for successful results; a failure after acceptance still counts toward execution attempts. If you request a stop but the task completes first, the valid result is still billed. See [Xiaowei billing and task rules](/en/docs/cloud-agent#limits).
 
-Wechatai's automatic summaries and internal retries do not consume extra platform credits. **No platform charge does not mean the upstream was free**: model, search or image providers may already have billed API usage.`,
+For custom models, automatic summaries and internal retries do not consume extra platform credits. Pro chat includes all built-in model calls in each successful turn. **No platform charge does not mean the upstream was free**: model, search or image providers may already have billed API usage.`,
           },
           {
             title: "Why do token counts differ from the model provider's?",
@@ -680,7 +682,7 @@ If you definitely need current information, write “look up the latest informat
   },
   "image-generation": {
     intro:
-      "Wechatai's AI image plugin connects your own image-generation API to WeChat: write a description and receive the generated image. Free can choose AI image generation as its one plugin; Plus has no plugin limit. One image per generation, prompt text is billed as input, and platform originals are kept for 30 days.",
+      "Pro includes a top-tier image model. Send @画图 followed by a prompt in WeChat. Each successful built-in image costs 200 credits including the prompt. Check your WeChat connection page for the shortcut. The setup below is for your own image API.",
     sections: [
       {
         id: "configure",

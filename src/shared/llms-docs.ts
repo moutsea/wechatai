@@ -22,14 +22,19 @@ const plusPluginLimit = PLUGIN_LIMITS.plus === null ? "插件不限" : `${PLUGIN
 const freeAllowance = `一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits、${PLUGIN_LIMITS.free} 个插件、${WECHAT_LINK_LIMITS.free} 个微信链接`;
 const plusAllowance = `每天 ${PLAN_CREDIT_DEFAULTS.plus} credits、${plusPluginLimit}、${WECHAT_LINK_LIMITS.plus} 个微信链接、支持附件`;
 const textCredits = `credits =（输入 token + 输出 token × ${OUTPUT_TOKEN_WEIGHT}）÷ ${TOKENS_PER_CREDIT}`;
-const imageCost = `AI 生图每张 ${IMAGE_CREDITS} credits，描述文字另计`;
+const proPlan = `Pro ${BILLING_OFFERS.filter((o) => o.kind === "pro")
+  .map((o) => `¥${o.amount / 100}/${o.interval === "month" ? "月" : "年"}`)
+  .join(
+    " 或 ",
+  )}，每月 50,000 credits 替代每日赠额，内置 DeepSeek Flash 和前沿顶级生图模型，无需 API Key，内置生图每张 200 credits 已含提示词`;
+const imageCost = `自备 API 的 AI 生图每张 ${IMAGE_CREDITS} credits，描述文字另计`;
 const grokGuideEntry = `- [Grok Bot 开发者接入指南](${SITE_URL}/developers/grok)：配置 MCP 连接器和 Webhook Routine，领取微信任务并回传文字与图片。`;
 
 // The agent indexes are server-only. Keeping them out of plugin-docs.ts avoids
 // pulling every landing page and price table into the public protocol page chunk.
 export const llmsText = `# Wechatai · 微伴
 
-> 微伴把自选模型、已有 Agent 和服务通知接进微信单聊。扫码绑定微信无需模型或 API Key。普通模型聊天使用你自己的模型 API Key，支持 OpenAI Chat Completions、OpenAI Responses 和 Anthropic Messages 协议。自备模型费用由你的 API 服务商收取。可选 Plus 云端助手小薇在运营方开放后使用你配置的文本模型，执行次数受限。微伴文字部分按加权 token 计 credits，${imageCost}。
+> 微伴把自选模型、已有 Agent 和服务通知接进微信单聊。扫码绑定微信无需模型或 API Key。选择 Pro 可免配置聊天与生图。自备模型聊天使用你自己的模型 API Key，支持 OpenAI Chat Completions、OpenAI Responses 和 Anthropic Messages 协议。自备模型费用由你的 API 服务商收取。可选 Plus 云端助手小薇在运营方开放后使用你配置的文本模型，执行次数受限。自备模型文字部分按加权 token 计 credits，${imageCost}。
 
 产品身份：微伴 Wechatai，官网 ${SITE_URL}，公开仓库 https://github.com/moutsea/wechatai，维护者 ${SITE_MAINTAINER.name}（${SITE_MAINTAINER.profile}）。这是微信 ClawBot 单聊接入服务，不是腾讯微信官方 AI，不是同名桌面客户端，不支持群聊机器人；项目来源与维护者见 ${SITE_URL}/contact#maintainer。
 
@@ -51,7 +56,7 @@ export const llmsText = `# Wechatai · 微伴
 - Grok Bot 接入：沿用自己的 Bot、模型与记忆，无需在微伴配置 Grok API Key 或自建转发服务器。由 Bot 在 ${GROK_SETUP_MINUTES} 分钟内通过「微伴」登记「微伴微信任务」Routine 的 POST 地址和 key。微信任务入队时的提示可改或关闭，完成后文字和图片回原会话。
 - Grok Bot 状态：未完成配置或未连当前凭据时，完成登记并让 Bot 使用当前连接器后再发。派发未就绪时等服务恢复。重连或撤销时，未领取的任务没有交给 Bot，已领取后关闭的可能仍在执行，先查运行记录。这些关闭任务均不扣平台 credits。更换 Routine 后，旧 Routine 已唤醒但未领取的任务关闭且不扣费。
 - Grok Bot 计量：成功只结算一次，输入含本条用户消息和实际携带的历史，输出取保留的最终回复。首次领取按入队与领取两次配置中较小的输出上限。失败、取消或超时不扣平台 credits。图片上传本身不计费，wechatai_finish 成功提交后按实际采用张数每张另计 ${IMAGE_CREDITS} credits。Bot 内部模型调用的费用由模型商另计。
-- 计费：自备模型费用归用户的 API 服务商，小薇同样使用自备模型并另付 API 费用；微伴文字部分 ${textCredits}，${imageCost}。免费版${freeAllowance}；Plus ${plusPrices}，${plusAllowance}。
+- 计费：自备模型费用归用户的 API 服务商，小薇同样使用自备模型并另付 API 费用；微伴文字部分 ${textCredits}，${imageCost}。免费版${freeAllowance}；Plus ${plusPrices}，${plusAllowance}。${proPlan}。
 - 会员购买：新购买的会员为单次付费，不自动续费，到期手动续费；退款申请需联系支持，按实际订单、使用情况及适用法律处理。
 - 只收通知：绑定微信后，在「插件」添加「消息提醒」，选择接收微信并生成专属 Token，即可用 Webhook 推送。无需模型 API Key，推送不扣 credits。
 - 开源：插件协议与站点代码公开（MIT）。与微信、腾讯及模型供应商无官方关联。
@@ -133,8 +138,8 @@ ${SEO_PAGES.map(
 const llmsPricingFacts = `## 价格事实
 
 - 免费版：${freeAllowance}。
-- Plus：${plusPrices}，${plusAllowance}。
-- 文字 ${textCredits}；${imageCost}；消息提醒 Webhook 推送不扣 credits。
+- Plus：${plusPrices}，${plusAllowance}。${proPlan}。
+- 自备模型文字 ${textCredits}；${imageCost}；消息提醒 Webhook 推送不扣 credits。
 - 新购买的会员为单次付费，不自动续费；已有自动续费订阅可在「管理订阅」中取消后续续费。模型 API 费用另付服务商。
 - credits 加油包：${creditPacks}。加油包无需 Plus，购买的 credits 长期有效。
 - 价格与估算器：${SITE_URL}/pricing

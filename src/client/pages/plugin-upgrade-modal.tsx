@@ -1,23 +1,17 @@
-import {
-  workspaceCredits,
-  workspaceCurrency,
-  workspaceError,
-  workspaceLabel,
-} from "../workspace-copy";
+import { workspaceCredits, workspaceCurrency, workspaceError } from "../workspace-copy";
 import { useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/plugin-upgrade-modal-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/plugin-upgrade-modal-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
-import { pricingCopyPt } from "../../shared/i18n/pt/copy/pricing";
-import { pricingCopy as pricingCopyEs } from "../../shared/i18n/es/copy/pricing";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Check, Loader2 } from "lucide-react";
 import type { BillingCatalog, BillingOffer, SubscriptionInfo } from "../../shared/billing";
-import { BILLING_OFFERS } from "../../shared/billing-offers";
+import { BillingInterval, offersForInterval, plansCopy, type Interval } from "./membership-plans";
+import { PRO_MONTHLY_CREDITS } from "../../shared/credits";
 import { PLUGIN_LIMITS } from "../../shared/plugin-access";
 import { WECHAT_LINK_LIMITS } from "../../shared/wechat-links";
 import { useApp } from "../context";
@@ -27,8 +21,6 @@ import { rememberPluginUpgrade, type PluginUpgradeTarget } from "../plugin-upgra
 import { Modal } from "../ui";
 import { rememberBillingReturn } from "../billing-return";
 
-const plusOffers = BILLING_OFFERS.filter((offer) => offer.kind === "plus");
-
 export function PluginUpgradeModal({
   target,
   onClose,
@@ -37,8 +29,18 @@ export function PluginUpgradeModal({
   onClose: () => void;
 }) {
   const { locale } = useLocale();
+  const [interval, setInterval] = useState<Interval>("year");
+  const plans = plansCopy(locale);
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "en"
+            ? enCopy
+            : sourceCopy;
 
   const { data, request, base, user } = useApp();
   const [catalog, setCatalog] = useState<BillingCatalog | null>(null);
@@ -100,7 +102,7 @@ export function PluginUpgradeModal({
       rememberPluginUpgrade(user.email, target);
       rememberBillingReturn(
         user.email,
-        (locale === "es" || locale === "en")
+        locale === "es" || locale === "en"
           ? `${base}/billing${window.location.search}${window.location.hash}`
           : base,
       );
@@ -113,10 +115,23 @@ export function PluginUpgradeModal({
   }
   return (
     <Modal
-      title={cloud ? pageCopy["开通 Plus，解锁小薇"] : pageCopy["开通 Plus，配置更多插件"]}
+      title={
+        locale === "zh-CN"
+          ? cloud
+            ? "升级会员，解锁小薇"
+            : "升级会员，配置更多插件"
+          : cloud
+            ? pageCopy["开通 Plus，解锁小薇"]
+            : pageCopy["开通 Plus，配置更多插件"]
+      }
       description={
         cloud
-          ? pageCopy["小薇是 Plus 专属云端助手，在微信交代任务、处理文件和生成文档。"]
+          ? locale === "zh-CN"
+            ? "Plus 和 Pro 均可使用小薇，在微信交代任务、处理文件和生成文档。"
+            : pageCopy["小薇是 Plus 专属云端助手，在微信交代任务、处理文件和生成文档。"].replace(
+                "Plus",
+                "Plus / Pro",
+              )
           : formatCopy(
               pageCopy[
                 "Free 最多配置 {value0} 个插件，你已使用当前名额。Plus 可配置不限数量的插件。"
@@ -135,12 +150,6 @@ export function PluginUpgradeModal({
         </p>
         <ul className="plugin-upgrade-features">
           {[
-            formatCopy(pageCopy["每天赠送 {value0} credits"], {
-              value0:
-                locale === "es"
-                  ? workspaceCredits(locale, data.wallet.dailyGrants.plus)
-                  : data.wallet.dailyGrants.plus,
-            }),
             formatCopy(pageCopy["最多 {value0} 个微信连接"], { value0: WECHAT_LINK_LIMITS.plus }),
             pageCopy["插件配置数量不限"],
             pageCopy["小薇 AI 云端助手"],
@@ -157,29 +166,36 @@ export function PluginUpgradeModal({
             {pageCopy["测试模式 · 支付仅用于测试，不会产生真实扣款。"]}
           </p>
         )}
+        <BillingInterval
+          locale={locale}
+          interval={interval}
+          onChange={setInterval}
+          disabled={!!busy}
+        />
         <div className="plugin-upgrade-plans">
-          {plusOffers.map((preset) => {
+          {offersForInterval(interval).map((preset) => {
+            const pro = preset.kind === "pro";
             const offer = catalog?.offers.find((item) => item.id === preset.id);
             const annual = preset.interval === "year";
-            const name =
-              locale === "pt"
-                ? pricingCopyPt.plans.offerName(preset.interval)
-                : locale === "es"
-                  ? pricingCopyEs.plans.offerName(preset.interval)
-                  : workspaceLabel(locale, preset.name);
+            const name = plans.offerName(interval, preset.kind);
             return (
               <article
-                key={preset.id}
-                className={`plugin-upgrade-plan${annual ? " annual" : ""}`}
+                key={preset.kind}
+                className={`plugin-upgrade-plan${pro ? " pro" : ""}`}
                 aria-label={name}
               >
+                <h3>{pro ? `Pro · ${plans.proBadge}` : "Plus"}</h3>
                 <span className="plugin-upgrade-badge">
-                  {annual ? pageCopy["年付更划算"] : pageCopy["灵活选择"]}
+                  {locale === "zh-CN" ? (pro ? "每月 " : "每天 ") : ""}
+                  {workspaceCredits(
+                    locale,
+                    pro ? PRO_MONTHLY_CREDITS : data.wallet.dailyGrants.plus,
+                  )}{" "}
+                  credits{locale === "zh-CN" ? "" : ` / ${pro ? plans.monthly : plans.daily}`}
                 </span>
-                <h3>{name}</h3>
                 <p className="plugin-upgrade-price">
                   <strong>
-                    {(locale === "es" || locale === "en")
+                    {locale === "es" || locale === "en"
                       ? workspaceCurrency(
                           locale,
                           offer?.price ?? preset.amount / 100,
@@ -189,7 +205,16 @@ export function PluginUpgradeModal({
                   </strong>
                   <span>/ {annual ? pageCopy["年"] : pageCopy["月"]}</span>
                 </p>
-                <p>{pageCopy["单次购买，到期手动续费"]}</p>
+                <p className="plugin-upgrade-description">
+                  {pro ? (
+                    <>
+                      <strong>{plans.proLead}</strong>
+                      {plans.proDescription}
+                    </>
+                  ) : (
+                    plans.plusDescription
+                  )}
+                </p>
                 {recurring ? (
                   <Link
                     className="button secondary"
@@ -213,10 +238,9 @@ export function PluginUpgradeModal({
                     ) : loading ? (
                       pageCopy["正在加载…"]
                     ) : offer?.enabled ? (
-                      annual ? (
-                        pageCopy["开通年付 Plus"]
-                      ) : (
-                        pageCopy["开通月付 Plus"]
+                      (annual ? pageCopy["开通年付 Plus"] : pageCopy["开通月付 Plus"]).replace(
+                        "Plus",
+                        pro ? "Pro" : "Plus",
                       )
                     ) : (
                       pageCopy["暂未开放购买"]

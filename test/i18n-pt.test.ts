@@ -122,13 +122,15 @@ describe("Brazilian Portuguese translations", () => {
     const seo = getPageSeo("/pt/pricing");
     const graph = seo.structuredData?.["@graph"] as Array<Record<string, unknown>>;
     const service = graph.find((node) => node["@type"] === "Service")!;
-    expect(service.name).toBe("Wechatai Free e Plus");
+    expect(service.name).toBe("Wechatai Free, Plus e Pro");
     expect(service.serviceType).toBe("Serviço de integração de IA ao WeChat");
     const offers = service.offers as Array<Record<string, unknown>>;
     expect(offers.map((offer) => [offer.name, offer.price])).toEqual([
       ["Free", 0],
       ["Plus Mensal", 9.9],
       ["Plus Anual", 88],
+      ["Pro Mensal", 99],
+      ["Pro Anual", 888],
     ]);
     const home = getPageSeo("/pt");
     const homeGraph = home.structuredData?.["@graph"] as Array<Record<string, unknown>>;

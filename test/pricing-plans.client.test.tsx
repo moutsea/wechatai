@@ -53,8 +53,16 @@ async function mount(path: string) {
     ),
   );
 }
+async function switchInterval(value: "month" | "year") {
+  const buttons = container.querySelectorAll<HTMLButtonElement>(".billing-interval button");
+  expect(buttons).toHaveLength(2);
+  const button = buttons[value === "month" ? 0 : 1];
+  await act(async () => button.click());
+  expect(button.getAttribute("aria-pressed")).toBe("true");
+}
 async function checkout(interval: "month" | "year", offerId: string, price: string) {
-  const card = container.querySelector(`.plan-${interval}`)!;
+  await switchInterval(interval);
+  const card = container.querySelector(".plan-plus")!;
   expect(card.querySelector(".plan-price strong")?.textContent).toBe(price);
   await act(async () => card.querySelector<HTMLButtonElement>("button.plan-cta")!.click());
   expect(mocks.api).toHaveBeenCalledWith("/billing/checkout", {
@@ -106,11 +114,13 @@ it("disables both purchase buttons while checkout is being created", async () =>
   );
   await mount("/pricing");
   await act(async () =>
-    container.querySelector<HTMLButtonElement>(".plan-year button.plan-cta")!.click(),
+    container.querySelector<HTMLButtonElement>(".plan-plus button.plan-cta")!.click(),
   );
-  for (const button of container.querySelectorAll<HTMLButtonElement>("button.plan-cta"))
+  for (const button of container.querySelectorAll<HTMLButtonElement>(
+    "button.plan-cta, .billing-interval button",
+  ))
     expect(button.disabled).toBe(true);
-  expect(container.querySelector(".plan-year .plan-cta")?.textContent).toContain("正在跳转支付");
+  expect(container.querySelector(".plan-plus .plan-cta")?.textContent).toContain("正在跳转支付");
   await act(async () => finish({ url: "https://checkout.stripe.com/test" }));
   expect(mocks.api).toHaveBeenCalledTimes(1);
 });
@@ -119,10 +129,10 @@ it("shows checkout failures on the card that was purchased", async () => {
   mocks.api.mockRejectedValueOnce(new Error("支付服务暂不可用"));
   await mount("/pricing");
   await act(async () =>
-    container.querySelector<HTMLButtonElement>(".plan-year button.plan-cta")!.click(),
+    container.querySelector<HTMLButtonElement>(".plan-plus button.plan-cta")!.click(),
   );
-  expect(container.querySelector(".plan-year [role=alert]")?.textContent).toBe("支付服务暂不可用");
-  expect(container.querySelector(".plan-month [role=alert]")).toBeNull();
+  expect(container.querySelector(".plan-plus [role=alert]")?.textContent).toBe("支付服务暂不可用");
+  expect(container.querySelector(".plan-pro [role=alert]")).toBeNull();
   expect(window.location.assign).not.toHaveBeenCalled();
 });
 
@@ -132,28 +142,21 @@ it.each(["month", "year"])(
     mocks.signedIn = false;
     await mount(`/pricing?interval=${interval}#plans-title`);
     const registration = new URL(
-      container.querySelector<HTMLAnchorElement>(`.plan-${interval} a.plan-cta`)!.href,
+      container.querySelector<HTMLAnchorElement>(`.plan-plus a.plan-cta`)!.href,
       "https://wechatai.app",
     );
     expect(registration.pathname).toBe("/register");
     const returnTo = new URL(registration.searchParams.get("returnTo")!, "https://wechatai.app");
     expect(returnTo.pathname + returnTo.search).toBe(`/pricing?interval=${interval}`);
     expect(container.querySelector(`${returnTo.hash} .plan-price`)).not.toBeNull();
+    const proLink = new URL(
+      container.querySelector<HTMLAnchorElement>(".plan-pro a.plan-cta")!.href,
+      "https://wechatai.app",
+    );
+    expect(proLink.searchParams.get("returnTo")).toBe(`/pricing?offer=pro_${interval}ly#plan-pro`);
     expect(mocks.api).not.toHaveBeenCalled();
   },
 );
-
-it("sells the annual plan with a saving description and recommended badge", async () => {
-  await mount("/pricing");
-  const monthly = container.querySelector(".plan-month .plan-description")?.textContent;
-  const annual = container.querySelector(".plan-year .plan-description")?.textContent;
-  expect(monthly).toBeTruthy();
-  expect(annual).toBeTruthy();
-  expect(annual).not.toBe(monthly);
-  expect(annual).toContain("省 ¥30.8");
-  expect(container.querySelector(".plan-year .plan-badge")?.textContent).toContain("推荐");
-  expect(container.querySelector(".plan-month .plan-badge")?.textContent).not.toContain("推荐");
-});
 
 it("compares the enforced plan limits and Plus access in matching rows", async () => {
   await mount("/pricing");
@@ -165,36 +168,81 @@ it("compares the enforced plan limits and Plus access in matching rows", async (
       (e) => e.textContent,
     );
   expect(values("free")).toEqual([
-    "不支持",
+    String(PLAN_CREDIT_DEFAULTS.free),
     `${WECHAT_LINK_LIMITS.free} 个`,
     `${PLUGIN_LIMITS.free} 个`,
     "不支持",
     "不支持",
-    `一次共 ${PLAN_CREDIT_DEFAULTS.free}`,
+    "不支持",
+    "不支持",
   ]);
   const plusValues = [
-    "支持",
+    PLAN_CREDIT_DEFAULTS.plus.toLocaleString("en-US"),
     `${WECHAT_LINK_LIMITS.plus} 个`,
     "不限",
     "支持",
     "支持",
-    `每天 ${PLAN_CREDIT_DEFAULTS.plus}`,
+    "支持",
   ];
-  expect(values("month")).toEqual(plusValues);
-  expect(values("year")).toEqual(plusValues);
+  expect(values("plus")).toEqual([...plusValues, "不支持"]);
+  expect(values("pro")).toEqual(["50,000", ...plusValues.slice(1), "支持"]);
   const rows = [...container.querySelectorAll(".plans-comparison tbody tr")];
-  expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual([
-    "小薇 AI 云端助手",
-    "微信连接",
-    "插件配置",
-    "图片与文件输入",
-    "网页查看聊天记录",
-    "赠送 credits",
-  ]);
-  expect(rows.map((row) => row.querySelector("td:last-child")?.textContent)).toEqual(plusValues);
-  expect(rows.map((row) => row.querySelector("td")?.textContent)).toEqual(values("free"));
-  for (const plan of ["free", "month", "year"]) {
+  const column = (index: number) =>
+    rows.map((row) => row.querySelectorAll("td")[index].textContent);
+  expect(column(0)).toEqual([values("free")[0] + "/一次", ...values("free").slice(1)]);
+  expect(column(1)).toEqual([plusValues[0] + "/天", ...plusValues.slice(1), "不支持"]);
+  expect(column(2)).toEqual(["50,000/月", ...plusValues.slice(1), "支持"]);
+  for (const plan of ["free", "plus", "pro"]) {
     const highlights = [...container.querySelectorAll(`.plan-${plan} .plan-highlights dd`)];
     expect(highlights.map((item) => item.textContent)).toEqual(values(plan).slice(0, 3));
   }
+});
+
+it.each([
+  ["pro_monthly", "¥99"],
+  ["pro_yearly", "¥888"],
+])("checks out the displayed Pro offer %s", async (offerId, price) => {
+  await mount(`/pricing?offer=${offerId}#plan-pro`);
+  const card = container.querySelector("#plan-pro")!;
+  expect(card.querySelector(".plan-badge")?.textContent).toBe("免 API Key");
+  expect(card.querySelector(".plan-description strong")?.textContent).toBe(
+    "无需配置 AI 渠道，即开即用",
+  );
+  expect(card.textContent).toContain("前沿顶级生图模型");
+  expect(card.querySelector(".plan-credit-value")?.textContent).toContain("每月赠送 credits50,000");
+  expect(card.textContent).toContain("200 credits");
+  const button = Array.from(card.querySelectorAll("button")).find((el) =>
+    el.textContent?.includes(price),
+  )!;
+  await act(async () => button.click());
+  expect(mocks.api).toHaveBeenCalledWith("/billing/checkout", {
+    method: "POST",
+    body: JSON.stringify({ offerId }),
+  });
+});
+
+it("uses one interval selector for both memberships with accurate totals, savings and a fixed monthly grant", async () => {
+  await mount("/pricing");
+  const prices = () =>
+    [...container.querySelectorAll(".plans-grid .plan .plan-price strong")].map(
+      (el) => el.textContent,
+    );
+  expect([...container.querySelectorAll(".plan h3")].map((el) => el.textContent)).toEqual([
+    "免费版",
+    "Plus",
+    "Pro",
+  ]);
+  expect(prices()).toEqual(["¥1.23", "¥88", "¥888"]);
+  expect(container.querySelector(".plan-pro .plan-note")?.textContent).toContain("¥74");
+  expect(container.querySelector(".plan-pro .plan-note")?.textContent).toContain("¥300");
+  expect(container.querySelector(".plan-plus .plan-note")?.textContent).toContain("¥30.8");
+  await switchInterval("month");
+  expect(prices()).toEqual(["¥1.23", "¥9.9", "¥99"]);
+  expect(container.querySelector(".plan-pro .plan-note")?.textContent).not.toContain("¥300");
+  expect(container.querySelector(".plan-pro .plan-credit-value strong")?.textContent).toBe(
+    "50,000",
+  );
+  expect(mocks.api).not.toHaveBeenCalled();
+  await switchInterval("year");
+  expect(prices()).toEqual(["¥1.23", "¥88", "¥888"]);
 });

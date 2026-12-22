@@ -39,7 +39,7 @@ export const pricingCopyPt = {
       {
         question: "A assinatura inclui as taxas do modelo?",
         answer:
-          "Não. A assinatura e os credits cobrem o serviço da plataforma Wechatai. O chat comum, a geração de imagens e a Xiaowei usam a API de modelo que você configurar, e as taxas do modelo são cobradas separadamente pelo provedor. Configurações existentes de Muse, Hermes e OpenClaw mantêm o próprio modelo e a própria cobrança.",
+          "O Pro inclui chat e geração de imagens sem API key, com cobrança apenas em credits. Para modelos próprios e Xiaowei, configure sua API key e pague as taxas do provedor. Muse, Hermes e OpenClaw mantêm as configurações existentes.",
         guide: { label: "Saiba mais sobre a configuração de modelos", href: "/docs/channels-models" },
       },
       {
@@ -71,7 +71,7 @@ export const pricingCopyPt = {
       {
         question: "O que preciso antes de começar?",
         answer:
-          "Primeiro, confirme se o WeChat do seu celular tem a entrada do ClawBot; o Wechatai não pode habilitá-la na sua conta. O chat comum e a Xiaowei também exigem uma API key de modelo; a geração de imagens exige um modelo de imagem e um plugin. Ao escanear no celular, mostre o código QR a partir de um computador ou outro dispositivo.",
+          "Confira se o WeChat no celular tem o ClawBot. Com o Pro, escaneie o QR code em outra tela para conversar e gerar imagens. Modelos próprios e Xiaowei exigem sua API key.",
         guide: { label: "Ler o guia de primeiros passos", href: "/docs/getting-started" },
       },
     ],

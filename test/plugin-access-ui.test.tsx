@@ -91,6 +91,33 @@ beforeEach(async () => {
 });
 
 describe("plugin entitlement controls", () => {
+  it("shows the actual built-in image shortcut and keeps the chat model out of custom image settings", () => {
+    data.plan = "pro";
+    data.imageShortcut = "微伴画图";
+    data.channels = [];
+    data.assistants = [
+      {
+        ...data.assistants[0],
+        id: "builtin-flash",
+        channelId: "builtin",
+        model: "deepseek-flash",
+        name: "DeepSeek Flash",
+        kind: "text",
+      },
+    ];
+    const html = library();
+    expect(html).toContain("前沿顶级生图模型");
+    expect(html).toContain("@微伴画图");
+    expect(html).toContain("200 credits / 张");
+    expect(channels()).toContain("微伴内置");
+    const editor = renderToStaticMarkup(
+      <MemoryRouter>
+        <ImagePluginEditor plugin="new" onClose={noop} />
+      </MemoryRouter>,
+    );
+    expect(editor).not.toContain("builtin-flash");
+    expect(editor).not.toContain("deepseek-flash");
+  });
   it("explains an incompatible saved model without offering chat actions or plugin selection", () => {
     const original = data.assistants[0];
     const audio = {

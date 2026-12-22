@@ -195,9 +195,11 @@ function Overview({ data }: { data: AdminOverview }) {
       icon: Users,
     },
     {
-      label: pageCopy["Plus 会员"],
-      value: hasStats ? number(s.plus) : "—",
-      detail: pageCopy["当前会员有效期内"],
+      label: "有效会员",
+      value: hasStats ? number(s.plus + (s.pro ?? 0)) : "—",
+      detail: hasStats
+        ? `Plus ${number(s.plus)} 人 · Pro ${number(s.pro ?? 0)} 人`
+        : "会员数据待同步",
       icon: Crown,
     },
     {
@@ -917,9 +919,10 @@ export function Admin() {
               value={plan}
               onChange={(e) => changeParams({ plan: e.target.value, page: "" })}
             >
-              <option value="">{pageCopy["全部会员类型"]}</option>
-              <option value="plus">{pageCopy["Plus 会员"]}</option>
-              <option value="free">{pageCopy["Free 用户"]}</option>
+              <option value="">全部会员类型</option>
+              <option value="plus">Plus 会员</option>
+              <option value="pro">Pro 会员</option>
+              <option value="free">Free 用户</option>
             </select>
             {(query || plan) && (
               <button
@@ -973,12 +976,19 @@ export function Admin() {
                             <span
                               className={`admin-plan ${u.planUntil! > Date.now() ? "plus" : ""}`}
                             >
-                              {u.planUntil! > Date.now() ? "Plus" : "Free"}
+                              {(u.proUntil ?? 0) > Date.now()
+                                ? "Pro"
+                                : u.planUntil! > Date.now()
+                                  ? "Plus"
+                                  : "Free"}
                             </span>
                             {Boolean(u.planUntil) && (
                               <small>
-                                {date(u.planUntil, false)}
-                                {pageCopy[" 到期"]}
+                                {date(
+                                  (u.proUntil ?? 0) > Date.now() ? u.proUntil! : u.planUntil,
+                                  false,
+                                )}{" "}
+                                到期
                               </small>
                             )}
                           </>

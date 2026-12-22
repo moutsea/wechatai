@@ -1,7 +1,11 @@
 import { AudioLines, FileText } from "lucide-react";
 import { BILLING_OFFERS } from "../../shared/billing-offers";
 import { estimateTextCost } from "../../shared/cost-estimate";
-import { PLAN_CREDIT_DEFAULTS, OUTPUT_TOKEN_WEIGHT } from "../../shared/credits";
+import {
+  PLAN_CREDIT_DEFAULTS,
+  PRO_MONTHLY_CREDITS,
+  OUTPUT_TOKEN_WEIGHT,
+} from "../../shared/credits";
 import { PLUGIN_LIMITS } from "../../shared/plugin-access";
 import { WECHAT_LINK_LIMITS } from "../../shared/wechat-links";
 import { useLocale } from "../locale";
@@ -127,18 +131,26 @@ export function DocMembershipPlans() {
     <div
       className="docs-membership-plans"
       role="group"
-      aria-label={en ? "Free and Plus core benefits" : "Free 与 Plus 核心权益对比"}
+      aria-label={en ? "Free, Plus and Pro core benefits" : "Free、Plus 与 Pro 核心权益对比"}
     >
-      {(["free", "plus"] as const).map((plan) => (
+      {(["free", "plus", "pro"] as const).map((plan) => (
         <div className={`docs-membership-plan docs-membership-plan-${plan}`} key={plan}>
           <div className="docs-membership-heading">
             <strong>
-              {plan === "free" ? (en ? "Free" : "Free 免费版") : en ? "Plus" : "Plus 会员"}
+              {plan === "free"
+                ? en
+                  ? "Free"
+                  : "Free 免费版"
+                : plan === "pro"
+                  ? "Pro"
+                  : en
+                    ? "Plus"
+                    : "Plus 会员"}
             </strong>
             <span>
               {plan === "free"
                 ? "¥0"
-                : BILLING_OFFERS.filter((offer) => offer.kind === "plus")
+                : BILLING_OFFERS.filter((offer) => offer.kind === plan)
                     .map(
                       (offer) =>
                         `¥${offer.amount / 100}/${offer.interval === "month" ? (en ? "month" : "月") : en ? "year" : "年"}`,
@@ -147,9 +159,9 @@ export function DocMembershipPlans() {
             </span>
           </div>
           <div className="docs-membership-allowance">
-            <strong>{PLAN_CREDIT_DEFAULTS[plan].toLocaleString(numberFormat)}</strong>
+            <strong>{(plan === "pro" ? PRO_MONTHLY_CREDITS : PLAN_CREDIT_DEFAULTS[plan]).toLocaleString(numberFormat)}</strong>
             <span>
-              {plan === "free"
+              {plan === "pro" ? (en ? "credits / month" : "credits / 月") : plan === "free"
                 ? en
                   ? "credits total"
                   : "credits · 一次性"
@@ -189,7 +201,14 @@ export function DocMembershipPlans() {
                 ? "Text chat and voice questions with a transcript"
                 : "文字聊天、带转写的语音提问"}
             </li>
-            {plan === "plus" ? (
+            {plan === "pro" && (
+              <li>
+                {en
+                  ? "Built-in chat and images, no API key needed"
+                  : "内置聊天与生图，无需 API Key"}
+              </li>
+            )}
+            {plan !== "free" ? (
               <>
                 <li>
                   {en

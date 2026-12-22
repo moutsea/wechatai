@@ -36,6 +36,7 @@ export type AdminAccountStats = AdminUsage & {
   };
   sampledAt: number;
   planUntil: number;
+  proUntil?: number;
   links: number;
   connected: number;
   channels: number;
@@ -65,6 +66,7 @@ export type AdminOverview = {
     failedRequests: number;
     users: number;
     plus: number;
+    pro?: number;
     links: number;
     connected: number;
     channels: number;
@@ -91,6 +93,7 @@ export type AdminUser = {
   isAdmin: number;
   syncedAt: number | null;
   planUntil: number | null;
+  proUntil?: number | null;
   links: number | null;
   connected: number | null;
   requests: number | null;

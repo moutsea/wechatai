@@ -121,7 +121,7 @@ export const dashboardCopy = {
     notificationTitle: "接收服务通知",
     notificationDescription: "把你的服务消息推送到微信",
     modelSetup:
-      "选择服务商，填入 API Key，同步模型即可。模型 API 费用另付服务商；微伴提供一次性免费 credits。",
+      "使用自备模型时，请选择服务商，填入 API Key，同步模型。模型 API 费用另付服务商；微伴提供一次性免费 credits。",
     manageModels: "管理模型配置",
     configureModels: "我有 Key，去配置模型",
     needKey: "还没有 API Key？",
@@ -145,12 +145,12 @@ export const dashboardCopy = {
     connectAgent: "去连接 Agent",
     cloudSetup: "小薇运行在微伴云端，可处理文件、生成文档，无需自行部署。",
     cloudCosts:
-      "仅对 Plus 会员开放，需配置可用的文本模型。任务消耗 credits，模型 API 费用另付服务商。",
+      "Plus 和 Pro 会员可用。小薇需配置自备文本模型。任务消耗 credits，模型 API 费用另付服务商。",
     cloudUnavailable: "小薇当前暂不可用，请在插件页查看服务状态。",
     cloudStatus: "查看小薇状态",
     manageCloud: "管理小薇",
     configureCloud: "去配置小薇",
-    learnCloud: "了解小薇与 Plus",
+    learnCloud: "了解小薇和会员方案",
     cloudReady: "执行模型已就绪，可以继续连接微信。",
     notificationSetup:
       "将构建结果、订单或告警等服务消息推送到微信。在插件页配置通知，获取推送地址与 Token。",

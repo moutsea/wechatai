@@ -584,15 +584,15 @@ for (const width of [1280, 390]) {
     await page.getByRole("button", { name: "Configurar Xiaowei", exact: true }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.locator(".plugin-upgrade-plan h3")).toHaveText([
-      "Plus Mensal",
-      "Plus Anual",
+      "Plus",
+      "Pro · Sem chave API",
     ]);
-    for (const [index, name] of ["Plus Mensal", "Plus Anual"].entries()) {
+    for (const [index, name] of ["Plus Anual", "Pro Anual"].entries()) {
       const plan = dialog.getByRole("article", { name, exact: true });
       await expect(plan).toBeVisible();
       await expect(plan.getByRole("button")).toBeEnabled();
       await expect(plan.locator(".plugin-upgrade-price strong")).toHaveText(
-        `¥${BILLING_OFFERS[index].amount / 100}`,
+        `¥${BILLING_OFFERS.filter((offer) => offer.interval === "year")[index].amount / 100}`,
       );
     }
     await portugueseUi(page);
@@ -670,7 +670,7 @@ for (const entry of ["plugin", "billing", "portal"] as const) {
       );
       if (entry === "billing") {
         await page.goto(`${origin}/pt/app/billing?offer=plus_monthly`);
-        await page.locator(".plus-plan button.button").click();
+        await page.locator(".plan-plus button.plan-cta").click();
       } else {
         await page.goto(`${origin}/pt/app/plugins`);
         await page.getByRole("button", { name: "Configurar Xiaowei", exact: true }).click();
@@ -679,6 +679,7 @@ for (const entry of ["plugin", "billing", "portal"] as const) {
           await expect(page).toHaveURL(`${origin}/pt/app/billing`);
           await page.getByRole("button", { name: "Gerenciar assinatura", exact: true }).click();
         } else {
+          await page.getByRole("button", {name:"Mensal",exact:true}).click();
           await page.getByRole("button", { name: "Assinar Plus mensal", exact: true }).click();
         }
       }
@@ -775,6 +776,7 @@ test("Portuguese payment return restores locale when session arrives after dashb
   );
   await page.goto(`${origin}/pt/app/plugins`);
   await page.getByRole("button", { name: "Configurar Xiaowei", exact: true }).click();
+  await page.getByRole("button", {name:"Mensal",exact:true}).click();
   await page.getByRole("button", { name: "Assinar Plus mensal", exact: true }).click();
   await expect(page).toHaveURL(stripeUrl);
   returning = true;

@@ -1,25 +1,19 @@
+import { MembershipPlans, plansCopy, pricingHref } from "./pages/membership-plans";
 import {
   ArrowRight,
-  Check,
   ChevronDown,
   CodeXml,
   ExternalLink,
   KeyRound,
-  Minus,
   ShieldCheck,
   Trash2,
 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { PLAN_CREDIT_DEFAULTS } from "../shared/credits";
 import { landingFaq } from "../shared/landing-faq";
-import { DEFAULT_LOCALE } from "../shared/i18n";
 import { homeCopyFor } from "../shared/i18n/copy";
-import { homeCopy as homeCopyJa } from "../shared/i18n/ja/copy/home";
 import { startFreeLabel } from "../shared/i18n/start-free";
-import { PLUGIN_LIMITS } from "../shared/plugin-access";
-import { PLUS_MONTHLY_YUAN, PLUS_YEARLY_YUAN, approxYuan } from "../shared/pricing-copy";
-import { WECHAT_LINK_LIMITS } from "../shared/wechat-links";
 import { authReturnPath } from "../shared/auth";
 import { trackFunnel } from "./analytics-client";
 import { useAuth } from "./auth";
@@ -29,47 +23,6 @@ import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
 import { PublicAccountCounts } from "./public-account-counts";
 import { localizedHref, useLocale } from "./locale";
-const landingPlans = [
-  {
-    id: "free",
-    name: "免费版",
-    description: "从日常问答开始",
-    price: 0,
-    unit: "永久免费",
-    note: "无需购买会员，即可开始使用",
-    badge: "基础体验",
-  },
-  {
-    id: "month",
-    name: "Plus 月付",
-    description: "更多额度，更多可能",
-    price: PLUS_MONTHLY_YUAN,
-    unit: "/ 月",
-    note: "按月购买，按需续费",
-    badge: "灵活选择",
-    action: "选择月付 Plus",
-  },
-  {
-    id: "year",
-    name: "Plus 年付",
-    description: "每天都有 AI 相伴",
-    price: PLUS_YEARLY_YUAN,
-    unit: "/ 年",
-    note: `折合约 ${approxYuan((PLUS_YEARLY_YUAN * 100) / 12)} / 月`,
-    badge: `比按月买省 ¥${Number((PLUS_MONTHLY_YUAN * 12 - PLUS_YEARLY_YUAN).toFixed(1))}`,
-    action: "选择年付 Plus",
-  },
-] as const;
-
-type LandingPlan = {
-  name: string;
-  description: string;
-  price: number;
-  unit: string;
-  note: string;
-  badge: string;
-} & ({ id: "free" } | { id: "month" | "year"; action: string });
-
 const homeCopyZh = {
   plans: {
     features: {
@@ -96,12 +49,12 @@ const homeCopyZh = {
     body: "微伴将模型与 Agent 接入微信，支持聊天、生图，以及云端助手小薇的文件与任务处理。",
     ctaWorkspace: "进入工作台",
     how: "看看怎么连接",
-    note: `一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits；模型需自备 API Key，费用另付。`,
+    note: `免费版一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits。Pro 免 API Key，扫码即用。`,
     imageAlt: "DeepSeek、Claude、GPT、Muse、Hermes、OpenClaw 在上方，通过连接线汇入下方的微信。",
   },
   pricingSection: {
-    title: "免费开始，Plus 解锁更多",
-    intro: "日常问答先用免费版。更多额度、多微信连接和小薇 AI，选择 Plus。",
+    title: "免费开始，按需升级 Plus 或 Pro",
+    intro: "用 Pro，微信扫码就能聊天、生图，用量只看 credits 余额。自备模型可选免费版或 Plus。",
     note: `credits 是微伴的平台用量额度，按使用量扣除。免费版一次赠送 ${PLAN_CREDIT_DEFAULTS.free} credits，未用余额跨日保留；Plus 每日赠额当天有效、不累积。会员单次购买，不自动续费。模型 API 费用另付服务商。`,
     noteSecond:
       "小薇 AI 使用你配置的模型，执行次数与服务状态以插件页为准。月付与年付享有相同权益。",
@@ -139,83 +92,6 @@ const homeCopyZh = {
   },
 };
 
-function LandingPlanFeatures({ plus }: { plus: boolean }) {
-  const { locale } = useLocale();
-  const copy = (homeCopyFor(locale) ?? homeCopyZh).plans.features;
-  const ja = locale === "ja" ? homeCopyJa.plans.features : null;
-  const links = WECHAT_LINK_LIMITS[plus ? "plus" : "free"];
-  const plugins = PLUGIN_LIMITS.free;
-  return (
-    <ul>
-      <li>
-        <Check size={16} aria-hidden="true" />
-        <span>
-          {plus ? copy.creditsPrefix : copy.freeCreditsPrefix}{" "}
-          <strong>{PLAN_CREDIT_DEFAULTS[plus ? "plus" : "free"]}</strong> {copy.creditsSuffix}
-        </span>
-      </li>
-      <li>
-        <Check size={16} aria-hidden="true" />
-        <span>
-          {ja && `${ja.wechatConnections(links)} `}
-          <strong>{links}</strong> {ja ? ja.countSuffix : copy.wechatConnections(links)}
-        </span>
-      </li>
-      <li>
-        <Check size={16} aria-hidden="true" />
-        <span>
-          {plus ? (
-            <>
-              {copy.unlimitedPlugins}
-              {copy.unlimitedPluginsEmphasis && (
-                <>
-                  {" "}
-                  <strong>{copy.unlimitedPluginsEmphasis}</strong>
-                </>
-              )}
-            </>
-          ) : (
-            <>
-              {ja && `${ja.pluginConfigurations(plugins)} `}
-              <strong>{plugins}</strong>{" "}
-              {ja ? ja.countSuffix : copy.pluginConfigurations(plugins)}
-            </>
-          )}
-        </span>
-      </li>
-      <li className={plus ? undefined : "landing-plan-unavailable"}>
-        {plus ? <Check size={16} aria-hidden="true" /> : <Minus size={16} aria-hidden="true" />}
-        <span>{plus ? copy.imageInput : copy.noImageInput}</span>
-      </li>
-      <li className={plus ? "landing-plan-xiaowei" : "landing-plan-unavailable"}>
-        {plus ? (
-          <>
-            <img
-              src="/images/plugins/xiaowei-96.webp"
-              width={26}
-              height={26}
-              alt=""
-              loading="lazy"
-            />
-            <Link
-              to={localizedHref(
-                locale,
-                locale === DEFAULT_LOCALE ? "/xiaowei" : "/docs/cloud-agent",
-              )}
-            >
-              <strong>{copy.xiaoweiName}</strong> {copy.xiaoweiCloud}
-            </Link>
-          </>
-        ) : (
-          <>
-            <Minus size={16} aria-hidden="true" />
-            <span>{copy.noXiaowei}</span>
-          </>
-        )}
-      </li>
-    </ul>
-  );
-}
 function StartLink({
   className,
   children,
@@ -240,70 +116,14 @@ function StartLink({
     </Link>
   );
 }
-function LandingPlanCard({
-  plan,
-  id = plan.id,
-  className = "",
-  children,
-}: {
-  plan: LandingPlan;
-  id?: string;
-  className?: string;
-  children?: ReactNode;
-}) {
-  const { data: session } = useAuth();
-  const { locale } = useLocale();
-  const { hero } = homeCopyFor(locale) ?? homeCopyZh;
-  return (
-    <article
-      className={`landing-plan landing-plan-${plan.id}${plan.id === "free" ? "" : " landing-plan-plus"} ${className}`}
-      aria-labelledby={`landing-plan-${id}-title`}
-    >
-      {children}
-      <header>
-        <span className="landing-plan-badge">{plan.badge}</span>
-        <h3 id={`landing-plan-${id}-title`}>{plan.name}</h3>
-        <p className="landing-plan-description">{plan.description}</p>
-        <p className="landing-plan-price">
-          <strong>¥{plan.price}</strong>
-          <span>{plan.unit}</span>
-        </p>
-        <p className="landing-plan-note">{plan.note}</p>
-      </header>
-      <LandingPlanFeatures plus={plan.id !== "free"} />
-      {plan.id === "free" ? (
-        <StartLink className="button secondary landing-plan-action">
-          {session ? hero.ctaWorkspace : startFreeLabel[locale]}
-          <ArrowRight size={17} aria-hidden="true" />
-        </StartLink>
-      ) : (
-        <Link
-          className="button landing-plan-action"
-          to={localizedHref(locale, `/pricing?interval=${plan.id}#plan-${plan.id}`)}
-        >
-          {plan.action}
-          <ArrowRight size={17} aria-hidden="true" />
-        </Link>
-      )}
-    </article>
-  );
-}
-
 export function Landing() {
-  const [mobileInterval, setMobileInterval] = useState<"month" | "year">("year");
   const { data: session } = useAuth();
   const { locale } = useLocale();
   const localized = homeCopyFor(locale);
   const copy = localized ?? homeCopyZh;
   // The English artwork carries the same brand marks without Chinese glyphs.
   const heroImage = `/images/landing/ai-wechat-connections${locale === "zh-CN" ? "" : "-en"}`;
-  const plans = localized
-    ? [
-        { id: "free" as const, ...localized.plans.free, price: 0 },
-        { id: "month" as const, ...localized.plans.month, price: PLUS_MONTHLY_YUAN },
-        { id: "year" as const, ...localized.plans.year, price: PLUS_YEARLY_YUAN },
-      ]
-    : landingPlans;
+  const plans = plansCopy(locale);
   const faq = landingFaq(locale);
   return (
     <div className="landing">
@@ -380,34 +200,24 @@ export function Landing() {
             <h2 id="landing-pricing-title">{copy.pricingSection.title}</h2>
             <p>{copy.pricingSection.intro}</p>
           </div>
-          <div className="landing-pricing-grid">
-            {plans.map((plan) => (
-              <LandingPlanCard key={plan.id} plan={plan} />
-            ))}
-            <LandingPlanCard
-              plan={mobileInterval === "year" ? plans[2] : plans[1]}
-              id="mobile-plus"
-              className="landing-plan-mobile-plus"
-            >
-              <div className="landing-plan-switch" role="group" aria-label={copy.plans.switchLabel}>
-                {(["month", "year"] as const).map((interval) => (
-                  <button
-                    key={interval}
-                    type="button"
-                    aria-pressed={mobileInterval === interval}
-                    onClick={() => setMobileInterval(interval)}
-                  >
-                    {interval === "month" ? copy.plans.monthly : copy.plans.yearly}
-                  </button>
-                ))}
-              </div>
-            </LandingPlanCard>
-          </div>
-          <p className="landing-pricing-note">
-            {copy.pricingSection.note}
-            <br />
-            {copy.pricingSection.noteSecond}
-          </p>
+          <MembershipPlans
+            locale={locale}
+            freeAction={
+              <StartLink className="button secondary plan-cta">
+                {session ? copy.hero.ctaWorkspace : plans.free.start}
+                <ArrowRight size={17} aria-hidden="true" />
+              </StartLink>
+            }
+            paidAction={(offer) => (
+              <Link className="button plan-cta" to={pricingHref(locale, offer)}>
+                {plans.ctaChoose(plans.offerName(offer.interval, offer.kind))}
+                <ArrowRight size={17} aria-hidden="true" />
+              </Link>
+            )}
+          >
+            <p className="plans-common">{plans.common}</p>
+            <p className="plans-fineprint">{plans.fineprint}</p>
+          </MembershipPlans>
           <p className="landing-pricing-more">
             <Link to={localizedHref(locale, "/pricing#estimate")}>
               {copy.pricingSection.estimate}

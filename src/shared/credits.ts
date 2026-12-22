@@ -1,3 +1,9 @@
+export const PRO_MONTHLY_CREDITS = 50_000;
+export const BUILTIN_IMAGE_CREDITS = 200;
+export const BUILTIN_CHAT_ID = "builtin-flash";
+export const BUILTIN_IMAGE_ID = "builtin-image";
+export const BUILTIN_CHANNEL_ID = "builtin";
+export const BUILTIN_IMAGE_NAME = "前沿顶级生图模型";
 export const TOKENS_PER_CREDIT = 5000;
 export const OUTPUT_TOKEN_WEIGHT = 8;
 export const IMAGE_CREDITS = 5;

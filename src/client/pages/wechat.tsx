@@ -1,3 +1,4 @@
+import {plansCopy} from "./membership-plans";
 import { workspaceError } from "../workspace-copy";
 import { localizedHref, useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/wechat-page";
@@ -27,6 +28,7 @@ import { useApp } from "../context";
 import { Modal, PageHead, relativeTime } from "../ui";
 import { json, limitErrorCode } from "../api";
 import { LimitHint } from "../limit-hint";
+import { proChatIntro } from "../membership";
 import { COMMANDS_GUIDE_PATH } from "../../shared/guide";
 import {
   chatSetupIssue,
@@ -250,6 +252,11 @@ export function Wechat() {
           </button>
         }
       />
+      {data.plan === "pro" && (
+        <p className="wechat-link-limit-note">
+          <strong>Pro · {plansCopy(locale).builtIn}</strong> · {locale==="zh-CN"?proChatIntro(data, connected):plansCopy(locale).proLead}
+        </p>
+      )}
       {/* 免费用户撞限给升级出口；Plus 撞到 10 条上限时升级没意义，只说清楚该怎么办。 */}
       {upgradeHint && <LimitHint code={upgradeHint} />}
       {data.plan !== "free" && atLimit && (
@@ -283,7 +290,7 @@ export function Wechat() {
         </label>
         <span className="subtle">
           {data.connections.length} / {data.limits.connections}
-          {pageCopy[" 个 ·"]} {data.plan === "plus" ? "Plus" : "Free"}
+          {pageCopy[" 个 ·"]} {data.plan === "pro" ? "Pro" : data.plan === "plus" ? "Plus" : "Free"}
         </span>
         {selected && (
           <div className="wechat-link-tools">
@@ -492,8 +499,10 @@ export function Wechat() {
                     : remoteMode
                       ? pageCopy["外部 Agent"]
                       : notificationMode
-                        ? pageCopy["HTTP 推送"]
-                        : pageCopy["尚未选择"])}
+                        ? "HTTP 推送"
+                        : data.plan === "pro" && !data.currentSession
+                          ? "微伴内置"
+                          : "尚未选择")}
               </strong>
             </div>
             <div>
@@ -509,8 +518,10 @@ export function Wechat() {
                     : remoteMode
                       ? remote?.name
                       : notificationMode
-                        ? pageCopy["消息提醒"]
-                        : pageCopy["尚未选择"])}
+                        ? "消息提醒"
+                        : data.plan === "pro" && !data.currentSession
+                          ? "DeepSeek Flash"
+                          : "尚未选择")}
               </strong>
             </div>
             <div>
@@ -601,10 +612,10 @@ export function Wechat() {
                       ]
                     : [
                         "01",
-                        pageCopy["选择使用方式"],
-                        pageCopy[
-                          "聊模型时配置渠道与文本模型；已有 Agent 或只收通知，可直接在插件页配置。扫码本身无需模型。"
-                        ],
+                        "选择使用方式",
+                        data.plan === "pro"
+                          ? "扫码后直接发消息，已有会话可通过 /wx channels 切换到内置模型。"
+                          : "聊模型时配置渠道与文本模型；已有 Agent 或只收通知，可直接在插件页配置。扫码本身无需模型。",
                       ],
               [
                 "02",

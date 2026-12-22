@@ -47,9 +47,9 @@ describe("published Korean pages", () => {
     expect(image?.getAttribute("src")).toBe("/images/landing/ai-wechat-connections-en.webp");
     expect(image?.getAttribute("alt")).toContain("위챗");
 
-    expect(document.querySelectorAll(".landing-plan")).toHaveLength(4);
+    expect(document.querySelectorAll(".landing-pricing .plan")).toHaveLength(3);
     expect(
-      document.querySelector('.landing-plan-year a[href="/ko/pricing?interval=year#plan-year"]'),
+      document.querySelector('.landing-pricing .plan-plus a[href="/ko/pricing?interval=year#plan-year"]'),
     ).not.toBeNull();
 
     const footer = document.querySelector(".landing-footer");
@@ -84,9 +84,9 @@ describe("published Korean pages", () => {
     );
 
     const planTitles = [...document.querySelectorAll(".plan h3")].map((node) => node.textContent);
-    expect(planTitles).toEqual(["무료", "Plus 월간", "Plus 연간"]);
-    expect(document.querySelector(".plan-year .plan-price strong")?.textContent).toBe("¥88");
-    expect(document.querySelector(".plan-year .plan-price-unit")?.textContent).toBe("/ 년");
+    expect(planTitles).toEqual(["무료", "Plus", "Pro"]);
+    expect(document.querySelector(".plan-plus .plan-price strong")?.textContent).toBe("¥88");
+    expect(document.querySelector(".plan-plus .plan-price-unit")?.textContent).toBe("/ 년");
     expect(document.querySelectorAll(".pricing-faq details")).toHaveLength(8);
     expect(document.querySelector(".pricing-estimate summary")?.textContent).toContain(
       "하루 사용량 예측하기",
@@ -102,12 +102,14 @@ describe("published Korean pages", () => {
       document.querySelector('script[type="application/ld+json"]')!.textContent!,
     )["@graph"] as Array<Record<string, unknown>>;
     const service = graph.find((node) => node["@type"] === "Service")!;
-    expect(service.name).toBe("Wechatai 무료 및 Plus");
+    expect(service.name).toBe("Wechatai 무료, Plus 및 Pro");
     expect(service.serviceType).toBe("위챗 AI 연결 서비스");
     expect((service.offers as Array<Record<string, unknown>>).map((offer) => offer.name)).toEqual([
       "무료",
       "Plus 월간",
       "Plus 연간",
+      "Pro 월간",
+      "Pro 연간",
     ]);
     const faq = graph.find((node) => node["@type"] === "FAQPage") as {
       mainEntity: Array<{ name: string }>;

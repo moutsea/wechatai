@@ -146,6 +146,93 @@ export class Wallet {
       return billed;
     });
   }
+  // Temporary holds share the existing bucket allocation order. A managed call
+  // writes one usage line on commit; provisional allocations are not purchases.
+  held(id: string) {
+    return (
+      this.sql
+        .exec<{ amount: number }>(
+          "SELECT amount FROM reservations WHERE id=? AND status='managed'",
+          id,
+        )
+        .toArray()[0]?.amount ?? 0
+    );
+  }
+  holdManaged(id: string, amount: number) {
+    if (!Number.isSafeInteger(amount) || amount <= 0) throw new Error("Invalid managed hold");
+    this.storage.transactionSync(() => {
+      const previous = this.sql
+        .exec<{ amount: number; allocations: string }>(
+          "SELECT amount,allocations FROM reservations WHERE id=? AND status='managed'",
+          id,
+        )
+        .toArray()[0];
+      const extra = amount - (previous?.amount ?? 0);
+      if (extra <= 0) return;
+      if (this.balance() < extra)
+        throw new AppError(
+          "insufficient_credits",
+          "Credits 余额不足，请充值或等待下个会员周期。",
+          402,
+        );
+      const allocations = [...JSON.parse(previous?.allocations ?? "[]"), ...this.debit(extra)];
+      if (previous)
+        this.sql.exec(
+          "UPDATE reservations SET amount=?,allocations=? WHERE id=?",
+          amount,
+          JSON.stringify(allocations),
+          id,
+        );
+      else
+        this.sql.exec(
+          "INSERT INTO reservations VALUES (?,?,?,'managed',?)",
+          id,
+          amount,
+          JSON.stringify(allocations),
+          Date.now(),
+        );
+    });
+  }
+  finishManaged(id: string, units = 0) {
+    return this.storage.transactionSync(() => {
+      const hold = this.sql
+        .exec<{ amount: number; allocations: string }>(
+          "SELECT amount,allocations FROM reservations WHERE id=? AND status='managed'",
+          id,
+        )
+        .toArray()[0];
+      if (!hold && units === 0) return 0;
+      if (!hold || !Number.isSafeInteger(units) || units < 0 || units > hold.amount)
+        throw new Error("Invalid managed settlement");
+      let refund = hold.amount - units;
+      const allocations = JSON.parse(hold.allocations) as { id: string; amount: number }[];
+      for (const part of allocations.reverse()) {
+        if (!refund) break;
+        const n = Math.min(refund, part.amount);
+        this.sql.exec("UPDATE credit_buckets SET remaining=remaining+? WHERE id=?", n, part.id);
+        refund -= n;
+      }
+      this.sql.exec("DELETE FROM reservations WHERE id=?", id);
+      this.expire();
+      this.repayDebt();
+      if (units)
+        this.sql.exec(
+          "INSERT INTO credit_ledger VALUES (?,?,?,?,?)",
+          "usage:" + id,
+          "usage",
+          -units,
+          "内置服务消耗 " + (units / 1000).toFixed(3) + " credits",
+          Date.now(),
+        );
+      return units;
+    });
+  }
+  releaseInterrupted() {
+    for (const { id } of this.sql
+      .exec<{ id: string }>("SELECT id FROM reservations WHERE status='managed'")
+      .toArray())
+      this.finishManaged(id);
+  }
   // Legacy holds remain readable and refundable; new requests use charge() only.
   reserve(id: string, amount: number) {
     if (!Number.isSafeInteger(amount) || amount <= 0) throw new Error("Invalid reserve");

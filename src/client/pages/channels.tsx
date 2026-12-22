@@ -50,6 +50,7 @@ import {
 } from "../../shared/context";
 import { TOKENS_PER_CREDIT, OUTPUT_TOKEN_WEIGHT } from "../../shared/credits";
 import { modelKind, modelKindLabels, type ModelKind } from "../../shared/model-kind";
+import { BUILTIN_CHAT_ID } from "../../shared/credits";
 import { isChatModel, modelProtocolIssue } from "../../shared/model-compatibility";
 import { KimiseekBalance, KimiseekConnectError, useKimiseekConnect } from "./kimiseek-connect";
 import { conflictingShortcuts } from "../../shared/shortcut-conflicts";
@@ -318,6 +319,32 @@ export function Channels() {
           </button>
         }
       />
+      {data.plan === "pro" && (
+        <div className="simple-note">
+          <strong>微伴内置 · DeepSeek Flash</strong>
+          <p>
+            无需配置 API Key。内置模型与自备模型共用 credits，发送「@{data.imageShortcut}{" "}
+            画面描述」即可生图。
+          </p>
+          {data.currentSession?.assistantId === BUILTIN_CHAT_ID &&
+          !data.currentSession.pluginInstanceId ? (
+            <span className="tag green">当前模型</span>
+          ) : data.connections.length ? (
+            <button
+              type="button"
+              className="button secondary"
+              disabled={!!busy}
+              onClick={() => void action("model", BUILTIN_CHAT_ID, "activate")}
+            >
+              切换到内置模型
+            </button>
+          ) : (
+            <Link className="text-link" to={`${base}/wechat`}>
+              扫码连接微信
+            </Link>
+          )}
+        </div>
+      )}
       {kimiseek.pendingUrl && (
         <p className="simple-note" role="status">
           {pageCopy["正在关联 KimiSeek… 若新窗口未打开，"]}
@@ -824,13 +851,13 @@ export function Channels() {
                     {pageCopy["快捷名称 "]}
                     <span className="inline-plus">PLUS</span>
                     <input
-                      disabled={data.plan !== "plus"}
+                      disabled={data.plan === "free"}
                       maxLength={24}
                       value={form.shortcut}
                       onChange={(e) => update("shortcut", e.target.value)}
                       placeholder={pageCopy["例如：写作（不含 @）"]}
                     />
-                    {data.plan !== "plus" && form.shortcut && (
+                    {data.plan === "free" && form.shortcut && (
                       <button
                         type="button"
                         className="text-link"
@@ -843,7 +870,7 @@ export function Channels() {
                     {shortcutConflicts.has(form.shortcut.toLowerCase()) && (
                       <small>
                         {pageCopy["此别名与其他模型或插件重复，大小写不能用于区分。"]}
-                        {data.plan === "plus"
+                        {data.plan !== "free"
                           ? pageCopy["请修改别名后保存，再使用 @ 调用。"]
                           : pageCopy["可移除旧快捷名后保存；仍可通过渠道和模型菜单使用此模型。"]}
                         {pageCopy["也可到 "]}

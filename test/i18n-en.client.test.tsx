@@ -62,9 +62,11 @@ describe("published English pages", () => {
     expect(document.querySelector(".landing-faq summary")?.textContent).toContain(
       "Do I need my own API key?",
     );
-    expect(document.querySelectorAll(".landing-plan")).toHaveLength(4);
+    expect(document.querySelectorAll(".landing-pricing .plan")).toHaveLength(3);
     expect(
-      document.querySelector('.landing-plan-year a[href="/en/pricing?interval=year#plan-year"]'),
+      document.querySelector(
+        '.landing-pricing .plan-plus a[href="/en/pricing?interval=year#plan-year"]',
+      ),
     ).not.toBeNull();
     expect(document.querySelector(".hero-connections img")?.getAttribute("alt")).toContain(
       "connected by lines into WeChat below",
@@ -111,14 +113,17 @@ describe("published English pages", () => {
     expect(inspection?.previousElementSibling?.textContent).toBe("No proactive review");
   });
 
-  it.each([
-    ["/en", ".landing-plan-month .landing-plan-note"],
-    ["/en/pricing", ".plan-month .plan-note"],
-  ])("describes Plus Monthly as a one-time purchase on %s", (path, selector) => {
-    expect(parse(path).querySelector(selector)?.textContent).toBe(
-      "One-time payment for one month. Renew when needed.",
-    );
-  });
+  it.each(["/en", "/en/pricing"])(
+    "shows one shared billing period and renewal terms on %s",
+    (path) => {
+      const document = parse(path);
+      expect(document.querySelectorAll(".billing-interval")).toHaveLength(1);
+      expect(document.querySelector(".plans-fineprint")?.textContent).toContain(
+        "One-time payment, no auto-renewal.",
+      );
+      expect(document.querySelector(".plan-pro .plan-price strong")?.textContent).toBe("¥888");
+    },
+  );
 
   it("keeps the homepage hero body to the positioning sentence in every locale", () => {
     const names = ["DeepSeek", "Claude", "GPT", "Muse", "Hermes", "OpenClaw"];
@@ -190,33 +195,32 @@ describe("published English pages", () => {
     expect(document.documentElement.lang).toBe("en");
 
     const planTitles = [...document.querySelectorAll(".plan h3")].map((node) => node.textContent);
-    expect(planTitles).toEqual(["Free", "Plus Monthly", "Plus Yearly"]);
+    expect(planTitles).toEqual(["Free", "Plus", "Pro"]);
     const introPoints = [...document.querySelectorAll(".pricing-intro-points li")].map(
       (node) => node.textContent,
     );
     expect(introPoints).toHaveLength(4);
     expect(introPoints.join(" ")).toContain("Free: text chat");
     expect(introPoints.join(" ")).toContain("Model API fees billed separately");
-    expect(document.querySelector(".plan-year .plan-description")?.textContent).toContain(
-      "Save ¥30.8",
-    );
-    expect(document.querySelector(".plan-year .plan-badge")?.textContent).toContain("Recommended");
-    expect(document.querySelector(".plan-year .plan-price strong")?.textContent).toBe("¥88");
-    expect(document.querySelector(".plan-year .plan-price-unit")?.textContent).toBe("/ year");
+    expect(document.querySelector(".plan-plus .plan-note")?.textContent).toContain("¥30.8");
+    expect(document.querySelector(".plan-pro .plan-badge")?.textContent).toContain("No API key");
+    expect(document.querySelector(".plan-plus .plan-price strong")?.textContent).toBe("¥88");
+    expect(document.querySelector(".plan-plus .plan-price-unit")?.textContent).toBe("/ year");
     expect(document.querySelector("#estimate .cost-results")?.textContent).toContain(
       "exceeds the initial Free grant by 20 credits",
     );
-    for (const plan of [".plan-month", ".plan-year"]) {
+    for (const plan of [".plan-plus", ".plan-pro"]) {
       const names = [...document.querySelectorAll(`${plan} .plan-features li > span`)];
       expect(names.map((row) => row.textContent)).toEqual([
-        "Xiaowei AI cloud assistant",
+        plan === ".plan-pro" ? "Monthly credits" : "Daily credits",
         "WeChat connections",
         "Plugin configurations",
         "Image and file input",
         "View chat history on the web",
-        "Credits",
+        "Xiaowei AI cloud assistant",
+        "Built-in chat and images",
       ]);
-      expect(document.querySelector(`${plan} .plan-highlights dd`)?.textContent).toBe("Supported");
+      expect(document.querySelector(`${plan} .plan-highlights dd`)?.textContent).toBe(plan === ".plan-pro" ? "50,000" : "1,000");
     }
     expect(document.querySelectorAll(".pricing-faq details")).toHaveLength(8);
     expect(document.querySelector(".pricing-estimate summary")?.textContent).toContain(
@@ -255,7 +259,7 @@ describe("published English pages", () => {
     const seo = getPageSeo("/en/pricing");
     const graph = seo.structuredData?.["@graph"] as Array<Record<string, unknown>>;
     const service = graph.find((node) => node["@type"] === "Service")!;
-    expect(service.name).toBe("Wechatai Free and Plus");
+    expect(service.name).toBe("Wechatai Free, Plus and Pro");
     expect(service.serviceType).toBe("WeChat AI integration service");
     expect(service["@id"]).toBe("https://wechatai.app/pricing#plans");
     const offers = service.offers as Array<Record<string, unknown>>;
@@ -263,6 +267,8 @@ describe("published English pages", () => {
       ["Free", 0],
       ["Plus Monthly", 9.9],
       ["Plus Yearly", 88],
+      ["Pro Monthly", 99],
+      ["Pro Yearly", 888],
     ]);
     const faq = graph.find((node) => node["@type"] === "FAQPage") as {
       mainEntity: Array<{ name: string }>;
@@ -304,16 +310,17 @@ describe("published English pages", () => {
     const home = parse("/");
     expect(home.querySelector("h1")?.textContent).toContain("把你的 AI");
     expect(home.querySelector('.site-header-nav a[href="/pricing"]')?.textContent).toBe("价格");
-    expect(home.querySelector('.landing-plan-year a[href="/pricing?interval=year#plan-year"]'))
-      .not.toBeNull();
+    expect(
+      home.querySelector('.landing-pricing .plan-plus a[href="/pricing?interval=year#plan-year"]'),
+    ).not.toBeNull();
 
     const pricing = parse("/pricing");
-    expect(pricing.querySelector("h1")?.textContent).toBe("免费开始，按需升级 Plus");
+    expect(pricing.querySelector("h1")?.textContent).toBe("免费开始，按需升级 Plus 或 Pro");
     expect(pricing.querySelector(".pricing-intro-points")?.querySelectorAll("li")).toHaveLength(4);
     expect(pricing.querySelector(".pricing-intro-points")?.textContent).toContain("小薇");
-    expect(pricing.querySelector(".plan-year .plan-description")?.textContent).toContain("省 ¥30.8");
-    expect(pricing.querySelector(".plan-year .plan-badge")?.textContent).toContain("推荐");
-    expect(pricing.querySelector(".plan-year h3")?.textContent).toBe("Plus 年付");
+    expect(pricing.querySelector(".plan-plus .plan-note")?.textContent).toContain("省 ¥30.8");
+    expect(pricing.querySelector(".plan-pro .plan-badge")?.textContent).toContain("免 API Key");
+    expect(pricing.querySelector(".plan-plus h3")?.textContent).toBe("Plus");
     expect(pricing.querySelector(".pricing-faq details summary")?.textContent).toContain(
       "会员费包含模型费用吗？",
     );

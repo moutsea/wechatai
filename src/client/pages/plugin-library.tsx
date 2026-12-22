@@ -186,6 +186,7 @@ export function PluginLibrary({
   return (
     <div className="plugin-library">
       {visible.map(({ id, name, description, tags }) => {
+        const builtInImage = id === "wechatai/image-generation" && data.plan === "pro";
         const configs = (data.plugins ?? []).filter((p) => p.pluginId === id);
         const conflicts = configs.filter((p) => shortcutConflicts.has(p.shortcut.toLowerCase()));
         const usable = configs.filter((p) => availableIds.has(p.id));
@@ -214,7 +215,7 @@ export function PluginLibrary({
             ? pageCopy["服务未就绪"]
             : pageCopy["暂未开放"]
           : id === "wechatai/cloud-agent" && configs.length
-            ? data.plan !== "plus"
+            ? data.plan === "free"
               ? pageCopy["需开通或续费 Plus"]
               : !enabled
                 ? pageCopy["已停用"]
@@ -271,7 +272,7 @@ export function PluginLibrary({
                 <h2>{name}</h2>
                 <span className={`plugin-status ${positiveStatus ? "configured" : ""}`}>
                   {positiveStatus ? <Check size={13} /> : null}
-                  {statusLabel}
+                  {builtInImage && !configs.length ? "内置已就绪" : statusLabel}
                   {configs.length > 1 &&
                     formatCopy(pageCopy[" · {value0}{value1} 组"], {
                       value0: online.length ? `${online.length}/` : "",
@@ -279,12 +280,16 @@ export function PluginLibrary({
                     })}
                 </span>
               </div>
-              <p>{description}</p>
+              <p>
+                {builtInImage
+                  ? `前沿顶级生图模型已就绪，直接在微信发送「@${data.imageShortcut} 画面描述」即可，无需配置。`
+                  : description}
+              </p>
               <div className="plugin-entry-tags">
                 {id === "wechatai/cloud-agent" && data.cloudAgent.adminPreview && (
                   <span>{pageCopy["管理员内测"]}</span>
                 )}
-                {tags.map((tag) => (
+                {(builtInImage ? ["文字生图", "200 credits / 张", "含提示词"] : tags).map((tag) => (
                   <span key={tag}>{tag}</span>
                 ))}
               </div>
@@ -356,6 +361,15 @@ export function PluginLibrary({
                 >
                   {actionLabel} <ArrowRight size={15} />
                 </button>
+              ) : builtInImage ? (
+                <>
+                  <Link to={`${base}/wechat`} className="button small">
+                    微信连接
+                  </Link>
+                  <button type="button" className="text-link" onClick={() => onConfigure(id)}>
+                    配置自备生图
+                  </button>
+                </>
               ) : cloudUnavailable ? (
                 <button className="button secondary small" disabled>
                   {pageCopy["暂未开放"]}

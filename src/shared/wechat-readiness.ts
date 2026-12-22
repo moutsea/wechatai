@@ -1,3 +1,4 @@
+import { BUILTIN_CHANNEL_ID } from "./credits";
 import { isChatModel } from "./model-compatibility";
 import type { Assistant, Channel, Snapshot, WechatLink } from "./types";
 import {
@@ -14,7 +15,7 @@ import { isRemoteAgent } from "./remote-agent";
 type Setup = {
   channels: Pick<Channel, "id" | "hasKey" | "baseUrl" | "protocol">[];
   assistants: Pick<Assistant, "channelId" | "model" | "kind">[];
-  plan?: "free" | "plus";
+  plan?: "free" | "plus" | "pro";
   cloudAgent?: Pick<CloudAgentStatus, "ready" | "reason">;
   plugins?: Pick<UserPlugin, "pluginId" | "enabled">[];
 };
@@ -89,6 +90,7 @@ export function notificationWechatIssue(
 // used before configuring notifications or an external Agent, with no model.
 export function chatSetupIssue(setup: Setup): SetupIssue | null {
   const configured = setup.assistants.some((model) => {
+    if (setup.plan === "pro" && model.channelId === BUILTIN_CHANNEL_ID) return true;
     const channel = setup.channels.find((c) => c.id === model.channelId);
     return (
       channel?.hasKey &&

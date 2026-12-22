@@ -1,11 +1,16 @@
-import { applyAccountPayment } from "./account-route";
+import { managedReady } from "./managed";
+import { applyAccountPayment, requireManagedAccount } from "./account-route";
 import Stripe from "stripe";
 import { AppError, secret } from "./config";
 import { paymentNoticeStatements } from "./billing-notifications";
 import { recordServerFunnelEvent } from "./analytics";
 import { ANALYTICS_RETENTION_DAYS, ANALYTICS_SESSION_HEADER } from "../shared/analytics";
 import { analyticsSessionIdSchema } from "../shared/analytics-schema";
-import { PLAN_CREDIT_DEFAULTS } from "../shared/credits";
+import {
+  PLAN_CREDIT_DEFAULTS,
+  PRO_MONTHLY_CREDITS,
+  BUILTIN_IMAGE_CREDITS,
+} from "../shared/credits";
 import { formatCredits } from "../shared/types";
 import {
   BILLING_OFFERS,
@@ -23,7 +28,7 @@ type Order = {
   user_id: string;
   mode: string;
   offer_id: BillingOfferId;
-  kind: "plus" | "credits";
+  kind: Offer["kind"];
   price_id: string;
   amount: number;
   currency: string;
@@ -76,7 +81,7 @@ function mismatch(): never {
 }
 async function verifiedPrice(env: Env, offer: Offer) {
   const id = secret(env, offer.priceEnv, false);
-  if (!id || !billingEnabled(env))
+  if (!id || !billingEnabled(env) || (offer.kind === "pro" && !managedReady(env)))
     throw new AppError("billing_unavailable", "该方案尚未开放购买", 503);
   const price = await stripeClient(env).prices.retrieve(id, { expand: ["product"] });
   const product = price.product;
@@ -100,7 +105,11 @@ export async function catalog(env: Env): Promise<BillingCatalog> {
   const offers = await Promise.all(
     BILLING_OFFERS.map(async (offer) => {
       let enabled = false;
-      if (billingEnabled(env) && secret(env, offer.priceEnv, false)) {
+      if (
+        billingEnabled(env) &&
+        secret(env, offer.priceEnv, false) &&
+        (offer.kind !== "pro" || managedReady(env))
+      ) {
         await verifiedPrice(env, offer);
         enabled = true;
       }
@@ -145,6 +154,12 @@ async function ownedCustomer(env: Env, user: { id: string; email: string }) {
   return customer.id;
 }
 function checkoutMessage(offer: Offer, locale: CheckoutLocale) {
+  if (offer.kind === "pro") {
+    const grant = PRO_MONTHLY_CREDITS.toLocaleString("en-US");
+    return locale === "es"
+      ? `Pro por ${offer.interval === "year" ? "un año" : "un mes"}. ${grant} créditos al mes para chat e imágenes. Pago único, sin renovación automática.`
+      : `Pro ${offer.interval === "year" ? "一年" : "一个月"}，每月 ${grant} credits。内置聊天和生图无需 API Key，生图每张 ${BUILTIN_IMAGE_CREDITS} credits。单次付费，不自动续费。`;
+  }
   if (locale === "es") {
     const amount = formatCredits(
       offer.kind === "credits" ? offer.credits : PLAN_CREDIT_DEFAULTS.plus,
@@ -211,11 +226,12 @@ export async function checkout(
 ) {
   const returnPath = billingReturnPath(returnIntent);
   const offer = offerFor(offerId);
+  if (offer.kind === "pro") await requireManagedAccount(env, user.id);
   const price = await verifiedPrice(env, offer);
   const stripe = stripeClient(env);
   const mode = billingMode(env);
   const customer = await ownedCustomer(env, user);
-  if (offer.kind === "plus") {
+  if (offer.kind !== "credits") {
     const subscriptions = await stripe.subscriptions.list({ customer, status: "all", limit: 100 });
     if (
       subscriptions.data.some(
@@ -232,7 +248,7 @@ export async function checkout(
         409,
       );
   }
-  const pendingKey = `${mode}:${user.id}:${offer.kind === "plus" ? "plus" : offer.id}`;
+  const pendingKey = `${mode}:${user.id}:${offer.kind !== "credits" ? "plus" : offer.id}`;
   let order = await env.DB.prepare("SELECT * FROM billing_order WHERE pending_key = ?")
     .bind(pendingKey)
     .first<Order>();
@@ -268,7 +284,7 @@ export async function checkout(
     const previous = await stripe.checkout.sessions.retrieve(order.session_id);
     if (previous.status === "complete") {
       await fulfillSession(env, previous);
-      if (offer.kind === "plus" || previous.payment_status !== "paid")
+      if (offer.kind !== "credits" || previous.payment_status !== "paid")
         throw new AppError("payment_processing", "支付正在确认，请稍后刷新", 409);
       order = null;
     } else if (
@@ -315,7 +331,7 @@ export async function checkout(
         customer,
         pendingKey,
         Date.now(),
-        offer.kind === "plus" ? (offer.interval === "year" ? 12 : 1) : 0,
+        offer.kind !== "credits" ? (offer.interval === "year" ? 12 : 1) : 0,
         locale,
         returnPath,
       )
@@ -468,14 +484,20 @@ async function fulfillSession(env: Env, session: Stripe.Checkout.Session) {
     mismatch();
   if (session.mode === "payment") {
     if (!objectId(session.payment_intent)) mismatch();
-    if (order.kind === "plus") {
+    const offer = offerFor(order.offer_id);
+    if (offer.kind !== order.kind) mismatch();
+    if (order.kind !== "credits") {
       const months = order.membership_months;
       if (
         (months !== 1 && months !== 12) ||
         months !== (offerFor(order.offer_id).interval === "year" ? 12 : 1)
       )
         mismatch();
-      await applyAccountPayment(env, order.user_id, { id: session.id, kind: "membership", months });
+      await applyAccountPayment(env, order.user_id, {
+        id: session.id,
+        kind: order.kind === "pro" ? "pro" : "membership",
+        months,
+      });
     } else {
       await applyAccountPayment(env, order.user_id, {
         id: session.id,

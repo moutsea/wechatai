@@ -1,3 +1,5 @@
+import { MembershipPlans, plansCopy } from "./membership-plans";
+import { membershipExpiry } from "../membership";
 import {
   workspaceCredits,
   workspaceCurrency,
@@ -14,16 +16,7 @@ import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { dashboardCopy, formatCopy } from "../../shared/i18n/dashboard";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Check,
-  Coins,
-  ReceiptText,
-  Leaf,
-  Sparkles,
-  Gift,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Coins, ReceiptText, Gift } from "lucide-react";
 import { useApp } from "../context";
 import { browserAnalyticsHeaders, trackFunnel } from "../analytics-client";
 import { PageHead, SectionTitle } from "../ui";
@@ -36,7 +29,7 @@ import {
   type CheckoutStatus,
   type SubscriptionInfo,
 } from "../../shared/billing";
-import { approxYuan, OWN_API_COST_NOTE, CLOUD_AGENT_COST_NOTE } from "../../shared/pricing-copy";
+import { OWN_API_COST_NOTE, CLOUD_AGENT_COST_NOTE } from "../../shared/pricing-copy";
 import { clearPluginUpgrade, pluginUpgradeReturnPath } from "../plugin-upgrade";
 import {
   billingPagePosition,
@@ -45,11 +38,6 @@ import {
   rememberBillingReturn,
 } from "../billing-return";
 
-/** 年付省多少、折合月价多少，都从 BILLING_OFFERS 推导：写死的「省 ¥49」早就和 990/8800 不符了。 */
-const plusMonthlyAmount = BILLING_OFFERS.find((offer) => offer.id === "plus_monthly")?.amount ?? 0;
-const plusYearlyAmount = BILLING_OFFERS.find((offer) => offer.id === "plus_yearly")?.amount ?? 0;
-const plusYearlySaving = (plusMonthlyAmount * 12 - plusYearlyAmount) / 100;
-const plusYearlyPerMonth = plusYearlyAmount / 12;
 const previewOffers: BillingOffer[] = BILLING_OFFERS.map((offer) => ({
   ...offer,
   price: offer.amount / 100,
@@ -80,8 +68,7 @@ function AccountBilling({ email }: { email: string }) {
       setReturnPath(null);
     }
   }, [returnPath, target, current, email]);
-  if (returnPath && target !== current)
-    return <Navigate to={target} replace />;
+  if (returnPath && target !== current) return <Navigate to={target} replace />;
   return <BillingContent />;
 }
 
@@ -91,19 +78,27 @@ function BillingContent() {
   const { locale } = useLocale();
   const grants = dashboardCopy[locale].dashboard;
   const pageCopy =
-    locale === "ja" ? jaCopy : locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
+    locale === "ja"
+      ? jaCopy
+      : locale === "ko"
+        ? koCopy
+        : locale === "pt"
+          ? ptCopy
+          : locale === "es"
+            ? esCopy
+            : locale === "en"
+              ? enCopy
+              : sourceCopy;
 
   const { data, request, refresh, notify, base, user } = useApp();
   const [params] = useSearchParams();
   const requestedOffer = BILLING_OFFERS.find((offer) => offer.id === params.get("offer"));
   const showCreditPacks = Boolean(data) && !location.hash && requestedOffer?.kind === "credits";
   useEffect(() => {
-    if (showCreditPacks)
-      document.getElementById("credit-packs")?.scrollIntoView();
+    if (showCreditPacks) document.getElementById("credit-packs")?.scrollIntoView();
   }, [showCreditPacks, location.key]);
   const [catalog, setCatalog] = useState<BillingCatalog | null>();
   const [subscription, setSubscription] = useState<SubscriptionInfo>(null);
-  const [interval, setInterval] = useState<"month" | "year">(requestedOffer?.interval ?? "year");
   const [packId, setPackId] = useState<BillingOfferId>(
     requestedOffer?.kind === "credits" ? requestedOffer.id : "credits_5000",
   );
@@ -166,11 +161,15 @@ function BillingContent() {
           setSubscription(sub);
           setPaymentState("paid");
           setPaymentMessage(
-            result.kind === "plus"
-              ? pageCopy["支付成功，Plus 会员有效期已更新。"]
-              : formatCopy(pageCopy["{value0} credits 已到账。"], {
-                  value0: workspaceCredits(locale, result.credits),
-                }),
+            result.kind === "pro"
+              ? locale === "zh-CN"
+                ? "支付成功，Pro 已生效。微信扫码就能聊天、生图，无需配置 AI 渠道。"
+                : pageCopy["支付成功，Plus 会员有效期已更新。"].replace("Plus", "Pro")
+              : result.kind === "plus"
+                ? pageCopy["支付成功，Plus 会员有效期已更新。"]
+                : formatCopy(pageCopy["{value0} credits 已到账。"], {
+                    value0: workspaceCredits(locale, result.credits),
+                  }),
           );
         } else if (result.status === "pending" && ++attempts < 10)
           timer = setTimeout(() => void checkPayment(), 1500);
@@ -207,7 +206,7 @@ function BillingContent() {
     credits: workspaceCredits(locale, data.wallet.freeTotal),
   });
   const pluginReturnPath = pluginUpgradeReturnPath(user.email, base);
-  const plus = offers.find((o) => o.kind === "plus" && o.interval === interval);
+  const plans = plansCopy(locale);
   const hasRecurringSubscription =
     subscription &&
     !subscription.cancelAtPeriodEnd &&
@@ -240,7 +239,9 @@ function BillingContent() {
         throw new Error(pageCopy["支付链接无效"]);
       rememberBillingReturn(
         user.email,
-        (locale === "ja" || locale === "es" || locale === "en") ? location.pathname + location.search + location.hash : base,
+        locale === "ja" || locale === "es" || locale === "en"
+          ? location.pathname + location.search + location.hash
+          : base,
       );
       window.location.assign(r.url);
     } catch (e) {
@@ -288,6 +289,11 @@ function BillingContent() {
       {(checkoutCancelled || sessionId) && paymentState && (
         <div className={`billing-notice ${paymentState === "paid" ? "success" : ""}`} role="status">
           <span>{paymentMessage}</span>
+          {paymentState === "paid" && data.plan === "pro" && (
+            <Link className="text-link" to={`${base}/wechat`}>
+              {grants.connectMyWechat} <ArrowRight size={16} />
+            </Link>
+          )}
           {paymentState === "retry" && (
             <button className="text-link" onClick={() => setRetry((value) => value + 1)}>
               {pageCopy["重新查询"]}
@@ -311,7 +317,7 @@ function BillingContent() {
             to={pluginReturnPath}
             onClick={() => clearPluginUpgrade(user.email)}
           >
-            {data.plan === "plus" ? pageCopy["继续配置刚才的插件"] : pageCopy["返回插件配置"]}
+            {data.plan !== "free" ? pageCopy["继续配置刚才的插件"] : pageCopy["返回插件配置"]}
             <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </p>
@@ -330,17 +336,50 @@ function BillingContent() {
                 ? pageCopy["续费未完成，请管理订阅更新支付方式"]
                 : pageCopy["自动续费中"]}{" "}
           {pageCopy["· 当前周期至 "]}
-          {new Date(subscription.periodEnd).toLocaleDateString(locale === "ja" ? "ja-JP" : locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "en" ? "en-US" : "zh-CN")}
+          {new Date(subscription.periodEnd).toLocaleDateString(
+            locale === "ja"
+              ? "ja-JP"
+              : locale === "ko"
+                ? "ko-KR"
+                : locale === "pt"
+                  ? "pt-BR"
+                  : locale === "es"
+                    ? "es-ES"
+                    : locale === "en"
+                      ? "en-US"
+                      : "zh-CN",
+          )}
         </p>
       )}
-      {data.plan === "plus" && (
+      {data.plan !== "free" && (
         <p className="billing-subscription-note">
-          {pageCopy["Plus 有效期至"]}{" "}
-          {new Date(data.planUntil).toLocaleString(locale === "ja" ? "ja-JP" : locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "en" ? "en-US" : "zh-CN", {
-            timeZone: "Asia/Shanghai",
-            hour12: false,
-          })}
+          {data.plan === "pro"
+            ? pageCopy["Plus 有效期至"].replace("Plus", "Pro")
+            : pageCopy["Plus 有效期至"]}{" "}
+          {new Date(data.planUntil).toLocaleString(
+            locale === "ja"
+              ? "ja-JP"
+              : locale === "ko"
+                ? "ko-KR"
+                : locale === "pt"
+                  ? "pt-BR"
+                  : locale === "es"
+                    ? "es-ES"
+                    : locale === "en"
+                      ? "en-US"
+                      : "zh-CN",
+            {
+              timeZone: "Asia/Shanghai",
+              hour12: false,
+            },
+          )}
           {pageCopy["（北京时间）。"]}
+          {data.plan === "pro" && data.accessUntil && data.accessUntil > data.planUntil && (
+            <>
+              {locale === "zh-CN" ? "剩余 Plus 将接续至 " : pageCopy["Plus 有效期至"] + " "}
+              {membershipExpiry(data.accessUntil, true)}{" "}
+            </>
+          )}
           {hasRecurringSubscription
             ? pageCopy["如需改为单次购买，请先在「管理订阅」中取消自动续费，剩余有效期会保留。"]
             : pageCopy["到期手动续费，提前购买会顺延有效期。"]}
@@ -356,7 +395,9 @@ function BillingContent() {
           <p>
             {data.wallet.debt > 0
               ? pageCopy["待抵扣欠额将从后续到账额度中扣除"]
-              : pageCopy["可用于你配置的全部模型"]}
+              : data.plan === "pro"
+                ? plans.common
+                : pageCopy["可用于你配置的全部模型"]}
           </p>
           <div>
             <span>
@@ -364,7 +405,11 @@ function BillingContent() {
               <b>{workspaceCredits(locale, data.wallet.spentToday)}</b>
             </span>
             <span className="tag">
-              {data.plan === "plus" ? pageCopy["PLUS 会员"] : pageCopy["FREE 账户"]}
+              {data.plan === "pro"
+                ? "PRO"
+                : data.plan === "plus"
+                  ? pageCopy["PLUS 会员"]
+                  : pageCopy["FREE 账户"]}
             </span>
           </div>
         </div>
@@ -387,15 +432,25 @@ function BillingContent() {
                   ],
                 ]
               : []),
-            ...(data.wallet.subscription > 0
+            ...(data.plan === "pro"
               ? [
                   [
-                    pageCopy["历史会员额度"],
+                    plans.monthlyCredits,
                     data.wallet.subscription,
-                    pageCopy["保留至原会员周期结束"],
+                    data.wallet.resetsAt
+                      ? membershipExpiry(data.wallet.resetsAt, true, locale)
+                      : "",
                   ],
                 ]
-              : []),
+              : data.wallet.subscription > 0
+                ? [
+                    [
+                      pageCopy["历史会员额度"],
+                      data.wallet.subscription,
+                      pageCopy["保留至原会员周期结束"],
+                    ],
+                  ]
+                : []),
             [pageCopy["购买额度"], data.wallet.purchased, pageCopy["不随每日刷新清零"]],
             [pageCopy["邀请奖励"], data.wallet.referral, pageCopy["永久有效，不随每日刷新清零"]],
             ...(data.wallet.debt > 0
@@ -421,200 +476,104 @@ function BillingContent() {
           ))}
         </div>
       </div>
-      <SectionTitle title={pageCopy["找到适合你的方式"]} />
-      <div className="plans-grid">
-        <article className="plan-card panel">
-          <span className="plan-icon">
-            <Leaf size={25} />
+      <SectionTitle title={locale === "zh-CN" ? "会员方案" : pageCopy["找到适合你的方式"]} />
+      <MembershipPlans
+        initialInterval={requestedOffer?.interval ?? "year"}
+        locale={locale}
+        catalog={offers}
+        grants={{ free: data.wallet.freeTotal, plus: data.wallet.dailyGrants.plus }}
+        currentPlan={data.plan}
+        disabled={!!busy}
+        freeAction={
+          <span className="plan-cta current-plan">
+            <Check size={16} />
+            {data.plan === "free" ? plans.current : plans.free.unit}
           </span>
-          <h2>Free</h2>
-          <p>{pageCopy["从第一段对话开始。"]}</p>
-          <div className="plan-price">
-            {pageCopy["免费"]}
-            <small>{pageCopy["一直可以使用"]}</small>
-          </div>
-          <ul>
-            <li>
-              <Check size={16} />
-              {pageCopy["支持三种 LLM 协议"]}
-            </li>
-            <li>
-              <Check size={16} />
-              {pageCopy["最多 1 个微信链接"]}
-            </li>
-            <li>
-              <Check size={16} />
-              {pageCopy["最多 1 个插件配置"]}
-            </li>
-            <li>
-              <Check size={16} />
-              {pageCopy["微信中管理和切换会话"]}
-            </li>
-            <li>
-              <Check size={16} />
-              {freeGrant}
-            </li>
-          </ul>
-          <div className="plan-card-bottom">
-            {data.plan === "free" ? (
-              <span className="current-plan">
-                <Check size={15} />
-                {pageCopy["当前方案"]}
-              </span>
-            ) : (
-              <span className="subtle">{pageCopy["基础功能对所有用户开放"]}</span>
-            )}
-          </div>
-        </article>
-        <article className="plan-card plus-plan">
-          <span className="recommended-label">{pageCopy["给更常聊天的你"]}</span>
-          <span className="plan-icon">
-            <Sparkles size={25} />
-          </span>
-          <h2>Plus</h2>
-          <p>{pageCopy["让你的 AI，更顺手一点。"]}</p>
-          <div className="billing-interval" role="group" aria-label={pageCopy["会员付费周期"]}>
+        }
+        paidAction={(item) => {
+          const offer = offers.find((o) => o.id === item.id);
+          const name = item.kind === "pro" ? "Pro" : "Plus";
+          const action =
+            data.plan === item.kind
+              ? pageCopy["续费 Plus"]
+              : data.plan === "pro" && locale === "zh-CN"
+                ? "预购 Plus"
+                : pageCopy["升级 Plus"];
+          return (
             <button
+              className="button plan-cta"
               type="button"
-              aria-pressed={interval === "month"}
-              onClick={() => setInterval("month")}
+              disabled={!offer?.enabled || !!busy}
+              onClick={() => void buy(hasRecurringSubscription ? "portal" : item.id)}
             >
-              {pageCopy["月付"]}
-            </button>
-            <button
-              type="button"
-              aria-pressed={interval === "year"}
-              onClick={() => setInterval("year")}
-            >
-              {(locale === "es" || locale === "en")
-                ? formatCopy((locale === "en" ? enCopy : esCopy)["年付 · 省 {value0}"], {
-                    value0: workspaceCurrency(locale, plusYearlySaving, "cny", 2),
-                  })
-                : `${pageCopy["年付 · 省 ¥"]}${plusYearlySaving}`}
-            </button>
-          </div>
-          <div className="plan-price">
-            {price(plus)}
-            <small>/ {interval === "year" ? pageCopy["年"] : pageCopy["月"]}</small>
-          </div>
-          <p className="billing-renewal-note">
-            {interval === "year"
-              ? formatCopy(pageCopy["约 {value0} / 月，按年付费"], {
-                  value0: locale === "ja" || locale === "es" || locale === "en"
-                    ? workspaceCurrency(locale, plusYearlyPerMonth / 100, "cny", 1)
-                    : approxYuan(plusYearlyPerMonth),
-                })
-              : pageCopy["按月付费"]}
-            {pageCopy["，单次购买，不自动续费。支持微信支付、支付宝和银行卡。"]}
-          </p>
-          <ul>
-            <li>
-              <Check size={16} />
-              {pageCopy["最多 10 个微信链接"]}
-            </li>
-            <li>
-              <Check size={16} />
-              {pageCopy["插件配置数量不限"]}
-            </li>
-            <li>
-              <Check size={16} />
-              {pageCopy["网页查看历史聊天记录"]}
-            </li>
-            <li>
-              <Check size={16} />
-              {pageCopy["网页切换、归档和整理会话"]}
-            </li>
-            <li>
-              <Check size={16} />
-              {pageCopy["更多渠道与自定义模型快捷名称"]}
-            </li>
-            <li>
-              <Check size={16} />
-              {pageCopy["图片问答，正常扣除 credits"]}
-            </li>
-            <li>
-              <Check size={16} />
-              {pageCopy["每日赠送 "]}
-              {workspaceCredits(locale, data.wallet.dailyGrants.plus)} credits
-            </li>
-          </ul>
-          <div className="plan-card-bottom">
-            <button
-              className="button full"
-              disabled={!plus?.enabled || Boolean(busy)}
-              onClick={() => plus && void buy(hasRecurringSubscription ? "portal" : plus.id)}
-            >
-              {busy === plus?.id
+              {busy === item.id
                 ? pageCopy["正在跳转…"]
-                : plus?.enabled
-                  ? hasRecurringSubscription
+                : !offer?.enabled
+                  ? (catalogStatus ?? pageCopy["暂未开放购买"])
+                  : hasRecurringSubscription
                     ? pageCopy["管理自动续费订阅"]
-                    : data.plan === "plus"
-                      ? pageCopy["续费 Plus"]
-                      : pageCopy["升级 Plus"]
-                  : catalogStatus ?? pageCopy["暂未开放购买"]}
-              {data.plan !== "plus" && <ArrowRight size={17} />}
+                    : `${action.replace("Plus", name)} · ${plans[item.interval]}`}
+              <ArrowRight size={16} />
             </button>
-          </div>
-        </article>
-        <article className="plan-card panel" id="credit-packs" data-route-scroll-target={showCreditPacks || undefined}>
-          <span className="plan-icon">
-            <Coins size={25} />
-          </span>
-          <h2>{pageCopy["Credits 加油包"]}</h2>
-          <p>{pageCopy["好奇心多一点，也没关系。"]}</p>
-          <div className="plan-price">
-            {price(topup)}
-            <small>{pageCopy["/ 包"]}</small>
-          </div>
-          <fieldset className="credit-pack-options">
-            <legend>{pageCopy["选择额度包"]}</legend>
-            {offers
-              .filter((o) => o.kind === "credits")
-              .map((offer) => (
-                <label key={offer.id}>
-                  <input
-                    type="radio"
-                    name="credits-pack"
-                    value={offer.id}
-                    checked={packId === offer.id}
-                    onChange={() => setPackId(offer.id)}
-                  />
-                  <span>{workspaceCredits(locale, offer.credits)} credits</span>
-                  <strong>{price(offer)}</strong>
-                </label>
-              ))}
-          </fieldset>
-          <ul>
-            <li>
-              <Check size={16} />
-              {pageCopy["Free 和 Plus 都可以购买"]}
-            </li>
-            <li>
-              <Check size={16} />
-              {pageCopy["不随每日赠送额度清零"]}
-            </li>
-            <li>
-              <Check size={16} />
-              {pageCopy["优先使用即将到期的赠送额度"]}
-            </li>
-          </ul>
-          <div className="plan-card-bottom">
-            <button
-              className="button secondary full"
-              disabled={!topup?.enabled || Boolean(busy)}
-              onClick={() => topup && void buy(topup.id)}
-            >
-              {busy === topup?.id
-                ? pageCopy["正在跳转…"]
-                : topup?.enabled
-                  ? pageCopy["补充额度"]
-                  : catalogStatus ?? pageCopy["充值暂未开放"]}
-              <ArrowUpRight size={16} />
-            </button>
-          </div>
-        </article>
-      </div>
+          );
+        }}
+      >
+        <p className="plans-common">{plans.common}</p>
+        <p className="plans-fineprint">
+          {plans.fineprint}
+          {locale === "zh-CN" &&
+            (data.plan === "plus"
+              ? "升级 Pro 立即生效，剩余 Plus 时长在 Pro 到期后接续。"
+              : data.plan === "pro"
+                ? "预购的 Plus 将在 Pro 到期后生效。"
+                : "")}
+        </p>
+      </MembershipPlans>
+      <section
+        className="credit-topup panel"
+        id="credit-packs"
+        data-route-scroll-target={showCreditPacks || undefined}
+      >
+        <div className="credit-topup-intro">
+          <h2>
+            <Coins size={21} />
+            {pageCopy["Credits 加油包"]}
+          </h2>
+          <p>
+            {pageCopy["不随每日赠送额度清零"]} · {pageCopy["优先使用即将到期的赠送额度"]}
+          </p>
+        </div>
+        <fieldset className="credit-pack-options">
+          <legend>{pageCopy["选择额度包"]}</legend>
+          {offers
+            .filter((o) => o.kind === "credits")
+            .map((offer) => (
+              <label key={offer.id}>
+                <input
+                  type="radio"
+                  name="credits-pack"
+                  value={offer.id}
+                  checked={packId === offer.id}
+                  onChange={() => setPackId(offer.id)}
+                />
+                <span>{workspaceCredits(locale, offer.credits)} credits</span>
+                <strong>{price(offer)}</strong>
+              </label>
+            ))}
+        </fieldset>
+        <button
+          className="button secondary"
+          disabled={!topup?.enabled || Boolean(busy)}
+          onClick={() => topup && void buy(topup.id)}
+        >
+          {busy === topup?.id
+            ? pageCopy["正在跳转…"]
+            : topup?.enabled
+              ? `${pageCopy["补充额度"]} · ${price(topup)}`
+              : (catalogStatus ?? pageCopy["充值暂未开放"])}
+          <ArrowUpRight size={16} />
+        </button>
+      </section>
       <p className="billing-footnote">
         {pageCopy["Credits 是平台服务额度。"]}
         {workspaceLabel(locale, OWN_API_COST_NOTE)}

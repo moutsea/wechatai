@@ -209,7 +209,7 @@ const landingPages = [
     "微信角色卡导入教程：PNG、V2 JSON 与兼容说明",
   ],
   ["wechat-bot.html", "https://wechatai.app/wechat-bot", "微信机器人怎么弄：先选对路线"],
-  ["pricing.html", "https://wechatai.app/pricing", "免费开始，按需升级 Plus"],
+  ["pricing.html", "https://wechatai.app/pricing", "免费开始，按需升级 Plus 或 Pro"],
 ];
 publicPages.push(...landingPages);
 const publicTitles = new Set();
@@ -573,7 +573,7 @@ const pricingGraph = JSON.parse(
 )["@graph"];
 const pricingService = pricingGraph.find((item) => item["@type"] === "Service");
 assert(pricingService, "pricing: Service node");
-assert(pricingService.offers.length >= 3, "pricing: free and Plus offers");
+assert(pricingService.offers.length === 5, "pricing: free and both Plus and Pro intervals");
 for (const offer of pricingService.offers) {
   assert.equal(
     offer.priceSpecification?.["@type"],
@@ -688,7 +688,7 @@ for (const [slug, marker] of [
   ["commands", "Command list"],
   ["sessions", "Create, switch and clean up"],
   ["attachments", "1. Send the attachment first"],
-  ["credits", "1. Free or Plus?"],
+  ["credits", "1. Free, Plus or Pro?"],
   ["faq", "It connects, but why do I get no reply?"],
   ["cloud-agent", "1. Enable Xiaowei"],
   ["ds-chat", "1. Configure the model and search service"],
@@ -1261,7 +1261,7 @@ if (process.argv[2]) {
     assert.equal(response.headers.get("location"), null, `${path}: no redirect to Chinese`);
     const body = await response.text();
     assert(body.includes("这个页面没有找到。"), `${path}: 404 body`);
-    for (const marker of ["把你的 AI", "免费开始，按需升级 Plus"]) {
+    for (const marker of ["把你的 AI", "免费开始，按需升级 Plus 或 Pro"]) {
       assert(!body.includes(marker), `${path}: does not render Chinese page ${marker}`);
     }
   }

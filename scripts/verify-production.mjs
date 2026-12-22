@@ -60,7 +60,9 @@ try {
   const catalog = await request("/billing/catalog");
   if (
     catalog.mode !== "live" ||
-    catalog.offers.length !== 5 ||
+    catalog.offers.length !== 7 ||
+    !catalog.offers.some((o) => o.id === "pro_monthly" && o.price === 99) ||
+    !catalog.offers.some((o) => o.id === "pro_yearly" && o.price === 888) ||
     catalog.offers.some((o) => !o.enabled)
   )
     throw new Error("Production catalog mismatch");

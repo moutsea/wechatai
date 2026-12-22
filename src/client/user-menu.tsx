@@ -179,7 +179,7 @@ export function UserMenu({ user }: { user: MenuUser }) {
       )}
     </span>
   );
-  const plus = summary?.plan === "plus";
+  const plus = summary?.plan === "plus" || summary?.plan === "pro";
   return (
     <div
       className="account-menu"
@@ -210,12 +210,7 @@ export function UserMenu({ user }: { user: MenuUser }) {
         <ChevronDown size={14} aria-hidden="true" />
       </button>
       {open && (
-        <div
-          className="account-dropdown"
-          id={menuId}
-          role="dialog"
-          aria-label={copy.accountMenu}
-        >
+        <div className="account-dropdown" id={menuId} role="dialog" aria-label={copy.accountMenu}>
           <div className="account-dropdown-profile">
             {avatar}
             <div>
@@ -267,9 +262,13 @@ export function UserMenu({ user }: { user: MenuUser }) {
                   <div className="account-membership-heading">
                     <span>
                       <Crown size={17} aria-hidden="true" />
-                      {plus ? copy.plus : copy.free}
+                      {summary.plan === "pro"
+                        ? copy.plus.replace("Plus", "Pro")
+                        : plus
+                          ? copy.plus
+                          : copy.free}
                     </span>
-                    <span className="account-plan-badge">{plus ? "PLUS" : "FREE"}</span>
+                    <span className="account-plan-badge">{summary.plan.toUpperCase()}</span>
                   </div>
                   <p>
                     {plus ? (

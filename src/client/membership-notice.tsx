@@ -14,7 +14,7 @@ export function MembershipNotice() {
   if (!data?.planUntil) return null;
   const remaining = data.planUntil - Date.now();
   const expired = data.plan === "free" && remaining <= 0;
-  if (!expired && (data.plan !== "plus" || remaining > 7 * 86400000 || remaining <= 0)) return null;
+  if (!expired && (data.plan === "free" || remaining > 7 * 86400000 || remaining <= 0)) return null;
   const pausedPlugins = Math.max(0, (data.plugins?.length ?? 0) - PLUGIN_LIMITS.free);
   const pausedLinks = Math.max(0, data.connections.length - WECHAT_LINK_LIMITS.free);
   const limits = (plugins: number, links: number) => ({
@@ -34,7 +34,7 @@ export function MembershipNotice() {
   return (
     <section className="membership-notice" role="status" aria-label={copy.label}>
       <div>
-        <strong>{expired ? dashboard.expired : copy.expiring}</strong>
+        <strong>{(expired ? dashboard.expired : copy.expiring).replace("Plus",data.plan==="pro"||data.expiredPro?"Pro":"Plus")}</strong>
         <p>{details.join(locale === "zh-CN" || locale === "ja" ? "" : " ")}</p>
       </div>
       <div className="membership-notice-actions">

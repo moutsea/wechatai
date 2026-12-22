@@ -14,21 +14,21 @@ const yearlyPrice = `¥${yearly.amount / 100}/年`;
 const packs = BILLING_OFFERS.filter((offer) => offer.kind === "credits")
   .map((offer) => `¥${offer.amount / 100} / ${offer.credits} credits`)
   .join("、");
-const answer = "免费版文字问答；Plus 增加附件与插件。";
+const answer = "开通 Pro，用微信扫码就能聊天、生图。无需 API Key，用量自动换算成 credits。";
 const introPoints = [
   `免费版：微信文字问答，赠 ${PLAN_CREDIT_DEFAULTS.free} credits`,
   `Plus：附件、插件、${WECHAT_LINK_LIMITS.plus} 个微信连接、网页记录`,
-  "小薇：服务开放后，Plus 可用自备模型启用",
-  "模型 API 费用另付服务商",
+  "Pro：免配 AI 渠道，每月 50,000 credits",
+  "自备模型与小薇的 API 费用另付服务商",
 ];
 
 export const pricingPage: SeoPage = {
   path: "/pricing",
   kind: "pricing",
-  title: `免费版与 Plus 定价 · Plus ${monthlyPrice}，支持小薇与文件输入`,
-  description: `比较微伴免费版与 Plus 的小薇、附件输入、插件、微信连接和网页聊天记录权益，免费版一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits，可试算每天用量。Plus ${monthlyPrice}或 ${yearlyPrice}，单次购买，不自动续费。模型 API 费用另付。`,
+  title: `免费版、Plus 与 Pro 定价 · 免配 AI 渠道，扫码即用`,
+  description: `Pro 内置聊天和生图，无需配置 AI 渠道。免费版一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits，可试算每天用量。Plus ${monthlyPrice}或 ${yearlyPrice}，单次购买，不自动续费。自备模型与小薇的 API 费用另付。`,
   eyebrow: "价格与方案",
-  h1: "免费开始，按需升级 Plus",
+  h1: "免费开始，按需升级 Plus 或 Pro",
   lede: answer,
   answer,
   introPoints,
@@ -40,12 +40,12 @@ export const pricingPage: SeoPage = {
     {
       question: "会员费包含模型费用吗？",
       answer:
-        "不包含。会员与 credits 用于微伴的平台服务；普通聊天、生图和小薇使用你配置的模型 API，费用另付模型服务商。已有 Muse、Hermes、OpenClaw 沿用各自的模型与费用配置。",
+        "Pro 内置聊天和生图仅扣 credits，无需另付 API 费用。自备模型和小薇的 API 费用另付模型服务商。已有 Muse、Hermes、OpenClaw 沿用各自的模型与费用配置。",
       guide: { label: "了解模型配置", href: "/docs/channels-models" },
     },
     {
       question: "credits 怎么用？每天的额度会累积吗？",
-      answer: `credits 是平台用量额度。文字按输入、输出和历史上下文计量，例如一次 1000 输入 tokens、1000 输出 tokens 约消耗 1.8 credits；生成图片每张另计 5 credits，描述文字另计。免费版一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits，未使用余额跨日保留。Plus 每天赠送 ${PLAN_CREDIT_DEFAULTS.plus} credits，当天有效、不累积。服务通知的 Webhook 推送不扣 credits。`,
+      answer: `credits 是平台用量额度。Pro 每月发放 50,000 credits，内置生图每张 200 credits，含提示词。自备模型文字按输入、输出和历史上下文计量，例如一次 1000 输入 tokens、1000 输出 tokens 约消耗 1.8 credits；生成图片每张另计 5 credits，描述文字另计。免费版一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits，未使用余额跨日保留。Plus 每天赠送 ${PLAN_CREDIT_DEFAULTS.plus} credits，当天有效、不累积。服务通知的 Webhook 推送不扣 credits。`,
       guide: { label: "查看完整计费规则", href: "/docs/credits" },
     },
     {
@@ -72,7 +72,7 @@ export const pricingPage: SeoPage = {
     {
       question: "开始使用前，需要准备什么？",
       answer:
-        "先确认手机微信已有 ClawBot 入口，微伴无法替账号开通该入口。普通聊天和小薇还需准备模型 API Key；生图需配置图片模型与插件。手机扫码连接时，可用电脑或另一台设备展示二维码。",
+        "先确认手机微信已有 ClawBot 入口，微伴无法替账号开通该入口。Pro 内置聊天和生图，扫码连接后即可使用。自备模型和小薇需准备模型 API Key，自备生图还需配置图片模型与插件。手机扫码连接时，可用电脑或另一台设备展示二维码。",
       guide: { label: "查看入门教程", href: "/docs/getting-started" },
     },
   ],

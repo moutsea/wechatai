@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import { runnerImport } from "vite";
 import type * as LocaleExpectations from "../../scripts/locale-expectations";
 import { createFakeApi } from "../support/fake-api";
+import type { Snapshot } from "../../src/shared/types";
+import { BUILTIN_CHAT_ID, BUILTIN_CHANNEL_ID } from "../../src/shared/credits";
 import { languageSwitcher, languageTriggerName, openLanguageMenu, selectLanguage } from "./language-menu";
 
 // Run `pnpm build` first: these regressions depend on real code splitting and prerendering.
@@ -353,7 +355,7 @@ for (const [suffix, selector, attribute, value] of [
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "無料で始めて、必要に応じて Plus へ",
+        name: "無料で始めて、必要に応じて Plus または Pro へ",
         exact: true,
       }),
     ).toBeVisible();
@@ -775,7 +777,7 @@ for (const [prefix, label] of [
         [
           ".hero-actions .button:first-child",
           ".steps-actions .button:first-child",
-          ".landing-plan-free .button",
+          ".plan-free .button",
         ],
       ],
       [`${prefix}/pricing`, [".plan-free .plan-cta"]],
@@ -948,8 +950,8 @@ test("keeps the prerendered article visible while its chunk loads and React moun
   await page.locator('.site-header-nav a[href="/pricing"]').click();
   await expect(page).toHaveURL(`${origin}/pricing`);
   await expect(page.locator(".plans-grid .plan")).toHaveCount(3);
-  await expect(page.locator(".plan-year .plan-price-unit")).toHaveText("/ 年");
-  await expect(page.locator(".plan-year .plan-cta")).toHaveAttribute(
+  await expect(page.locator(".plan-plus .plan-price-unit")).toHaveText("/ 年");
+  await expect(page.locator(".plan-plus .plan-cta")).toHaveAttribute(
     "href",
     `/register?returnTo=${encodeURIComponent("/pricing?interval=year#plan-year")}`,
   );
@@ -1888,12 +1890,12 @@ test.describe("static public pages", () => {
     await expect(page.locator('.docs-prose a[href="/xiaowei"]')).toHaveCount(0);
   });
 
-  test("fits English Xiaowei availability in the mobile pricing cards", async ({ page }) => {
+  test("fits English credit allowances in the mobile pricing cards", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${origin}/en/pricing`);
     const highlights = page.locator(".plan-highlights > div:first-child");
-    await expect(highlights.locator("dt")).toHaveText(["Xiaowei", "Xiaowei", "Xiaowei"]);
-    await expect(highlights.locator("dd")).toHaveText(["Not supported", "Supported", "Supported"]);
+    await expect(highlights.locator("dt")).toHaveText(["Total credits", "Daily credits", "Monthly credits"]);
+    await expect(highlights.locator("dd")).toHaveText(["500", "1,000", "50,000"]);
     for (const cell of await highlights.all()) {
       await expect(cell).toBeVisible();
       expect(await cell.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
@@ -2001,45 +2003,55 @@ for (const authenticated of [true, false]) {
   });
 }
 
-test("keeps one mobile Plus card with the selected price and purchase link", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`${origin}/`);
-  const visiblePlans = page.locator(".landing-plan:visible");
-  await expect(visiblePlans).toHaveCount(2);
-  const plus = page.locator(".landing-plan-mobile-plus");
-  await expect(plus.locator("h3")).toHaveText("Plus 年付");
-  await expect(plus.locator(".landing-plan-price")).toHaveText("¥88/ 年");
-  await expect(plus.locator(".landing-plan-action")).toHaveAttribute(
-    "href",
-    "/pricing?interval=year#plan-year",
-  );
-  const monthly = plus.getByRole("button", { name: "月付", exact: true });
-  await monthly.focus();
-  await page.keyboard.press("Enter");
-  await expect(monthly).toHaveAttribute("aria-pressed", "true");
-  await expect(plus.locator("h3")).toHaveText("Plus 月付");
-  await expect(plus.locator(".landing-plan-price")).toHaveText("¥9.9/ 月");
-  await expect(plus.locator(".landing-plan-action")).toHaveAttribute(
-    "href",
-    "/pricing?interval=month#plan-month",
-  );
-  await plus.getByRole("button", { name: "年付 · 更划算" }).click();
-  await plus.locator(".landing-plan-action").click();
-  await expect(page.locator("#plan-year h3")).toBeInViewport();
-  await expect(page.locator("#plan-year .plan-cta")).toBeInViewport();
-  await expect(page.locator(".plan-year .plan-price-unit")).toHaveText("/ 年");
-  await expect(page.locator(".plan-year .plan-cta")).toHaveAttribute(
-    "href",
-    `/register?returnTo=${encodeURIComponent("/pricing?interval=year#plan-year")}`,
-  );
-  await page.goto(`${origin}/`);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await expect(visiblePlans).toHaveCount(3);
-  await expect(page.locator(".landing-plan-month").first()).toBeVisible();
-  await expect(page.locator(".landing-plan-year").first()).toBeVisible();
-});
+for (const width of [390, 1280]) {
+  test(`switches both paid tiers together on the ${width}px homepage`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(`${origin}/`);
+    const plans = page.locator(".landing-pricing");
+    await expect(plans.locator(".plan:visible h3")).toHaveText(["免费版", "Plus", "Pro"]);
+    const plus = plans.locator(".plan-plus");
+    const pro = plans.locator(".plan-pro");
+    const toggle = plans.locator(".billing-interval");
+    await expect(toggle).toHaveCount(1);
+    await expect(plus.locator(".plan-price")).toHaveText("¥88/ 年");
+    await expect(pro.locator(".plan-price")).toHaveText("¥888/ 年");
+    await expect(pro.locator(".plan-cta")).toHaveAttribute(
+      "href",
+      "/pricing?offer=pro_yearly#plan-pro",
+    );
+    if (width === 390) {
+      await pro.evaluate((card) => card.scrollIntoView({ block: "start", behavior: "instant" }));
+      await expect(toggle).toBeInViewport();
+      const comparison = plans.locator(".plans-comparison");
+      expect(await comparison.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+    }
+    const monthly = toggle.getByRole("button", { name: "月付" });
+    await monthly.focus();
+    await page.keyboard.press("Enter");
+    await expect(monthly).toHaveAttribute("aria-pressed", "true");
+    await expect(plus.locator(".plan-price")).toHaveText("¥9.9/ 月");
+    await expect(pro.locator(".plan-price")).toHaveText("¥99/ 月");
+    await expect(plus.locator(".plan-cta")).toHaveAttribute(
+      "href",
+      "/pricing?interval=month#plan-month",
+    );
+    await expect(pro.locator(".plan-cta")).toHaveAttribute(
+      "href",
+      "/pricing?offer=pro_monthly#plan-pro",
+    );
+    await toggle.getByRole("button", { name: "年付" }).click();
+    await plus.locator(".plan-cta").click();
+    await expect(page.locator("#plan-year h3")).toBeInViewport();
+    await expect(page.locator("#plan-year .plan-cta")).toBeInViewport();
+    await expect(page.locator(".plan-plus .plan-cta")).toHaveAttribute(
+      "href",
+      `/register?returnTo=${encodeURIComponent("/pricing?interval=year#plan-year")}`,
+    );
+  });
+}
 
-for (const [path, interval] of [
+for (const [path, interval, target = "plus"] of [
+  ["/pricing", "month", "pro"],
   ["/pricing", "month"],
   ["/pricing", "year"],
   ["/en/pricing", "month"],
@@ -2052,11 +2064,14 @@ for (const [path, interval] of [
   ["/pt/pricing", "month"],
   ["/pt/pricing", "year"],
 ]) {
-  test(`returns mobile buyers on ${path} to the ${interval} card after signing in`, async ({
+  test(`returns mobile buyers on ${path} to the ${target} ${interval} card after signing in`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    const destination = `${path}?interval=${interval}#plan-${interval}`;
+    const destination =
+      target === "pro"
+        ? `${path}?offer=pro_monthly#plan-pro`
+        : `${path}?interval=${interval}#plan-${interval}`;
     let signedIn = false;
     const user = {
       id: "pricing-buyer",
@@ -2078,7 +2093,7 @@ for (const [path, interval] of [
       return route.fulfill({ json: { redirect: false, token: session.token, user } });
     });
     await page.goto(`${origin}${destination}`);
-    const card = page.locator(`#plan-${interval}`);
+    const card = page.locator(`.plan-${target}`);
     await expect(card.locator("h3")).toBeInViewport();
     await expect(card.locator(".plan-cta")).toBeInViewport();
     await card.locator(".plan-cta").click();
@@ -2100,6 +2115,9 @@ for (const [path, interval] of [
     await expect(card.locator("h3")).toBeInViewport();
     await expect(card.locator("button.plan-cta")).toBeInViewport();
     await expect(card.locator("button.plan-cta")).toBeEnabled();
+    await expect(
+      page.locator(".billing-interval button").nth(interval === "month" ? 0 : 1),
+    ).toHaveAttribute("aria-pressed", "true");
   });
 }
 
@@ -2311,7 +2329,7 @@ test("points Xiaowei marketing entries at the landing page", async ({ page }) =>
   const mounted = page.waitForRequest("**/api/auth/get-session");
   await page.goto(`${origin}/`);
   await mounted;
-  const planLinks = page.locator('.landing-plan-xiaowei a[href="/xiaowei"]');
+  const planLinks = page.locator('.landing-pricing .plan-features a[href="/xiaowei"]');
   expect(await planLinks.count()).toBeGreaterThan(0);
   await expect(planLinks.first()).toBeVisible();
   await expect(page.locator('.landing-faq a[href="/xiaowei"]')).toHaveCount(1);
@@ -2325,7 +2343,7 @@ test("points Xiaowei marketing entries at the landing page", async ({ page }) =>
   await page.goto(`${origin}/en`);
   await englishMounted;
   await expect(
-    page.locator('.landing-plan-xiaowei a[href="/en/docs/cloud-agent"]').first(),
+    page.locator('.landing-pricing .plan-features a[href="/en/docs/cloud-agent"]').first(),
   ).toBeVisible();
 });
 
@@ -2336,7 +2354,7 @@ test("keeps signed-in account controls English on both marketing pages", async (
     route.fulfill({ json: { plan: "free", planUntil: 0, wallet: { balance: 100 } } }),
   );
   for (const [path, freeCard] of [
-    ["/en", ".landing-plan-free"],
+    ["/en", ".landing-pricing .plan-free"],
     ["/en/pricing", ".plan-free"],
   ]) {
     await page.goto(`${origin}${path}`);
@@ -2353,16 +2371,69 @@ test("keeps signed-in account controls English on both marketing pages", async (
   }
 });
 
-test("slims the pricing hero and marks the annual plan as recommended", async ({ page }) => {
+test("takes a paid Pro buyer with no channels from checkout to the WeChat QR code", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const snapshot = await createFakeApi()<Snapshot>("/dashboard");
+  snapshot.plan = "pro";
+  snapshot.channels = [];
+  snapshot.assistants = [
+    {
+      ...snapshot.assistants[0],
+      id: BUILTIN_CHAT_ID,
+      channelId: BUILTIN_CHANNEL_ID,
+      name: "DeepSeek Flash",
+      channelName: "微伴内置",
+      model: "deepseek-flash",
+    },
+  ];
+  snapshot.defaultModelId = BUILTIN_CHAT_ID;
+  snapshot.imageShortcut = "画图";
+  snapshot.currentSession = null;
+  snapshot.connections = [];
+  snapshot.plugins = [];
+  snapshot.connection = { status: "disconnected" };
+  Object.assign(snapshot.wallet, {
+    subscription: 50000,
+    balance: 50500,
+    freeRemaining: 500,
+    daily: 0,
+    dailyGrant: 0,
+  });
+  await page.route("**/api/auth/get-session*", (route) => route.fulfill({ json: englishBuyer }));
+  await page.route("**/api/dashboard", (route) => route.fulfill({ json: snapshot }));
+  await page.route("**/api/billing/checkout-status?*", (route) =>
+    route.fulfill({ json: { status: "paid", kind: "pro", credits: 0 } }),
+  );
+  await page.route("**/api/wechat/bind", (route) => {
+    snapshot.connection = { status: "waiting", qrUrl: "https://wechat.example.test/qr" };
+    return route.fulfill({ json: snapshot });
+  });
+  await page.goto(`${origin}/app/billing?checkout=success&offer=pro_monthly&session_id=cs_pro`);
+  const notice = page.locator(".billing-notice.success");
+  await expect(notice).toContainText("Pro 已生效");
+  await notice.getByRole("link").click();
+  await expect(page).toHaveURL(`${origin}/app/wechat`);
+  await expect(page.getByText("普通模型聊天尚未就绪")).toHaveCount(0);
+  await expect(page.locator(".wechat-link-limit-note").first()).toContainText("无需配置 AI 渠道");
+  await page.getByRole("button", { name: "获取二维码", exact: true }).click();
+  await expect(page.getByText("使用微信 ClawBot 的「扫一扫」", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+});
+
+test("shows the Pro setup benefit and annual savings on the pricing page", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${origin}/pricing`);
   await expect(page.locator(".pricing-intro")).toHaveText(
-    "免费版文字问答；Plus 增加附件与插件。",
+    "开通 Pro，用微信扫码就能聊天、生图。无需 API Key，用量自动换算成 credits。",
   );
   await expect(page.locator(".pricing-intro-points li")).toHaveCount(4);
-  await expect(page.locator(".plan-year .plan-description")).toContainText("省 ¥30.8");
-  await expect(page.locator(".plan-month .plan-description")).not.toContainText("省 ¥30.8");
-  await expect(page.locator(".plan-year .plan-badge")).toContainText("推荐");
+  await expect(page.locator(".plan-plus .plan-note")).toContainText("省 ¥30.8");
+  await expect(page.locator(".plan-pro .plan-description strong")).toHaveText("无需配置 AI 渠道，即开即用");
+  await expect(page.locator(".plan-pro .plan-badge")).toContainText("免 API Key");
   const plans = await page.locator(".plans").boundingBox();
   const faq = await page.locator(".pricing-faq").boundingBox();
   expect(plans && faq).toBeTruthy();
@@ -2397,7 +2468,9 @@ test("serves the English homepage and pricing page without Chinese page copy", a
   await expect(page.locator('.site-header-nav a[href="/en/pricing"]')).toHaveText("Pricing");
   await expect(page.locator('.site-header-nav a[href="/en/docs"]')).toHaveText("Docs");
   await expect(
-    page.locator('.landing-plan-year a[href="/en/pricing?interval=year#plan-year"]').first(),
+    page
+      .locator('.landing-pricing .plan-plus a[href="/en/pricing?interval=year#plan-year"]')
+      .first(),
   ).toBeVisible();
   const faq = page.locator(".landing-faq details").first();
   await faq.locator("summary").click();
@@ -2411,8 +2484,8 @@ test("serves the English homepage and pricing page without Chinese page copy", a
   await expect(page.locator("h1")).toHaveText(
     "Start free, upgrade to Plus when you need more",
   );
-  await expect(page.locator(".plan h3")).toHaveText(["Free", "Plus Monthly", "Plus Yearly"]);
-  await expect(page.locator(".plan-year .plan-price-unit")).toHaveText("/ year");
+  await expect(page.locator(".plan h3")).toHaveText(["Free", "Plus", "Pro"]);
+  await expect(page.locator(".plan-plus .plan-price-unit")).toHaveText("/ year");
   await expect(page.locator('.seopage-related a[href="/en/wechat-muse"]')).toContainText(
     "Muse managed assistant for WeChat",
   );
@@ -2436,7 +2509,7 @@ test("serves the English homepage and pricing page without Chinese page copy", a
 });
 
 for (const [path, card, note, register] of [
-  ["/ja", ".landing-plan-free", ".landing-plan-note", "/register?returnTo=%2Fja%2Fapp"],
+  ["/ja", ".plan-free", ".plan-note", "/register?returnTo=%2Fja%2Fapp"],
   ["/ja/pricing", ".plan-free", ".plan-note", "/register?returnTo=%2Fja%2Fapp"],
 ]) {
   test(`describes the free plan without promising no registration on ${path}`, async ({ page }) => {
@@ -2462,11 +2535,13 @@ test("serves the Japanese homepage and pricing page without Chinese page copy", 
   await expect(page.locator('.landing-footer a[href="/ja/pricing"]').first()).toHaveText(
     "料金と無料クレジット",
   );
-  await expect(page.locator(".landing-plan-month .landing-plan-price span").first()).toHaveText(
-    "/ 月（人民元）",
+  await expect(page.locator(".landing-pricing .plan-pro .plan-price-unit").first()).toHaveText(
+    "/ 年（人民元）",
   );
   await expect(
-    page.locator('.landing-plan-year a[href="/ja/pricing?interval=year#plan-year"]').first(),
+    page
+      .locator('.landing-pricing .plan-plus a[href="/ja/pricing?interval=year#plan-year"]')
+      .first(),
   ).toBeVisible();
   await expect(page.locator(".hero-connections img")).toHaveAttribute(
     "src",
@@ -2489,14 +2564,11 @@ test("serves the Japanese homepage and pricing page without Chinese page copy", 
   ).toHaveAttribute("href", "/");
 
   await page.goto(`${origin}/ja/pricing`);
-  await expect(page.locator("h1")).toHaveText("無料で始めて、必要に応じて Plus へ");
-  await expect(page.locator(".plan h3")).toHaveText([
-    "無料プラン",
-    "Plus 月額プラン",
-    "Plus 年間プラン",
-  ]);
-  await expect(page.locator(".plan-month .plan-price-unit")).toHaveText("/ 月（人民元）");
-  await expect(page.locator(".plan-month .plan-note")).toHaveText(
+  await expect(page.locator("h1")).toHaveText("無料で始めて、必要に応じて Plus または Pro へ");
+  await expect(page.locator(".plan h3")).toHaveText(["無料プラン", "Plus", "Pro"]);
+  await page.locator(".billing-interval").getByRole("button", { name: "月払い" }).click();
+  await expect(page.locator(".plan-plus .plan-price-unit")).toHaveText("/ 月（人民元）");
+  await expect(page.locator(".plan-plus .plan-note")).toHaveText(
     "1 か月分を 1 回払いで購入。必要なときに更新できます。",
   );
   const estimate = page.locator(".pricing-estimate");
@@ -2517,18 +2589,11 @@ test("shows each Japanese homepage plan allowance once on desktop and mobile", a
   await page.goto(`${origin}/ja`);
   await mounted;
 
-  const allowances = page
-    .locator(".landing-plan:visible li")
-    .filter({ hasText: /WeChat 接続|プラグイン設定/ });
-  const plus = ["WeChat 接続 10 件", "プラグイン設定 無制限"];
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 844 });
-    await expect
-      .soft(allowances, `${width}px`)
-      .toHaveText(
-        ["WeChat 接続 1 件", "プラグイン設定 1 件", ...plus, ...(width === 1280 ? plus : [])],
-        { useInnerText: true },
-      );
+    const selector = width === 390 ? ".plan-highlights > div" : ".plan-features li";
+    const allowances = page.locator(`.landing-pricing .plan ${selector}:visible`).filter({hasText:/WeChat 接続|プラグイン設定/});
+    await expect(allowances).toHaveText([/WeChat 接続\s*1$/, /プラグイン設定\s*1$/, /WeChat 接続\s*10$/, /プラグイン設定\s*無制限/, /WeChat 接続\s*10$/, /プラグイン設定\s*無制限/]);
   }
 });
 
@@ -2651,7 +2716,10 @@ test("keeps the pricing query and fragment when the Japanese homepage links to a
 }) => {
   await page.setViewportSize({ width: 1280, height: 844 });
   await page.goto(`${origin}/ja`);
-  await page.locator('.landing-plan-year a[href="/ja/pricing?interval=year#plan-year"]').first().click();
+  await page
+    .locator('.landing-pricing .plan-plus a[href="/ja/pricing?interval=year#plan-year"]')
+    .first()
+    .click();
   await expect(page).toHaveURL(`${origin}/ja/pricing?interval=year#plan-year`);
   await expect(page.locator("#plan-year")).toHaveAttribute("aria-current", "true");
   await expect(page.locator("#plan-year h3")).toBeInViewport();
@@ -2699,7 +2767,7 @@ test("serves the Korean homepage and pricing page without Chinese page copy", as
   await expect(page.locator('.site-header-nav a[href="/ko/pricing"]')).toHaveText("가격");
   await expect(page.locator('.site-header-nav a[href="/en/docs"]')).toHaveText("문서");
   await expect(
-    page.locator('.landing-plan-year a[href="/ko/pricing?interval=year#plan-year"]').first(),
+    page.locator('.landing-pricing .plan-plus a[href="/ko/pricing?interval=year#plan-year"]').first(),
   ).toBeVisible();
   const faq = page.locator(".landing-faq details").first();
   await faq.locator("summary").click();
@@ -2722,8 +2790,8 @@ test("serves the Korean homepage and pricing page without Chinese page copy", as
   await expect(page.locator("h1")).toHaveText(
     "무료로 시작하고 필요할 때 Plus로 업그레이드하세요",
   );
-  await expect(page.locator(".plan h3")).toHaveText(["무료", "Plus 월간", "Plus 연간"]);
-  await expect(page.locator(".plan-year .plan-price-unit")).toHaveText("/ 년");
+  await expect(page.locator(".plan h3")).toHaveText(["무료", "Plus", "Pro"]);
+  await expect(page.locator(".plan-plus .plan-price-unit")).toHaveText("/ 년");
   const estimate = page.locator(".pricing-estimate");
   await estimate.locator("summary").click();
   await expect(estimate).toHaveAttribute("open", "");

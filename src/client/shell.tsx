@@ -141,7 +141,7 @@ export function Shell({
             <span className="avatar">{user.name.slice(0, 1) || copy.avatar}</span>
             <span>
               <strong>{user.name || copy.account}</strong>
-              <small>{data?.plan === "plus" ? copy.plusAccount : copy.freeAccount}</small>
+              <small>{data?.plan==="pro"?copy.plusAccount.replace("Plus","Pro"):data?.plan === "plus" ? copy.plusAccount : copy.freeAccount}</small>
             </span>
             <Settings2 size={16} />
           </button>
@@ -172,7 +172,7 @@ export function Shell({
             <NoticeBell />
             <LanguageSwitcher />
             <span className="topbar-divider" />
-            <span className="plan-label">{data?.plan === "plus" ? "PLUS" : "FREE"}</span>
+            <span className="plan-label">{data?.plan?.toUpperCase() ?? "FREE"}</span>
           </div>
         </header>
         <main className="main-content">
