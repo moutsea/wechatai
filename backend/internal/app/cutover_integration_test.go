@@ -214,6 +214,9 @@ func TestLocalCutoverRehearsal(t *testing.T) {
 
 	// Re-run Free eligibility after membership expires on the disposable Go replica.
 	if err := sqlite.Within(ctx, account.DB, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, "DELETE FROM settings WHERE key='proTerms'"); err != nil {
+			return err
+		}
 		return accounts.SetSetting(ctx, tx, "planUntil", comparison.Now().Add(-time.Minute).UnixMilli())
 	}); err != nil {
 		t.Fatal(err)

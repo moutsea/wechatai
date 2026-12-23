@@ -1,11 +1,30 @@
 export const PRO_MONTHLY_CREDITS = 50_000;
 export const BUILTIN_IMAGE_CREDITS = 200;
+export const BUILTIN_CHAT_NAME = "DeepSeek Flash";
 export const BUILTIN_CHAT_ID = "builtin-flash";
 export const BUILTIN_IMAGE_ID = "builtin-image";
 export const BUILTIN_CHANNEL_ID = "builtin";
 export const BUILTIN_IMAGE_NAME = "前沿顶级生图模型";
+// Integer wallet units (1/1000 credit) keep cache discounts exact until settlement.
+// The UI derives the displayed weights and examples from the same tariff.
+export const BUILTIN_CHAT_RATE = {
+  inputUnits: 4,
+  outputWeight: 4,
+  cacheDivisor: 50,
+} as const;
+
+export function builtinChatUnits(input: number, cached: number, output: number) {
+  const { inputUnits, outputWeight, cacheDivisor } = BUILTIN_CHAT_RATE;
+  return (
+    (input - cached + output * outputWeight) * inputUnits +
+    Math.ceil((cached * inputUnits) / cacheDivisor)
+  );
+}
+
 export const TOKENS_PER_CREDIT = 5000;
 export const OUTPUT_TOKEN_WEIGHT = 8;
+export const creditUnits = (input: number, output: number) =>
+  Math.ceil(((input + output * OUTPUT_TOKEN_WEIGHT) * 1000) / TOKENS_PER_CREDIT);
 export const IMAGE_CREDITS = 5;
 export const TOPUP_PATH = "/billing?offer=credits_5000";
 

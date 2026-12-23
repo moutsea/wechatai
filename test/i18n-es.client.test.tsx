@@ -83,9 +83,9 @@ describe("published Spanish pages", () => {
   it("renders the Spanish pricing page, plans, estimator and related links", () => {
     const document = parse("/es/pricing");
     expect(document.documentElement.lang).toBe("es");
-    expect(document.title).toBe("Precios: 500 créditos gratis en total, Plus ¥9.9/mes | Wechatai");
+    expect(document.title).toBe("Precios de Gratis, Plus y Pro · Chat e imágenes con Pro | Wechatai");
     expect(document.querySelector("h1")?.textContent).toBe(
-      "Empieza gratis y pasa a Plus cuando necesites más",
+      "Empieza gratis y elige Plus o Pro",
     );
     const planTitles = [...document.querySelectorAll(".plan h3")].map((node) => node.textContent);
     expect(planTitles).toEqual(["Gratis", "Plus", "Pro"]);

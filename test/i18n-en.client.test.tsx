@@ -187,10 +187,10 @@ describe("published English pages", () => {
       document.querySelector('.pricing-faq-guide[href="/app/billing?offer=credits_5000"]')?.textContent,
     ).toContain("View credit packs");
     expect(document.querySelector("h1")?.textContent).toBe(
-      "Start free, upgrade to Plus when you need more",
+      "Start free, upgrade to Plus or Pro",
     );
     expect(document.title).toBe(
-      "Free and Plus pricing · Xiaowei and file input with Plus at ¥9.9/month | Wechatai",
+      "Free, Plus and Pro pricing · Built-in chat and images with Pro | Wechatai",
     );
     expect(document.documentElement.lang).toBe("en");
 
@@ -201,7 +201,8 @@ describe("published English pages", () => {
     );
     expect(introPoints).toHaveLength(4);
     expect(introPoints.join(" ")).toContain("Free: text chat");
-    expect(introPoints.join(" ")).toContain("Model API fees billed separately");
+    expect(introPoints.join(" ")).toContain("Pro includes chat and images with 50,000 credits a month");
+    expect(introPoints.join(" ")).toContain("Your own models and Xiaowei incur separate API charges");
     expect(document.querySelector(".plan-plus .plan-note")?.textContent).toContain("¥30.8");
     expect(document.querySelector(".plan-pro .plan-badge")?.textContent).toContain("No API key");
     expect(document.querySelector(".plan-plus .plan-price strong")?.textContent).toBe("¥88");

@@ -269,13 +269,13 @@ export async function checkout(
       .run();
     order = null;
   }
-  // A lost Stripe response can leave a payable session without its ID in D1.
-  // Recover it with the original parameters before changing the return language.
+  // Memberships share a pending key. Before replacing an order, recover the
+  // original session with its original Stripe key and parameters. A lost response
+  // does not mean the session cannot be paid (or hasn't already been paid).
   if (
     order &&
     !order.session_id &&
-    order.offer_id === offer.id &&
-    order.return_path !== returnPath
+    (order.offer_id !== offer.id || order.return_path !== returnPath)
   ) {
     const recovered = await createCheckoutSession(env, stripe, order);
     order.session_id = recovered.id;

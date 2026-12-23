@@ -4,8 +4,8 @@
  * from the existing billing, credit, link and plugin modules.
  */
 import { BILLING_OFFERS } from "../../../billing-offers";
-import { PLAN_CREDIT_DEFAULTS, TOPUP_PATH } from "../../../credits";
-import { approxYuan } from "../../../pricing-copy";
+import { BUILTIN_IMAGE_CREDITS, IMAGE_CREDITS, PLAN_CREDIT_DEFAULTS, PRO_MONTHLY_CREDITS, TOPUP_PATH } from "../../../credits";
+import { approxYuan, creditExample } from "../../../pricing-copy";
 import { PLUGIN_LIMITS } from "../../../plugin-access";
 import { WECHAT_LINK_LIMITS } from "../../../wechat-links";
 
@@ -14,20 +14,21 @@ const yearly = BILLING_OFFERS.find((offer) => offer.id === "plus_yearly")!;
 const monthlyPrice = `¥${monthly.amount / 100}/month`;
 const yearlyPrice = `¥${yearly.amount / 100}/year`;
 const answer =
-  "Free covers text chat; Plus adds files, plugins, and web history.";
+  "Free covers text chat. Plus adds files, plugins and web history. Pro includes chat and image generation without an API key.";
 const plusDescription =
   "Send images and files, ask Xiaowei for help, and review your chats on the web.";
 
+const example = creditExample("en");
 const packs = BILLING_OFFERS.filter((offer) => offer.kind === "credits")
   .map((offer) => `¥${offer.amount / 100} for ${offer.credits} credits`)
   .join(", ");
 
 export const pricingCopy = {
   seo: {
-    title: `Free and Plus pricing · Xiaowei and file input with Plus at ${monthlyPrice}`,
-    description: `Compare Free and Plus access to Xiaowei, file input, plugins, WeChat connections, and web chat history. Free includes ${PLAN_CREDIT_DEFAULTS.free} credits total. Estimate daily usage. Plus costs ${monthlyPrice} or ${yearlyPrice} with no auto-renewal. Model API fees are billed separately.`,
+    title: "Free, Plus and Pro pricing · Built-in chat and images with Pro",
+    description: `Compare Free, Plus and Pro. Pro includes chat and image generation without an API key. Free includes ${PLAN_CREDIT_DEFAULTS.free} credits. Plus costs ${monthlyPrice} or ${yearlyPrice}. No auto-renewal. Your own models and Xiaowei incur separate API charges.`,
     eyebrow: "Pricing & plans",
-    h1: "Start free, upgrade to Plus when you need more",
+    h1: "Start free, upgrade to Plus or Pro",
     lede: answer,
     answer,
     primaryKeyword: "WeChat AI pricing",
@@ -46,12 +47,12 @@ export const pricingCopy = {
       },
       {
         question: "How do credits work? Do daily credits roll over?",
-        answer: `credits are the platform usage allowance. Text is metered by input, output, and conversation history: for example, 1,000 input tokens and 1,000 output tokens in one request cost about 1.8 credits. Image generation costs 5 credits per image, plus text for the description. Free includes ${PLAN_CREDIT_DEFAULTS.free} credits once, with unused balance carried across days. Plus includes ${PLAN_CREDIT_DEFAULTS.plus} credits daily; Plus credits are valid for that day and do not roll over. Webhook service notifications do not consume credits.`,
+        answer: `Pro includes ${PRO_MONTHLY_CREDITS.toLocaleString('en')} credits per month. For ${example.input} uncached input tokens and ${example.output} output tokens, built-in Pro chat costs ${example.builtin} credits. Your own model uses ${example.own} credits. Built-in images cost ${BUILTIN_IMAGE_CREDITS} credits each including the prompt. Your own image API uses ${IMAGE_CREDITS} credits per image plus the prompt. Free includes ${PLAN_CREDIT_DEFAULTS.free} credits once, with unused balance carried across days. Plus includes ${PLAN_CREDIT_DEFAULTS.plus} credits daily; Plus credits are valid for that day and do not roll over. Webhook service notifications do not consume credits.`,
         guide: { label: "See full billing rules", href: "/docs/credits" },
       },
       {
         question: "What happens when credits run out?",
-        answer: `Referral rewards remain spendable. When the balance runs out, get Plus or buy a top-up pack: ${packs}. Top-ups do not require Plus, and purchased credits stay valid. Buying a top-up does not unlock Plus-only features.`,
+        answer: `Buying Plus during Pro does not refill your current balance. For immediate use, credit packs are available at ${packs}. Top-ups do not require Plus, and purchased credits stay valid. Buying a top-up does not unlock Plus-only features.`,
         guide: { label: "View credit packs", href: "/app" + TOPUP_PATH },
       },
       {
@@ -90,7 +91,7 @@ export const pricingCopy = {
     terms: "Terms of service",
   },
   plans: {
-    title: "Free vs Plus comparison",
+    title: "Compare Free, Plus and Pro",
     free: {
       name: "Free",
       badge: "Easy start",
@@ -146,7 +147,7 @@ export const pricingCopy = {
     highlights: ["Xiaowei", "WeChat connections", "Plugin configurations"],
     supported: "Supported",
     unsupported: "Not supported",
-    comparisonCaption: "Benefits comparison · Monthly and yearly Plus include the same benefits",
+    comparisonCaption: "Benefits by plan · Monthly and yearly purchases include the same features",
     comparisonHeaders: ["Feature & allowance", "Free", "Plus"],
     common:
       "All plans include model chat, AI image generation, role-play, and free service notifications.",
@@ -203,8 +204,8 @@ export const pricingExtras = {
   introPoints: [
     `Free: text chat with ${PLAN_CREDIT_DEFAULTS.free} credits`,
     `Plus: files, plugins, ${WECHAT_LINK_LIMITS.plus} connections, web history`,
-    "Xiaowei: own model where available",
-    "Model API fees billed separately",
+    `Pro includes chat and images with ${PRO_MONTHLY_CREDITS.toLocaleString("en")} credits a month`,
+    "Your own models and Xiaowei incur separate API charges",
   ],
   annualDescription: (saving: string) =>
     `Save ${saving} compared with monthly billing, built for long-term use.`,

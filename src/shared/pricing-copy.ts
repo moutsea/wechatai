@@ -1,4 +1,16 @@
-import { IMAGE_CREDITS } from "./credits";
+import { builtinChatUnits, creditUnits, IMAGE_CREDITS } from "./credits";
+
+// One example for the public FAQ and the signed-in ledger. All input misses cache.
+export function creditExample(locale: string) {
+  const input = 4000;
+  const output = 500;
+  return {
+    input: input.toLocaleString(locale),
+    output: output.toLocaleString(locale),
+    builtin: (builtinChatUnits(input, 0, output) / 1000).toLocaleString(locale),
+    own: (creditUnits(input, output) / 1000).toLocaleString(locale),
+  };
+}
 
 /**
  * 营销页文案里出现的价格（单位：元）。

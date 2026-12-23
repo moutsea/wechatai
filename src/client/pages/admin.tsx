@@ -195,11 +195,11 @@ function Overview({ data }: { data: AdminOverview }) {
       icon: Users,
     },
     {
-      label: "有效会员",
+      label: pageCopy["有效会员"],
       value: hasStats ? number(s.plus + (s.pro ?? 0)) : "—",
       detail: hasStats
-        ? `Plus ${number(s.plus)} 人 · Pro ${number(s.pro ?? 0)} 人`
-        : "会员数据待同步",
+        ? `Plus ${s.plus.toLocaleString(locale)} · Pro ${(s.pro ?? 0).toLocaleString(locale)}`
+        : pageCopy["待同步"],
       icon: Crown,
     },
     {
@@ -919,10 +919,10 @@ export function Admin() {
               value={plan}
               onChange={(e) => changeParams({ plan: e.target.value, page: "" })}
             >
-              <option value="">全部会员类型</option>
-              <option value="plus">Plus 会员</option>
-              <option value="pro">Pro 会员</option>
-              <option value="free">Free 用户</option>
+              <option value="">{pageCopy["全部会员类型"]}</option>
+              <option value="plus">{pageCopy["Plus 会员"]}</option>
+              <option value="pro">{pageCopy["Pro 会员"]}</option>
+              <option value="free">{pageCopy["Free 用户"]}</option>
             </select>
             {(query || plan) && (
               <button
@@ -987,8 +987,8 @@ export function Admin() {
                                 {date(
                                   (u.proUntil ?? 0) > Date.now() ? u.proUntil! : u.planUntil,
                                   false,
-                                )}{" "}
-                                到期
+                                )}
+                                {pageCopy[" 到期"]}
                               </small>
                             )}
                           </>

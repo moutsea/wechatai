@@ -4,8 +4,8 @@
  * still come from the billing, credit, link and plugin modules.
  */
 import { BILLING_OFFERS } from "../../../billing-offers";
-import { PLAN_CREDIT_DEFAULTS, TOPUP_PATH } from "../../../credits";
-import { approxYuan } from "../../../pricing-copy";
+import { BUILTIN_IMAGE_CREDITS, IMAGE_CREDITS, PLAN_CREDIT_DEFAULTS, PRO_MONTHLY_CREDITS, TOPUP_PATH } from "../../../credits";
+import { approxYuan, creditExample } from "../../../pricing-copy";
 import { PLUGIN_LIMITS } from "../../../plugin-access";
 import { WECHAT_LINK_LIMITS } from "../../../wechat-links";
 
@@ -15,19 +15,20 @@ const monthlyPrice = `¥${monthly.amount / 100}/mês`;
 const yearlyPrice = `¥${yearly.amount / 100}/ano`;
 
 const number = (value: number) => value.toLocaleString("pt-BR");
+const example = creditExample("pt");
 const packs = BILLING_OFFERS.filter((offer) => offer.kind === "credits")
   .map((offer) => `¥${offer.amount / 100} por ${number(offer.credits)} credits`)
   .join(", ");
 
 export const pricingCopyPt = {
   seo: {
-    title: `Preços: ${PLAN_CREDIT_DEFAULTS.free} credits grátis no total, Plus ${monthlyPrice}`,
-    description: `Compare o Free e o Plus do Wechatai: credits diários, conexões do WeChat, plugins, anexos e Xiaowei AI. O Free inclui ${PLAN_CREDIT_DEFAULTS.free} credits no total; o Plus custa ${monthlyPrice} ou ${yearlyPrice}, uma compra avulsa sem renovação automática. As taxas de API do modelo são cobradas separadamente.`,
+    title: "Preços do Free, Plus e Pro · Chat e imagens com o Pro",
+    description: `Compare Free, Plus e Pro. O Pro inclui chat e imagens sem chave de API. O Free inclui ${PLAN_CREDIT_DEFAULTS.free} créditos. O Plus custa ${monthlyPrice} ou ${yearlyPrice}. Sem renovação automática. Modelos próprios e Xiaowei têm custos de API à parte.`,
     eyebrow: "Preços e planos",
-    h1: "Comece grátis e faça upgrade para o Plus quando precisar",
-    lede: "O plano Free cobre as perguntas do dia a dia. O Plus adiciona mais credits e a Xiaowei AI. Traga sua própria API key de modelo; as taxas do modelo são cobradas separadamente pelo provedor.",
+    h1: "Comece grátis e escolha Plus ou Pro",
+    lede: "O plano Free cobre as perguntas do dia a dia. O Plus adiciona mais credits e a Xiaowei AI. Com o Pro você conversa e gera imagens sem chave de API.",
     answer:
-      "O plano Free cobre as perguntas do dia a dia. O Plus adiciona mais credits e a Xiaowei AI. Traga sua própria API key de modelo; as taxas do modelo são cobradas separadamente pelo provedor.",
+      "O plano Free cobre as perguntas do dia a dia. O Plus adiciona mais credits e a Xiaowei AI. Com o Pro você conversa e gera imagens sem chave de API.",
     primaryKeyword: "preço do WeChat AI",
     secondaryKeywords: [
       "preços do Wechatai",
@@ -44,12 +45,12 @@ export const pricingCopyPt = {
       },
       {
         question: "Como funcionam os credits? Os credits diários acumulam?",
-        answer: `Os credits são a cota de uso da plataforma. O texto é medido por entrada, saída e histórico da conversa: por exemplo, 1.000 tokens de entrada e 1.000 tokens de saída em uma solicitação custam cerca de 1,8 credits. A geração de imagens custa 5 credits por imagem, além do texto da descrição. O Free inclui ${number(PLAN_CREDIT_DEFAULTS.free)} credits no total e o Plus inclui ${number(PLAN_CREDIT_DEFAULTS.plus)} por dia; os credits do Plus valem para o dia e não acumulam. As notificações de serviço por webhook não consomem credits.`,
+        answer: `O Pro inclui ${PRO_MONTHLY_CREDITS.toLocaleString('pt-BR')} créditos por mês. Com ${example.input} tokens de entrada sem cache e ${example.output} de saída, o chat integrado do Pro consome ${example.builtin} créditos e seu modelo consome ${example.own}. A geração integrada custa ${BUILTIN_IMAGE_CREDITS} créditos por imagem, incluindo o texto. Com sua API, custa ${IMAGE_CREDITS} créditos por imagem mais o texto. O Free inclui ${number(PLAN_CREDIT_DEFAULTS.free)} credits no total e o Plus inclui ${number(PLAN_CREDIT_DEFAULTS.plus)} por dia; os credits do Plus valem para o dia e não acumulam. As notificações de serviço por webhook não consomem credits.`,
         guide: { label: "Ver as regras completas de cobrança", href: "/docs/credits" },
       },
       {
         question: "O que acontece quando os credits acabam?",
-        answer: `Os bônus por convite continuam disponíveis. Se o saldo acabar, assine o Plus ou compre um pacote de recarga: ${packs}. As recargas não exigem Plus, e os credits comprados continuam válidos. Comprar uma recarga não desbloqueia recursos exclusivos do Plus.`,
+        answer: `Comprar o Plus durante o Pro não aumenta o saldo atual. Para recarregar agora, escolha um pacote de ${packs}. As recargas não exigem Plus, e os credits comprados continuam válidos. Comprar uma recarga não desbloqueia recursos exclusivos do Plus.`,
         guide: { label: "Ver pacotes de créditos", href: "/app" + TOPUP_PATH },
       },
       {
@@ -88,7 +89,7 @@ export const pricingCopyPt = {
     terms: "Termos de serviço",
   },
   plans: {
-    title: "Comparação entre Free e Plus",
+    title: "Comparação entre Free, Plus e Pro",
     free: {
       name: "Free",
       badge: "Começo fácil",
@@ -145,7 +146,7 @@ export const pricingCopyPt = {
     highlights: ["Credits", "Conexões do WeChat", "Configurações de plugins"],
     supported: "Suportado",
     unsupported: "Não suportado",
-    comparisonCaption: "Comparação de benefícios · Plus mensal e anual têm os mesmos benefícios",
+    comparisonCaption: "Benefícios por plano · O pagamento mensal e o anual incluem os mesmos recursos",
     comparisonHeaders: ["Recurso e limite", "Free", "Plus"],
     common:
       "Todos os planos incluem chat com modelos, geração de imagens por IA, role-play e notificações de serviço gratuitas.",

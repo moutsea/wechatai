@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useApp } from "./context";
 import { membershipExpiry } from "./membership";
+import { proCopy } from "../shared/i18n/pro";
 import { PLUGIN_LIMITS } from "../shared/plugin-access";
 import { WECHAT_LINK_LIMITS } from "../shared/wechat-links";
 import { dashboardCopy, formatCopy } from "../shared/i18n/dashboard";
@@ -25,7 +26,9 @@ export function MembershipNotice() {
     formatCopy(copy.expiry, { date: membershipExpiry(data.planUntil, true, locale) }),
     expired
       ? formatCopy(copy.freeLimits, limits(PLUGIN_LIMITS.free, WECHAT_LINK_LIMITS.free))
-      : copy.willPause,
+      : data.plan === "pro" && data.accessUntil && data.accessUntil > data.planUntil
+        ? proCopy[locale].queued
+        : data.plan === "pro" ? copy.willPause.replace("Plus", "Pro") : copy.willPause,
   ];
   if (expired && (pausedPlugins > 0 || pausedLinks > 0)) {
     details.push(formatCopy(copy.paused, limits(pausedPlugins, pausedLinks)));

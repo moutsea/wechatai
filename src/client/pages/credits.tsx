@@ -1,4 +1,6 @@
 import { plansCopy } from "./membership-plans";
+import { BUILTIN_CHAT_RATE } from "../../shared/credits";
+import { proCopy } from "../../shared/i18n/pro";
 import { ledgerNote, workspaceCredits, workspaceLabel } from "../workspace-copy";
 import { localizedHref, useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/credits-page";
@@ -13,6 +15,7 @@ import { ArrowUpRight, CreditCard } from "lucide-react";
 import { useApp } from "../context";
 import { PageHead, SectionTitle } from "../ui";
 import {
+  creditExample,
   OWN_API_COST_NOTE,
   CLOUD_AGENT_COST_NOTE,
   IMAGE_CREDIT_COST_NOTE,
@@ -34,6 +37,10 @@ export function Credits() {
               : sourceCopy;
 
   const { data, base } = useApp();
+  const pro = proCopy[locale];
+  const plans = plansCopy(locale);
+  const { inputUnits, outputWeight, cacheDivisor } = BUILTIN_CHAT_RATE;
+  const example = creditExample(locale);
   if (!data) return null;
   return (
     <div className="page-enter credits-page">
@@ -81,8 +88,7 @@ export function Credits() {
                           : pageCopy["平台计量 · "]}
                         {l.meter.inputTokens.toLocaleString(locale)}
                         {l.meter.policyVersion === "builtin-flash-v1" &&
-                          locale === "zh-CN" &&
-                          `（缓存命中 ${l.meter.cachedTokens.toLocaleString()}）`}
+                          ` (${pro.cached} ${l.meter.cachedTokens.toLocaleString(locale)})`}
                         {pageCopy[" 输入 /"]} {l.meter.outputTokens.toLocaleString(locale)}
                         {pageCopy[" 输出"]}
                         {l.meter.outputImages > 0 &&
@@ -155,29 +161,20 @@ export function Credits() {
             <CreditCard size={23} />
           </span>
           <div>
-            {locale !== "zh-CN" ? (
-              <>
-                <h3>Pro</h3>
-                <p>{plansCopy(locale).proDescription}</p>
-                <p>{plansCopy(locale).common}</p>
-              </>
-            ) : (
-              <>
-                <h3>Pro 内置模型</h3>
-                <p>
-                  与自备模型共用
-                  credits，优先消耗最早到期的额度。内置聊天按服务商实际用量计算，（未命中缓存的输入
-                  + 缓存命中输入 × 0.02 + 输出 × 4）÷ 250，每轮合计后向上取整到 0.001 credit。3,000
-                  个未命中输入和 500 个输出消耗 20 credits。
-                </p>
-                <p>
-                  前沿顶级生图模型每张 200
-                  credits，已含提示词。使用内置服务时会先预留额度，成功后按实际用量结算，失败释放预留。加油包不包含
-                  Pro 会员资格。
-                </p>
-                <h3>自备模型</h3>
-              </>
-            )}
+            <section className="builtin-credit-rules">
+              <h3>Pro · {plans.builtIn}</h3>
+              <p>{plans.proDescription}</p>
+              <p>
+                DeepSeek Flash = ({pro.uncached} + {pro.cached} ×{" "}
+                {(1 / cacheDivisor).toLocaleString(locale)} + {pro.output} × {outputWeight}) ÷{" "}
+                {1000 / inputUnits}
+              </p>
+              <p>
+                <strong>{formatCopy(pro.example, { ...example, cost: example.builtin })}</strong>
+              </p>
+              <p>{pro.rules}</p>
+            </section>
+            <h3>{pro.own}</h3>
             <p>
               {
                 pageCopy[
@@ -187,7 +184,7 @@ export function Credits() {
             </p>
             <p>
               {pageCopy["例如：4,000 输入 + 500 输出 = "]}
-              <strong>{workspaceCredits(locale, 1.6)} credits</strong>
+              <strong>{example.own} credits</strong>
               {
                 pageCopy[
                   "。请求前不预扣，模型请求成功后按实际用量扣费，失败不扣费。余额大于 0 即可发起请求，余额为 0 或负数时暂停新请求。"

@@ -1,4 +1,4 @@
-import { BUILTIN_CHANNEL_ID } from "./credits";
+import { BUILTIN_CHANNEL_ID, BUILTIN_CHAT_ID, BUILTIN_IMAGE_ID } from "./credits";
 import { isChatModel } from "./model-compatibility";
 import type { Assistant, Channel, Snapshot, WechatLink } from "./types";
 import {
@@ -12,7 +12,22 @@ import type { UserPlugin } from "./image-generation";
 import { availablePluginIds } from "./plugin-access";
 import { isRemoteAgent } from "./remote-agent";
 
+type SessionModel = Pick<
+  NonNullable<Snapshot["currentSession"]>,
+  "assistantId" | "pluginInstanceId"
+>;
+
+export function expiredProSession(plan: Snapshot["plan"], session?: SessionModel | null) {
+  return (
+    plan !== "pro" &&
+    (session?.assistantId === BUILTIN_CHAT_ID ||
+      session?.assistantId === BUILTIN_IMAGE_ID ||
+      session?.pluginInstanceId === BUILTIN_IMAGE_ID)
+  );
+}
+
 type Setup = {
+  currentSession?: SessionModel | null;
   channels: Pick<Channel, "id" | "hasKey" | "baseUrl" | "protocol">[];
   assistants: Pick<Assistant, "channelId" | "model" | "kind">[];
   plan?: "free" | "plus" | "pro";
@@ -89,6 +104,12 @@ export function notificationWechatIssue(
 // Chat configuration is independent of the WeChat transport. Binding is also
 // used before configuring notifications or an external Agent, with no model.
 export function chatSetupIssue(setup: Setup): SetupIssue | null {
+  if (setup.plan && expiredProSession(setup.plan, setup.currentSession))
+    return {
+      code: "pro_session_expired",
+      message:
+        "Pro 已到期。请续费 Pro，或在「渠道与模型」中切换到自备模型。自备模型的 API 费用由服务商收取。",
+    };
   const configured = setup.assistants.some((model) => {
     if (setup.plan === "pro" && model.channelId === BUILTIN_CHANNEL_ID) return true;
     const channel = setup.channels.find((c) => c.id === model.channelId);

@@ -1,11 +1,32 @@
 import { BUILTIN_CHAT_ID, BUILTIN_IMAGE_CREDITS } from "../shared/credits";
+import type { Locale } from "../shared/i18n";
+import { formatCopy } from "../shared/i18n/dashboard";
+import { proCopy } from "../shared/i18n/pro";
 import type { Snapshot } from "../shared/types";
 
-export function proChatIntro(data: Snapshot, connected: boolean) {
-  if (data.currentSession?.pluginInstanceId || data.defaultModelId !== BUILTIN_CHAT_ID) {
-    return "已有会话保留原配置。发送 /wx channels 可切换到「微伴内置」，使用 Pro 内置聊天和生图。";
-  }
-  return `内置 DeepSeek Flash 已就绪，${connected ? "打开微信就能聊" : "微信扫码就能聊"}。无需配置 AI 渠道，不用算 Token，只看 credits 余额。发送「@${data.imageShortcut} 一幅山水画」即可生图，每张 ${BUILTIN_IMAGE_CREDITS} credits。`;
+// A Pro upgrade preserves the selected conversation, including its provider or plugin.
+export function usesBuiltInChat(data: Snapshot) {
+  return (
+    data.plan === "pro" &&
+    !data.currentSession?.pluginInstanceId &&
+    (data.currentSession?.assistantId ?? data.defaultModelId) === BUILTIN_CHAT_ID
+  );
+}
+
+export function proImageCopy(locale: Locale, shortcut: Snapshot["imageShortcut"]) {
+  const copy = proCopy[locale];
+  // The command is assigned by the server to avoid conflicts with personal shortcuts.
+  return {
+    command: shortcut ? formatCopy(copy.image, { shortcut }) : "",
+    price: formatCopy(copy.price, { cost: BUILTIN_IMAGE_CREDITS }),
+  };
+}
+
+export function proChatIntro(data: Snapshot, connected: boolean, locale: Locale) {
+  const copy = proCopy[locale];
+  if (!usesBuiltInChat(data)) return copy.existing;
+  const { command, price } = proImageCopy(locale, data.imageShortcut);
+  return [connected ? copy.open : copy.scan, copy.chat, command, price].filter(Boolean).join(" ");
 }
 
 export function membershipExpiry(value: number, includeTime = false, locale = "zh-CN") {

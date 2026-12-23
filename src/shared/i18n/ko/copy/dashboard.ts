@@ -39,7 +39,7 @@ export const dashboardCopy: DashboardCopy = {
     debtRepaid: " · 미납액에 {amount} 크레딧 적용",
     legacyDaily: "베이징 시간 자정 만료",
     freeGrantLabel: "최초 1회 무료 지급",
-    insufficientCredits: "크레딧이 부족합니다. 결제 페이지에서 Plus를 구매하거나 충전하세요.",
+    insufficientCredits: "크레딧이 부족합니다. 멤버십 및 크레딧에서 크레딧 팩을 구매하세요.",
     freeBalance: "무료 크레딧 잔액",
     renew: "멤버십 갱신",
     upgrade: "멤버십 업그레이드",

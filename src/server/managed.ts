@@ -2,7 +2,10 @@ import { z } from "zod";
 import { extendMembership } from "../shared/billing";
 import {
   BUILTIN_CHANNEL_ID,
+  BUILTIN_CHAT_RATE,
+  builtinChatUnits,
   BUILTIN_CHAT_ID,
+  BUILTIN_CHAT_NAME,
   BUILTIN_IMAGE_ID,
   BUILTIN_IMAGE_NAME,
 } from "../shared/credits";
@@ -53,7 +56,7 @@ export function managedReady(env: Env, service?: "chat" | "image") {
 
 // Virtual account models never contain a platform key or private image settings.
 export function managedModel(image = false): ResolvedModel {
-  const name = image ? BUILTIN_IMAGE_NAME : "DeepSeek Flash";
+  const name = image ? BUILTIN_IMAGE_NAME : BUILTIN_CHAT_NAME;
   return {
     id: image ? BUILTIN_IMAGE_ID : BUILTIN_CHAT_ID,
     channelId: BUILTIN_CHANNEL_ID,
@@ -123,12 +126,7 @@ export class ManagedMeter {
     private readonly check: () => void,
   ) {}
   get units() {
-    // Milli-credits: 4 per miss, 0.08 per hit, 16 per output. Round once per turn.
-    return (
-      (this.inputTokens - this.cachedTokens) * 4 +
-      Math.ceil((this.cachedTokens * 2) / 25) +
-      this.outputTokens * 16
-    );
+    return builtinChatUnits(this.inputTokens, this.cachedTokens, this.outputTokens);
   }
   prepare(body: object, maxOutput: number) {
     this.check();
@@ -139,11 +137,13 @@ export class ManagedMeter {
     );
     const images = text.split('"type":"image_url"').length - 1;
     const inputUpper = new TextEncoder().encode(text).length + 128 + images * 16000;
-    const inputCost = this.units + inputUpper * 4;
+    const { inputUnits, outputWeight } = BUILTIN_CHAT_RATE;
+    const outputUnits = inputUnits * outputWeight;
+    const inputCost = this.units + inputUpper * inputUnits;
     const available = this.wallet.held(this.id) + this.wallet.balance();
-    const output = Math.min(maxOutput, Math.floor((available - inputCost) / 16));
+    const output = Math.min(maxOutput, Math.floor((available - inputCost) / outputUnits));
     if (output < 1) insufficient();
-    this.wallet.holdManaged(this.id, inputCost + output * 16);
+    this.wallet.holdManaged(this.id, inputCost + output * outputUnits);
     const request: Record<string, unknown> = {
       ...body,
       model: managedChatModel,

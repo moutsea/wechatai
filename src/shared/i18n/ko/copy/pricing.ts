@@ -4,8 +4,8 @@
  * from the existing billing, credit, link and plugin modules.
  */
 import { BILLING_OFFERS } from "../../../billing-offers";
-import { PLAN_CREDIT_DEFAULTS, TOPUP_PATH } from "../../../credits";
-import { approxYuan } from "../../../pricing-copy";
+import { BUILTIN_IMAGE_CREDITS, IMAGE_CREDITS, PLAN_CREDIT_DEFAULTS, PRO_MONTHLY_CREDITS, TOPUP_PATH } from "../../../credits";
+import { approxYuan, creditExample } from "../../../pricing-copy";
 import { PLUGIN_LIMITS } from "../../../plugin-access";
 import { WECHAT_LINK_LIMITS } from "../../../wechat-links";
 
@@ -14,19 +14,20 @@ const yearly = BILLING_OFFERS.find((offer) => offer.id === "plus_yearly")!;
 const monthlyPrice = `월 ¥${monthly.amount / 100}`;
 const yearlyPrice = `연 ¥${yearly.amount / 100}`;
 
+const example = creditExample("ko");
 const packs = BILLING_OFFERS.filter((offer) => offer.kind === "credits")
   .map((offer) => `¥${offer.amount / 100}에 ${offer.credits} 크레딧`)
   .join(", ");
 
 export const pricingCopy = {
   seo: {
-    title: `가격: 한 번만 ${PLAN_CREDIT_DEFAULTS.free} 크레딧, Plus ${monthlyPrice}`,
-    description: `Wechatai 무료 플랜과 Plus를 비교하세요: 일일 크레딧, 위챗 연결, 플러그인, 첨부 파일, Xiaowei AI. 무료 플랜은 한 번만 ${PLAN_CREDIT_DEFAULTS.free} 크레딧을 제공하며 Plus는 ${monthlyPrice} 또는 ${yearlyPrice}로 1회 구매하고 자동 갱신되지 않습니다. 모델 API 요금은 별도입니다.`,
+    title: "무료, Plus, Pro 요금 비교 · Pro 내장 채팅과 이미지 생성",
+    description: `Pro는 API 키 없이 채팅과 이미지 생성을 제공합니다. 무료 플랜은 ${PLAN_CREDIT_DEFAULTS.free}크레딧을 제공하며 Plus는 ${monthlyPrice} 또는 ${yearlyPrice}입니다. 자동 갱신되지 않습니다. 직접 연결한 모델과 Xiaowei의 API 비용은 별도입니다.`,
     eyebrow: "가격 및 플랜",
-    h1: "무료로 시작하고 필요할 때 Plus로 업그레이드하세요",
-    lede: "무료 플랜으로 일상적인 질문을 해결하세요. Plus는 더 많은 크레딧과 Xiaowei AI를 제공합니다. 모델 API 키는 직접 준비하며 모델 요금은 서비스 제공자가 별도로 청구합니다.",
+    h1: "무료로 시작하고 Plus 또는 Pro로 업그레이드하세요",
+    lede: "무료 플랜으로 일상적인 질문을 해결하세요. Plus는 더 많은 크레딧과 Xiaowei AI를 제공합니다. Pro에서는 API 키 없이 내장 채팅과 이미지 생성을 사용할 수 있습니다.",
     answer:
-      "무료 플랜으로 일상적인 질문을 해결하세요. Plus는 더 많은 크레딧과 Xiaowei AI를 제공합니다. 모델 API 키는 직접 준비하며 모델 요금은 서비스 제공자가 별도로 청구합니다.",
+      "무료 플랜으로 일상적인 질문을 해결하세요. Plus는 더 많은 크레딧과 Xiaowei AI를 제공합니다. Pro에서는 API 키 없이 내장 채팅과 이미지 생성을 사용할 수 있습니다.",
     primaryKeyword: "위챗 AI 가격",
     secondaryKeywords: [
       "Wechatai 가격",
@@ -43,12 +44,12 @@ export const pricingCopy = {
       },
       {
         question: "크레딧은 어떻게 사용하며 일일 크레딧이 이월되나요?",
-        answer: `크레딧은 플랫폼 사용량입니다. 텍스트는 입력, 출력, 대화 기록에 따라 차감됩니다. 예를 들어 한 요청에서 입력 1,000 토큰과 출력 1,000 토큰을 사용하면 약 1.8 크레딧이 차감됩니다. 이미지 생성은 장당 5 크레딧이 추가되고 설명 텍스트는 별도로 계산됩니다. 무료 플랜은 ${PLAN_CREDIT_DEFAULTS.free} 크레딧을 한 번 지급하며 미사용 잔액은 다음 날에도 유지됩니다. Plus는 매일 ${PLAN_CREDIT_DEFAULTS.plus} 크레딧을 지급하며 당일만 유효하고 이월되지 않습니다. Webhook 서비스 알림은 크레딧을 차감하지 않습니다.`,
+        answer: `Pro는 매월 ${PRO_MONTHLY_CREDITS.toLocaleString('ko')}크레딧을 지급합니다. 캐시 미적중 입력 ${example.input}토큰과 출력 ${example.output}토큰은 Pro 내장 채팅에서 ${example.builtin}크레딧, 직접 연결한 모델에서 ${example.own}크레딧입니다. 내장 이미지 생성은 프롬프트를 포함해 장당 ${BUILTIN_IMAGE_CREDITS}크레딧입니다. 개인 이미지 API는 장당 ${IMAGE_CREDITS}크레딧에 프롬프트 사용량이 추가됩니다. 무료 플랜은 ${PLAN_CREDIT_DEFAULTS.free} 크레딧을 한 번 지급하며 미사용 잔액은 다음 날에도 유지됩니다. Plus는 매일 ${PLAN_CREDIT_DEFAULTS.plus} 크레딧을 지급하며 당일만 유효하고 이월되지 않습니다. Webhook 서비스 알림은 크레딧을 차감하지 않습니다.`,
         guide: { label: "전체 과금 규칙 보기", href: "/docs/credits" },
       },
       {
         question: "크레딧이 부족하면 어떻게 하나요?",
-        answer: `초대 보상도 사용할 수 있습니다. 잔액이 소진되면 Plus 또는 충전 패키지를 구매하세요: ${packs}. 충전에는 Plus가 필요하지 않으며 구매한 크레딧은 계속 유효합니다. 충전 패키지를 구매해도 Plus 전용 기능이 열리지는 않습니다.`,
+        answer: `Pro 이용 중 Plus를 구매해도 현재 잔액은 늘어나지 않습니다. 즉시 충전하려면 다음 크레딧 팩을 구매하세요. ${packs}. 충전에는 Plus가 필요하지 않으며 구매한 크레딧은 계속 유효합니다. 충전 패키지를 구매해도 Plus 전용 기능이 열리지는 않습니다.`,
         guide: { label: "크레딧 팩 보기", href: "/app" + TOPUP_PATH },
       },
       {
@@ -87,7 +88,7 @@ export const pricingCopy = {
     terms: "서비스 약관",
   },
   plans: {
-    title: "무료와 Plus 비교",
+    title: "무료, Plus, Pro 비교",
     free: {
       name: "무료",
       badge: "간편 시작",
@@ -145,7 +146,7 @@ export const pricingCopy = {
     highlights: ["지급 크레딧", "위챗 연결", "플러그인 설정"],
     supported: "지원",
     unsupported: "미지원",
-    comparisonCaption: "혜택 비교 · Plus 월간과 연간의 혜택은 같습니다",
+    comparisonCaption: "플랜별 혜택 비교 · 월간과 연간 플랜은 같은 기능을 제공합니다",
     comparisonHeaders: ["기능 및 한도", "무료", "Plus"],
     common:
       "모든 플랜에서 모델 채팅, AI 이미지 생성, 역할극, 무료 서비스 알림을 이용할 수 있습니다.",

@@ -1198,7 +1198,7 @@ test("ledger and billing localize the same quantities and currency", async ({ pa
   );
   expect(defaultRows.map((row) => row.amount)).toEqual(["-0.548", "+1,000"]);
   expect(defaultRows.map((row) => row.time)).toEqual(localized.map((row) => row.time));
-  const priceOffers = ["plus_yearly", "credits_5000"].map((id) =>
+  const priceOffers = ["plus_yearly", "pro_yearly", "credits_5000"].map((id) =>
     BILLING_OFFERS.find((offer) => offer.id === id)!,
   );
   const prices = (locale: string) =>
@@ -1209,17 +1209,20 @@ test("ledger and billing localize the same quantities and currency", async ({ pa
     );
   await page.goto(`${origin}/en/app/billing`);
   await expect(page.locator(".billing-page")).toBeVisible();
-  const planPrices = page.locator(".plan-price").nth(1);
-  await expect(planPrices).toContainText(prices("en-US")[0]);
-  await expect(page.locator(".plan-price").nth(2)).toContainText(prices("en-US")[1]);
+  const expectPrices = async (locale: string) => {
+    const [plus, pro, pack] = prices(locale);
+    await expect(page.locator(".plan-plus .plan-price")).toContainText(plus);
+    await expect(page.locator(".plan-pro .plan-price")).toContainText(pro);
+    await expect(page.locator(".credit-pack-options strong").first()).toContainText(pack);
+  };
+  await expectPrices("en-US");
   await expect(page.locator(".credit-pack-options")).toContainText("5,000 credits");
   await expect(page.locator(".billing-footnote")).toContainText(
     "membership and credits. Xiaowei is available to Plus members when the operator enables the service. It uses your configured text model.",
   );
   await page.goto(`${origin}/app/billing`);
   await expect(page.locator(".billing-page")).toBeVisible();
-  await expect(planPrices).toContainText(prices("zh-CN")[0]);
-  await expect(page.locator(".plan-price").nth(2)).toContainText(prices("zh-CN")[1]);
+  await expectPrices("zh-CN");
 });
 
 test("unknown workspace paths fall back to the English dashboard", async ({ page }) => {
@@ -1731,7 +1734,7 @@ test("Renew Plus asks the customer to refresh while payment is being confirmed",
     }),
   );
   await page.goto(origin + "/en/app/billing");
-  await page.getByRole("button", { name: "Renew Plus", exact: true }).click();
+  await page.getByRole("button", { name: "Renew Plus · Yearly", exact: true }).click();
   const notice = page.locator(".toast.error");
   await expect(notice).toContainText("Your payment is being confirmed. Please refresh in a moment.");
   await notice.screenshot({ path: "test-results/en-workspace/payment-processing-en.png" });
@@ -1782,14 +1785,14 @@ for (const flow of ["checkout", "portal", "plugin"]) {
       ).toBeVisible();
     if (flow === "plugin") {
       await page.getByRole("button", { name: "Configure Xiaowei", exact: true }).click();
-      await expect(page.getByRole("heading", { name: "Plus yearly", exact: true })).toBeVisible();
-      await expect(page.getByRole("heading", { name: "Plus monthly", exact: true })).toBeVisible();
+      await expect(page.getByRole("article", { name: "Plus Yearly", exact: true })).toBeVisible();
+      await expect(page.getByRole("article", { name: "Pro Yearly", exact: true })).toBeVisible();
       await englishUi(page);
       await page.getByRole("button", { name: "Get yearly Plus", exact: true }).click();
     } else {
       await page
         .getByRole("button", {
-          name: flow === "portal" ? "Manage subscription" : "Renew Plus",
+          name: flow === "portal" ? "Manage subscription" : "Renew Plus · Yearly",
           exact: true,
         })
         .click();
@@ -1822,7 +1825,7 @@ for (const flow of ["checkout", "portal", "plugin"]) {
       await expect(page).toHaveURL(
         `${origin}/en/app/plugins?plugin=wechatai%2Fcloud-agent&action=create`,
       );
-      await expect(page.getByRole("heading", { name: "Plus yearly", exact: true })).toBeVisible();
+      await expect(page.getByRole("article", { name: "Plus Yearly", exact: true })).toBeVisible();
       expect(
         await page.evaluate(() =>
           sessionStorage.getItem("wechatai:plugin-upgrade:alex@example.test"),

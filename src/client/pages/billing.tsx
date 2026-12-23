@@ -1,3 +1,4 @@
+import { proCopy } from "../../shared/i18n/pro";
 import { MembershipPlans, plansCopy } from "./membership-plans";
 import { membershipExpiry } from "../membership";
 import {
@@ -93,7 +94,9 @@ function BillingContent() {
   const { data, request, refresh, notify, base, user } = useApp();
   const [params] = useSearchParams();
   const requestedOffer = BILLING_OFFERS.find((offer) => offer.id === params.get("offer"));
-  const showCreditPacks = Boolean(data) && !location.hash && requestedOffer?.kind === "credits";
+  // A top-up link should land on the pack picker. A Stripe return must show the receipt.
+  const showCreditPacks =
+    Boolean(data) && !location.hash && !params.has("checkout") && requestedOffer?.kind === "credits";
   useEffect(() => {
     if (showCreditPacks) document.getElementById("credit-packs")?.scrollIntoView();
   }, [showCreditPacks, location.key]);
@@ -103,6 +106,7 @@ function BillingContent() {
     requestedOffer?.kind === "credits" ? requestedOffer.id : "credits_5000",
   );
   const [paymentMessage, setPaymentMessage] = useState("");
+  const [paidPro, setPaidPro] = useState(false);
   const [paymentState, setPaymentState] = useState<"pending" | "paid" | "retry" | "cancelled" | "">(
     "",
   );
@@ -159,6 +163,7 @@ function BillingContent() {
           const sub = await request<SubscriptionInfo>("/billing/subscription");
           if (cancelled) return;
           setSubscription(sub);
+          setPaidPro(result.kind === "pro");
           setPaymentState("paid");
           setPaymentMessage(
             result.kind === "pro"
@@ -207,6 +212,7 @@ function BillingContent() {
   });
   const pluginReturnPath = pluginUpgradeReturnPath(user.email, base);
   const plans = plansCopy(locale);
+  const pro = proCopy[locale];
   const hasRecurringSubscription =
     subscription &&
     !subscription.cancelAtPeriodEnd &&
@@ -289,7 +295,7 @@ function BillingContent() {
       {(checkoutCancelled || sessionId) && paymentState && (
         <div className={`billing-notice ${paymentState === "paid" ? "success" : ""}`} role="status">
           <span>{paymentMessage}</span>
-          {paymentState === "paid" && data.plan === "pro" && (
+          {paymentState === "paid" && paidPro && data.plan === "pro" && (
             <Link className="text-link" to={`${base}/wechat`}>
               {grants.connectMyWechat} <ArrowRight size={16} />
             </Link>
@@ -377,7 +383,8 @@ function BillingContent() {
           {data.plan === "pro" && data.accessUntil && data.accessUntil > data.planUntil && (
             <>
               {locale === "zh-CN" ? "剩余 Plus 将接续至 " : pageCopy["Plus 有效期至"] + " "}
-              {membershipExpiry(data.accessUntil, true)}{" "}
+              {membershipExpiry(data.accessUntil, true, locale)}
+              {pageCopy["（北京时间）。"]}{" "}
             </>
           )}
           {hasRecurringSubscription
@@ -438,7 +445,7 @@ function BillingContent() {
                     plans.monthlyCredits,
                     data.wallet.subscription,
                     data.wallet.resetsAt
-                      ? membershipExpiry(data.wallet.resetsAt, true, locale)
+                      ? `${data.wallet.resetsAt < data.planUntil ? pro.nextGrant : pro.lastGrant} · ${membershipExpiry(data.wallet.resetsAt, true, locale)}`
                       : "",
                   ],
                 ]
@@ -496,8 +503,8 @@ function BillingContent() {
           const action =
             data.plan === item.kind
               ? pageCopy["续费 Plus"]
-              : data.plan === "pro" && locale === "zh-CN"
-                ? "预购 Plus"
+              : data.plan === "pro"
+                ? pro.preorder
                 : pageCopy["升级 Plus"];
           return (
             <button
@@ -521,12 +528,8 @@ function BillingContent() {
         <p className="plans-common">{plans.common}</p>
         <p className="plans-fineprint">
           {plans.fineprint}
-          {locale === "zh-CN" &&
-            (data.plan === "plus"
-              ? "升级 Pro 立即生效，剩余 Plus 时长在 Pro 到期后接续。"
-              : data.plan === "pro"
-                ? "预购的 Plus 将在 Pro 到期后生效。"
-                : "")}
+          {data.plan === "plus" && <> {pro.upgrade}</>}
+          {data.plan === "pro" && <> {pro.queued}</>}
         </p>
       </MembershipPlans>
       <section
@@ -542,6 +545,7 @@ function BillingContent() {
           <p>
             {pageCopy["不随每日赠送额度清零"]} · {pageCopy["优先使用即将到期的赠送额度"]}
           </p>
+          {data.plan === "pro" && <p>{pro.topup}</p>}
         </div>
         <fieldset className="credit-pack-options">
           <legend>{pageCopy["选择额度包"]}</legend>

@@ -334,7 +334,7 @@ for (const [file, , marker] of landingPages) {
 // The five Portuguese URLs must carry their own prerendered body, not a shell.
 for (const [file, marker] of [
   ["pt.html", "Leve sua IA"],
-  ["pt/pricing.html", "Comece grátis e faça upgrade para o Plus quando precisar"],
+  ["pt/pricing.html", "Comece grátis e escolha Plus ou Pro"],
   ["pt/wechat-ai.html", "WeChat AI: leve seu próprio modelo para o chat do WeChat"],
   ["pt/wechat-bot.html", "Como criar um bot para WeChat: escolha a rota certa primeiro"],
   ["pt/wechat-deepseek.html", "Quer usar DeepSeek no WeChat? Comece aqui"],

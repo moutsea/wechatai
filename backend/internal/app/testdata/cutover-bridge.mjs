@@ -255,6 +255,8 @@ try {
     assert.equal(reference.stats.failedRequests, 1);
     assert.equal(reference.stats.pluginUsage[0].pluginId, "example/plugin");
     assert.equal(reference.stats.purchasedCredits, 42);
+    assert.ok(reference.stats.proUntil > reference.stats.sampledAt + 330 * 86400000);
+    assert.ok(reference.stats.planUntil > reference.stats.proUntil);
     // Only the sampling instant differs between these sequential RPCs.
     assert.ok(Math.abs(reference.stats.sampledAt - replica.stats.sampledAt) < 30000);
     delete reference.stats.sampledAt;

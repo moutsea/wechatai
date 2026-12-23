@@ -580,52 +580,65 @@ describe("AI image plugin", () => {
       expect(state.storage.sql.exec("SELECT id FROM output_assets").toArray()).toEqual([]);
     });
   });
-  it("retries native WeChat delivery after restart without regenerating or charging twice", async () => {
-    const n = network(),
-      { s } = await setup();
-    await queueWechat(s, "@画图 一个花园");
-    n.controls.failImageSend = true;
-    await runDurableObjectAlarm(s);
-    expect(n.events).toEqual(["send", "generate", "send"]);
-    expect(n.sends[0].msg).toMatchObject({
-      client_id: "wx-turn:image-progress",
-      context_token: "context",
-      to_user_id: "owner",
-      item_list: [{ type: 1, text_item: { text: "已提交 AI 生图，等待上游返回..." } }],
-    });
-    const balance = (await s.snapshot()).wallet.balance;
-    expect(
-      await runInDurableObject(s, (_, state) => ({
-        messages: state.storage.sql.exec("SELECT * FROM messages").toArray().length,
-        metering: state.storage.sql.exec("SELECT * FROM platform_metering").toArray().length,
-        referrals: state.storage.sql
-          .exec("SELECT * FROM settings WHERE key = 'referralUse'")
-          .toArray().length,
-      })),
-    ).toEqual({ messages: 2, metering: 1, referrals: 0 });
-    expect(n.controls.uploads).toBe(1);
-    expect(n.sends).toHaveLength(2);
-    await abortAllDurableObjects();
-    n.controls.failImageSend = false;
-    const restored = env.ACCOUNTS.get(s.id);
-    await runDurableObjectAlarm(restored);
-    expect(n.controls.uploads).toBe(1);
-    expect(n.sends).toHaveLength(3);
-    expect(n.requests).toHaveLength(1);
-    expect(n.sends[1]).toEqual(n.sends[2]);
-    const msg = n.sends[2].msg as {
-      item_list: {
-        type: number;
-        image_item: { media: { aes_key: string; encrypt_query_param: string } };
-      }[];
-    };
-    expect(msg.item_list[0].type).toBe(2);
-    expect(msg.item_list[0].image_item.media.encrypt_query_param).toBe("download-param");
-    expect(Buffer.from(msg.item_list[0].image_item.media.aes_key, "base64").toString()).toMatch(
-      /^[a-f0-9]{32}$/,
-    );
-    expect((await restored.snapshot()).wallet.balance).toBe(balance);
-  });
+  it.each(["personal", "Pro"])(
+    "retries %s native WeChat delivery after restart without regenerating or charging twice",
+    async (provider) => {
+      const n = network();
+      let s: Account;
+      if (provider === "Pro") {
+        s = env.ACCOUNTS.getByName(crypto.randomUUID());
+        accounts.push(s);
+        await s.applyPayment({ id: "pro", kind: "pro", months: 1 });
+        await api(s, "wechat.create", { name: "微信" });
+      } else {
+        s = (await setup()).s;
+      }
+      const before = (await s.snapshot()).wallet.balance;
+      await queueWechat(s, "@画图 一个花园");
+      n.controls.failImageSend = true;
+      await runDurableObjectAlarm(s);
+      expect(n.events).toEqual(["send", "generate", "send"]);
+      expect(n.sends[0].msg).toMatchObject({
+        client_id: "wx-turn:image-progress",
+        context_token: "context",
+        to_user_id: "owner",
+        item_list: [{ type: 1, text_item: { text: "已提交 AI 生图，等待上游返回..." } }],
+      });
+      const balance = (await s.snapshot()).wallet.balance;
+      if (provider === "Pro") expect(before - balance).toBe(200);
+      expect(
+        await runInDurableObject(s, (_, state) => ({
+          messages: state.storage.sql.exec("SELECT * FROM messages").toArray().length,
+          metering: state.storage.sql.exec("SELECT * FROM platform_metering").toArray().length,
+          referrals: state.storage.sql
+            .exec("SELECT * FROM settings WHERE key = 'referralUse'")
+            .toArray().length,
+        })),
+      ).toEqual({ messages: 2, metering: 1, referrals: 0 });
+      expect(n.controls.uploads).toBe(1);
+      expect(n.sends).toHaveLength(2);
+      await abortAllDurableObjects();
+      n.controls.failImageSend = false;
+      const restored = env.ACCOUNTS.get(s.id);
+      await runDurableObjectAlarm(restored);
+      expect(n.controls.uploads).toBe(1);
+      expect(n.sends).toHaveLength(3);
+      expect(n.requests).toHaveLength(1);
+      expect(n.sends[1]).toEqual(n.sends[2]);
+      const msg = n.sends[2].msg as {
+        item_list: {
+          type: number;
+          image_item: { media: { aes_key: string; encrypt_query_param: string } };
+        }[];
+      };
+      expect(msg.item_list[0].type).toBe(2);
+      expect(msg.item_list[0].image_item.media.encrypt_query_param).toBe("download-param");
+      expect(Buffer.from(msg.item_list[0].image_item.media.aes_key, "base64").toString()).toMatch(
+        /^[a-f0-9]{32}$/,
+      );
+      expect((await restored.snapshot()).wallet.balance).toBe(balance);
+    },
+  );
 
   it("sends progress in image mode, then explains an invalid upstream response without charging", async () => {
     const n = network(),

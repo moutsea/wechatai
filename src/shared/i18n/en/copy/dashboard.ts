@@ -46,7 +46,7 @@ export const dashboardCopy: DashboardCopy = {
     debtRepaid: " · {amount} credits applied to debt",
     legacyDaily: "Expires at midnight Beijing time",
     freeGrantLabel: "One-time Free grant",
-    insufficientCredits: "Out of credits. Open Billing to get Plus or top up.",
+    insufficientCredits: "Insufficient credits. Buy a credit pack in Membership and credits to top up.",
     freeBalance: "Free credits remaining",
     renew: "Renew membership",
     upgrade: "Upgrade membership",

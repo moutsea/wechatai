@@ -35,7 +35,7 @@ export const dashboardCopy = {
     debtRepaid: "；抵扣欠额 {amount} credits",
     legacyDaily: "于北京时间零点到期",
     freeGrantLabel: "免费版一次性赠额",
-    insufficientCredits: "Credits 余额不足，请前往“会员与 credits”开通 Plus 或购买加油包",
+    insufficientCredits: "Credits 余额不足，请在「会员与 credits」购买加油包补充额度。",
     freeBalance: "免费赠额剩余",
     renew: "续费会员",
     upgrade: "升级会员",

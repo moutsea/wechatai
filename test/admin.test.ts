@@ -772,6 +772,24 @@ describe("admin aggregates", () => {
     expect((await adminUsers(env, { plan: "free" })).total).toBe(0);
     expect(first.items.find((u) => u.id !== special)?.syncedAt).toBeNull();
   });
+  it("counts Pro once and resumes Plus at the Pro deadline without another sync", async () => {
+    const id = await user();
+    const account = env.ACCOUNTS.getByName(id);
+    await account.applyPayment({ id: "plus", kind: "membership", months: 1 });
+    await account.applyPayment({ id: "annual", kind: "pro", months: 12 });
+    await account.applyPayment({ id: "renewal", kind: "pro", months: 1 });
+    const { planUntil: proUntil, accessUntil } = await account.snapshot();
+    expect(accessUntil).toBeGreaterThan(proUntil);
+    expect(await syncAdminStats(env, null, syncGrant)).toMatchObject({ processed: 1, failed: 0 });
+    const members = await adminUsers(env, { plan: "pro" });
+    expect(members.items).toMatchObject([{ id, proUntil, planUntil: accessUntil }]);
+    expect((await adminUsers(env, { plan: "plus" })).total).toBe(0);
+    expect((await adminUsers(env, { plan: "free" })).total).toBe(0);
+    expect((await adminOverview(env, proUntil - 1)).summary).toMatchObject({ pro: 1, plus: 0 });
+    expect((await adminOverview(env, proUntil)).summary).toMatchObject({ pro: 0, plus: 1 });
+    expect((await adminOverview(env, accessUntil)).summary).toMatchObject({ pro: 0, plus: 0 });
+    await runInDurableObject(account, (_, state) => state.storage.deleteAlarm());
+  });
   it("bounds sync batches and continues with a cursor", async () => {
     for (let i = 0; i < 11; i++) await user(`sync-${i.toString().padStart(2, "0")}`);
     const first = await syncAdminStats(env, null, syncGrant);

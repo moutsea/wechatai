@@ -114,6 +114,22 @@ it("shows Pro QR setup for new chats and preserves an active plugin's instructio
   expect(container.textContent).not.toContain("只看 credits 余额");
 });
 
+it("asks for an explicit provider switch after Pro expires, including with remaining Plus", async () => {
+  links({ a: "connected" });
+  snapshot.plan = "plus";
+  const ownSession = snapshot.currentSession!;
+  snapshot.currentSession = { ...ownSession, assistantId: "builtin-flash", pluginInstanceId: undefined };
+  await mount();
+  expect(container.textContent).toContain("Pro 已到期");
+  expect(container.textContent).toContain("API 费用由服务商收取");
+  expect(container.textContent).not.toContain("现在就可以在微信里");
+  expect(container.querySelector(".binding-actions a")?.getAttribute("href")).toBe("/app/channels");
+  snapshot.currentSession = ownSession;
+  await click("refresh");
+  expect(container.textContent).not.toContain("Pro 已到期");
+  expect(container.textContent).toContain("现在就可以在微信里");
+});
+
 describe("workspace WeChat connection events", () => {
   it("does not report an existing connection on initial load, remount, refresh or page revisit", async () => {
     links({ a: "connected" });

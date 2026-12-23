@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFile, spawnSync } from "node:child_process";
 import { once } from "node:events";
-import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
@@ -167,6 +167,17 @@ test("拒绝非本站或其他协议的 URL，且不发送 POST", async (t) => {
     );
     assert.equal(fetchImpl.posts().length, 0);
   }
+});
+
+test("通过符号链接运行 CLI 时也会实际执行 dry-run", async (t) => {
+  const { root, script } = await cliFixture(t);
+  const link = resolve(root, "submit.mjs");
+  await symlink(script, link);
+  const { stdout } = await promisify(execFile)(process.execPath, [
+    link, "--url", `${ORIGIN}/pricing`, "--dry-run",
+  ]);
+  assert.ok(stdout.includes(`${ORIGIN}/pricing`));
+  assert.match(stdout, /Dry run/);
 });
 
 test("--file --dry-run 拒绝带凭据的 URL，不在 stderr 回显输入", async (t) => {

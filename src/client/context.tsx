@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -15,6 +16,8 @@ import { authReturnPath, WORKSPACE_ACCOUNT_CHANGED, WORKSPACE_USER_HEADER } from
 import { useWechatConnectionTracker } from "./wechat-connection-tracker";
 import { useLocale } from "./locale";
 import { localizedPath } from "../shared/i18n";
+import { BUILTIN_CHANNEL_ID } from "../shared/credits";
+import { proCopy } from "../shared/i18n/pro";
 import { dashboardCopy } from "../shared/i18n/dashboard";
 import { LanguageSwitcher } from "./language-switcher";
 type AppState = {
@@ -46,10 +49,23 @@ export function AppProvider({
   request?: typeof api;
   children: ReactNode;
 }) {
-  const [data, setData] = useState<Snapshot | null>(null);
+  const [snapshot, setData] = useState<Snapshot | null>(null);
   const [accountChanged, setAccountChanged] = useState(false);
   const { locale } = useLocale();
   const copy = dashboardCopy[locale].shell;
+  // Only relabel the virtual provider. Personal channels can have the same display name.
+  const data = useMemo(() => {
+    if (!snapshot || snapshot.plan !== "pro") return snapshot;
+    const channelName = proCopy[locale].channel;
+    const session = snapshot.currentSession;
+    return {
+      ...snapshot,
+      assistants: snapshot.assistants.map((model) =>
+        model.channelId === BUILTIN_CHANNEL_ID ? { ...model, channelName } : model,
+      ),
+      currentSession: session?.channelId === BUILTIN_CHANNEL_ID ? { ...session, channelName } : session,
+    };
+  }, [snapshot, locale]);
   useWechatConnectionTracker(data);
   const [isAdmin, setIsAdmin] = useState(false);
   const { data: session, refetch: refreshSession, requireSignIn } = useAuth();

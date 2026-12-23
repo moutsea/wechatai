@@ -415,6 +415,9 @@ export default {
         expires: Number.MAX_SAFE_INTEGER,
       });
       await source.seedComparison();
+      // Upgrade an existing Plus account so the two deadlines must stay distinct
+      // through the actual Worker export, Go import and admin RPC.
+      await source.applyPayment({ kind: "pro", id: "fixture-pro-year", months: 12 });
     }
     const command = (method, principal = { scope: "migration" }, params = []) =>
       callBackend(

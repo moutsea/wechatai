@@ -239,7 +239,7 @@ import { invokeImageGeneration } from "./plugins/image-generation";
 import { pluginNotificationText } from "./plugins/notifications";
 import { assetDownload, missingAsset, validAssetId } from "./asset-download";
 import { MediaStore, MEDIA_TTL_MS, type OutputAsset } from "./media";
-import { WECHAT_REPLY_WINDOW_MS, WECHAT_WINDOW_NUDGE_MS } from "../shared/wechat-readiness";
+import { expiredProSession, WECHAT_REPLY_WINDOW_MS, WECHAT_WINDOW_NUDGE_MS } from "../shared/wechat-readiness";
 import {
   imageGenerationInputSchema,
   type ImageGenerationPlugin,
@@ -3618,6 +3618,29 @@ export class PersonalAccount extends DurableObject<Env> {
     } else if (this.plan() === "plus") this.wallet.daily(this.planGrants().plus);
     else this.grantFreeAllowance();
   }
+  private requireCreditBalance() {
+    this.refreshWallet();
+    if (this.wallet.balance() > 0) return;
+    const message = this.plan() === "free"
+      ? "Credits 余额不足，请开通 Plus 或购买加油包。"
+      : "Credits 余额不足。";
+    throw new AppError("insufficient_credits", message, 402);
+  }
+  private wechatCreditFailure(reason: string) {
+    const term = this.proTerm();
+    if (!term) {
+      const url = new URL("/app/billing", publicSiteUrl(this.env));
+      return `${reason}\n\n[查看会员与 credits](${url})\n\n本次未扣除 credits。`;
+    }
+    // A queued Plus plan extends planUntil, but never grants credits during Pro.
+    const end = beijingTime(term.end) + "（北京时间）";
+    const schedule =
+      term.end < this.membershipEnd()
+        ? `下一期 Pro 额度将于 ${end}发放。`
+        : `Pro 将于 ${end}到期，提前续费后下一期额度从该时刻起生效。`;
+    const url = new URL("/app" + TOPUP_PATH, publicSiteUrl(this.env));
+    return `${reason}本次未扣除 credits。\n${schedule}\n\n立即补充额度，请购买 credits 加油包\n${url}`;
+  }
   private claimTopupReminder() {
     const { day } = dayWindow();
     if (this.getSetting("topupReminderDay", "") === day) return false;
@@ -4972,15 +4995,7 @@ export class PersonalAccount extends DurableObject<Env> {
     // Validate the saved limits even when a test uses a smaller temporary output.
     // Legacy invalid configurations must fail before context preparation or billing.
     assertModelContext(a);
-    this.refreshWallet();
-    if (this.wallet.balance() <= 0)
-      throw new AppError(
-        "insufficient_credits",
-        this.proTerm()
-          ? "Credits 余额不足，请充值或等待下个会员周期。"
-          : "Credits 余额不足，请前往“会员与 credits”开通 Plus 或购买加油包",
-        402,
-      );
+    this.requireCreditBalance();
     const cap = a.maxCredits > 0 ? Math.floor(a.maxCredits * 1000) : Number.MAX_SAFE_INTEGER;
     let summaryCalls = 0;
     let omitted = recovery?.omitted ?? false;
@@ -5447,13 +5462,7 @@ export class PersonalAccount extends DurableObject<Env> {
         "AI 生图当前只支持文字描述，请先用 /cancel 清空附件",
         422,
       );
-    this.refreshWallet();
-    if (this.wallet.balance() <= 0)
-      throw new AppError(
-        "insufficient_credits",
-        "Credits 余额不足，请前往“会员与 credits”开通 Plus 或购买加油包",
-        402,
-      );
+    this.requireCreditBalance();
     const originalStart = session?.contextStart;
     const checkpoint = () => {
       this.plugin(plugin.id, true);
@@ -6304,6 +6313,14 @@ export class PersonalAccount extends DurableObject<Env> {
           ? `@${handle} 只用于单次调用，请在后面加上问题。\n\n如需默认使用此插件，发送 /use ${plugin.shortcut}；发送 /exit 退出。`
           : `请发送 @${handle} 问题 进行单次对话。切换默认模型请用 /wx models 和 /wx model 编号。`;
     }
+    // Do not silently switch an expired conversation to a separately billed API.
+    // Explicit commands and one-off mentions remain available for recovery.
+    if (!once && expiredProSession(this.proTerm() ? "pro" : this.plan(), currentSession))
+      throw new AppError(
+        "pro_required",
+        "Pro 已到期，当前会话已暂停。请续费 Pro，或发送 /wx channels 选择自备模型。自备模型的 API 费用由服务商收取。",
+        403,
+      );
     // Reject new work before even creating a session for a first @mention.
     if (messagePlugin?.pluginId === "wechatai/grok") {
       requireGrokDispatcher(this.env, this.ctx.id.toString());
@@ -6877,10 +6894,8 @@ export class PersonalAccount extends DurableObject<Env> {
                 error instanceof AppError
                   ? error.message
                   : "处理失败，本次未扣除 credits。请稍后重新发送。";
-              if (
-                error instanceof AppError &&
-                ["connection_paused", "plugin_limit", "insufficient_credits"].includes(error.code)
-              )
+              if (code === "insufficient_credits") reply = this.wechatCreditFailure(reply);
+              else if (code === "connection_paused" || code === "plugin_limit")
                 reply += `\n\n[查看会员 / 续费 Plus](${new URL("/app/billing", publicSiteUrl(this.env))})\n\n本次未扣除 credits。`;
             } finally {
               console.info(

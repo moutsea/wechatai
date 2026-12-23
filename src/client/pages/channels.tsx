@@ -1,3 +1,5 @@
+import { proCopy } from "../../shared/i18n/pro";
+import { expiredProSession } from "../../shared/wechat-readiness";
 import { workspaceCredits, workspaceError, workspaceLabel } from "../workspace-copy";
 import { useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/channels-page";
@@ -5,7 +7,7 @@ import { copy as koCopy } from "../../shared/i18n/ko/copy/channels-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
-import { formatCopy } from "../../shared/i18n/dashboard";
+import { dashboardCopy, formatCopy } from "../../shared/i18n/dashboard";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -17,6 +19,7 @@ import {
   Check,
   LoaderCircle,
   Network,
+  Sparkles,
   Download,
 } from "lucide-react";
 import { useApp } from "../context";
@@ -48,9 +51,9 @@ import {
   MAX_OUTPUT_TOKENS,
   modelInputBudget,
 } from "../../shared/context";
-import { TOKENS_PER_CREDIT, OUTPUT_TOKEN_WEIGHT } from "../../shared/credits";
+import { BUILTIN_CHAT_ID, BUILTIN_CHAT_NAME, TOKENS_PER_CREDIT, OUTPUT_TOKEN_WEIGHT } from "../../shared/credits";
 import { modelKind, modelKindLabels, type ModelKind } from "../../shared/model-kind";
-import { BUILTIN_CHAT_ID } from "../../shared/credits";
+import { proImageCopy, usesBuiltInChat } from "../membership";
 import { isChatModel, modelProtocolIssue } from "../../shared/model-compatibility";
 import { KimiseekBalance, KimiseekConnectError, useKimiseekConnect } from "./kimiseek-connect";
 import { conflictingShortcuts } from "../../shared/shortcut-conflicts";
@@ -292,6 +295,22 @@ export function Channels() {
       setBusy("");
     }
   };
+  const pro = data.plan === "pro";
+  const copy = proCopy[locale];
+  const dashboard = dashboardCopy[locale].dashboard;
+  const current = usesBuiltInChat(data);
+  const connected = data.connection.status === "connected";
+  const image = proImageCopy(locale, data.imageShortcut);
+  const addChannel = (
+    <button
+      className={pro ? "text-button" : "button"}
+      onClick={() => openChannel("new")}
+      disabled={Boolean(busy)}
+    >
+      <Plus size={16} />
+      {pro ? copy.addChannel : pageCopy["添加渠道"]}
+    </button>
+  );
   return (
     <div className="page-enter">
       {data.connections.length > 1 && (
@@ -307,43 +326,52 @@ export function Channels() {
       <PageHead
         eyebrow="YOUR CONNECTIONS"
         title={pageCopy["渠道与模型"]}
-        description={formatCopy(pageCopy["{value0} / {value1} 个渠道 · {value2} 个模型"], {
-          value0: data.channels.length,
-          value1: data.limits.channels,
-          value2: data.assistants.length,
-        })}
-        action={
-          <button className="button" onClick={() => openChannel("new")} disabled={Boolean(busy)}>
-            <Plus size={17} />
-            {pageCopy["添加渠道"]}
-          </button>
+        description={
+          pro && !data.channels.length
+            ? copy.chat
+            : formatCopy(pageCopy["{value0} / {value1} 个渠道 · {value2} 个模型"], {
+                value0: data.channels.length,
+                value1: data.limits.channels,
+                value2: data.assistants.filter((model) => model.id !== BUILTIN_CHAT_ID).length,
+              })
         }
+        action={!pro || data.channels.length ? addChannel : null}
       />
-      {data.plan === "pro" && (
-        <div className="simple-note">
-          <strong>微伴内置 · DeepSeek Flash</strong>
-          <p>
-            无需配置 API Key。内置模型与自备模型共用 credits，发送「@{data.imageShortcut}{" "}
-            画面描述」即可生图。
-          </p>
-          {data.currentSession?.assistantId === BUILTIN_CHAT_ID &&
-          !data.currentSession.pluginInstanceId ? (
-            <span className="tag green">当前模型</span>
-          ) : data.connections.length ? (
-            <button
-              type="button"
-              className="button secondary"
-              disabled={!!busy}
-              onClick={() => void action("model", BUILTIN_CHAT_ID, "activate")}
-            >
-              切换到内置模型
-            </button>
-          ) : (
-            <Link className="text-link" to={`${base}/wechat`}>
-              扫码连接微信
+      {expiredProSession(data.plan, data.currentSession) && (
+        <div className="simple-note" role="status">{copy.expiry}</div>
+      )}
+      {pro && (
+        <section className="panel builtin-channel" aria-label={copy.channel}>
+          <div className="channel-card-header">
+            <span className="assistant-icon sage"><Sparkles size={22} /></span>
+            <div className="channel-card-identity">
+              <h2>{BUILTIN_CHAT_NAME}</h2>
+              <p>{copy.channel} · Pro</p>
+            </div>
+            <span className="tag green">
+              <Check size={14} />
+              {current && connected ? dashboard.currentModel : copy.ready}
+            </span>
+          </div>
+          {!current && <p>{copy.existing}</p>}
+          <p>{image.command} {image.price}</p>
+          <div className="builtin-channel-actions">
+            {!current && data.connections.length > 0 && (
+              <button
+                type="button"
+                className="button"
+                disabled={!!busy}
+                onClick={() => void action("model", BUILTIN_CHAT_ID, "activate")}
+              >
+                {copy.switchModel}
+              </button>
+            )}
+            <Link className={connected ? "text-link" : "button"} to={`${base}/wechat`}>
+              {connected ? dashboard.viewConnection : dashboard.setupWechat}
+              <ArrowRight size={16} />
             </Link>
-          )}
-        </div>
+          </div>
+        </section>
       )}
       {kimiseek.pendingUrl && (
         <p className="simple-note" role="status">
@@ -605,6 +633,8 @@ export function Channels() {
             );
           })}
         </div>
+      ) : pro ? (
+        addChannel
       ) : (
         <div className="panel">
           <Empty

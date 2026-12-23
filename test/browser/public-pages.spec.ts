@@ -418,7 +418,7 @@ for (const { path } of localePageGroups.flat()) {
 
 const portuguesePages: Record<string, string> = {
   "/pt": "Leve sua IA para o WeChat",
-  "/pt/pricing": "Comece grátis e faça upgrade para o Plus quando precisar",
+  "/pt/pricing": "Comece grátis e escolha Plus ou Pro",
   "/pt/wechat-ai": "WeChat AI: leve seu próprio modelo para o chat do WeChat",
   "/pt/wechat-bot": "Como criar um bot para WeChat: escolha a rota certa primeiro",
   "/pt/wechat-deepseek": "Quer usar DeepSeek no WeChat? Comece aqui",
@@ -581,7 +581,7 @@ for (const [path, fragment, heading] of [
   });
 }
 
-const englishPricingHeading = "Start free, upgrade to Plus when you need more";
+const englishPricingHeading = "Start free, upgrade to Plus or Pro";
 
 test("keeps the selected annual plan when switching Portuguese pricing to English", async ({
   page,
@@ -2371,10 +2371,7 @@ test("keeps signed-in account controls English on both marketing pages", async (
   }
 });
 
-test("takes a paid Pro buyer with no channels from checkout to the WeChat QR code", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+async function proBuyerWithoutChannels(page: Page) {
   const snapshot = await createFakeApi()<Snapshot>("/dashboard");
   snapshot.plan = "pro";
   snapshot.channels = [];
@@ -2403,6 +2400,93 @@ test("takes a paid Pro buyer with no channels from checkout to the WeChat QR cod
   });
   await page.route("**/api/auth/get-session*", (route) => route.fulfill({ json: englishBuyer }));
   await page.route("**/api/dashboard", (route) => route.fulfill({ json: snapshot }));
+  return snapshot;
+}
+
+for (const [prefix, optional] of [
+  ["", "添加自备渠道（可选）"],
+  ["/en", "Add your own provider (optional)"],
+  ["/es", "Añadir proveedor propio (opcional)"],
+  ["/pt", "Adicionar provedor próprio (opcional)"],
+  ["/ko", "내 제공업체 추가(선택 사항)"],
+] as const) {
+  test(`Pro works without provider setup across ${prefix || "zh"}/app on mobile`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const snapshot = await proBuyerWithoutChannels(page);
+    // The WeChat alias is an actual command, even on a non-Chinese page.
+    snapshot.imageShortcut = "微伴画图";
+    const app = `${origin}${prefix}/app`;
+    const checkCopy = async (selector: string) => {
+      const text = await page.locator(selector).allInnerTexts();
+      expect(text.length).toBeGreaterThan(0);
+      if (prefix) expect(text.join(" ").replaceAll("@微伴画图", "")).not.toMatch(/\p{Script=Han}/u);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    };
+    await page.goto(app);
+    await expect(page.locator(".welcome-banner")).toContainText("@微伴画图");
+    await expect(page.locator('.dashboard a[href*="channels?new"]')).toHaveCount(0);
+    await checkCopy(".dashboard-actions, .welcome-banner, .compact-assistant.builtin");
+    await page.locator(".compact-assistant.builtin").click();
+    await expect(page).toHaveURL(app + "/channels");
+    const card = page.locator(".builtin-channel");
+    await expect(card).toContainText("DeepSeek Flash");
+    await expect(card).toContainText("@微伴画图");
+    await expect(page.locator(".page-head .button, .empty")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: optional })).toBeVisible();
+    await checkCopy(".builtin-channel, .page-head");
+    await page.screenshot({ path: testInfo.outputPath("channels.png"), fullPage: true, animations: "disabled" });
+    await card.getByRole("link").click();
+    await expect(page).toHaveURL(app + "/wechat");
+    await expect(page.locator(".wechat-link-limit-note").first()).toContainText("@微伴画图");
+    await checkCopy(".wechat-link-limit-note, .guide-step, .binding-details");
+    await page.goto(app + "/plugins");
+    const image = page.locator(".plugin-entry").filter({ hasText: "@微伴画图" });
+    await expect(image.locator(".plugin-status.configured")).toBeVisible();
+    await expect(image.locator(".plugin-entry-tags")).toContainText("200");
+    await expect(image.getByRole("link")).toHaveAttribute("href", prefix + "/app/wechat");
+    await checkCopy(".plugin-entry:has-text('@微伴画图')");
+  });
+}
+
+test("upgrading preserves an existing chat until the owner switches the selected link", async ({ page }) => {
+  const snapshot = await proBuyerWithoutChannels(page);
+  const own = await createFakeApi()<Snapshot>("/dashboard");
+  snapshot.channels = own.channels;
+  snapshot.assistants.push(...own.assistants);
+  snapshot.currentSession = own.currentSession;
+  snapshot.defaultModelId = own.currentSession!.assistantId;
+  snapshot.connections = own.connections;
+  snapshot.connection = { status: "connected" };
+  const switches: string[] = [];
+  await page.route(`**/api/models/${BUILTIN_CHAT_ID}/activate`, (route) => {
+    switches.push(route.request().postDataJSON().connectionId);
+    snapshot.defaultModelId = BUILTIN_CHAT_ID;
+    snapshot.currentSession = {
+      ...snapshot.currentSession!,
+      channelId: BUILTIN_CHANNEL_ID,
+      channelName: "微伴内置",
+      assistantId: BUILTIN_CHAT_ID,
+      assistantName: "DeepSeek Flash",
+    };
+    return route.fulfill({ json: {} });
+  });
+  await page.goto(`${origin}/en/app/channels`);
+  const card = page.locator(".builtin-channel");
+  await expect(card).toContainText("/wx channels");
+  expect(switches).toEqual([]);
+  await card.getByRole("button", { name: "Switch to built-in chat" }).click();
+  await expect(card).toContainText("Active model");
+  expect(switches).toEqual([snapshot.selectedConnectionId]);
+  await card.getByRole("link").click();
+  await expect(page.locator(".binding-details")).toContainText("Wechatai built-in");
+  await expect(page.locator(".wechat-link-limit-note").first()).toContainText("Open WeChat");
+});
+
+test("takes a paid Pro buyer with no channels from checkout to the WeChat QR code", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const snapshot = await proBuyerWithoutChannels(page);
   await page.route("**/api/billing/checkout-status?*", (route) =>
     route.fulfill({ json: { status: "paid", kind: "pro", credits: 0 } }),
   );
@@ -2481,9 +2565,7 @@ test("serves the English homepage and pricing page without Chinese page copy", a
   );
 
   await page.goto(`${origin}/en/pricing`);
-  await expect(page.locator("h1")).toHaveText(
-    "Start free, upgrade to Plus when you need more",
-  );
+  await expect(page.locator("h1")).toHaveText(englishPricingHeading);
   await expect(page.locator(".plan h3")).toHaveText(["Free", "Plus", "Pro"]);
   await expect(page.locator(".plan-plus .plan-price-unit")).toHaveText("/ year");
   await expect(page.locator('.seopage-related a[href="/en/wechat-muse"]')).toContainText(
@@ -2788,7 +2870,7 @@ test("serves the Korean homepage and pricing page without Chinese page copy", as
   await expect(page.locator("html")).toHaveAttribute("lang", "ko-KR");
   await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute("content", "ko_KR");
   await expect(page.locator("h1")).toHaveText(
-    "무료로 시작하고 필요할 때 Plus로 업그레이드하세요",
+    "무료로 시작하고 Plus 또는 Pro로 업그레이드하세요",
   );
   await expect(page.locator(".plan h3")).toHaveText(["무료", "Plus", "Pro"]);
   await expect(page.locator(".plan-plus .plan-price-unit")).toHaveText("/ 년");

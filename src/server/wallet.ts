@@ -1,9 +1,5 @@
 import { AppError } from "./config";
-import { TOKENS_PER_CREDIT, OUTPUT_TOKEN_WEIGHT } from "../shared/credits";
-// Wallet balances retain their existing scale: 1 credit = 1,000 integer units.
-// Only new usage changes rate; round up once to the nearest 0.001 credit.
-export const creditUnits = (input: number, output: number) =>
-  Math.ceil(((input + output * OUTPUT_TOKEN_WEIGHT) * 1000) / TOKENS_PER_CREDIT);
+export { creditUnits } from "../shared/credits";
 export function dayWindow(now = Date.now()) {
   const shifted = now + 8 * 3600000;
   const day = new Date(shifted).toISOString().slice(0, 10);
@@ -172,7 +168,7 @@ export class Wallet {
       if (this.balance() < extra)
         throw new AppError(
           "insufficient_credits",
-          "Credits 余额不足，请充值或等待下个会员周期。",
+          "Credits 余额不足，无法完成本次请求。",
           402,
         );
       const allocations = [...JSON.parse(previous?.allocations ?? "[]"), ...this.debit(extra)];

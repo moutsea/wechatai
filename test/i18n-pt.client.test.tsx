@@ -182,10 +182,10 @@ describe("published Brazilian Portuguese pages", () => {
   it("renders Portuguese pricing plans, FAQ, estimator and related links", () => {
     const document = parse("/pt/pricing");
     expect(document.querySelector("h1")?.textContent).toBe(
-      "Comece grátis e faça upgrade para o Plus quando precisar",
+      "Comece grátis e escolha Plus ou Pro",
     );
     expect(document.title).toBe(
-      "Preços: 500 credits grátis no total, Plus ¥9.9/mês | Wechatai",
+      "Preços do Free, Plus e Pro · Chat e imagens com o Pro | Wechatai",
     );
 
     const planTitles = [...document.querySelectorAll(".plan h3")].map((node) => node.textContent);

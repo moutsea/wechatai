@@ -351,6 +351,28 @@ it.each([
   },
 );
 
+it("opens packs from the Pro balance reminder but keeps the payment receipt in view on return", async () => {
+  data.plan = "pro";
+  const scroll = vi.spyOn(HTMLElement.prototype, "scrollIntoView").mockImplementation(() => {});
+  await mount("/app/billing?offer=credits_5000");
+  expect(container.querySelector("#credit-packs")?.hasAttribute("data-route-scroll-target")).toBe(true);
+  expect(scroll).toHaveBeenCalled();
+  expect(container.querySelector(".plan-plus button")?.textContent).toContain("预购 Plus");
+  scroll.mockClear();
+  const original = request.getMockImplementation()!;
+  request.mockImplementation((path: string, options) =>
+    path.startsWith("/billing/checkout-status?")
+      ? Promise.resolve({ status: "paid", kind: "credits", credits: 5000 })
+      : original(path, options),
+  );
+  await mount("/app/billing?checkout=success&offer=credits_5000&session_id=cs_pack");
+  const notice = container.querySelector(".billing-notice.success")!;
+  expect(notice.textContent).toContain("5,000 credits 已到账");
+  expect(notice.querySelector('a[href="/app/wechat"]')).toBeNull();
+  expect(container.querySelector("#credit-packs")?.hasAttribute("data-route-scroll-target")).toBe(false);
+  expect(scroll).not.toHaveBeenCalled();
+});
+
 it.each([
   ["credits_5000", "9.90"],
   ["credits_20000", "29.00"],

@@ -170,7 +170,7 @@ describe("published Japanese pages", () => {
     expect(document.querySelector("h1")?.textContent).toBe(
       "無料で始めて、必要に応じて Plus または Pro へ",
     );
-    expect(document.title).toContain("料金：初回のみ 500 クレジット無料");
+    expect(document.title).toContain("無料プラン、Plus、Pro の料金比較");
     expect(document.documentElement.lang).toBe("ja-JP");
     expect(document.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe(
       `${SITE_URL}/ja/pricing`,

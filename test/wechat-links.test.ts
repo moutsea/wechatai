@@ -96,13 +96,13 @@ function network() {
       }
       if (target.hostname === "cloudflare-dns.com")
         return Response.json({ Answer: [{ type: 1, data: "1.1.1.1" }] });
-      if (target.hostname === "llm.example.com") {
+      if (target.hostname === "llm.example.com" || target.hostname === "api.costper1m.com") {
         const body = (await request.json()) as { model: string; messages: { content: string }[] };
         modelInputs.push(JSON.stringify(body.messages));
         modelIds.push(body.model);
         return Response.json({
           choices: [{ message: { content: `回答：${body.messages.at(-1)?.content}` } }],
-          usage: { prompt_tokens: 100, completion_tokens: 10 },
+          usage: { prompt_tokens: 100, completion_tokens: 10, prompt_cache_hit_tokens: 0 },
         });
       }
       throw new Error("Unexpected test endpoint");
@@ -159,6 +159,79 @@ afterEach(async () => {
       await state.storage.deleteAlarm();
     });
   vi.unstubAllGlobals();
+});
+
+describe("Pro WeChat credits and model selection", () => {
+  it("directs exhausted Pro users to packs, preserves the reply on retry and resumes after a top-up", async () => {
+    const net = network();
+    const s = account();
+    await s.applyPayment({ id: "pro", kind: "pro", months: 1 });
+    const id = await create(s, "日常");
+    await api(s, "wechat.bind", { id });
+    await cycles(s, 1);
+    await skipWelcome(s, id);
+    await runInDurableObject(s, (_, state) => {
+      state.storage.sql.exec("UPDATE credit_buckets SET remaining=0");
+    });
+    const deliver = async (index: number, text: string) => {
+      net.queues.set("token-1", [msg(1, text, index)]);
+      await cycles(s, 2);
+      return net.sends.at(-1)!.text;
+    };
+    net.control.failedSends = 1;
+    const first = await deliver(1, "你好");
+    expect(first).toContain("提前续费");
+    expect(net.sends).toHaveLength(2);
+    expect(net.sends[1]).toEqual(net.sends[0]);
+    await s.applyPayment({ id: "plus", kind: "membership", months: 1 });
+    const image = await deliver(2, "@画图 一只猫");
+    expect(image).toContain("提前续费");
+    await s.applyPayment({ id: "renew", kind: "pro", months: 1 });
+    const renewed = await deliver(3, "你好");
+    expect(renewed).toContain("下一期 Pro 额度将于");
+    for (const reply of [first, image, renewed]) {
+      expect(reply).not.toContain("Plus");
+      expect(reply).toContain("本次未扣除 credits");
+      expect(reply).toContain("北京时间");
+      expect(reply).toContain("加油包");
+      expect(reply).toContain("/app/billing?offer=credits_5000");
+    }
+    expect(net.modelInputs).toHaveLength(0);
+    expect((await s.snapshot()).wallet.balance).toBe(0);
+    await s.applyPayment({ id: "pack", kind: "purchase", units: 5000000, expires: Number.MAX_SAFE_INTEGER });
+    expect(await deliver(4, "你好")).toBe("回答：你好");
+    expect((await s.snapshot()).wallet.balance).toBe(4999.44);
+    expect(net.modelInputs).toHaveLength(1);
+  });
+
+  it.each(["free", "plus"] as const)("keeps %s users on hold until they explicitly switch models", async (plan) => {
+    const net = network();
+    const s = account();
+    await s.applyPayment({ id: "pro", kind: "pro", months: 1 });
+    const id = await create(s, "日常");
+    await send(s, id, "你好");
+    const owned = plan === "plus" ? await model(s) : undefined;
+    await runInDurableObject(s, (_, state) => {
+      state.storage.sql.exec("UPDATE settings SET value='[]' WHERE key='proTerms'");
+      state.storage.sql.exec("UPDATE settings SET value=? WHERE key='planUntil'",
+        JSON.stringify(plan === "plus" ? Date.now() + 86400000 : 0));
+      state.storage.sql.exec("UPDATE credit_buckets SET expires=1 WHERE kind='subscription'");
+    });
+    const choice = owned ?? await model(s);
+    const snapshot = await s.snapshot();
+    expect(snapshot.plan).toBe(plan);
+    expect(snapshot.defaultModelId).toBe(choice);
+    expect(chatSetupIssue(snapshot)?.code).toBe("pro_session_expired");
+    await expect(send(s, id, "继续")).rejects.toThrow("/wx channels");
+    expect(net.modelInputs).toHaveLength(1);
+    await send(s, id, "/wx channels");
+    await send(s, id, "/wx channel 1");
+    const switched = await s.snapshot();
+    expect(switched.currentSession?.assistantId).toBe(choice);
+    expect(chatSetupIssue(switched)).toBeNull();
+    expect(await send(s, id, "继续")).toBe("回答：继续");
+    expect(net.modelIds.at(-1)).toBe("test-model");
+  });
 });
 
 describe("WeChat sessions on demand", () => {

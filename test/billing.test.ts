@@ -879,6 +879,49 @@ describe("isolated Stripe fulfillment", () => {
     expect(second.planUntil).toBe(first.planUntil);
     expect(second.wallet.balance).toBe(first.wallet.balance);
   });
+  it("reconciles Pro once when the account committed before the order write failed", async () => {
+    const o = await seed("pro_yearly");
+    await env.DB.prepare(
+      "UPDATE billing_order SET checkout_mode='payment', membership_months=12 WHERE id=?",
+    )
+      .bind(o.id)
+      .run();
+    const session = paidSession(o);
+    const account = env.ACCOUNTS.getByName(o.userId);
+    vi.mocked(fetch).mockImplementation(async (url) =>
+      Response.json(String(url).includes("line_items") ? items(o) : session),
+    );
+    // The account and the order live in separate databases. Fail only the second commit.
+    await env.DB.prepare(
+      `CREATE TRIGGER interrupt_payment BEFORE UPDATE OF status ON billing_order
+       WHEN NEW.status='paid' BEGIN SELECT RAISE(ABORT, 'interrupted payment'); END`,
+    ).run();
+    try {
+      await expect(send("checkout.session.completed", session)).rejects.toThrow(
+        /interrupted payment/,
+      );
+    } finally {
+      await env.DB.prepare("DROP TRIGGER interrupt_payment").run();
+    }
+    const orderStatus = () =>
+      env.DB.prepare("SELECT status FROM billing_order WHERE id=?").bind(o.id).first("status");
+    expect(await orderStatus()).toBe("open");
+    const activated = await account.snapshot();
+    expect(activated.plan).toBe("pro");
+    expect(activated.wallet.subscription).toBe(50000);
+    const [result] = await Promise.all([
+      checkoutStatus(testEnv, o.userId, o.session),
+      send("checkout.session.completed", session),
+      send("checkout.session.async_payment_succeeded", session),
+    ]);
+    expect(result).toMatchObject({ status: "paid", kind: "pro" });
+    await send("checkout.session.async_payment_failed", session);
+    expect(await orderStatus()).toBe("paid");
+    const recovered = await account.snapshot();
+    expect(recovered.planUntil).toBe(activated.planUntil);
+    expect(recovered.wallet).toEqual(activated.wallet);
+    expect(recovered.ledger.filter((entry) => entry.kind === "subscription")).toHaveLength(1);
+  });
   it("rejects a migrated Pro buyer before contacting Stripe", async () => {
     const o = await seed("pro_monthly");
     await env.DB.prepare("INSERT INTO account_backend_routes VALUES (?, ?, 'go', 1)")
@@ -1213,21 +1256,23 @@ describe("localized billing returns", () => {
     let portalBody: URLSearchParams | undefined;
     vi.mocked(fetch).mockImplementation(async (url, init) => {
       const path = new URL(String(url)).pathname;
-      if (path.includes("/prices/"))
+      if (path.includes("/prices/")) {
+        const offer = BILLING_OFFERS.find((item) => path.endsWith("/price_" + item.id))!;
         return Response.json({
-          id: `price_${order.offer.id}`,
+          id: `price_${offer.id}`,
           active: true,
           livemode: false,
           currency: "cny",
-          unit_amount: order.offer.amount,
+          unit_amount: offer.amount,
           type: "one_time",
-          metadata: { service: "wechatai", environment: "test", offerId: order.offer.id },
+          metadata: { service: "wechatai", environment: "test", offerId: offer.id },
           product: {
-            id: "prod_plus",
+            id: `prod_${offer.kind}`,
             active: true,
             metadata: { service: "wechatai", environment: "test" },
           },
         });
+      }
       if (path.includes("/customers/"))
         return Response.json({
           id: order.customer,
@@ -1254,6 +1299,7 @@ describe("localized billing returns", () => {
       if (path.startsWith("/v1/checkout/sessions/")) {
         const session = [...sessions.values()].find((item) => item.id === path.split("/")[4]);
         if (!session) throw new Error(`Unknown session ${path}`);
+        if (path.endsWith("/line_items")) return Response.json(items(order));
         if (path.endsWith("/expire")) {
           session.status = "expired";
           expired.push(session.id);
@@ -1304,6 +1350,46 @@ describe("localized billing returns", () => {
     );
     await portal(testEnv, fixture.user, intent);
     expect(fixture.portalBody().get("return_url")).toBe(`${env.APP_URL}${expectedPath}`);
+  });
+
+  it.each([
+    ["plus_monthly", "pro_yearly"],
+    ["pro_yearly", "plus_monthly"],
+    ["pro_monthly", "pro_yearly"],
+  ] as const)("recovers lost %s before switching to %s", async (first, next) => {
+    const f = await setup();
+    f.loseResponse(true);
+    await expect(checkout(testEnv, f.user, first)).rejects.toThrow();
+    f.loseResponse(false);
+    const result = await checkout(testEnv, f.user, next);
+    expect(result.url).toBe("https://checkout.stripe.com/localized_1");
+    expect(f.sessions.size).toBe(2);
+    expect(f.expired).toEqual([`cs_${f.order.id}_0`]);
+    expect(f.requests.at(-2)).toEqual(f.requests[0]);
+    expect(f.requests.at(-1)!.key).not.toBe(f.requests[0].key);
+    expect(new URLSearchParams(f.requests.at(-1)!.body).get("line_items[0][price]")).toBe(
+      "price_" + next,
+    );
+    expect(await checkout(testEnv, f.user, next)).toEqual(result);
+    expect(f.sessions.size).toBe(2);
+  });
+
+  it("fulfills a recovered paid order without creating another checkout", async () => {
+    const f = await setup();
+    f.loseResponse(true);
+    await expect(checkout(testEnv, f.user, "plus_monthly")).rejects.toThrow();
+    f.loseResponse(false);
+    const session = [...f.sessions.values()][0];
+    const id = new URLSearchParams(f.requests[0].body).get("client_reference_id")!;
+    Object.assign(session, paidSession({ ...f.order, id, session: session.id }), { mode: "payment" });
+    await expect(checkout(testEnv, f.user, "pro_monthly")).rejects.toMatchObject({
+      code: "payment_processing",
+    });
+    expect(f.sessions.size).toBe(1);
+    expect(f.expired).toHaveLength(0);
+    expect((await env.ACCOUNTS.getByName(f.user.id).snapshot()).plan).toBe("plus");
+    expect(await env.DB.prepare("SELECT status, pending_key FROM billing_order WHERE id=?")
+      .bind(id).first()).toEqual({ status: "paid", pending_key: null });
   });
 
   it("reuses Korean sessions and replaces an open session when the return language changes", async () => {

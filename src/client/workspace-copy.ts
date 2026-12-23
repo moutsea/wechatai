@@ -3,6 +3,7 @@ import { workspaceCopy as ptCopy } from "../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../shared/i18n/es/copy/workspace";
 import { workspaceCopy as enCopy } from "../shared/i18n/en/copy/workspace";
 import { IMAGE_CREDITS } from "../shared/credits";
+import { proCopy } from "../shared/i18n/pro";
 import {
   CLOUD_AGENT_COST_NOTE,
   IMAGE_CREDIT_COST_NOTE,
@@ -81,6 +82,7 @@ export function workspaceError(error: unknown, locale: Locale): string {
       ? (error as { message?: string; code?: string; status?: number })
       : { message: typeof error === "string" ? error : undefined };
   const message = detail.message ?? "";
+  if (detail.code === "pro_session_expired") return proCopy[locale].expiry;
   if (detail.code === "insufficient_credits")
     return dashboardCopy[locale].dashboard.insufficientCredits;
   if ((locale === "es" || locale === "en") && typeof error === "object" && error !== null &&
@@ -123,6 +125,17 @@ const ledgerNotes = new Set([
 ]);
 
 export function ledgerNote(locale: Locale, note: string): string {
+  const managed = /^内置服务消耗 (\d+(?:\.\d+)?) credits$/.exec(note);
+  if (managed)
+    return formatCopy(proCopy[locale].usage, { amount: formatCredits(Number(managed[1]), locale, 3) });
+  const monthly = /^Pro 每月赠送(?:；抵扣欠额 (\d+(?:\.\d+)?) credits)?$/.exec(note);
+  if (monthly) {
+    const copy = dashboardCopy[locale].dashboard;
+    const grant = "Pro · " + proCopy[locale].grant;
+    return monthly[1]
+      ? grant + formatCopy(copy.debtRepaid, { amount: formatCredits(Number(monthly[1]), locale, 3) })
+      : grant;
+  }
   const freeGrant = /^免费版一次性赠额(?:；抵扣欠额 (\d+(?:\.\d+)?) credits)?$/.exec(note);
   if (freeGrant) {
     const copy = dashboardCopy[locale].dashboard;

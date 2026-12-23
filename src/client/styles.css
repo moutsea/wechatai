@@ -3150,7 +3150,20 @@ code {
   }
   .dashboard-greeting {
     align-items: flex-start;
-    gap: 10px;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .dashboard-greeting > div:first-child {
+    flex: 1 1 15rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .dashboard-actions {
+    max-width: 100%;
+  }
+  .dashboard-actions .button {
+    white-space: normal;
+    text-align: center;
   }
   .dashboard-greeting > .button {
     font-size: var(--text-sm);
@@ -3881,6 +3894,40 @@ code {
 .auth-provider-notice {
   font-size: var(--text-sm) !important;
 }
+.builtin-channel {
+  padding: clamp(18px, 3vw, 26px);
+  margin-bottom: 20px;
+  border-color: var(--green);
+}
+.builtin-channel .channel-card-header,
+.builtin-channel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.builtin-channel .channel-card-identity {
+  flex-basis: 145px;
+}
+.builtin-channel > p {
+  margin: 14px 0 0;
+  max-width: 68ch;
+  line-height: 1.7;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.builtin-channel-actions {
+  margin-top: 18px;
+}
+.builtin-channel-actions .button {
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.compact-assistant.builtin > div {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .channel-card-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -4172,6 +4219,11 @@ code {
   color: var(--green);
   font-size: var(--text-sm);
   cursor: pointer;
+}
+.builtin-credit-rules {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 16px;
+  padding-bottom: 10px;
 }
 .credit-rules .billing-rule {
   margin-top: 14px;
@@ -4568,8 +4620,12 @@ code {
   row-gap: 5px;
 }
 .dashboard-stats .stat-card > p a {
-  display: flex;
-  white-space: nowrap;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.dashboard-stats .stat-card > p a svg {
+  flex: none;
 }
 .membership-stat.is-plus {
   background: var(--sage);

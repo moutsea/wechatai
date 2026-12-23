@@ -1,16 +1,17 @@
 import type { SeoPage } from "../seo-pages";
 import { BILLING_OFFERS } from "../billing-offers";
-import { PLAN_CREDIT_DEFAULTS, TOPUP_PATH } from "../credits";
+import { BUILTIN_IMAGE_CREDITS, IMAGE_CREDITS, PLAN_CREDIT_DEFAULTS, PRO_MONTHLY_CREDITS, TOPUP_PATH } from "../credits";
 import { WECHAT_LINK_LIMITS } from "../wechat-links";
 import { DEFAULT_LOCALE, type Locale } from "../i18n";
 import { pricingCopyFor } from "../i18n/copy";
-import { approxYuan } from "../pricing-copy";
+import { approxYuan, creditExample } from "../pricing-copy";
 
 const monthly = BILLING_OFFERS.find((offer) => offer.id === "plus_monthly")!;
 const yearly = BILLING_OFFERS.find((offer) => offer.id === "plus_yearly")!;
 const monthlyPrice = `¥${monthly.amount / 100}/月`;
 const yearlyPrice = `¥${yearly.amount / 100}/年`;
 
+const example = creditExample("zh-CN");
 const packs = BILLING_OFFERS.filter((offer) => offer.kind === "credits")
   .map((offer) => `¥${offer.amount / 100} / ${offer.credits} credits`)
   .join("、");
@@ -18,7 +19,7 @@ const answer = "开通 Pro，用微信扫码就能聊天、生图。无需 API K
 const introPoints = [
   `免费版：微信文字问答，赠 ${PLAN_CREDIT_DEFAULTS.free} credits`,
   `Plus：附件、插件、${WECHAT_LINK_LIMITS.plus} 个微信连接、网页记录`,
-  "Pro：免配 AI 渠道，每月 50,000 credits",
+  `Pro：免配 AI 渠道，每月 ${PRO_MONTHLY_CREDITS.toLocaleString("zh-CN")} credits`,
   "自备模型与小薇的 API 费用另付服务商",
 ];
 
@@ -45,12 +46,12 @@ export const pricingPage: SeoPage = {
     },
     {
       question: "credits 怎么用？每天的额度会累积吗？",
-      answer: `credits 是平台用量额度。Pro 每月发放 50,000 credits，内置生图每张 200 credits，含提示词。自备模型文字按输入、输出和历史上下文计量，例如一次 1000 输入 tokens、1000 输出 tokens 约消耗 1.8 credits；生成图片每张另计 5 credits，描述文字另计。免费版一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits，未使用余额跨日保留。Plus 每天赠送 ${PLAN_CREDIT_DEFAULTS.plus} credits，当天有效、不累积。服务通知的 Webhook 推送不扣 credits。`,
+      answer: `Pro 每月发放 ${PRO_MONTHLY_CREDITS.toLocaleString('zh-CN')} credits。同一余额按服务计费。以 ${example.input} 个未命中输入和 ${example.output} 个输出为例，Pro 内置聊天消耗 ${example.builtin} credits，自备模型消耗 ${example.own} credits。内置生图每张 ${BUILTIN_IMAGE_CREDITS} credits，含提示词。自备 API 生图每张 ${IMAGE_CREDITS} credits，提示词另计。免费版一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits，未使用余额跨日保留。Plus 每天赠送 ${PLAN_CREDIT_DEFAULTS.plus} credits，当天有效、不累积。服务通知的 Webhook 推送不扣 credits。`,
       guide: { label: "查看完整计费规则", href: "/docs/credits" },
     },
     {
       question: "额度用完了怎么办？",
-      answer: `免费赠额用完后仍可使用邀请奖励。余额耗尽时可开通 Plus 或购买加油包：${packs}。加油包无需 Plus，购买的 credits 长期有效；购买加油包不会解锁 Plus 专属功能。`,
+      answer: `立即补充额度可购买加油包。Pro 用户预购 Plus 不会增加当期额度。可选加油包有 ${packs}。加油包无需 Plus，购买的 credits 长期有效；购买加油包不会解锁 Plus 专属功能。`,
       guide: { label: "查看 credits 加油包", href: "/app" + TOPUP_PATH },
     },
     {

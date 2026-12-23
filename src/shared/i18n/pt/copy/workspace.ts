@@ -685,6 +685,8 @@ const translations = {
   收入: "Receita",
   注册用户: "Usuários cadastrados",
   "今日新增 {value0} 人": "{value0} novos hoje",
+  有效会员: "Membros ativos",
+  "Pro 会员": "Assinantes Pro",
   "Plus 会员": "Assinantes Plus",
   当前会员有效期内: "Dentro da validade da assinatura",
   累计收入: "Receita acumulada",

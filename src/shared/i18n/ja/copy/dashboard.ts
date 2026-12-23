@@ -39,7 +39,7 @@ export const dashboardCopy: DashboardCopy = {
     debtRepaid: " · 未払い分に {amount} クレジット充当",
     legacyDaily: "北京時間の午前0時に失効",
     freeGrantLabel: "無料プランの初回付与",
-    insufficientCredits: "残高がありません。請求ページから Plus の購入またはチャージができます。",
+    insufficientCredits: "クレジットが不足しています。会員・クレジット画面でクレジットパックを購入してください。",
     freeBalance: "無料クレジット残高",
     renew: "メンバーシップを更新",
     upgrade: "メンバーシップをアップグレード",

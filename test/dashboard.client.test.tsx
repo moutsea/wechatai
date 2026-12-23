@@ -96,6 +96,16 @@ it("claims the Free reminder again after Beijing midnight without remounting", a
   expect(state.request).toHaveBeenLastCalledWith("/dashboard/topup-reminder", { method: "POST" });
 });
 
+it("points an expired built-in session at the channel picker without switching it", async () => {
+  state.data!.currentSession!.assistantId = "builtin-flash";
+  state.request.mockResolvedValue(sessions);
+  await render();
+  const banner = container.querySelector(".welcome-banner")!;
+  expect(banner.textContent).toContain("Pro 已到期");
+  expect(banner.querySelector("a")?.getAttribute("href")).toBe("/app/channels");
+  expect(state.data!.currentSession!.assistantId).toBe("builtin-flash");
+});
+
 it("takes new Pro users directly to WeChat without asking for an AI provider", async () => {
   const data = state.data!;
   data.plan = "pro";

@@ -762,6 +762,8 @@ const translations = {
   收入: "Revenue",
   注册用户: "Registered users",
   "今日新增 {value0} 人": "{value0} new today",
+  有效会员: "Active members",
+  "Pro 会员": "Pro members",
   "Plus 会员": "Plus members",
   当前会员有效期内: "With active membership",
   累计收入: "Total revenue",

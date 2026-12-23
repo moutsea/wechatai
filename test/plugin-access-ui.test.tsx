@@ -108,8 +108,11 @@ describe("plugin entitlement controls", () => {
     const html = library();
     expect(html).toContain("前沿顶级生图模型");
     expect(html).toContain("@微伴画图");
-    expect(html).toContain("200 credits / 张");
-    expect(channels()).toContain("微伴内置");
+    expect(html).toContain("每张 200 credits，含提示词");
+    const channelPage = channels();
+    expect(channelPage).toContain("微伴内置");
+    expect(channelPage).toContain("添加自备渠道（可选）");
+    expect(channelPage).not.toContain("填写服务地址和 API Key");
     const editor = renderToStaticMarkup(
       <MemoryRouter>
         <ImagePluginEditor plugin="new" onClose={noop} />

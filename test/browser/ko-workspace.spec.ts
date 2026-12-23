@@ -381,14 +381,16 @@ test("opens the credit pack selector from the mobile dashboard reminder", async 
   try {
     await page.locator(".usage-panel a").click();
     await expect(creditPacks).toBeInViewport();
-    await expect(page.getByRole("button", { name: "구매 옵션을 불러오는 중…" })).toHaveCount(2);
+    await expect(page.getByRole("button", { name: "구매 옵션을 불러오는 중…" })).toHaveCount(3);
     await expect(creditPacks.getByRole("button")).toBeDisabled();
   } finally {
     catalog.resolve();
   }
   await expect(creditPacks.getByRole("radio", { name: /5,000/ })).toBeChecked();
   await expect(creditPacks.getByRole("button", { name: "크레딧 충전" })).toBeEnabled();
-  await expect(page.getByRole("button", { name: "아직 구매할 수 없음" })).toBeDisabled();
+  for (const plan of [".plan-plus", ".plan-pro"]) {
+    await expect(page.locator(plan).getByRole("button", { name: "아직 구매할 수 없음" })).toBeDisabled();
+  }
 });
 
 test("shows a catalog load failure on the mobile billing page", async ({ page }) => {
@@ -541,10 +543,12 @@ for (const width of [1280, 390]) {
         return route.fulfill({ json: { status: "paid", kind: "plus", credits: 0 } });
       });
       await page.goto(origin + "/ko/app/plugins?plugin=wechatai%2Fcloud-agent&action=create");
-      await expect(page.locator(".plugin-upgrade-plan h3")).toHaveText([
-        "Plus 월간 결제",
-        "Plus 연간 결제",
-      ]);
+      const dialog = page.getByRole("dialog");
+      await expect(dialog.getByRole("article", { name: "Plus 연간" })).toBeVisible();
+      await expect(dialog.getByRole("article", { name: "Pro 연간" })).toBeVisible();
+      await dialog.getByRole("button", { name: "월간", exact: true }).click();
+      await expect(dialog.getByRole("article", { name: "Plus 월간" })).toBeVisible();
+      await expect(dialog.getByRole("article", { name: "Pro 월간" })).toBeVisible();
       await koreanUi(page);
       await page.getByRole("button", { name: "월간 Plus 가입", exact: true }).click();
       await page.waitForURL("https://checkout.stripe.com/**");

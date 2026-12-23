@@ -1,5 +1,3 @@
-import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { productionOrigin } from "./site-origin.mjs";
 
 export async function verifyHttpsRedirects(origin) {
@@ -23,7 +21,7 @@ export async function verifyHttpsRedirects(origin) {
   console.log("HTTPS redirects verified for homepage, registration, login and API.");
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   try {
     await verifyHttpsRedirects(productionOrigin());
   } catch (error) {

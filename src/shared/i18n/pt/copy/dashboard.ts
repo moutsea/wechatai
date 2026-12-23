@@ -39,7 +39,7 @@ export const dashboardCopy: DashboardCopy = {
     debtRepaid: " · {amount} credits usados para abater a dívida",
     legacyDaily: "Expira à meia-noite no horário de Pequim",
     freeGrantLabel: "Crédito gratuito único",
-    insufficientCredits: "Saldo insuficiente. Acesse a cobrança para assinar o Plus ou recarregar.",
+    insufficientCredits: "Saldo insuficiente. Compre um pacote de créditos na página de cobrança.",
     freeBalance: "Saldo gratuito",
     renew: "Renovar assinatura",
     upgrade: "Mudar de plano",

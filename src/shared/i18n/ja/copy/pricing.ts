@@ -5,8 +5,8 @@
  * CNY and the unit labels say 人民元 so `¥` is never read as Japanese yen.
  */
 import { BILLING_OFFERS } from "../../../billing-offers";
-import { PLAN_CREDIT_DEFAULTS, TOPUP_PATH } from "../../../credits";
-import { approxYuan } from "../../../pricing-copy";
+import { BUILTIN_IMAGE_CREDITS, IMAGE_CREDITS, PLAN_CREDIT_DEFAULTS, PRO_MONTHLY_CREDITS, TOPUP_PATH } from "../../../credits";
+import { approxYuan, creditExample } from "../../../pricing-copy";
 import { PLUGIN_LIMITS } from "../../../plugin-access";
 import { WECHAT_LINK_LIMITS } from "../../../wechat-links";
 
@@ -15,14 +15,15 @@ const yearly = BILLING_OFFERS.find((offer) => offer.id === "plus_yearly")!;
 const monthlyPrice = `月額 ¥${monthly.amount / 100}（人民元）`;
 const yearlyPrice = `年額 ¥${yearly.amount / 100}（人民元）`;
 
+const example = creditExample("ja");
 const packs = BILLING_OFFERS.filter((offer) => offer.kind === "credits")
   .map((offer) => `¥${offer.amount / 100}（人民元）で ${offer.credits} クレジット`)
   .join("、");
 
 export const pricingCopy = {
   seo: {
-    title: `料金：初回のみ ${PLAN_CREDIT_DEFAULTS.free} クレジット無料、Plus は${monthlyPrice}`,
-    description: `Wechatai の無料プラン、Plus と Pro を比較：毎日のクレジット、WeChat 接続、プラグイン、添付ファイル、小薇（Xiaowei）。無料プランは初回のみ ${PLAN_CREDIT_DEFAULTS.free} クレジット、Plus は${monthlyPrice}、または${yearlyPrice}の 1 回払いで、自動更新はありません。モデルの API 利用料は別途です。`,
+    title: "無料プラン、Plus、Pro の料金比較 · Pro はチャットと画像生成を内蔵",
+    description: `Pro は API キーなしでチャットと画像生成を利用できます。無料プランは初回のみ ${PLAN_CREDIT_DEFAULTS.free} クレジット、Plus は${monthlyPrice}または${yearlyPrice}。自動更新はありません。ご自身のモデルと小薇の API 料金は別途かかります。`,
     serviceName: "Wechatai 無料プラン、Plus と Pro",
     serviceType: "WeChat AI 連携サービス",
     freeOfferDescription: `初回のみ ${PLAN_CREDIT_DEFAULTS.free} クレジットを進呈し、WeChat 接続 ${WECHAT_LINK_LIMITS.free} 件とプラグイン設定 ${PLUGIN_LIMITS.free} 件が含まれます。`,
@@ -47,12 +48,12 @@ export const pricingCopy = {
       },
       {
         question: "クレジットはどのように消費されますか？毎日分は繰り越されますか？",
-        answer: `クレジットはプラットフォームの利用枠です。テキストは入力・出力・会話履歴で計測され、たとえば 1 回のリクエストで入力 1,000 トークン・出力 1,000 トークンの場合、約 1.8 クレジットを消費します。画像生成は 1 枚あたり 5 クレジットに加え、説明文のテキスト分がかかります。無料プランは初回のみ ${PLAN_CREDIT_DEFAULTS.free} クレジットが付与され、未使用残高は翌日以降も保持されます。Plus は毎日 ${PLAN_CREDIT_DEFAULTS.plus} クレジットが付与され、当日分のみ有効で繰り越されません。Webhook によるサービス通知はクレジットを消費しません。`,
+        answer: `Pro は毎月 ${PRO_MONTHLY_CREDITS.toLocaleString('ja')} クレジットが付与されます。キャッシュ未使用の入力 ${example.input} トークンと出力 ${example.output} トークンの場合、Pro 内蔵チャットは ${example.builtin} クレジット、ご自身のモデルは ${example.own} クレジットです。内蔵画像生成は説明文込みで 1 枚 ${BUILTIN_IMAGE_CREDITS} クレジット、ご自身の画像 API は 1 枚 ${IMAGE_CREDITS} クレジットに説明文の分が加算されます。無料プランは初回のみ ${PLAN_CREDIT_DEFAULTS.free} クレジットが付与され、未使用残高は翌日以降も保持されます。Plus は毎日 ${PLAN_CREDIT_DEFAULTS.plus} クレジットが付与され、当日分のみ有効で繰り越されません。Webhook によるサービス通知はクレジットを消費しません。`,
         guide: { label: "課金ルールの詳細を見る", href: "/docs/credits" },
       },
       {
         question: "クレジットがなくなったらどうなりますか？",
-        answer: `招待報酬も利用できます。残高を使い切ったら Plus またはチャージパックを購入できます：${packs}。チャージパックは Plus がなくても購入でき、購入したクレジットは有効期限なしで利用できます。チャージパックを購入しても Plus 限定機能は解放されません。`,
+        answer: `Pro の期間中に Plus を購入しても現在の残高は増えません。すぐに補充するにはチャージパックをご利用ください。${packs}。チャージパックは Plus がなくても購入でき、購入したクレジットは有効期限なしで利用できます。チャージパックを購入しても Plus 限定機能は解放されません。`,
         guide: { label: "クレジットパックを見る", href: "/app" + TOPUP_PATH },
       },
       {
@@ -149,7 +150,7 @@ export const pricingCopy = {
     highlights: ["付与クレジット", "WeChat 接続", "プラグイン設定"],
     supported: "対応",
     unsupported: "非対応",
-    comparisonCaption: "特典の比較 · Plus の月額と年間プランは特典が同じです",
+    comparisonCaption: "プラン別の特典 · 月額と年額で利用できる機能は同じです",
     comparisonHeaders: ["機能と利用枠", "無料プラン", "Plus"],
     common:
       "すべてのプランで、モデルチャット、AI 画像生成、ロールプレイ、無料のサービス通知を利用できます。",

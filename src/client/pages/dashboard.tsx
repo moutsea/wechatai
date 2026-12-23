@@ -1,3 +1,5 @@
+import { proCopy } from "../../shared/i18n/pro";
+import { expiredProSession } from "../../shared/wechat-readiness";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -16,7 +18,7 @@ import {
 import { useApp } from "../context";
 import { Empty, relativeTime, renderCommandCopy, SectionTitle } from "../ui";
 import { ChannelIcon } from "../channel-icon";
-import { membershipExpiry, proChatIntro } from "../membership";
+import { membershipExpiry, proChatIntro, usesBuiltInChat } from "../membership";
 import { formatCredits, type ChatSession } from "../../shared/types";
 import { shanghaiDay } from "../../shared/analytics";
 import { plansCopy } from "./membership-plans";
@@ -24,7 +26,7 @@ import { ActivationChecklist, DashboardOnboarding } from "./dashboard-onboarding
 import { trackFunnel } from "../analytics-client";
 import { localizedHref, useLocale } from "../locale";
 import { dashboardCopy, formatCopy, localizedSessionTitle } from "../../shared/i18n/dashboard";
-import { lowDailyAllowance, TOPUP_PATH } from "../../shared/credits";
+import { BUILTIN_CHAT_NAME, lowDailyAllowance, TOPUP_PATH } from "../../shared/credits";
 export function Dashboard() {
   const { data, user, base, request } = useApp();
   const { locale } = useLocale();
@@ -95,6 +97,9 @@ export function Dashboard() {
   const selectedLink = data.connections.find((l) => l.id === data.selectedConnectionId);
   const connected = data.connection.status === "connected" && !selectedLink?.paused;
   const { currentSession } = data;
+  const isPro = data.plan === "pro";
+  const builtIn = usesBuiltInChat(data);
+  const expiredSession = expiredProSession(data.plan, currentSession);
   // The snapshot returns these built-in labels as display strings, including on older accounts.
   const entryName =
     currentSession?.channelName === source.executionModelUnavailable
@@ -130,15 +135,17 @@ export function Dashboard() {
         <div className="dashboard-actions">
           {data.plan === "pro" ? (
             <Link className="button" to={`${base}/wechat`}>
-              {connected ? "管理微信连接" : "扫码连接微信"}
+              {connected ? copy.viewConnection : copy.setupWechat}
             </Link>
           ) : (
-            <DashboardOnboarding data={data} />
+            <>
+              <DashboardOnboarding data={data} />
+              <Link className="button secondary" to={`${base}/channels?new=1`}>
+                <Plus size={16} />
+                {copy.addChannel}
+              </Link>
+            </>
           )}
-          <Link className="button secondary" to={`${base}/channels?new=1`}>
-            <Plus size={16} />
-            {data.plan === "pro" && locale === "zh-CN" ? "添加自备渠道" : copy.addChannel}
-          </Link>
         </div>
       </div>
       <section className="welcome-banner">
@@ -149,16 +156,16 @@ export function Dashboard() {
           </div>
           <h2>{copy.bannerTitle}</h2>
           <p>
-            {data.plan === "pro"
-              ? locale === "zh-CN"
-                ? proChatIntro(data, connected)
-                : plansCopy(locale).proLead
-              : connected
-                ? copy.bannerConnected
-                : copy.bannerWaiting}
+            {isPro
+              ? proChatIntro(data, connected, locale)
+              : expiredSession
+                ? proCopy[locale].expiry
+                : connected
+                  ? copy.bannerConnected
+                  : copy.bannerWaiting}
           </p>
-          <Link to={`${base}/wechat`}>
-            {connected ? copy.viewMyConnection : copy.connectMyWechat}
+          <Link to={`${base}${expiredSession ? "/channels" : "/wechat"}`}>
+            {expiredSession ? copy.manageChannels : connected ? copy.viewMyConnection : copy.connectMyWechat}
             <ArrowRight size={17} />
           </Link>
         </div>
@@ -270,7 +277,19 @@ export function Dashboard() {
         <div>
           <SectionTitle title={copy.channels} link={copy.manageChannels} to={`${base}/channels`} />
           <div className="compact-assistant-grid">
-            {data.channels.slice(0, 3).map((a) => (
+            {isPro && (
+              <Link className="compact-assistant builtin" to={`${base}/channels`}>
+                <span className="assistant-icon sage"><Sparkles size={22} /></span>
+                <h3>{proCopy[locale].channel}</h3>
+                <p>{BUILTIN_CHAT_NAME}</p>
+                <div>
+                  <span className="model-dot" />
+                  {plansCopy(locale).builtIn}
+                  <ArrowUpRight size={14} />
+                </div>
+              </Link>
+            )}
+            {data.channels.slice(0, isPro ? 2 : 3).map((a) => (
               <Link
                 className="compact-assistant"
                 to={`${base}/channels?channel=${a.id}`}
@@ -291,14 +310,12 @@ export function Dashboard() {
                 </div>
               </Link>
             ))}
-            {data.channels.length < 3 && (
+            {!isPro && data.channels.length < 3 && (
               <Link className="add-assistant-card" to={`${base}/channels?new=1`}>
                 <span>
                   <Plus size={22} />
                 </span>
-                <strong>
-                  {data.plan === "pro" && locale === "zh-CN" ? "添加自备渠道" : copy.addChannel}
-                </strong>
+                <strong>{copy.addChannel}</strong>
                 <p>{copy.addChannelHelp}</p>
               </Link>
             )}
@@ -419,7 +436,7 @@ export function Dashboard() {
                   : copy.currentChannel}
               </span>
               <strong>
-                {data.plan === "pro" && !currentSession ? "DeepSeek Flash" : entryName}
+                {builtIn ? proCopy[locale].channel : entryName}
               </strong>
             </div>
             <div className="connection-detail">
@@ -429,7 +446,7 @@ export function Dashboard() {
                   : copy.currentModel}
               </span>
               <strong>
-                {data.plan === "pro" && !currentSession ? "DeepSeek Flash" : assistantName}
+                {builtIn ? BUILTIN_CHAT_NAME : assistantName}
               </strong>
             </div>
             <div className="connection-detail">
