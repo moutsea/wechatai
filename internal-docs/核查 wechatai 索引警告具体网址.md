@@ -379,30 +379,30 @@ Search Console（GSC）通知 wechatai.app 新增“网页会自动重定向”�
 
 共用证据：全部直接 200，无 Location、无 `X-Robots-Tag`，`meta robots="noindex, follow"`，canonical 自指，命中 Googlebot `Allow: /`（未被 robots 屏蔽），不在 sitemap。保留 200 + noindex 策略，避免旧书签和外链失效。其规范化别名也已在 279 条生成规则中实测 301 回各自 200 页面。
 
-| 路径 | 状态 | 语言 | HTML robots | canonical | sitemap | Googlebot | 分类及处理 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `/es` | 200 | es | noindex, follow | `https://wechatai.app/es` | 否 | Allow: `/` | 西葡下架；保留 |
-| `/es/pricing` | 200 | es | noindex, follow | `https://wechatai.app/es/pricing` | 否 | Allow: `/` | 西葡下架；保留 |
-| `/es/wechat-ai` | 200 | es | noindex, follow | `https://wechatai.app/es/wechat-ai` | 否 | Allow: `/` | 西葡下架；保留 |
-| `/es/wechat-bot` | 200 | es | noindex, follow | `https://wechatai.app/es/wechat-bot` | 否 | Allow: `/` | 西葡下架；保留 |
-| `/es/wechat-deepseek` | 200 | es | noindex, follow | `https://wechatai.app/es/wechat-deepseek` | 否 | Allow: `/` | 西葡下架；保留 |
-| `/es/wechat-claude` | 200 | es | noindex, follow | `https://wechatai.app/es/wechat-claude` | 否 | Allow: `/` | 西葡下架；保留 |
-| `/es/wechat-glm` | 200 | es | noindex, follow | `https://wechatai.app/es/wechat-glm` | 否 | Allow: `/` | 西葡下架；保留 |
-| `/es/wechat-kimi` | 200 | es | noindex, follow | `https://wechatai.app/es/wechat-kimi` | 否 | Allow: `/` | 西葡下架；保留 |
-| `/es/wechat-qwen` | 200 | es | noindex, follow | `https://wechatai.app/es/wechat-qwen` | 否 | Allow: `/` | 西葡下架；保留 |
-| `/pt` | 200 | pt-BR | noindex, follow | `https://wechatai.app/pt` | 否 | Allow: `/` | 西葡下架；保留 |
-| `/pt/pricing` | 200 | pt-BR | noindex, follow | `https://wechatai.app/pt/pricing` | 否 | Allow: `/` | 西葡下架；保留 |
-| `/pt/wechat-ai` | 200 | pt-BR | noindex, follow | `https://wechatai.app/pt/wechat-ai` | 否 | Allow: `/` | 西葡下架；保留 |
-| `/pt/wechat-bot` | 200 | pt-BR | noindex, follow | `https://wechatai.app/pt/wechat-bot` | 否 | Allow: `/` | 西葡下架；保留 |
-| `/pt/wechat-deepseek` | 200 | pt-BR | noindex, follow | `https://wechatai.app/pt/wechat-deepseek` | 否 | Allow: `/` | 西葡下架；保留 |
-| `/pt/wechat-claude` | 200 | pt-BR | noindex, follow | `https://wechatai.app/pt/wechat-claude` | 否 | Allow: `/` | 西葡下架；保留 |
-| `/pt/wechat-glm` | 200 | pt-BR | noindex, follow | `https://wechatai.app/pt/wechat-glm` | 否 | Allow: `/` | 西葡下架；保留 |
-| `/pt/wechat-kimi` | 200 | pt-BR | noindex, follow | `https://wechatai.app/pt/wechat-kimi` | 否 | Allow: `/` | 西葡下架；保留 |
-| `/pt/wechat-qwen` | 200 | pt-BR | noindex, follow | `https://wechatai.app/pt/wechat-qwen` | 否 | Allow: `/` | 西葡下架；保留 |
-| `/wechat-kimi` | 200 | zh-CN | noindex, follow | `https://wechatai.app/wechat-kimi` | 否 | Allow: `/` | Kimi 停更；保留 |
-| `/en/wechat-kimi` | 200 | en | noindex, follow | `https://wechatai.app/en/wechat-kimi` | 否 | Allow: `/` | Kimi 停更；保留 |
-| `/ja/wechat-kimi` | 200 | ja-JP | noindex, follow | `https://wechatai.app/ja/wechat-kimi` | 否 | Allow: `/` | Kimi 停更；保留 |
-| `/ko/wechat-kimi` | 200 | ko-KR | noindex, follow | `https://wechatai.app/ko/wechat-kimi` | 否 | Allow: `/` | Kimi 停更；保留 |
+| 路径 | 状态 | 语言 | H1 / 正文证据 | HTML robots | canonical | sitemap | Googlebot | 分类及处理 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `/es` | 200 | es | Trae tu IA a WeChat | noindex, follow | `https://wechatai.app/es` | 否 | Allow: `/` | 西葡下架；保留 |
+| `/es/pricing` | 200 | es | Empieza gratis y elige Plus o Pro | noindex, follow | `https://wechatai.app/es/pricing` | 否 | Allow: `/` | 西葡下架；保留 |
+| `/es/wechat-ai` | 200 | es | IA para WeChat: lleva tu propio modelo al chat de WeChat | noindex, follow | `https://wechatai.app/es/wechat-ai` | 否 | Allow: `/` | 西葡下架；保留 |
+| `/es/wechat-bot` | 200 | es | Cómo crear un bot de WeChat: elige primero la ruta correcta | noindex, follow | `https://wechatai.app/es/wechat-bot` | 否 | Allow: `/` | 西葡下架；保留 |
+| `/es/wechat-deepseek` | 200 | es | ¿Quieres usar DeepSeek en WeChat? Empieza aquí | noindex, follow | `https://wechatai.app/es/wechat-deepseek` | 否 | Allow: `/` | 西葡下架；保留 |
+| `/es/wechat-claude` | 200 | es | Cómo usar Claude en WeChat con la API de Anthropic | noindex, follow | `https://wechatai.app/es/wechat-claude` | 否 | Allow: `/` | 西葡下架；保留 |
+| `/es/wechat-glm` | 200 | es | Cómo usar GLM en WeChat a través de SiliconFlow | noindex, follow | `https://wechatai.app/es/wechat-glm` | 否 | Allow: `/` | 西葡下架；保留 |
+| `/es/wechat-kimi` | 200 | es | Conectar Kimi a WeChat mediante KimiSeek | noindex, follow | `https://wechatai.app/es/wechat-kimi` | 否 | Allow: `/` | 西葡下架；保留 |
+| `/es/wechat-qwen` | 200 | es | Cómo conectar Qwen a WeChat con SiliconFlow | noindex, follow | `https://wechatai.app/es/wechat-qwen` | 否 | Allow: `/` | 西葡下架；保留 |
+| `/pt` | 200 | pt-BR | Leve sua IA para o WeChat | noindex, follow | `https://wechatai.app/pt` | 否 | Allow: `/` | 西葡下架；保留 |
+| `/pt/pricing` | 200 | pt-BR | Comece grátis e escolha Plus ou Pro | noindex, follow | `https://wechatai.app/pt/pricing` | 否 | Allow: `/` | 西葡下架；保留 |
+| `/pt/wechat-ai` | 200 | pt-BR | WeChat AI: leve seu próprio modelo para o chat do WeChat | noindex, follow | `https://wechatai.app/pt/wechat-ai` | 否 | Allow: `/` | 西葡下架；保留 |
+| `/pt/wechat-bot` | 200 | pt-BR | Como criar um bot para WeChat: escolha a rota certa primeiro | noindex, follow | `https://wechatai.app/pt/wechat-bot` | 否 | Allow: `/` | 西葡下架；保留 |
+| `/pt/wechat-deepseek` | 200 | pt-BR | Quer usar DeepSeek no WeChat? Comece aqui | noindex, follow | `https://wechatai.app/pt/wechat-deepseek` | 否 | Allow: `/` | 西葡下架；保留 |
+| `/pt/wechat-claude` | 200 | pt-BR | Como usar o Claude no WeChat pela API da Anthropic | noindex, follow | `https://wechatai.app/pt/wechat-claude` | 否 | Allow: `/` | 西葡下架；保留 |
+| `/pt/wechat-glm` | 200 | pt-BR | Como usar o GLM no WeChat com a SiliconFlow | noindex, follow | `https://wechatai.app/pt/wechat-glm` | 否 | Allow: `/` | 西葡下架；保留 |
+| `/pt/wechat-kimi` | 200 | pt-BR | Como conectar o Kimi ao WeChat pelo KimiSeek | noindex, follow | `https://wechatai.app/pt/wechat-kimi` | 否 | Allow: `/` | 西葡下架；保留 |
+| `/pt/wechat-qwen` | 200 | pt-BR | Como conectar o Qwen ao WeChat pela SiliconFlow | noindex, follow | `https://wechatai.app/pt/wechat-qwen` | 否 | Allow: `/` | 西葡下架；保留 |
+| `/wechat-kimi` | 200 | zh-CN | 微信接入 Kimi：从 KimiSeek 一键导入开始 | noindex, follow | `https://wechatai.app/wechat-kimi` | 否 | Allow: `/` | Kimi 停更；保留 |
+| `/en/wechat-kimi` | 200 | en | Connect Kimi to WeChat: start with KimiSeek one-click import | noindex, follow | `https://wechatai.app/en/wechat-kimi` | 否 | Allow: `/` | Kimi 停更；保留 |
+| `/ja/wechat-kimi` | 200 | ja-JP | KimiSeek で Kimi を WeChat に接続する方法 | noindex, follow | `https://wechatai.app/ja/wechat-kimi` | 否 | Allow: `/` | Kimi 停更；保留 |
+| `/ko/wechat-kimi` | 200 | ko-KR | KimiSeek로 Kimi를 WeChat에 연결하는 방법 | noindex, follow | `https://wechatai.app/ko/wechat-kimi` | 否 | Allow: `/` | Kimi 停更；保留 |
 
 ### 内部 200 重写与参数对照
 
