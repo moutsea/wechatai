@@ -103,7 +103,150 @@ Search Console（GSC）通知 wechatai.app 新增“网页会自动重定向”�
 | 其他公开页尾斜杠别名 | 139 | 301；`Location: X` | `X` 200 | `X/` → `X`；139 个非根公开 HTML 路径 = sitemap 中 117 个非根 HTML + 22 个 noindex 非根路径 |
 | 其他公开页 `.html` 别名 | 139 | 301；`Location: X` | `X` 200 | `X.html` → `X`；路径集合同上 |
 
-279 条生成规则 = 1 + 139 × 2，覆盖 `renderSitemap()` 的 118 个 HTML 路径和 `isPublicPageIndexable()` 下架的 22 个 HTML 路径；`/pricing/` 与 `/pricing.html` 属于其中两条。139 个非根目标全部 200：118 个可索引目标见下表，22 个 noindex 目标见后表。生成规则与线上逐条比对：279/279 状态 301、Location 等于规则目标、目标 200、响应体为空、无 noindex 头。
+279 条生成规则覆盖 140 个公开 HTML 目标。118 个可索引目标见下表（含首页），22 个 noindex 目标见后表。逐条比对结果为 279/279 状态 301、原始 Location 等于表中目标、目标 200、响应体为空、无 noindex 头。按目标查找时，同一行的两列分别列出实际请求的尾斜杠别名和 `.html` 别名。
+
+| 目标路径（原始 Location，终态 200） | 实测尾斜杠源 | 实测 `.html` 源 |
+| --- | --- | --- |
+| `/` | — | `/index.html` |
+| `/docs` | `/docs/` | `/docs.html` |
+| `/docs/getting-started` | `/docs/getting-started/` | `/docs/getting-started.html` |
+| `/docs/channels-models` | `/docs/channels-models/` | `/docs/channels-models.html` |
+| `/docs/model-providers` | `/docs/model-providers/` | `/docs/model-providers.html` |
+| `/docs/wechat-connection` | `/docs/wechat-connection/` | `/docs/wechat-connection.html` |
+| `/docs/commands` | `/docs/commands/` | `/docs/commands.html` |
+| `/docs/sessions` | `/docs/sessions/` | `/docs/sessions.html` |
+| `/docs/attachments` | `/docs/attachments/` | `/docs/attachments.html` |
+| `/docs/credits` | `/docs/credits/` | `/docs/credits.html` |
+| `/docs/faq` | `/docs/faq/` | `/docs/faq.html` |
+| `/docs/cloud-agent` | `/docs/cloud-agent/` | `/docs/cloud-agent.html` |
+| `/docs/ds-chat` | `/docs/ds-chat/` | `/docs/ds-chat.html` |
+| `/docs/image-generation` | `/docs/image-generation/` | `/docs/image-generation.html` |
+| `/docs/roleplay` | `/docs/roleplay/` | `/docs/roleplay.html` |
+| `/docs/personal-assistant` | `/docs/personal-assistant/` | `/docs/personal-assistant.html` |
+| `/docs/notifications` | `/docs/notifications/` | `/docs/notifications.html` |
+| `/docs/wechat-ai-assistant` | `/docs/wechat-ai-assistant/` | `/docs/wechat-ai-assistant.html` |
+| `/docs/deepseek-in-wechat` | `/docs/deepseek-in-wechat/` | `/docs/deepseek-in-wechat.html` |
+| `/docs/multiple-openclaw-in-wechat` | `/docs/multiple-openclaw-in-wechat/` | `/docs/multiple-openclaw-in-wechat.html` |
+| `/docs/hermes-in-wechat` | `/docs/hermes-in-wechat/` | `/docs/hermes-in-wechat.html` |
+| `/docs/grok-bot` | `/docs/grok-bot/` | `/docs/grok-bot.html` |
+| `/wechat-ai` | `/wechat-ai/` | `/wechat-ai.html` |
+| `/wechat-clawbot` | `/wechat-clawbot/` | `/wechat-clawbot.html` |
+| `/wechat-muse` | `/wechat-muse/` | `/wechat-muse.html` |
+| `/xiaowei` | `/xiaowei/` | `/xiaowei.html` |
+| `/wechat-grok-bot` | `/wechat-grok-bot/` | `/wechat-grok-bot.html` |
+| `/wechat-ai-ban-risk` | `/wechat-ai-ban-risk/` | `/wechat-ai-ban-risk.html` |
+| `/wechat-clawbot-models` | `/wechat-clawbot-models/` | `/wechat-clawbot-models.html` |
+| `/bring-your-own-api-key` | `/bring-your-own-api-key/` | `/bring-your-own-api-key.html` |
+| `/wechat-deepseek` | `/wechat-deepseek/` | `/wechat-deepseek.html` |
+| `/wechat-claude` | `/wechat-claude/` | `/wechat-claude.html` |
+| `/wechat-gpt` | `/wechat-gpt/` | `/wechat-gpt.html` |
+| `/wechat-grok` | `/wechat-grok/` | `/wechat-grok.html` |
+| `/wechat-kimi` | `/wechat-kimi/` | `/wechat-kimi.html` |
+| `/wechat-qwen` | `/wechat-qwen/` | `/wechat-qwen.html` |
+| `/wechat-glm` | `/wechat-glm/` | `/wechat-glm.html` |
+| `/wechat-agent` | `/wechat-agent/` | `/wechat-agent.html` |
+| `/compare` | `/compare/` | `/compare.html` |
+| `/compare/wechatai-vs-wechat-official-ai` | `/compare/wechatai-vs-wechat-official-ai/` | `/compare/wechatai-vs-wechat-official-ai.html` |
+| `/compare/wechatai-vs-openclaw` | `/compare/wechatai-vs-openclaw/` | `/compare/wechatai-vs-openclaw.html` |
+| `/compare/wechatai-vs-commercial-wechat-ai` | `/compare/wechatai-vs-commercial-wechat-ai/` | `/compare/wechatai-vs-commercial-wechat-ai.html` |
+| `/wechat-character-card` | `/wechat-character-card/` | `/wechat-character-card.html` |
+| `/wechat-bot` | `/wechat-bot/` | `/wechat-bot.html` |
+| `/pricing` | `/pricing/` | `/pricing.html` |
+| `/developers/plugins` | `/developers/plugins/` | `/developers/plugins.html` |
+| `/developers/openclaw` | `/developers/openclaw/` | `/developers/openclaw.html` |
+| `/developers/hermes` | `/developers/hermes/` | `/developers/hermes.html` |
+| `/developers/muse` | `/developers/muse/` | `/developers/muse.html` |
+| `/developers/grok` | `/developers/grok/` | `/developers/grok.html` |
+| `/terms` | `/terms/` | `/terms.html` |
+| `/privacy` | `/privacy/` | `/privacy.html` |
+| `/contact` | `/contact/` | `/contact.html` |
+| `/en` | `/en/` | `/en.html` |
+| `/ja` | `/ja/` | `/ja.html` |
+| `/ko` | `/ko/` | `/ko.html` |
+| `/es` | `/es/` | `/es.html` |
+| `/pt` | `/pt/` | `/pt.html` |
+| `/en/docs` | `/en/docs/` | `/en/docs.html` |
+| `/en/docs/getting-started` | `/en/docs/getting-started/` | `/en/docs/getting-started.html` |
+| `/en/docs/channels-models` | `/en/docs/channels-models/` | `/en/docs/channels-models.html` |
+| `/en/docs/model-providers` | `/en/docs/model-providers/` | `/en/docs/model-providers.html` |
+| `/en/docs/wechat-connection` | `/en/docs/wechat-connection/` | `/en/docs/wechat-connection.html` |
+| `/en/docs/commands` | `/en/docs/commands/` | `/en/docs/commands.html` |
+| `/en/docs/sessions` | `/en/docs/sessions/` | `/en/docs/sessions.html` |
+| `/en/docs/attachments` | `/en/docs/attachments/` | `/en/docs/attachments.html` |
+| `/en/docs/credits` | `/en/docs/credits/` | `/en/docs/credits.html` |
+| `/en/docs/faq` | `/en/docs/faq/` | `/en/docs/faq.html` |
+| `/en/docs/cloud-agent` | `/en/docs/cloud-agent/` | `/en/docs/cloud-agent.html` |
+| `/en/docs/ds-chat` | `/en/docs/ds-chat/` | `/en/docs/ds-chat.html` |
+| `/en/docs/image-generation` | `/en/docs/image-generation/` | `/en/docs/image-generation.html` |
+| `/en/docs/roleplay` | `/en/docs/roleplay/` | `/en/docs/roleplay.html` |
+| `/en/docs/personal-assistant` | `/en/docs/personal-assistant/` | `/en/docs/personal-assistant.html` |
+| `/en/docs/notifications` | `/en/docs/notifications/` | `/en/docs/notifications.html` |
+| `/en/docs/wechat-ai-assistant` | `/en/docs/wechat-ai-assistant/` | `/en/docs/wechat-ai-assistant.html` |
+| `/en/docs/deepseek-in-wechat` | `/en/docs/deepseek-in-wechat/` | `/en/docs/deepseek-in-wechat.html` |
+| `/en/docs/multiple-openclaw-in-wechat` | `/en/docs/multiple-openclaw-in-wechat/` | `/en/docs/multiple-openclaw-in-wechat.html` |
+| `/en/docs/hermes-in-wechat` | `/en/docs/hermes-in-wechat/` | `/en/docs/hermes-in-wechat.html` |
+| `/en/docs/grok-bot` | `/en/docs/grok-bot/` | `/en/docs/grok-bot.html` |
+| `/en/wechat-ai` | `/en/wechat-ai/` | `/en/wechat-ai.html` |
+| `/ja/wechat-ai` | `/ja/wechat-ai/` | `/ja/wechat-ai.html` |
+| `/ko/wechat-ai` | `/ko/wechat-ai/` | `/ko/wechat-ai.html` |
+| `/es/wechat-ai` | `/es/wechat-ai/` | `/es/wechat-ai.html` |
+| `/pt/wechat-ai` | `/pt/wechat-ai/` | `/pt/wechat-ai.html` |
+| `/en/wechat-clawbot` | `/en/wechat-clawbot/` | `/en/wechat-clawbot.html` |
+| `/en/wechat-muse` | `/en/wechat-muse/` | `/en/wechat-muse.html` |
+| `/en/wechat-grok-bot` | `/en/wechat-grok-bot/` | `/en/wechat-grok-bot.html` |
+| `/en/wechat-ai-ban-risk` | `/en/wechat-ai-ban-risk/` | `/en/wechat-ai-ban-risk.html` |
+| `/en/wechat-clawbot-models` | `/en/wechat-clawbot-models/` | `/en/wechat-clawbot-models.html` |
+| `/en/bring-your-own-api-key` | `/en/bring-your-own-api-key/` | `/en/bring-your-own-api-key.html` |
+| `/en/wechat-deepseek` | `/en/wechat-deepseek/` | `/en/wechat-deepseek.html` |
+| `/ja/wechat-deepseek` | `/ja/wechat-deepseek/` | `/ja/wechat-deepseek.html` |
+| `/ko/wechat-deepseek` | `/ko/wechat-deepseek/` | `/ko/wechat-deepseek.html` |
+| `/es/wechat-deepseek` | `/es/wechat-deepseek/` | `/es/wechat-deepseek.html` |
+| `/pt/wechat-deepseek` | `/pt/wechat-deepseek/` | `/pt/wechat-deepseek.html` |
+| `/en/wechat-claude` | `/en/wechat-claude/` | `/en/wechat-claude.html` |
+| `/ja/wechat-claude` | `/ja/wechat-claude/` | `/ja/wechat-claude.html` |
+| `/ko/wechat-claude` | `/ko/wechat-claude/` | `/ko/wechat-claude.html` |
+| `/es/wechat-claude` | `/es/wechat-claude/` | `/es/wechat-claude.html` |
+| `/pt/wechat-claude` | `/pt/wechat-claude/` | `/pt/wechat-claude.html` |
+| `/en/wechat-gpt` | `/en/wechat-gpt/` | `/en/wechat-gpt.html` |
+| `/en/wechat-grok` | `/en/wechat-grok/` | `/en/wechat-grok.html` |
+| `/en/wechat-kimi` | `/en/wechat-kimi/` | `/en/wechat-kimi.html` |
+| `/ja/wechat-kimi` | `/ja/wechat-kimi/` | `/ja/wechat-kimi.html` |
+| `/ko/wechat-kimi` | `/ko/wechat-kimi/` | `/ko/wechat-kimi.html` |
+| `/es/wechat-kimi` | `/es/wechat-kimi/` | `/es/wechat-kimi.html` |
+| `/pt/wechat-kimi` | `/pt/wechat-kimi/` | `/pt/wechat-kimi.html` |
+| `/en/wechat-qwen` | `/en/wechat-qwen/` | `/en/wechat-qwen.html` |
+| `/ja/wechat-qwen` | `/ja/wechat-qwen/` | `/ja/wechat-qwen.html` |
+| `/ko/wechat-qwen` | `/ko/wechat-qwen/` | `/ko/wechat-qwen.html` |
+| `/es/wechat-qwen` | `/es/wechat-qwen/` | `/es/wechat-qwen.html` |
+| `/pt/wechat-qwen` | `/pt/wechat-qwen/` | `/pt/wechat-qwen.html` |
+| `/en/wechat-glm` | `/en/wechat-glm/` | `/en/wechat-glm.html` |
+| `/ja/wechat-glm` | `/ja/wechat-glm/` | `/ja/wechat-glm.html` |
+| `/ko/wechat-glm` | `/ko/wechat-glm/` | `/ko/wechat-glm.html` |
+| `/es/wechat-glm` | `/es/wechat-glm/` | `/es/wechat-glm.html` |
+| `/pt/wechat-glm` | `/pt/wechat-glm/` | `/pt/wechat-glm.html` |
+| `/en/wechat-agent` | `/en/wechat-agent/` | `/en/wechat-agent.html` |
+| `/en/compare/wechatai-vs-wechat-official-ai` | `/en/compare/wechatai-vs-wechat-official-ai/` | `/en/compare/wechatai-vs-wechat-official-ai.html` |
+| `/en/compare/wechatai-vs-openclaw` | `/en/compare/wechatai-vs-openclaw/` | `/en/compare/wechatai-vs-openclaw.html` |
+| `/en/compare/wechatai-vs-commercial-wechat-ai` | `/en/compare/wechatai-vs-commercial-wechat-ai/` | `/en/compare/wechatai-vs-commercial-wechat-ai.html` |
+| `/en/wechat-character-card` | `/en/wechat-character-card/` | `/en/wechat-character-card.html` |
+| `/en/wechat-bot` | `/en/wechat-bot/` | `/en/wechat-bot.html` |
+| `/ja/wechat-bot` | `/ja/wechat-bot/` | `/ja/wechat-bot.html` |
+| `/ko/wechat-bot` | `/ko/wechat-bot/` | `/ko/wechat-bot.html` |
+| `/es/wechat-bot` | `/es/wechat-bot/` | `/es/wechat-bot.html` |
+| `/pt/wechat-bot` | `/pt/wechat-bot/` | `/pt/wechat-bot.html` |
+| `/en/pricing` | `/en/pricing/` | `/en/pricing.html` |
+| `/ja/pricing` | `/ja/pricing/` | `/ja/pricing.html` |
+| `/ko/pricing` | `/ko/pricing/` | `/ko/pricing.html` |
+| `/es/pricing` | `/es/pricing/` | `/es/pricing.html` |
+| `/pt/pricing` | `/pt/pricing/` | `/pt/pricing.html` |
+| `/en/developers/plugins` | `/en/developers/plugins/` | `/en/developers/plugins.html` |
+| `/en/developers/openclaw` | `/en/developers/openclaw/` | `/en/developers/openclaw.html` |
+| `/en/developers/hermes` | `/en/developers/hermes/` | `/en/developers/hermes.html` |
+| `/en/developers/muse` | `/en/developers/muse/` | `/en/developers/muse.html` |
+| `/en/developers/grok` | `/en/developers/grok/` | `/en/developers/grok.html` |
+| `/en/terms` | `/en/terms/` | `/en/terms.html` |
+| `/en/privacy` | `/en/privacy/` | `/en/privacy.html` |
+| `/en/contact` | `/en/contact/` | `/en/contact.html` |
 
 ### Sitemap 120 项目标对照
 
@@ -263,7 +406,68 @@ Search Console（GSC）通知 wechatai.app 新增“网页会自动重定向”�
 
 ### 内部 200 重写与参数对照
 
-- 内部 200 重写：部署后的 `_redirects` 有 55 条（46 条精确路径 + 9 条通配）。逐一请求 46 条精确路径，并对 9 条通配各取 1 个具体实例（含 `/app/tasks/demo-id` 及 `/ko`、`/pt`、`/es`、`/en` 对应路径），共 55 次匿名 GET 全部 200，无 Location，响应头 `X-Robots-Tag: noindex`；全部命中 Googlebot `/app` 与各语言 `/app` 的 Disallow，且不在 sitemap。它们属于内部重写而非跳转，不是“网页会自动重定向”的候选。
+部署后的 `_redirects` 有 46 条精确重写和 9 条通配重写。下表列出这 55 条规则对应的每次匿名 GET。精确规则逐条请求，通配规则各请求一个完整路径。全部 200 直达，无 Location，浏览器 URL 保持为请求路径。
+
+共用响应证据为对应语言的 HTML 工作台壳页面，响应头 `X-Robots-Tag: noindex`，HTML `meta robots="noindex, follow"`，无 H1 或 canonical。Googlebot 按请求路径命中 `Disallow: /app` 或对应语言的 `Disallow: /<语言>/app`，55 个请求路径均不在 sitemap。分类为内部 200 重写，保留现有规则。
+
+| 实测请求路径 | 匹配规则及重写目标 | 响应语言 |
+| --- | --- | --- |
+| `/ko/app/channels` | 精确路径，原路径 | ko-KR |
+| `/ko/app/assistants` | 精确路径，原路径 | ko-KR |
+| `/ko/app/plugins` | 精确路径，原路径 | ko-KR |
+| `/ko/app/tasks` | 精确路径，原路径 | ko-KR |
+| `/ko/app/wechat` | 精确路径，原路径 | ko-KR |
+| `/ko/app/sessions` | 精确路径，原路径 | ko-KR |
+| `/ko/app/billing` | 精确路径，原路径 | ko-KR |
+| `/ko/app/credits` | 精确路径，原路径 | ko-KR |
+| `/ko/app/invite` | 精确路径，原路径 | ko-KR |
+| `/ko/app/notices` | 精确路径，原路径 | ko-KR |
+| `/ko/app/admin` | 精确路径，原路径 | ko-KR |
+| `/pt/app/channels` | 精确路径，原路径 | pt-BR |
+| `/pt/app/assistants` | 精确路径，原路径 | pt-BR |
+| `/pt/app/plugins` | 精确路径，原路径 | pt-BR |
+| `/pt/app/tasks` | 精确路径，原路径 | pt-BR |
+| `/pt/app/wechat` | 精确路径，原路径 | pt-BR |
+| `/pt/app/sessions` | 精确路径，原路径 | pt-BR |
+| `/pt/app/billing` | 精确路径，原路径 | pt-BR |
+| `/pt/app/credits` | 精确路径，原路径 | pt-BR |
+| `/pt/app/invite` | 精确路径，原路径 | pt-BR |
+| `/pt/app/notices` | 精确路径，原路径 | pt-BR |
+| `/pt/app/admin` | 精确路径，原路径 | pt-BR |
+| `/ja/app/billing` | 精确路径，原路径 | ja-JP |
+| `/ja/app/credits` | 精确路径，原路径 | ja-JP |
+| `/es/app/channels` | 精确路径，原路径 | es |
+| `/es/app/assistants` | 精确路径，原路径 | es |
+| `/es/app/plugins` | 精确路径，原路径 | es |
+| `/es/app/tasks` | 精确路径，原路径 | es |
+| `/es/app/wechat` | 精确路径，原路径 | es |
+| `/es/app/sessions` | 精确路径，原路径 | es |
+| `/es/app/billing` | 精确路径，原路径 | es |
+| `/es/app/credits` | 精确路径，原路径 | es |
+| `/es/app/invite` | 精确路径，原路径 | es |
+| `/es/app/notices` | 精确路径，原路径 | es |
+| `/es/app/admin` | 精确路径，原路径 | es |
+| `/en/app/channels` | 精确路径，原路径 | en |
+| `/en/app/assistants` | 精确路径，原路径 | en |
+| `/en/app/plugins` | 精确路径，原路径 | en |
+| `/en/app/tasks` | 精确路径，原路径 | en |
+| `/en/app/wechat` | 精确路径，原路径 | en |
+| `/en/app/sessions` | 精确路径，原路径 | en |
+| `/en/app/billing` | 精确路径，原路径 | en |
+| `/en/app/credits` | 精确路径，原路径 | en |
+| `/en/app/invite` | 精确路径，原路径 | en |
+| `/en/app/notices` | 精确路径，原路径 | en |
+| `/en/app/admin` | 精确路径，原路径 | en |
+| `/app/tasks/demo-id` | `/app/tasks/*` → `/app/tasks` | zh-CN |
+| `/ko/app/tasks/demo-id` | `/ko/app/tasks/*` → `/ko/app/tasks` | ko-KR |
+| `/ko/app/anything` | `/ko/app/*` → `/ko/app` | ko-KR |
+| `/pt/app/tasks/demo-id` | `/pt/app/tasks/*` → `/pt/app/tasks` | pt-BR |
+| `/pt/app/anything` | `/pt/app/*` → `/pt/app` | pt-BR |
+| `/es/app/tasks/demo-id` | `/es/app/tasks/*` → `/es/app/tasks` | es |
+| `/es/app/anything` | `/es/app/*` → `/es/app` | es |
+| `/en/app/tasks/demo-id` | `/en/app/tasks/*` → `/en/app/tasks` | en |
+| `/en/app/anything` | `/en/app/*` → `/en/app` | en |
+
 - 参数对照 `/pricing?utm_source=bing`：200，无 Location，canonical 为 `https://wechatai.app/pricing`，不在 sitemap，命中 Googlebot `Disallow: /*?`。robots 屏蔽本身不代表发生跳转，保持现状。
 
 ### 隔离与验证结果
