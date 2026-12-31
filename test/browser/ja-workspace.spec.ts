@@ -2253,6 +2253,52 @@ test("new unnamed Japanese conversations localize only the automatic title after
 });
 
 for (const width of [390, 1280]) {
+  test(`Japanese session history attributes a one-turn model switch at ${width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 844 });
+    const snapshot = await fixture(page, { models: true, sessionHistory: true });
+    snapshot.plan = "plus";
+    const chatModel = { ...snapshot.assistants[0], name: "回答模型", model: "chat-model" };
+    const alternate = {
+      ...chatModel, id: "alternate", name: "別のモデル", model: "alternate-model", shortcut: "alt",
+    };
+    snapshot.assistants = [chatModel, alternate];
+    const session = {
+      id: "one-turn-model-history", title: "最初の質問", autoTitle: false,
+      assistantId: chatModel.id, connectionId: snapshot.selectedConnectionId,
+      messageCount: 6, archived: false, resetAt: 0, createdAt: Date.now(), updatedAt: Date.now(),
+    };
+    const turns = [
+      { prompt: session.title, reply: "応答 1", model: chatModel.model, inputTokens: 35, cost: 0.017 },
+      { prompt: "次の質問", reply: "応答 2", model: alternate.model, inputTokens: 46, cost: 0.019 },
+      { prompt: "最後の質問", reply: "応答 3", model: chatModel.model, inputTokens: 58, cost: 0.022 },
+    ];
+    const messages = turns.flatMap(({ prompt, reply, model, inputTokens, cost }, index) => {
+      const base = { model, sessionId: session.id, createdAt: session.createdAt + index, estimated: false };
+      return [
+        { ...base, role: "user", id: 2 * index + 1, content: prompt, inputTokens: 0, outputTokens: 0, cost: 0 },
+        { ...base, role: "assistant", id: 2 * index + 2, content: reply, inputTokens, outputTokens: 6, cost },
+      ];
+    });
+    await page.route("**/api/sessions", (route) => route.fulfill({ json: [session] }));
+    await page.route(`**/api/sessions/${session.id}/messages`, (route) => route.fulfill({ json: messages }));
+    await page.goto(`${origin}/ja/app/sessions?id=${session.id}`);
+    for (const reload of [false, true]) {
+      if (reload) await page.reload();
+      await expect(page.locator(".session-heading h2")).toHaveText(session.title);
+      const replies = page.locator("article.chat-message.assistant");
+      const labels = replies.locator(".message-label span");
+      await expect(replies.locator(".message-content")).toHaveText(turns.map(({ reply }) => reply));
+      await expect(page.locator("article.chat-message.user .message-content")).toHaveText(turns.map(({ prompt }) => prompt));
+      await expect(replies.locator(".message-usage summary")).toHaveText(turns.map(({ cost }) => `${cost} credits`));
+      for (const [index, { model }] of turns.entries())
+        await expect(labels.nth(index)).toHaveAttribute("title", model);
+      await expect.soft(labels).toHaveText([chatModel.name, alternate.model, chatModel.name], { timeout: 1000 });
+      if (reload) await page.locator(".session-messages").screenshot({ path: testInfo.outputPath(`session-model-switch-${width}.png`) });
+    }
+  });
+}
+
+for (const width of [390, 1280]) {
   test(`Japanese session history identifies the built-in image reply at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 844 });
     const snapshot = await fixture(page, { models: true, sessionHistory: true });

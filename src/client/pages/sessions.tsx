@@ -675,7 +675,13 @@ export function Sessions() {
                           )}
                           <ChatMessageBubble
                             message={m}
-                            modelName={pluginName(session) || assistant?.name}
+                            modelName={
+                              pluginName(session) ||
+                              (locale !== "ja" || session.pluginInstanceId || !m.model ||
+                              m.model === assistant?.model
+                                ? assistant?.name
+                                : undefined)
+                            }
                             avatar={sessionAvatar(session)}
                           />
                         </Fragment>
