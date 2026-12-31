@@ -86,7 +86,7 @@ export function Sessions() {
     // History deletion remounts this page; old queries must not restore content or notify.
     return () => controller.abort();
   }, []);
-  const load = useCallback(async () => {
+  const load = useCallback(async (reconcileSelection = true) => {
     const signal = pageController.current?.signal;
     if (!signal || signal.aborted) return;
     if (!data || data.plan === "free") {
@@ -97,7 +97,9 @@ export function Sessions() {
       const rows = await request<ChatSession[]>("/sessions", { signal });
       if (signal.aborted) return;
       setSessions(rows);
-      setSelected((prev) => (rows.some((s) => s.id === prev) ? prev : rows[0]?.id || ""));
+      if (reconcileSelection)
+        setSelected((prev) => (rows.some((s) => s.id === prev) ? prev : rows[0]?.id || ""));
+      return rows;
     } catch (e) {
       if (!signal.aborted) notify(workspaceError(e as Error, locale), true);
     } finally {
@@ -232,6 +234,16 @@ export function Sessions() {
     (s) =>
       s.archived === (tab === "archived") && displayTitle(s).toLowerCase().includes(query.toLowerCase()),
   );
+  const replaceSessionAddress = (id?: string) => {
+    if (locale !== "ja") {
+      setParams(id ? { id } : {}, { replace: true });
+      return;
+    }
+    const search = new URLSearchParams(params);
+    if (id) search.set("id", id);
+    else search.delete("id");
+    navigate({ search: search.toString(), hash }, { replace: true });
+  };
   const act = async (action: string) => {
     const signal = pageController.current?.signal;
     if (!signal || signal.aborted) return;
@@ -260,11 +272,7 @@ export function Sessions() {
           signal,
         });
         if (signal.aborted) return;
-        if (locale === "ja") {
-          const search = new URLSearchParams(params);
-          search.set("id", created.id);
-          navigate({ search: search.toString(), hash }, { replace: true });
-        }
+        if (locale === "ja") replaceSessionAddress(created.id);
         setSelected(created.id);
         setTab("active");
         setMobileDetail(true);
@@ -274,8 +282,17 @@ export function Sessions() {
       if (signal.aborted) return;
       await refresh();
       if (signal.aborted) return;
-      await load();
+      const syncDeletedSession = locale === "ja" && action === "delete";
+      const rows = await load(!syncDeletedSession);
       if (signal.aborted) return;
+      if (syncDeletedSession) {
+        const remaining = rows ?? sessions.filter((row) => row.id !== selected);
+        const next = remaining.find((row) => row.id === selectedRef.current) ?? remaining[0];
+        if (!rows) setSessions(remaining);
+        setSelected(next?.id ?? "");
+        if (!next) setMobileDetail(false);
+        replaceSessionAddress(mobileDetail ? next?.id : undefined);
+      }
       setVersion((v) => v + 1);
       setOperation("");
       setMore(false);
@@ -428,7 +445,7 @@ export function Sessions() {
                     aria-current={s.id === selected ? "true" : undefined}
                     onClick={() => {
                       setSelected(s.id);
-                      setParams({ id: s.id }, { replace: true });
+                      replaceSessionAddress(s.id);
                       setMore(false);
                       setMobileDetail(true);
                     }}
@@ -489,7 +506,7 @@ export function Sessions() {
                   onClick={() => {
                     setMobileDetail(false);
                     setMore(false);
-                    setParams({}, { replace: true });
+                    replaceSessionAddress();
                   }}
                 >
                   <ChevronLeft size={21} />
@@ -687,7 +704,7 @@ export function Sessions() {
                 aria-label={pageCopy["返回会话列表"]}
                 onClick={() => {
                   setMobileDetail(false);
-                  setParams({}, { replace: true });
+                  replaceSessionAddress();
                 }}
               >
                 <ChevronLeft size={21} />

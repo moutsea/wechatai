@@ -6,7 +6,7 @@ import { beijingDate } from "../../src/shared/personal-assistant";
 import { expect, test, type Page } from "@playwright/test";
 import { readFile, mkdir } from "node:fs/promises";
 import { extname } from "node:path";
-import type { Snapshot } from "../../src/shared/types";
+import type { ChatSession, Snapshot } from "../../src/shared/types";
 import type { CloudAgentTask } from "../../src/shared/cloud-agent";
 import type { AdminAnalytics } from "../../src/shared/analytics";
 import { roleVariables } from "../../src/shared/roleplay";
@@ -2829,5 +2829,72 @@ for (const width of [390, 1280]) {
     await expect.soft(failure).toContainText("Pro を更新", { timeout: 1000 });
     await expect.soft(failure).toContainText("ご自身のモデルに切り替えて", { timeout: 1000 });
     await dialog.screenshot({ path: testInfo.outputPath("plugin-expired-pro.png") });
+  });
+}
+
+for (const width of [390, 1280]) {
+  test(`Japanese session deletion updates the address at ${width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 844 });
+    const { snapshot, plugin, original, created } = await cloudSessionFixture(page);
+    let rows: ChatSession[] = [original];
+    const deletedIds: string[] = [];
+    await page.route("**/api/sessions", (route) => {
+      if (route.request().method() === "GET") return route.fulfill({ json: rows });
+      expect(route.request().postDataJSON().pluginInstanceId).toBe(plugin.id);
+      rows = [created, original];
+      return route.fulfill({ json: created });
+    });
+    await page.route("**/api/sessions/*/messages", (route) => {
+      const id = new URL(route.request().url()).pathname.split("/").at(-2) ?? "";
+      return deletedIds.includes(id)
+        ? route.fulfill({ status: 404, json: { error: "session_missing", message: "找不到这个会话" } })
+        : route.fulfill({ json: [] });
+    });
+    for (const session of [created, original]) {
+      await page.route(`**/api/sessions/${session.id}`, (route) => {
+        expect(route.request().postDataJSON().action).toBe("delete");
+        deletedIds.push(session.id);
+        rows = rows.filter((row) => row.id !== session.id);
+        return route.fulfill({ json: snapshot });
+      });
+    }
+    const url = `${origin}/ja/app/sessions?source=history&tag=work&tag=personal`;
+    await page.goto(`${url}#conversation`);
+    await expect(page.locator(".session-item")).toHaveCount(1);
+    await page.getByRole("button", { name: "会話を作成", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.locator("select").selectOption(`plugin:${plugin.id}`);
+    await dialog.locator("input").fill(created.title);
+    await dialog.getByRole("button", { name: "確認", exact: true }).click();
+    const heading = page.locator(".session-heading h2");
+    await expect(dialog).toHaveCount(0);
+    await expect(heading).toHaveText(created.title);
+    await expect(page).toHaveURL(`${url}&id=${created.id}#conversation`);
+
+    for (const next of [original, undefined]) {
+      await page.getByRole("button", { name: "会話の操作", exact: true }).click();
+      await page.locator(".dropdown-menu").getByRole("button", { name: "会話を削除", exact: true }).click();
+      await dialog.locator("button.danger").click();
+      await expect(dialog).toHaveCount(0);
+      const expected = `${url}${next ? `&id=${next.id}` : ""}#conversation`;
+      await expect.soft(page).toHaveURL(expected, { timeout: 1000 });
+      await page.reload();
+      await expect.soft(page).toHaveURL(expected, { timeout: 1000 });
+      if (next) {
+        await expect(heading).toBeVisible();
+        await expect(heading).toHaveText(next.title);
+        await heading.screenshot({ path: testInfo.outputPath("session-after-delete.png") });
+        if (width === 390) {
+          await page.getByRole("button", { name: "会話一覧に戻る" }).click();
+          await expect.soft(page).toHaveURL(`${url}#conversation`, { timeout: 1000 });
+          await expect(page.locator(".session-item")).toBeVisible();
+          await page.locator(".session-item").click();
+        }
+      } else {
+        await expect(page.locator(".session-item")).toHaveCount(0);
+        await expect(page.locator(".session-sidebar")).toBeVisible();
+      }
+    }
+    expect(deletedIds).toEqual([created.id, original.id]);
   });
 }
