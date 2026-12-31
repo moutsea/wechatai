@@ -81,6 +81,7 @@ export type ChatMessage = {
   cost: number;
   estimated: boolean;
   model: string;
+  generatedImage?: true;
 };
 export type LedgerEntry = {
   meter?:

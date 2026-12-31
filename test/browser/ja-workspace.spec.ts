@@ -2306,6 +2306,54 @@ for (const width of [390, 1280]) {
   });
 }
 
+for (const width of [390, 1280]) {
+  test(`Japanese session history identifies a self-supplied image reply at ${width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 844 });
+    const snapshot = await fixture(page, { models: true, sessionHistory: true });
+    snapshot.plan = "plus";
+    const chatModel = { ...snapshot.assistants[0], name: "回答模型", model: "chat-model" };
+    snapshot.assistants = [chatModel];
+    const session = {
+      id: "self-supplied-image-history", title: "猫を描いて", autoTitle: false,
+      assistantId: chatModel.id, connectionId: snapshot.selectedConnectionId,
+      messageCount: 4, archived: false, resetAt: 0, createdAt: Date.now(), updatedAt: Date.now(),
+    };
+    const path = "/api/assets/28f39688-f9f0-4eda-82be-5727a7b47c7a";
+    const content = `![AI 生成图片](${path})`;
+    const imageModel = "qwen-image-3.0";
+    const messages = [
+      { role: "user", content: session.title, model: imageModel, cost: 0 },
+      { role: "assistant", content, model: imageModel, cost: 5.002, generatedImage: true },
+      { role: "user", content: "同じ画像を表示して", model: chatModel.model, cost: 0 },
+      { role: "assistant", content, model: chatModel.model, cost: 1 },
+    ].map((message, index) => ({
+      ...message, id: index + 1, sessionId: session.id, createdAt: session.createdAt + index,
+      inputTokens: 8, outputTokens: 0, estimated: false,
+    }));
+    await page.route("**/api/sessions", (route) => route.fulfill({ json: [session] }));
+    await page.route(`**/api/sessions/${session.id}/messages`, (route) => route.fulfill({ json: messages }));
+    await page.route(`**${path}`, (route) => route.fulfill({ body: pixelPng(), contentType: "image/png" }));
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto(`${origin}/ja/app/sessions?id=${session.id}`);
+    for (const reload of [false, true]) {
+      if (reload) await page.reload();
+      await expect(page.locator(".session-heading h2")).toHaveText(session.title);
+      const replies = page.locator("article.chat-message.assistant");
+      const image = replies.first();
+      await expect.soft(image.locator(".message-label span")).toHaveText(imageModel, { timeout: 1000 });
+      await expect(image.locator(".message-label span")).toHaveAttribute("title", imageModel);
+      await expect.soft(image.locator(".chat-image img")).toHaveAttribute("alt", "AIが生成した画像", { timeout: 1000 });
+      await expect(image.getByRole("link", { name: "元の画像を開く ↗" })).toHaveAttribute("href", path);
+      await expect(image.locator(".message-usage summary")).toHaveText("5.002 credits");
+      await expect(replies.last().locator(".message-label span")).toHaveText(chatModel.name);
+      await expect(replies.last().getByRole("img", { name: "AI 生成图片", exact: true })).toBeVisible();
+      await image.getByRole("button", { name: "回答をコピー" }).click();
+      await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(content);
+      if (reload) await image.screenshot({ path: testInfo.outputPath("session-self-supplied-image.png") });
+    }
+  });
+}
+
 test("Japanese native command history localizes system rows and preserves message bodies", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await fixture(page, { models: true, sessionHistory: true });

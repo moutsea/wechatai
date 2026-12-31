@@ -135,6 +135,7 @@ function network() {
   const sends: Record<string, unknown>[] = [];
   const events: string[] = [];
   const controls = {
+    chatReply: "这是 DS Chat 的回答",
     failure: 0,
     failureBody: JSON.stringify({ error: { usage: 12345 } }),
     invalid: false,
@@ -157,18 +158,22 @@ function network() {
         expect(request.headers.get("authorization")).toBe("Bearer chat-key");
         const body = await request.json<Record<string, unknown>>();
         expect(body.model).toBe("chat-model");
-        expect(body.tools).toEqual(
-          expect.arrayContaining([
-            expect.objectContaining({ function: expect.objectContaining({ name: "web_search" }) }),
-            expect.objectContaining({ function: expect.objectContaining({ name: "web_fetch" }) }),
-          ]),
-        );
+        if (controls.chatReply === "这是 DS Chat 的回答") {
+          expect(body.tools).toEqual(
+            expect.arrayContaining([
+              expect.objectContaining({ function: expect.objectContaining({ name: "web_search" }) }),
+              expect.objectContaining({ function: expect.objectContaining({ name: "web_fetch" }) }),
+            ]),
+          );
+        } else {
+          expect(body.tools).toBeUndefined();
+        }
         chatRequests.push(body);
         return Response.json({
           choices: [
             {
               finish_reason: "stop",
-              message: { role: "assistant", content: "这是 DS Chat 的回答" },
+              message: { role: "assistant", content: controls.chatReply },
             },
           ],
         });
@@ -236,6 +241,38 @@ function network() {
 }
 
 describe("AI image plugin", () => {
+  it("identifies only the original self-supplied image reply in ordinary chat history", async () => {
+    const n = network();
+    const { s } = await setup();
+    await addChat(s);
+    const session = (await s.snapshot()).currentSession!;
+    const prompt = "猫を描いて";
+    const image = await send(s, `@画图 ${prompt}`);
+    expect(n.requests[0].body.model).toBe("qwen-image-3.0");
+    const assetId = /^!\[AI 生成图片\]\(\/api\/assets\/([0-9a-f-]{36})\)$/.exec(image)?.[1];
+    expect(assetId).toBeDefined();
+    expect((await s.imageAsset(assetId!)).status).toBe(200);
+
+    n.controls.chatReply = image;
+    expect(await send(s, "同じ画像を表示して")).toBe(image);
+    const { data: history } = await api(s, "session.messages", { id: session.id });
+    expect(history).toHaveLength(4);
+    expect(history[3]).toMatchObject({ model: "chat-model", content: image });
+    expect(history[3].generatedImage).toBeUndefined();
+    expect(history[1]).toMatchObject({
+      role: "assistant", model: "qwen-image-3.0", content: image, cost: 5.002,
+      generatedImage: true,
+    });
+    const { data: older } = await api(s, "session.messages", { id: session.id, before: history[2].id });
+    expect(older[1]).toEqual(history[1]);
+
+    // History retains the reply source even after the temporary asset expires.
+    await runInDurableObject(s, (_, state) => {
+      state.storage.sql.exec("DELETE FROM output_assets WHERE id = ?", assetId!);
+    });
+    expect((await api(s, "session.messages", { id: session.id })).data).toEqual(history);
+  });
+
   it("uses Japanese alt text for the generated asset in a Japanese image preview", async () => {
     network();
     const { s, p } = await setup();

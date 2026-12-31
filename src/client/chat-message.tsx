@@ -64,14 +64,15 @@ export function ChatMessageBubble({
     );
   }
   const isUser = message.role === "user";
-  // Image history stores the built-in model name and a single platform attachment.
-  const builtInImage =
-    locale === "ja" && !isUser && message.model === BUILTIN_IMAGE_NAME
+  const generatedImage =
+    locale === "ja" && !isUser && (message.generatedImage || message.model === BUILTIN_IMAGE_NAME)
       ? /^!\[AI 生成图片\]\((\/api\/assets\/[0-9a-f-]{36})\)$/.exec(message.content)
       : null;
-  const imageSource = builtInImage ? jaCopy[BUILTIN_IMAGE_NAME] : undefined;
-  const displayContent = builtInImage
-    ? `![${jaCopy["AI 生成图片"]}](${builtInImage[1]})`
+  const imageSource = generatedImage
+    ? message.model === BUILTIN_IMAGE_NAME ? jaCopy[BUILTIN_IMAGE_NAME] : message.model
+    : undefined;
+  const displayContent = generatedImage
+    ? `![${jaCopy["AI 生成图片"]}](${generatedImage[1]})`
     : message.content;
   return (
     <article

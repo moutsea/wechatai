@@ -929,3 +929,18 @@ Worker 删除会话后，旧地址仍指向已删 ID，但新列表已选中剩�
 - `pnpm check` 通过 lint、类型检查、2,755 项 Worker 测试、658 项客户端测试、构建及 SEO。OpenClaw 27 项通过。Chromium 13 套共 745 项通过，含日语工作台 146 项，保留上一轮全部 741 项具名用例。
 - 本地 Worker 核验 134 个 HTTP 响应、11 个资产哈希及 383 个构建文件。日语私有页和任务详情带 `ja-JP` 与 `noindex`，本轮八张内部截图公开直连均返回 404。
 - 完整复审使用基线 `6e4903e16f193668bc9b99437b50ba03f1b1c047`，覆盖原九项验收。日志及完整差异位于 `/tmp/ja-rework38-9268595d/`。
+
+## 第三十九轮返工
+
+### 自备生图模型的会话记录
+
+Plus 账户在使用「回答模型」的普通微信会话发送 `@画图 猫を描いて`。本地 Worker 保存自备模型 `qwen-image-3.0`、原始平台图片 Markdown 和 5.002 credits。日语会话读取用同一会话已完成的生图回执识别原始助手消息，直接显示记录中的模型 ID，并为图片提供「AIが生成した画像」。再次引用同一 Markdown 的普通回答保留会话显示名和原有替代文字。复制仍使用原始 Markdown，原图链接、费用、权限和存储结构保持原样。Worker 回归覆盖历史分页及资产过期后的来源识别。外部服务使用测试替身。
+
+[390px 生图回复](ja-workspace-evidence/session-self-supplied-image-390.png) · [1280px 生图回复](ja-workspace-evidence/session-self-supplied-image-1280.png)
+
+### 本轮验证
+
+- Worker 新用例修前缺少来源标记，修后生图套件 31 项通过。两条 Chromium 回归在旧构建的直达及刷新均复现模型名和替代文字错误，修后两条通过。
+- `pnpm check` 通过 lint、类型、2,756 项 Worker 测试、658 项客户端测试、构建和 SEO。OpenClaw 27 项通过。Chromium 747 项通过，含日语 148 项，上一轮 745 个具名用例均保留。
+- 本地 Wrangler 验证 136 个 HTTP 响应、11 个资产哈希及 383 个构建文件。日语私有壳返回 200、`ja-JP` 和 `noindex`，内部文档和截图直连返回 404。
+- 独立复审覆盖 `6e4903e16f193668bc9b99437b50ba03f1b1c047` 到最终 HEAD 的完整差异与原九项验收。证据位于 `/tmp/ja-rework39-9268595d/`。

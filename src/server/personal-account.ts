@@ -4222,23 +4222,47 @@ export class PersonalAccount extends DurableObject<Env> {
         data = this.sessions();
       } else if (action === "session.messages") {
         this.requirePlus();
-        this.session(String(p.id));
+        const { id } = this.session(String(p.id));
         const before = typeof p.before === "number" ? p.before : Number.MAX_SAFE_INTEGER;
-        data = this.sql
+        const messages = this.sql
           .exec<
-            Omit<ChatMessage, "estimated"> & { estimated: number; displayContent: string | null }
+            Omit<ChatMessage, "estimated" | "generatedImage"> & {
+              estimated: number;
+              displayContent: string | null;
+            }
           >(
             "SELECT * FROM messages WHERE sessionId = ? AND id < ? ORDER BY id DESC LIMIT 100",
-            String(p.id),
+            id,
             before,
           )
           .toArray()
-          .reverse()
-          .map(({ displayContent, ...m }) => ({
-            ...m,
-            content: displayContent ?? m.content,
-            estimated: Boolean(m.estimated),
-          }));
+          .reverse();
+        const imageCandidates = messages
+          .filter((m) => m.role === "assistant" && m.content.startsWith("![AI 生成图片](/api/assets/"))
+          .map((m) => m.content);
+        // Match the stored image run even after its asset expires. The first assistant
+        // row with the asset's exact Markdown is the original, even on a later page.
+        const imageMessageIds = new Set(
+          imageCandidates.length
+            ? this.sql.exec<{ id: number }>(
+                `SELECT MIN(m.id) AS id FROM runs r
+                JOIN platform_metering p ON p.id = r.id AND p.pluginId = 'wechatai/image-generation'
+                JOIN messages m ON m.sessionId = r.sessionId
+                  AND m.content = json_extract(r.response, '$.text')
+                WHERE r.sessionId = ? AND r.status = 'complete' AND m.role = 'assistant'
+                  AND m.content IN (SELECT value FROM json_each(?))
+                GROUP BY m.content`,
+                id,
+                JSON.stringify(imageCandidates),
+              ).toArray().map((m) => m.id)
+            : [],
+        );
+        data = messages.map(({ displayContent, ...m }) => ({
+          ...m,
+          content: displayContent ?? m.content,
+          estimated: Boolean(m.estimated),
+          ...(imageMessageIds.has(m.id) ? { generatedImage: true } : {}),
+        }));
       } else if (action === "session.summary" || action === "session.summary.save") {
         this.requirePlus();
         const s = this.session(String(p.id));
