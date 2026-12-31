@@ -3008,3 +3008,50 @@ for (const width of [390, 1280]) {
     await expect(page.locator(".wallet-hero div b")).toHaveText("101");
   });
 }
+
+for (const width of [390, 1280]) {
+  test(`Japanese built-in roleplay failure explains retry and no charge at ${width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 844 });
+    const snapshot = await fixture(page, { models: true });
+    snapshot.plan = "pro";
+    const ownModel = snapshot.assistants[0];
+    snapshot.assistants.push({ ...ownModel, id: BUILTIN_CHAT_ID, name: "DeepSeek Flash" });
+    const fake = createFakeApi();
+    const saveRole = (name: string, shortcut: string, modelId: string) =>
+      fake<NonNullable<Snapshot["plugins"]>[number]>("/plugins", {
+        method: "POST",
+        body: JSON.stringify({ pluginId: "wechatai/roleplay", name, shortcut, description: "旅をする人です。", modelId }),
+      });
+    const builtin = await saveRole("旅人", "tabi", BUILTIN_CHAT_ID);
+    const own = await saveRole("案内人", "guide", ownModel.id);
+    snapshot.plugins = [builtin, own];
+    const cases = [
+      {
+        plugin: builtin,
+        message: "内置聊天暂不可用，请稍后重试。本次未扣 credits。",
+        expected: "内蔵チャットは現在利用できません。しばらくしてから再試行してください。今回のクレジットは消費されていません。",
+      },
+      {
+        plugin: own,
+        message: "模型服务返回 500，请检查 Key、模型名称和余额",
+        expected: "モデルサービスへのリクエストに失敗しました。",
+      },
+    ];
+    for (const { plugin, message, expected } of cases) {
+      await page.route(`**/api/plugins/${plugin.id}/test`, (route) => route.fulfill({
+        status: 502, json: { error: "model_http_error", message },
+      }));
+      await page.goto(`${origin}/ja/app/plugins?plugin=wechatai%2Froleplay&config=${plugin.id}`);
+      const dialog = page.getByRole("dialog").last();
+      for (const reload of plugin === builtin ? [false, true] : [false]) {
+        if (reload) await page.reload();
+        await page.getByRole("button", { name: "設定をテスト", exact: true }).click();
+        await dialog.locator("textarea").fill("こんにちは");
+        await dialog.getByRole("button", { name: "テストを開始" }).click();
+        await expect.soft(dialog.getByRole("alert")).toHaveText(expected, { timeout: 1000 });
+        await expect(dialog.locator(".research-test-result")).toHaveCount(0);
+      }
+      if (plugin === builtin) await dialog.screenshot({ path: testInfo.outputPath("failure.png") });
+    }
+  });
+}

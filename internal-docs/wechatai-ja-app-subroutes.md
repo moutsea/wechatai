@@ -916,3 +916,16 @@ Worker 删除会话后，旧地址仍指向已删 ID，但新列表已选中剩�
 评审的本地 Worker 使用内置 Flash，计量记录为 23,765 输入、0 缓存和 355 输出，共 100,740 个计量单位。会话和角色测试返回 100.74 credits，流水为 −100.74。日语会话、插件回执和额度明细现在共用单笔金额格式，最多显示三位小数并省略尾随的零。内置用量及上下文整理说明使用同一格式。账单统计卡仍按原规则显示 101。390px 和 1280px 的浏览器回归在旧构建均失败，修后均通过，覆盖直达、刷新、三位小数、整数及统计卡。
 
 [390px 会话](ja-workspace-evidence/pro-receipt-session-390.png) · [390px 流水](ja-workspace-evidence/pro-receipt-ledger-390.png) · [390px 角色测试](ja-workspace-evidence/pro-receipt-roleplay-390.png) · [1280px 会话](ja-workspace-evidence/pro-receipt-session-1280.png) · [1280px 流水](ja-workspace-evidence/pro-receipt-ledger-1280.png) · [1280px 角色测试](ja-workspace-evidence/pro-receipt-roleplay-1280.png)
+
+### 内置 Flash 角色测试的失败提示
+
+评审模拟内置 Flash 上游返回 402，本地 Worker 返回 502 和 `model_http_error`，并确认钱包余额不变。日语词典按 Worker 的完整消息翻译内置聊天暂不可用、稍后重试和本次未扣费。390px 和 1280px 的直达和刷新后重试回归均由失败转为通过，自备渠道的同码错误仍显示原通用提示。
+
+[390px 失败回执](ja-workspace-evidence/builtin-roleplay-unavailable-390.png) · [1280px 失败回执](ja-workspace-evidence/builtin-roleplay-unavailable-1280.png)
+
+### 本轮验证
+
+- 四条新增浏览器回归修前均失败、修后均通过。浏览器使用评审本地 Worker 的回执格式，评审中的外部模型服务使用替身。
+- `pnpm check` 通过 lint、类型检查、2,755 项 Worker 测试、658 项客户端测试、构建及 SEO。OpenClaw 27 项通过。Chromium 13 套共 745 项通过，含日语工作台 146 项，保留上一轮全部 741 项具名用例。
+- 本地 Worker 核验 134 个 HTTP 响应、11 个资产哈希及 383 个构建文件。日语私有页和任务详情带 `ja-JP` 与 `noindex`，本轮八张内部截图公开直连均返回 404。
+- 完整复审使用基线 `6e4903e16f193668bc9b99437b50ba03f1b1c047`，覆盖原九项验收。日志及完整差异位于 `/tmp/ja-rework38-9268595d/`。
