@@ -79,6 +79,18 @@ test("switches the plugin protocol between Chinese and English after takeover", 
   await expect(chinese).toBeVisible();
 });
 
+test("keeps the Muse upgrade instructions readable on a narrow phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  for (const prefix of ["", "/en"]) {
+    await page.goto(`${origin}${prefix}/developers/muse`);
+    const installer = page.locator('main a[href="https://wechatai.app/downloads/wechatai-muse-connect.py"]');
+    await expect(installer).toBeVisible();
+    await expect(installer).toHaveCSS("text-decoration-line", "underline");
+    await expect(page.locator("main code").filter({ hasText: "--upgrade" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  }
+});
+
 for (const [kind, label] of [["openclaw", "OpenClaw"], ["hermes", "Hermes"], ["muse", "Muse"]]) {
   test(`keeps the ${label} guide and source link after takeover`, async ({ page }) => {
     const path = `/developers/${kind}`;

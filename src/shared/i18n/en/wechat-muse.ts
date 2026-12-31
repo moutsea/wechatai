@@ -155,7 +155,7 @@ Credentials and the send queue live under \`~/hooks/state/wechatai-muse/<config 
     {
       question: "Can Muse send or receive images or files, or approve tool operations in WeChat?",
       answer:
-        "Muse replies can carry up to 4 PNG, JPEG, or WebP images after you run the connection command in Muse once more to install connector 1.1.0. Images and files sent to Muse, video, tool approvals, and native Muse commands do not pass through Wechatai: switch back to the ordinary model or Xiaowei for attachments, and approve operations in Muse.",
+        "With connector 1.1.0 or later, Muse replies can carry up to 4 PNG, JPEG, or WebP images. Follow the Muse setup guide to upgrade in place and keep your pairing and pending replies. Images and files sent to Muse, video, tool approvals, and native Muse commands do not pass through Wechatai. Switch back to the ordinary model or Xiaowei for attachments and approve operations in Muse.",
     },
     {
       question: "How does Wechatai bill for Muse?",

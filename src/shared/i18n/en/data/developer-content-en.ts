@@ -278,6 +278,10 @@ Check the return channel, the hook and the task itself in this order:
 4. Insufficient balance: Wechatai rejects new tasks and pauses proactive notifications, while accepted tasks can still return results and are settled normally on success. During a network failure, disabled plugin or paused membership permission, pending results stay in the local send queue and retry with the same event ID after recovery, without rerunning tools or charging again.
 5. Several people share one environment: different routes only store their own recent text records, while the same hosted environment still shares long-term memory, tools and files.
 
+**Intermittent poll or claim failures.** Keep one hook with a 5-second interval, a 15-second long poll and a 60-second timeout. Starting with 1.1.1, the connector backs off after timeouts, rate limits and temporary server failures and respects Retry-After. After a lost claim response, the original connector verifies ownership and checks that execution has never started before continuing. Avoid manually rerunning tools or submitting a failure. Share the time, action, HTTP status, error code, duration and request ID if available. Keep credentials and chat contents private.
+
+**Upgrade in place** to keep your pairing and pending replies. Ask Muse to download the [latest installer](https://wechatai.app/downloads/wechatai-muse-connect.py) in the original hosted environment and run \`python3 wechatai-muse-connect.py --upgrade CONFIG_ID\`. Replace CONFIG_ID with the UUID after \`wechatai-muse-\` in the existing hook name. Follow SETUP.md to update that hook and verify a live poll. Unresolved claims from older versions still follow the original lease expiry.
+
 For first use, verify in order: Muse registers and enables the hook → Wechatai shows online → send a task from WeChat → wait for Muse to finish its tool operations → receive the complete final reply in WeChat. Then send a follow-up to verify the recent record.
 
 ## 5. Billing and limits
