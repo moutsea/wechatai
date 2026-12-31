@@ -1158,6 +1158,59 @@ test("admin user payment totals identify CNY in Japanese", async ({ page }) => {
   await page.screenshot({ path: "internal-docs/ja-workspace-evidence/admin-payment.png" });
 });
 
+for (const width of [390, 1280]) {
+  test(`Japanese Pro gift dialog shows the membership expiry at ${width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.clock.setFixedTime(new Date("2026-12-31T00:00:00Z"));
+    await fixture(page, { admin: true });
+    const planUntil = Date.parse("2027-03-31T04:00:00Z");
+    await page.route("**/api/admin/users?*", (route) =>
+      route.fulfill({
+        json: {
+          items: [{
+            id: "buyer",
+            name: "Buyer",
+            email: "buyer@example.test",
+            createdAt: Date.now(),
+            isAdmin: 0,
+            syncedAt: Date.now(),
+            planUntil,
+            proUntil: planUntil,
+            links: 0,
+            connected: 0,
+            requests: 0,
+            failedRequests: 0,
+            lastFailureAt: null,
+            lastFailureCode: null,
+            lastFailureStatus: null,
+            credits: 200,
+            lastActiveAt: null,
+            paidAmount: 99,
+          }],
+          page: 1,
+          total: 1,
+          totalPages: 1,
+        },
+      }),
+    );
+    await page.route("**/api/admin/users/buyer/membership", (route) =>
+      route.fulfill({ json: { planUntil, gifts: [] } }),
+    );
+
+    await page.goto(origin + "/ja/app/admin?tab=users");
+    const row = page.getByRole("row").filter({ hasText: "buyer@example.test" });
+    await expect(row.locator(".admin-plan")).toHaveText("Pro");
+    await row.getByRole("button", { name: "メンバーシップを付与" }).click();
+
+    const dialog = page.getByRole("dialog", { name: "Plusを1か月プレゼント" });
+    const facts = dialog.locator(".admin-facts");
+    await expect(facts.locator("dt").first()).toHaveText("現在の有効期限");
+    await expect(facts.locator("dd").first()).toHaveText("2027/03/31 12:00");
+    await expect(facts.locator("dd").nth(1)).toHaveText("2027/04/30 12:00");
+    await dialog.screenshot({ path: testInfo.outputPath("ja-pro-gift.png") });
+  });
+}
+
 test("admin overview, tabs and notice editor use Japanese", async ({ page }) => {
   await fixture(page, { admin: true });
   await page.goto(`${origin}/ja/app/admin`);

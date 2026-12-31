@@ -452,6 +452,7 @@ function GiftMembership({
   });
   const [reason, setReason] = useState(pending?.reason || "");
   const [membership, setMembership] = useState<AdminMembership | null>(null);
+  const activeMembership = (membership?.planUntil ?? 0) > Date.now();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<AdminGiftResult | null>(null);
@@ -543,16 +544,23 @@ function GiftMembership({
                 </div>
               </div>
               <dl className="admin-facts">
-                <div>
-                  <dt>{pageCopy["当前会员"]}</dt>
-                  <dd>
-                    {membership.planUntil > Date.now()
-                      ? formatCopy(pageCopy["Plus · {value0} 到期"], {
-                          value0: date(membership.planUntil),
-                        })
-                      : "Free"}
-                  </dd>
-                </div>
+                {locale === "ja" ? (
+                  <div>
+                    <dt>{jaCopy["当前到期时间"]}</dt>
+                    <dd>{activeMembership ? date(membership.planUntil) : jaCopy["无有效会员"]}</dd>
+                  </div>
+                ) : (
+                  <div>
+                    <dt>{pageCopy["当前会员"]}</dt>
+                    <dd>
+                      {activeMembership
+                        ? formatCopy(pageCopy["Plus · {value0} 到期"], {
+                            value0: date(membership.planUntil),
+                          })
+                        : "Free"}
+                    </dd>
+                  </div>
+                )}
                 {!pending && (
                   <div>
                     <dt>{pageCopy["赠送后到期"]}</dt>

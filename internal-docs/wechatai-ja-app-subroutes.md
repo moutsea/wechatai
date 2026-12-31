@@ -825,3 +825,11 @@ Worker 已将首次提交的两种失败原因分别保存。日语任务详情�
 ### 插件页生图计费
 
 插件卡和 Worker 已使用同一个内置生图费率。日语页尾曾把每张 5 credits 写成通用生图规则，与同页 Pro 卡和日语价格页冲突。页尾现在用共享常量分别列出 Pro 内置生图每张 200 credits（含提示词）、自备图片 API 生图每张 5 credits（提示词单独计量），以及其他插件回复附图的费用。上轮本地 Worker 用替身生成一张内置图片，余额从 50,480 降到 50,280。本轮在 390px 和 1280px 以 Pro、无自备渠道的测试数据打开同一构建入口，核对卡片和页尾。旧构建两条断言失败，修后两条通过。[390px 插件页](ja-workspace-evidence/pro-image-prices-390.png) · [1280px 插件页](ja-workspace-evidence/pro-image-prices-1280.png)
+
+### 赠送会员弹窗
+
+管理列表根据同步得到的 `proUntil` 判断 Pro。弹窗从用户会员接口读取 `planUntil` 和赠送记录，两种账户后端都只返回总有效期。日语弹窗现在把该值直接显示为「現在の有効期限」，没有有效期限时显示「有効なメンバーシップなし」。赠送后的日期仍从当前总有效期顺延。390px 和 1280px 的回归都使用列表显示为 Pro、接口返回总有效期的同一用户，并核对当前日期和赠送后的日期。旧构建两条断言失败，修后两条通过。[390px 弹窗](ja-workspace-evidence/pro-gift-expiry-390.png) · [1280px 弹窗](ja-workspace-evidence/pro-gift-expiry-1280.png)
+
+本轮 `pnpm check` 通过 lint、类型检查、2,754 项 Worker 测试、658 项客户端测试、构建与 SEO。OpenClaw 27 项通过。用本地构建 Worker 检查了 98 个 HTTP 响应及 11 个入口资产哈希，并扫描 383 个构建文件。14 次日语私有壳请求均返回 200、`ja-JP` 和 `noindex`。四张新增内部截图直连返回 404，匿名 `/api/docs` 返回 401，公开文档和构建资产未包含内部文档内容。[HTTP 与资产记录](ja-workspace-evidence/http.json)
+
+完整 Chromium 回归 13 套共 725 项通过，其中日语工作台 126 项。内部证据只收录本轮两项各自的手机和桌面截图。

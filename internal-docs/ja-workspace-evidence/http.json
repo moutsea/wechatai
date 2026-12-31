@@ -499,15 +499,35 @@
       "path": "/internal-docs/ja-workspace-evidence/remote-status-desktop.png",
       "status": 404,
       "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/pro-image-prices-390.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/pro-image-prices-1280.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/pro-gift-expiry-390.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/pro-gift-expiry-1280.png",
+      "status": 404,
+      "internal_document_absent": true
     }
   ],
   "assets": [
     {
-      "path": "/assets/arrow-up-right-waLoFJA3.js",
+      "path": "/assets/arrow-up-right-BvasRsAL.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 5659,
-      "sha256": "cd87f82baf6cd7c90d8b74c2547aa3b919ad0105969429603d78b440e5fff804"
+      "sha256": "309b071fc4393fb0f3af4d59b4f54a4a4ab93804158aebaec278f95cdc675d5b"
     },
     {
       "path": "/assets/auth-CaBoElAR.js",
@@ -517,25 +537,25 @@
       "sha256": "dc15d8e4d1026d596cd6f866a49b93a531e7c7c4895114d24d1395115038c4ca"
     },
     {
-      "path": "/assets/chevron-down-D4lGfpoG.js",
+      "path": "/assets/chevron-down-BDSTT7Dw.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 166,
-      "sha256": "4a262f76324f99dc23f01e74486da2ffc253c249d8c87ae81dc94b55694e8261"
+      "sha256": "12843e9d6b4b997124dfa6239252e06e3ac12502005088ac04ca2e567ebbfd6f"
     },
     {
-      "path": "/assets/i18n-Dr4IpIx_.js",
+      "path": "/assets/i18n-CuQn3t8t.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
-      "bytes": 2492864,
-      "sha256": "32c6d28e6801a55aeca0fd8cda60349f7f244a3500df32f8809d1209ec5119e9"
+      "bytes": 2493199,
+      "sha256": "41aa5f5432365207261155c8b7b757a6819b912a3edd09f043c5737338e75023"
     },
     {
-      "path": "/assets/index-DFGobIat.js",
+      "path": "/assets/index-B3SRvGh_.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 83060,
-      "sha256": "52ecdc2021e842359f0dfeb1a409604990ddff276ee9c7ad1b350758429acaca"
+      "sha256": "24e0396601185241bce2841ae3076cba5c539cd0af727c4d92bcaf486fb78563"
     },
     {
       "path": "/assets/index-Du9DJJPj.css",
@@ -545,11 +565,11 @@
       "sha256": "e5c383d89039de4e1864f7e25c70846add541ae79a1d582540aaedf052af30ed"
     },
     {
-      "path": "/assets/menu-NbMo6TYS.js",
+      "path": "/assets/menu-DuVQC4dR.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 227,
-      "sha256": "f802901102ecdf289f64d63a14ab1ce537b21aea4c768d1e7eebf252cfc33bcf"
+      "sha256": "613896b9f606de0ffa7bd61e4b75e0da27ede94a2f77c6bcf512cfc08b0f9d8f"
     },
     {
       "path": "/assets/react-BD0cjBZO.js",
@@ -559,11 +579,11 @@
       "sha256": "06f82e24623e229b93a4d49663e241971334d0b0b3ded588c45574276dbcac8c"
     },
     {
-      "path": "/assets/refresh-cw-0mxnxBcY.js",
+      "path": "/assets/refresh-cw-CE9wiUmJ.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 359,
-      "sha256": "f2fb16278e163f4222d1e7108596337958a6e008a33e1734b2222cc361227a71"
+      "sha256": "c0727b15fb34c05a85b3e24c8206a8cdfea514e1808dbb5d23a222a974133adb"
     },
     {
       "path": "/assets/rolldown-runtime-hePW80VL.js",
@@ -573,11 +593,11 @@
       "sha256": "580ad8c58061a4dde99bde0a56905e382f0568516ee2f5b84dbfb52085709021"
     },
     {
-      "path": "/assets/ui-M-zbygb-.js",
+      "path": "/assets/ui-B7u7qoIn.js",
       "status": 200,
       "content_type": "text/javascript; charset=utf-8",
       "bytes": 8902,
-      "sha256": "39a0c85216569143e60d34997d4fe928a2bf92f7390847bf2fbbef460788b8e9"
+      "sha256": "652bbb9450849a3dabc1af88806cab1f980c90d56f65efb2831a13e5140bf882"
     }
   ]
 }
