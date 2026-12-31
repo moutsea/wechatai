@@ -8,7 +8,7 @@ import previews from "./helpers/ds-chat-previews.json";
 import { countTextTokens, limitTextTokens } from "../src/server/tokenizer";
 import { creditUnits } from "../src/server/wallet";
 import { BUILTIN_CHAT_ID } from "../src/shared/credits";
-import type { Assistant, Protocol } from "../src/shared/types";
+import type { Assistant, ChatMessage, Protocol } from "../src/shared/types";
 import type { WxMessage } from "../src/server/wechat";
 
 const config: WebResearchPlugin = {
@@ -825,6 +825,43 @@ describe("Plugin configuration, routing and settlement", () => {
     await send(stub, "/use 搜索");
     await api(stub, "plugin.delete", { id: a.data.id });
     expect(await api(stub, "plugin.exit")).toMatchObject({ ok: true, data: { id: original } });
+  });
+  it("records a one-off ordinary reply in a DS Chat conversation", async () => {
+    const { stub, input, modelId } = await setup();
+    const saved = await api(stub, "plugin.save", { ...input, name: "DS Chat", shortcut: "search" });
+    expect(saved.ok).toBe(true);
+    const model = (await stub.snapshot()).assistants.find((item) => item.id === modelId)!;
+    expect((await api(stub, "model.save", {
+      channelId: model.channelId, name: "別のモデル", model: "alternate-model", shortcut: "alt",
+    })).ok).toBe(true);
+    await send(stub, "/use search");
+    const id = (await stub.snapshot()).currentSession!.id;
+    mockLoop("chat-completions", false, { answer: "検索結果です。 [1]" });
+    expect(await send(stub, "天気を調べて", "research-turn")).toContain("検索結果です。");
+    mockFetch((url, init) => {
+      expect(url).toBe("https://llm.example.com/v1/chat/completions");
+      const request = JSON.parse(String(init?.body));
+      expect(request.model).toBe("alternate-model");
+      expect(request.tools).toBeUndefined();
+      return Response.json({ choices: [{ message: { content: "普通回答" } }] });
+    });
+    expect(await send(stub, "@alt こんにちは", "model-turn")).toBe("普通回答");
+    expect((await stub.snapshot()).currentSession).toMatchObject({ id, pluginInstanceId: saved.data.id });
+    const messages = (await api(stub, "session.messages", { id })).data as ChatMessage[];
+    const replies = messages.filter(({ role }) => role === "assistant");
+    expect(replies).toHaveLength(2);
+    expect(replies[0]).not.toHaveProperty("pluginReply");
+    const { pluginId, units } = await runInDurableObject(stub, (_, state) =>
+      state.storage.sql.exec<{ pluginId: string; units: number }>(
+        "SELECT pluginId, json_extract(data, '$.units') AS units FROM platform_metering WHERE id = ?",
+        "model-turn",
+      ).one(),
+    );
+    expect(pluginId).toBe("wechatai/llm-chat");
+    expect(units).toBeGreaterThan(0);
+    expect(replies[1]).toMatchObject({
+      model: "alternate-model", content: "普通回答", cost: units / 1000, pluginReply: false,
+    });
   });
   it.each(["联网问答", "DeepSeek"])(
     "migrates old stock name %s without changing aliases, secrets or custom names",

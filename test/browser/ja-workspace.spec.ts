@@ -2298,8 +2298,11 @@ for (const width of [390, 1280]) {
   });
 }
 
-for (const [width, rebind] of [[390, false], [1280, false], [390, true], [1280, true]] as const) {
-  const title = rebind ? "keeps reply attribution after rebinding" : "attributes a one-turn model switch";
+for (const [width, change] of [
+  [390, null], [1280, null], [390, "rebind"], [1280, "rebind"], [390, "delete"], [1280, "delete"],
+] as const) {
+  const title = change === "delete" ? "keeps reply attribution after role deletion"
+    : change === "rebind" ? "keeps reply attribution after rebinding" : "attributes a one-turn model switch";
   test(`Japanese role history ${title} at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 844 });
     const snapshot = await fixture(page, { models: true, sessionHistory: true });
@@ -2338,13 +2341,15 @@ for (const [width, rebind] of [[390, false], [1280, false], [390, true], [1280, 
       return [
         { ...base, role: "user", id: 2 * index + 2, content: prompt, inputTokens: 0, outputTokens: 0, cost: 0 },
         { ...base, role: "assistant", id: 2 * index + 3, content: reply, inputTokens, outputTokens: 6, cost,
-          ...(rebind ? { roleplayReply: index !== 1 } : {}) },
+          ...(change ? { pluginReply: index !== 1 } : {}) },
       ];
     })];
     await page.route("**/api/sessions", (route) => route.fulfill({ json: [session] }));
     await page.route(`**/api/sessions/${session.id}/messages`, (route) => route.fulfill({ json: messages }));
-    for (const binding of rebind ? ["before", "after"] : ["before"]) {
-      if (binding === "after") {
+    for (const binding of change ? ["before", "after"] : ["before"]) {
+      const deleted = binding === "after" && change === "delete";
+      if (deleted) snapshot.plugins = [];
+      else if (binding === "after") {
         session.assistantId = alternate.id;
         snapshot.plugins = [{ ...role, modelId: alternate.id }];
       }
@@ -2359,13 +2364,65 @@ for (const [width, rebind] of [[390, false], [1280, false], [390, true], [1280, 
         await expect(replies.locator(".message-usage summary")).toHaveText(["0 credits", ...turns.map(({ cost }) => `${cost} credits`)]);
         for (const [index, { model }] of [greeting, ...turns].entries())
           await expect(labels.nth(index)).toHaveAttribute("title", model);
-        for (const index of [0, 1, 3])
-          await expect.soft(replies.nth(index).locator(".message-avatar img"))
-            .toHaveAttribute("src", "/images/roles/xingye.webp", { timeout: 1500 });
+        for (const index of [0, 1, 3]) {
+          const avatar = replies.nth(index).locator(".message-avatar img");
+          if (deleted) await expect(avatar).toHaveCount(0);
+          else await expect(avatar).toHaveAttribute("src", "/images/roles/xingye.webp", { timeout: 1500 });
+        }
         await expect.soft(labels).toHaveText([role.name, role.name, alternate.model, role.name], { timeout: 1500 });
         await expect.soft(replies.nth(2).locator(".message-avatar img")).toHaveCount(0, { timeout: 1500 });
-        if (reload) await page.locator(".session-messages").screenshot({ path: testInfo.outputPath(`role-model-${rebind ? binding : "switch"}-${width}.png`) });
+        if (reload) await page.locator(".session-messages").screenshot({ path: testInfo.outputPath(`role-model-${change ? binding : "switch"}-${width}.png`) });
       }
+    }
+  });
+}
+
+for (const width of [390, 1280]) {
+  test(`Japanese DS Chat history attributes a one-off ordinary reply at ${width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 844 });
+    const snapshot = await fixture(page, { models: true, sessionHistory: true });
+    snapshot.plan = "plus";
+    const model = { ...snapshot.assistants[0], model: "chat-model", name: "回答模型" };
+    snapshot.assistants = [model];
+    const plugin = await createFakeApi()<NonNullable<Snapshot["plugins"]>[number]>("/plugins", {
+      method: "POST",
+      body: JSON.stringify({
+        pluginId: "wechatai/web-research", name: "DS Chat", shortcut: "search",
+        modelId: model.id, searchProvider: "tavily", searchEndpoint: "https://search.example.com/search",
+      }),
+    });
+    snapshot.plugins = [plugin];
+    const now = Date.now();
+    const session: ChatSession = {
+      id: "ds-chat-one-turn-model-history", title: "天気を調べて", autoTitle: false,
+      assistantId: model.id, pluginInstanceId: plugin.id, pluginName: plugin.name,
+      connectionId: snapshot.selectedConnectionId, messageCount: 4, archived: false,
+      resetAt: 0, createdAt: now, updatedAt: now,
+    };
+    const messages = [
+      { role: "user", content: session.title, model: model.model, cost: 0 },
+      { role: "assistant", content: "検索結果です。", model: model.model, cost: 0.069 },
+      { role: "user", content: "こんにちは", model: "alternate-model", cost: 0 },
+      { role: "assistant", content: "普通回答", model: "alternate-model", cost: 0.024, pluginReply: false },
+    ].map((message, index) => ({
+      ...message, id: index + 1, sessionId: session.id, createdAt: now + index,
+      estimated: false, inputTokens: 20, outputTokens: 5,
+    }));
+    await page.route("**/api/sessions", (route) => route.fulfill({ json: [session] }));
+    await page.route(`**/api/sessions/${session.id}/messages`, (route) => route.fulfill({ json: messages }));
+    await page.goto(`${origin}/ja/app/sessions?id=${session.id}`);
+    for (const reload of [false, true]) {
+      if (reload) await page.reload();
+      await expect(page.locator(".session-heading h2")).toHaveText(session.title);
+      const replies = page.locator("article.chat-message.assistant");
+      const labels = replies.locator(".message-label span");
+      await expect(replies.locator(".message-content")).toHaveText(["検索結果です。", "普通回答"]);
+      await expect(replies.locator(".message-usage summary")).toHaveText(["0.069 credits", "0.024 credits"]);
+      await expect(labels.last()).toHaveAttribute("title", "alternate-model");
+      await expect(replies.first().locator(".message-avatar img")).toHaveCount(1);
+      await expect.soft(labels).toHaveText(["DS Chat", "alternate-model"], { timeout: 1500 });
+      await expect.soft(replies.last().locator(".message-avatar img")).toHaveCount(0, { timeout: 1500 });
+      if (reload) await page.locator(".session-messages").screenshot({ path: testInfo.outputPath(`ds-chat-one-off-${width}.png`) });
     }
   });
 }

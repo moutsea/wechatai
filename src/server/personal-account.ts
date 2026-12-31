@@ -4226,7 +4226,7 @@ export class PersonalAccount extends DurableObject<Env> {
         const before = typeof p.before === "number" ? p.before : Number.MAX_SAFE_INTEGER;
         const messages = this.sql
           .exec<
-            Omit<ChatMessage, "estimated" | "generatedImage" | "roleplayReply"> & {
+            Omit<ChatMessage, "estimated" | "generatedImage" | "pluginReply"> & {
               estimated: number;
               displayContent: string | null;
             }
@@ -4257,19 +4257,18 @@ export class PersonalAccount extends DurableObject<Env> {
               ).toArray().map((m) => m.id)
             : [],
         );
-        const roleplayReplies = new Map(
-          messages.length && pluginInstanceId && this.plugins().some(
-            (p) => p.id === pluginInstanceId && p.pluginId === "wechatai/roleplay",
-          )
-            ? this.sql.exec<{ messageId: number; roleplayReply: number }>(
+        const pluginReplies = new Map(
+          messages.length && pluginInstanceId
+            ? this.sql.exec<{ messageId: number; pluginReply: number | null }>(
                 `SELECT json_extract(response, '$.historyMessageId') AS messageId,
-                        json_extract(response, '$.roleplayReply') AS roleplayReply
+                        COALESCE(json_extract(response, '$.pluginReply'),
+                                 json_extract(response, '$.roleplayReply')) AS pluginReply
                  FROM runs WHERE sessionId = ? AND status = 'complete'
                    AND json_extract(response, '$.historyMessageId') BETWEEN ? AND ?`,
                 id,
                 messages[0].id,
                 messages[messages.length - 1].id,
-              ).toArray().map((r) => [r.messageId, Boolean(r.roleplayReply)] as const)
+              ).toArray().flatMap((r) => r.pluginReply === null ? [] : [[r.messageId, Boolean(r.pluginReply)] as const])
             : [],
         );
         data = messages.map(({ displayContent, ...m }) => ({
@@ -4277,7 +4276,7 @@ export class PersonalAccount extends DurableObject<Env> {
           content: displayContent ?? m.content,
           estimated: Boolean(m.estimated),
           ...(imageMessageIds.has(m.id) ? { generatedImage: true } : {}),
-          ...(roleplayReplies.has(m.id) ? { roleplayReply: roleplayReplies.get(m.id) } : {}),
+          ...(pluginReplies.has(m.id) ? { pluginReply: pluginReplies.get(m.id) } : {}),
         }));
       } else if (action === "session.summary" || action === "session.summary.save") {
         this.requirePlus();
@@ -5397,7 +5396,7 @@ export class PersonalAccount extends DurableObject<Env> {
           text: result.text + note + this.balanceNotice(units, previewLocale),
           cost: units / 1000,
         };
-        let history: { historyMessageId: number; roleplayReply: boolean } | undefined;
+        let history: { historyMessageId: number; pluginReply: boolean } | undefined;
         if (s) {
           this.sql.exec("UPDATE inbox SET sessionId = ? WHERE id = ?", s.id, id);
           this.sql.exec(
@@ -5420,11 +5419,13 @@ export class PersonalAccount extends DurableObject<Env> {
             Number(result.estimated),
             a.model,
           ).one();
-          if (s.pluginInstanceId && this.plugins().some(
-            (p) => p.id === s.pluginInstanceId && p.pluginId === "wechatai/roleplay",
-          )) {
-            // Record the actual invocation in the same transaction as its reply.
-            history = { historyMessageId: messageId, roleplayReply: plugin?.id === s.pluginInstanceId };
+          const sessionPluginId = s.pluginInstanceId
+            ? this.plugins().find((p) => p.id === s.pluginInstanceId)?.pluginId
+            : undefined;
+          if (sessionPluginId === "wechatai/roleplay" ||
+              (sessionPluginId === "wechatai/web-research" && !plugin)) {
+            // Associate the invocation with its reply while both are being saved.
+            history = { historyMessageId: messageId, pluginReply: plugin?.id === s.pluginInstanceId };
           }
           s.messageCount += 2;
           s.updatedAt = Date.now();

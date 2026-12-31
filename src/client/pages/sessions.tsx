@@ -658,8 +658,8 @@ export function Sessions() {
                     {messages.length ? (
                       messages.map((m, index) => {
                         // Older replies lack attribution, and the greeting has a marker instead of a model ID.
-                        const outsideRole = locale === "ja" && role && (m.roleplayReply === false ||
-                          (m.roleplayReply === undefined && roleModel && m.model &&
+                        const outsidePlugin = locale === "ja" && (m.pluginReply === false ||
+                          (m.pluginReply === undefined && roleModel && m.model &&
                             m.model !== roleModel && m.model !== "角色开场白"));
                         return (
                           <Fragment key={m.id}>
@@ -682,7 +682,7 @@ export function Sessions() {
                             <ChatMessageBubble
                               message={m}
                               modelName={
-                                outsideRole
+                                outsidePlugin
                                   ? undefined
                                   : pluginName(session) ||
                                     (locale !== "ja" || session.pluginInstanceId || !m.model ||
@@ -690,7 +690,7 @@ export function Sessions() {
                                       ? assistant?.name
                                       : undefined)
                               }
-                              avatar={outsideRole ? undefined : sessionAvatar(session)}
+                              avatar={outsidePlugin ? undefined : sessionAvatar(session)}
                             />
                           </Fragment>
                         );

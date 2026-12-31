@@ -495,13 +495,25 @@ describe("roleplay account and gateway", () => {
     expect(await read()).toEqual(before);
     expect(await read(replies[3].id)).toEqual(before.slice(0, -1));
     expect(await ledger()).toEqual(metering);
-    expect(replies.map(({ roleplayReply }) => roleplayReply)).toEqual([undefined, true, false, true]);
-    expect(before.filter(({ role }) => role !== "assistant").every((msg) => msg.roleplayReply === undefined)).toBe(true);
+    expect(replies.map(({ pluginReply }) => pluginReply)).toEqual([undefined, true, false, true]);
+    expect(before.filter(({ role }) => role !== "assistant").every((msg) => msg.pluginReply === undefined)).toBe(true);
     // Older stored receipts have no message ID and must keep the optional field absent.
     await runInDurableObject(stub, (_, state) => {
       state.storage.sql.exec("UPDATE runs SET response = json_object('text', '同じ応答') WHERE id='history-0'");
     });
-    expect((await read()).find(({ id }) => id === replies[1].id)).not.toHaveProperty("roleplayReply");
+    expect((await read()).find(({ id }) => id === replies[1].id)).not.toHaveProperty("pluginReply");
+    // Previous receipts stored the same attribution as roleplayReply.
+    await runInDurableObject(stub, (_, state) => {
+      state.storage.sql.exec(`UPDATE runs
+        SET response = json_set(json_remove(response, '$.pluginReply'), '$.roleplayReply', json('false'))
+        WHERE id = 'history-1'`);
+    });
+    const beforeDelete = await read();
+    expect(beforeDelete.find(({ id }) => id === replies[2].id)).toMatchObject({ pluginReply: false });
+    expect((await api(stub, "plugin.delete", { id: role.id })).ok).toBe(true);
+    expect(await read()).toEqual(beforeDelete);
+    expect(await read(replies[3].id)).toEqual(beforeDelete.slice(0, -1));
+    expect(await ledger()).toEqual(metering);
   });
 
   it("isolates stories, one-off calls, new/reset/archive and model edits", async () => {

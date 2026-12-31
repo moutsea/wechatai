@@ -82,8 +82,8 @@ export type ChatMessage = {
   estimated: boolean;
   model: string;
   generatedImage?: true;
-  /** True for a saved invocation of the session's role, false for a one-off invocation. */
-  roleplayReply?: boolean;
+  /** Whether the recorded invocation used the session's plugin. */
+  pluginReply?: boolean;
 };
 export type LedgerEntry = {
   meter?:
