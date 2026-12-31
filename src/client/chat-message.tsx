@@ -6,6 +6,7 @@ import { workspaceCopy as esCopy } from "../shared/i18n/es/copy/workspace";
 import { workspaceCopy as jaCopy } from "../shared/i18n/ja/copy/workspace";
 import { workspaceCopy as enCopy } from "../shared/i18n/en/copy/workspace";
 import { ChevronDown, MessageCircle, RotateCcw } from "lucide-react";
+import { BUILTIN_IMAGE_NAME } from "../shared/credits";
 import type { ChatMessage } from "../shared/types";
 import { formatCopy } from "../shared/i18n/dashboard";
 import { workspaceCredits, workspaceLabel } from "./workspace-copy";
@@ -63,6 +64,15 @@ export function ChatMessageBubble({
     );
   }
   const isUser = message.role === "user";
+  // Image history stores the built-in model name and a single platform attachment.
+  const builtInImage =
+    locale === "ja" && !isUser && message.model === BUILTIN_IMAGE_NAME
+      ? /^!\[AI 生成图片\]\((\/api\/assets\/[0-9a-f-]{36})\)$/.exec(message.content)
+      : null;
+  const imageSource = builtInImage ? jaCopy[BUILTIN_IMAGE_NAME] : undefined;
+  const displayContent = builtInImage
+    ? `![${jaCopy["AI 生成图片"]}](${builtInImage[1]})`
+    : message.content;
   return (
     <article
       className={`chat-message ${message.role}`}
@@ -77,8 +87,8 @@ export function ChatMessageBubble({
       )}
       <div className="message-body">
         <div className="message-label">
-          <span title={isUser ? undefined : message.model}>
-            {isUser ? pageCopy["我"] : modelName || message.model || "AI"}
+          <span title={isUser ? undefined : (imageSource ?? message.model)}>
+            {isUser ? pageCopy["我"] : imageSource || modelName || message.model || "AI"}
           </span>
           <time
             dateTime={new Date(message.createdAt).toISOString()}
@@ -94,7 +104,7 @@ export function ChatMessageBubble({
           {isUser ? (
             message.content
           ) : (
-            <ChatMarkdown content={message.content} id={`${message.sessionId}-${message.id}`} />
+            <ChatMarkdown content={displayContent} id={`${message.sessionId}-${message.id}`} />
           )}
         </div>
         {!isUser && (

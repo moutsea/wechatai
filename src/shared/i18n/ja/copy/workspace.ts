@@ -1,4 +1,4 @@
-import { BUILTIN_IMAGE_CREDITS, IMAGE_CREDITS } from "../../../credits";
+import { BUILTIN_IMAGE_CREDITS, BUILTIN_IMAGE_NAME, IMAGE_CREDITS } from "../../../credits";
 import { SESSION_CONTEXT_RESET_MESSAGE } from "../../../types";
 import { japaneseBuiltInChatBilling } from "../../pro";
 import { pricingCopy } from "./pricing";
@@ -2139,6 +2139,8 @@ const translations = {
   "error.wechat_expired": "WeChat接続の有効期限が切れました。再接続してください。",
   "error.forbidden": "この操作を行う権限がありません。",
   "error.unauthorized": "ログインの有効期限が切れました。再度ログインしてください。",
+  [BUILTIN_IMAGE_NAME]: "内蔵画像生成",
+  "AI 生成图片": "AIが生成した画像",
   复制回答: "回答をコピー",
   此渠道: "このチャンネル",
   小薇: "Xiaowei",

@@ -1,7 +1,7 @@
 import { cloudAgentFailureMessage, cloudAgentRetryMessage } from "../../src/server/cloud-agent-failure";
 import { upstreamPaymentError } from "../../src/server/upstream-error";
 import { BILLING_OFFERS } from "../../src/shared/billing-offers";
-import { BUILTIN_CHAT_ID } from "../../src/shared/credits";
+import { BUILTIN_CHAT_ID, BUILTIN_IMAGE_NAME } from "../../src/shared/credits";
 import { beijingDate } from "../../src/shared/personal-assistant";
 import { expect, test, type Page } from "@playwright/test";
 import { readFile, mkdir } from "node:fs/promises";
@@ -2251,6 +2251,60 @@ test("new unnamed Japanese conversations localize only the automatic title after
   await page.getByRole("textbox", { name: "会話名を検索" }).fill("新しい会話");
   await expect(titles).toHaveText(["新しい会話"]);
 });
+
+for (const width of [390, 1280]) {
+  test(`Japanese session history identifies the built-in image reply at ${width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 844 });
+    const snapshot = await fixture(page, { models: true, sessionHistory: true });
+    snapshot.plan = "pro";
+    const chatModel = {
+      ...snapshot.assistants[0], id: BUILTIN_CHAT_ID, name: "DeepSeek Flash", model: "deepseek-v4.1-flash-1214",
+    };
+    snapshot.assistants = [chatModel];
+    const session = {
+      id: "image-history", title: "仕事の会話", autoTitle: false, assistantId: chatModel.id,
+      connectionId: snapshot.selectedConnectionId, messageCount: 6, archived: false,
+      resetAt: 0, createdAt: Date.now(), updatedAt: Date.now(),
+    };
+    const path = "/api/assets/f102518b-367c-4460-99e9-ea45df8154ae";
+    const imageReply = `![AI 生成图片](${path})`;
+    const messages = [
+      { role: "user", content: "こんにちは", model: chatModel.model, cost: 0 },
+      { role: "assistant", content: "测试回复", model: chatModel.model, cost: 20 },
+      { role: "user", content: "水彩画", model: BUILTIN_IMAGE_NAME, cost: 0 },
+      { role: "assistant", content: imageReply, model: BUILTIN_IMAGE_NAME, cost: 200 },
+      { role: "user", content: "この画像を見てください", model: chatModel.model, cost: 0 },
+      { role: "assistant", content: imageReply, model: chatModel.model, cost: 1 },
+    ].map((message, index) => ({
+      ...message, id: index + 1, sessionId: session.id, createdAt: session.createdAt + index,
+      inputTokens: 4, outputTokens: 0, estimated: false,
+    }));
+    await page.route("**/api/sessions", (route) => route.fulfill({ json: [session] }));
+    await page.route(`**/api/sessions/${session.id}/messages`, (route) => route.fulfill({ json: messages }));
+    await page.route(`**${path}`, (route) => route.fulfill({ body: pixelPng(), contentType: "image/png" }));
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto(`${origin}/ja/app/sessions?id=${session.id}`);
+    for (const reload of [false, true]) {
+      if (reload) await page.reload();
+      await expect(page.locator(".session-heading h2")).toHaveText(session.title);
+      const replies = page.locator("article.chat-message.assistant");
+      const image = replies.nth(1);
+      await expect(replies.first().locator(".message-label span")).toHaveText(chatModel.name);
+      await expect(replies.first().locator(".message-content")).toHaveText("测试回复");
+      await expect(page.locator("article.chat-message.user").nth(1).locator(".message-content")).toHaveText("水彩画");
+      const label = image.locator(".message-label span");
+      await expect.soft(label).toHaveText("内蔵画像生成", { timeout: 1000 });
+      await expect.soft(label).toHaveAttribute("title", "内蔵画像生成", { timeout: 1000 });
+      await expect.soft(image.locator(".chat-image img")).toHaveAttribute("alt", "AIが生成した画像", { timeout: 1000 });
+      await expect(image.getByRole("link", { name: "元の画像を開く ↗" })).toHaveAttribute("href", path);
+      await expect(image.locator(".message-usage summary")).toHaveText("200 credits");
+      await expect(replies.last().getByRole("img", { name: "AI 生成图片", exact: true })).toBeVisible();
+      await image.getByRole("button", { name: "回答をコピー" }).click();
+      await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(imageReply);
+      if (reload) await image.screenshot({ path: testInfo.outputPath("session-built-in-image.png") });
+    }
+  });
+}
 
 test("Japanese native command history localizes system rows and preserves message bodies", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
