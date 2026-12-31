@@ -6,10 +6,11 @@ import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
-import { formatCopy, localizedSessionTitle } from "../../shared/i18n/dashboard";
+import { dashboardCopy, formatCopy, localizedSessionTitle } from "../../shared/i18n/dashboard";
 import { isChatModel } from "../../shared/model-compatibility";
 import { readyCloudAgents } from "../../shared/wechat-readiness";
-import { isCloudAgent } from "../../shared/cloud-agent";
+import { isCloudAgent, resolveCloudAgentModel } from "../../shared/cloud-agent";
+import { isRemoteAgent } from "../../shared/remote-agent";
 import { RoleSummary } from "./role-summary";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -215,8 +216,15 @@ export function Sessions() {
   const role = data.plugins?.find(
     (p) => p.id === session?.pluginInstanceId && p.pluginId === "wechatai/roleplay",
   );
-  const cloudSession = isCloudAgent(data.plugins?.find((p) => p.id === session?.pluginInstanceId));
-  const assistant = data.assistants.find((a) => a.id === session?.assistantId);
+  const sessionPlugin = data.plugins?.find((p) => p.id === session?.pluginInstanceId);
+  const cloudSession = isCloudAgent(sessionPlugin);
+  const assistant = locale === "ja" && cloudSession
+    ? resolveCloudAgentModel(
+        sessionPlugin,
+        data.assistants,
+        (session?.connectionId ?? "default") === data.selectedConnectionId ? data.defaultModelId : null,
+      )
+    : data.assistants.find((a) => a.id === session?.assistantId);
   const displayTitle = (s: ChatSession) => locale === "en" || locale === "ja" ? localizedSessionTitle(locale, s) : s.title;
   const visible = sessions.filter(
     (s) =>
@@ -498,8 +506,12 @@ export function Sessions() {
                         <span>·</span>
                         {assistant.model}
                       </>
-                    ) : (
+                    ) : locale === "ja" && cloudSession ? (
+                      dashboardCopy[locale].dashboard.executionModelUnavailable
+                    ) : locale !== "ja" || isRemoteAgent(sessionPlugin) ? (
                       pageCopy["远端 Agent 会话"]
+                    ) : (
+                      jaCopy["原模型不可用，请重新选择"]
                     )}
                   </p>
                 </div>

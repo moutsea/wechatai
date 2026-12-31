@@ -877,3 +877,7 @@ Worker 已将首次提交的两种失败原因分别保存。日语任务详情�
 ### 新建会话与地址
 
 创建接口返回新 ID 后，日语会话页用该 ID 更新地址和当前选中项。保留其他查询参数、同名多值参数以及片段。390px 从列表新建、1280px 从旧详情新建，修前刷新分别退回列表及旧会话，修后都回到新详情。[390px](ja-workspace-evidence/session-created-390.png) · [1280px](ja-workspace-evidence/session-created-1280.png)
+
+### 小薇会话的默认模型
+
+小薇沿用默认模型时，Worker 会话保留空的模型字段，快照另提供所选微信链接的默认模型。日语详情复用小薇现有的模型解析；只在会话属于该微信链接时使用快照的默认值。远程文案只给可识别的远程插件。390px、1280px 的直达和刷新回归均从失败转为通过，匹配配置的模型名和 ID。[390px](ja-workspace-evidence/session-cloud-model-390.png) · [1280px](ja-workspace-evidence/session-cloud-model-1280.png)

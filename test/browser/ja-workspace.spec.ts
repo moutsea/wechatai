@@ -2752,4 +2752,25 @@ for (const width of [390, 1280]) {
     await expect(heading).toHaveText(created.title);
     await heading.screenshot({ path: testInfo.outputPath("session-created.png") });
   });
+
+  test(`Japanese cloud session shows its default model at ${width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 844 });
+    const { snapshot, model, created } = await cloudSessionFixture(page);
+    snapshot.connections[0].currentSessionId = created.id;
+    snapshot.currentSession = {
+      ...created, assistantName: model.name, channelId: model.channelId,
+      channelName: model.channelName, model: model.model,
+    };
+    await page.route("**/api/sessions", (route) => route.fulfill({ json: [created] }));
+    await page.goto(`${origin}/ja/app/sessions?id=${created.id}`);
+    const heading = page.locator(".session-heading");
+    for (const reload of [false, true]) {
+      if (reload) await page.reload();
+      await expect(heading.locator("h2")).toHaveText(created.title);
+      await expect.soft(heading).toContainText(model.name, { timeout: 1000 });
+      await expect.soft(heading).toContainText(model.model, { timeout: 1000 });
+      await expect.soft(heading).not.toContainText("リモートエージェントの会話", { timeout: 1000 });
+    }
+    await heading.screenshot({ path: testInfo.outputPath("session-cloud-model.png") });
+  });
 }
