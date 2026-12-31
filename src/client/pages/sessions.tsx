@@ -216,10 +216,8 @@ export function Sessions() {
   };
   const session = sessions.find((s) => s.id === selected);
   const sessionConnection = data.connections.find((link) => link.id === (session?.connectionId ?? "default"));
-  const role = data.plugins?.find(
-    (p) => p.id === session?.pluginInstanceId && p.pluginId === "wechatai/roleplay",
-  );
   const sessionPlugin = data.plugins?.find((p) => p.id === session?.pluginInstanceId);
+  const role = sessionPlugin?.pluginId === "wechatai/roleplay" ? sessionPlugin : undefined;
   const cloudSession = isCloudAgent(sessionPlugin);
   const sameConnection = (session?.connectionId ?? "default") === data.selectedConnectionId;
   const expiredSession = locale === "ja" && expiredProSession(data.plan, session);
@@ -230,6 +228,9 @@ export function Sessions() {
         sameConnection ? data.defaultModelId : null,
       )
     : data.assistants.find((a) => a.id === session?.assistantId);
+  const roleModel = locale === "ja" && role
+    ? data.assistants.find((a) => a.id === role.modelId)?.model
+    : undefined;
   const displayTitle = (s: ChatSession) => locale === "en" || locale === "ja" ? localizedSessionTitle(locale, s) : s.title;
   const visible = sessions.filter(
     (s) =>
@@ -655,37 +656,44 @@ export function Sessions() {
                       </button>
                     )}
                     {messages.length ? (
-                      messages.map((m, index) => (
-                        <Fragment key={m.id}>
-                          {(index === 0 ||
-                            new Date(m.createdAt).toDateString() !==
-                              new Date(messages[index - 1].createdAt).toDateString()) && (
-                            <div className="message-day">
-                              <time dateTime={new Date(m.createdAt).toISOString()}>
-                                {new Date(m.createdAt).toLocaleDateString(
-                                  locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : locale === "en" ? "en-US" : "zh-CN",
-                                  {
-                                    year: "numeric",
-                                    month: "long",
-                                    day: "numeric",
-                                  },
-                                )}
-                              </time>
-                            </div>
-                          )}
-                          <ChatMessageBubble
-                            message={m}
-                            modelName={
-                              pluginName(session) ||
-                              (locale !== "ja" || session.pluginInstanceId || !m.model ||
-                              m.model === assistant?.model
-                                ? assistant?.name
-                                : undefined)
-                            }
-                            avatar={sessionAvatar(session)}
-                          />
-                        </Fragment>
-                      ))
+                      messages.map((m, index) => {
+                        // The stored role greeting uses a marker in place of a model ID.
+                        const differentRoleModel = roleModel && m.model && m.model !== roleModel &&
+                          m.model !== "角色开场白";
+                        return (
+                          <Fragment key={m.id}>
+                            {(index === 0 ||
+                              new Date(m.createdAt).toDateString() !==
+                                new Date(messages[index - 1].createdAt).toDateString()) && (
+                              <div className="message-day">
+                                <time dateTime={new Date(m.createdAt).toISOString()}>
+                                  {new Date(m.createdAt).toLocaleDateString(
+                                    locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : locale === "en" ? "en-US" : "zh-CN",
+                                    {
+                                      year: "numeric",
+                                      month: "long",
+                                      day: "numeric",
+                                    },
+                                  )}
+                                </time>
+                              </div>
+                            )}
+                            <ChatMessageBubble
+                              message={m}
+                              modelName={
+                                differentRoleModel
+                                  ? undefined
+                                  : pluginName(session) ||
+                                    (locale !== "ja" || session.pluginInstanceId || !m.model ||
+                                    m.model === assistant?.model
+                                      ? assistant?.name
+                                      : undefined)
+                              }
+                              avatar={differentRoleModel ? undefined : sessionAvatar(session)}
+                            />
+                          </Fragment>
+                        );
+                      })
                     ) : (
                       <Empty
                         icon={<MessagesSquare size={26} />}

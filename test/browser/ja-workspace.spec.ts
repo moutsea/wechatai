@@ -2299,6 +2299,69 @@ for (const width of [390, 1280]) {
 }
 
 for (const width of [390, 1280]) {
+  test(`Japanese role history attributes a one-turn model switch at ${width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 844 });
+    const snapshot = await fixture(page, { models: true, sessionHistory: true });
+    snapshot.plan = "plus";
+    const chatModel = { ...snapshot.assistants[0], name: "回答模型", model: "chat-model" };
+    const alternate = {
+      ...chatModel, id: "alternate", name: "別のモデル", model: "alternate-model", shortcut: "alt",
+    };
+    snapshot.assistants = [chatModel, alternate];
+    const role = await createFakeApi()<NonNullable<Snapshot["plugins"]>[number]>("/plugins", {
+      method: "POST",
+      body: JSON.stringify({
+        pluginId: "wechatai/roleplay", name: "旅人", shortcut: "tabi",
+        description: "旅をする人です。", modelId: chatModel.id, avatar: "xingye", firstMessage: "旅の始まりです。",
+      }),
+    });
+    snapshot.plugins = [role];
+    const now = Date.now();
+    const session: ChatSession = {
+      id: "role-one-turn-model-history", title: "最初の質問", autoTitle: false,
+      assistantId: chatModel.id, pluginInstanceId: role.id, pluginName: role.name,
+      connectionId: snapshot.selectedConnectionId, messageCount: 7, archived: false,
+      resetAt: 0, createdAt: now, updatedAt: now,
+    };
+    const turns = [
+      { prompt: session.title, reply: "応答 1", model: chatModel.model, inputTokens: 145, cost: 0.039 },
+      { prompt: "次の質問", reply: "応答 2", model: alternate.model, inputTokens: 46, cost: 0.019 },
+      { prompt: "最後の質問", reply: "応答 3", model: chatModel.model, inputTokens: 168, cost: 0.044 },
+    ];
+    const greeting = {
+      id: 1, sessionId: session.id, role: "assistant", content: "旅の始まりです。",
+      model: "角色开场白", createdAt: now, inputTokens: 0, outputTokens: 0, cost: 0, estimated: false,
+    };
+    const messages = [greeting, ...turns.flatMap(({ prompt, reply, model, inputTokens, cost }, index) => {
+      const base = { model, sessionId: session.id, createdAt: now + index, estimated: false };
+      return [
+        { ...base, role: "user", id: 2 * index + 2, content: prompt, inputTokens: 0, outputTokens: 0, cost: 0 },
+        { ...base, role: "assistant", id: 2 * index + 3, content: reply, inputTokens, outputTokens: 6, cost },
+      ];
+    })];
+    await page.route("**/api/sessions", (route) => route.fulfill({ json: [session] }));
+    await page.route(`**/api/sessions/${session.id}/messages`, (route) => route.fulfill({ json: messages }));
+    await page.goto(`${origin}/ja/app/sessions?id=${session.id}`);
+    for (const reload of [false, true]) {
+      if (reload) await page.reload();
+      await expect(page.locator(".session-heading h2")).toHaveText(session.title);
+      const replies = page.locator("article.chat-message.assistant");
+      const labels = replies.locator(".message-label span");
+      await expect(replies.locator(".message-content")).toHaveText([greeting.content, ...turns.map(({ reply }) => reply)]);
+      await expect(page.locator("article.chat-message.user .message-content")).toHaveText(turns.map(({ prompt }) => prompt));
+      await expect(replies.locator(".message-usage summary")).toHaveText(["0 credits", ...turns.map(({ cost }) => `${cost} credits`)]);
+      for (const [index, { model }] of [greeting, ...turns].entries())
+        await expect(labels.nth(index)).toHaveAttribute("title", model);
+      for (const index of [0, 1, 3])
+        await expect(replies.nth(index).locator(".message-avatar img")).toHaveAttribute("src", "/images/roles/xingye.webp");
+      await expect.soft(labels).toHaveText([role.name, role.name, alternate.model, role.name], { timeout: 1500 });
+      await expect.soft(replies.nth(2).locator(".message-avatar img")).toHaveCount(0, { timeout: 1500 });
+      if (reload) await page.locator(".session-messages").screenshot({ path: testInfo.outputPath(`role-model-switch-${width}.png`) });
+    }
+  });
+}
+
+for (const width of [390, 1280]) {
   test(`Japanese session history identifies the built-in image reply at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 844 });
     const snapshot = await fixture(page, { models: true, sessionHistory: true });
