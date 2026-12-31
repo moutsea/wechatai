@@ -2898,3 +2898,33 @@ for (const width of [390, 1280]) {
     expect(deletedIds).toEqual([created.id, original.id]);
   });
 }
+
+for (const width of [390, 1280]) {
+  test(`Japanese cloud history identifies the other WeChat link's default model at ${width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 844 });
+    const { snapshot, model, created } = await cloudSessionFixture(page);
+    const first = { ...snapshot.connections[0], name: "WeChat A", currentSessionId: created.id };
+    const second = { ...first, id: "other-link", name: "WeChat B", currentSessionId: "" };
+    const otherModel = { ...model, id: "other-model", name: "別のモデル", model: "other-model" };
+    snapshot.connections = [first, second];
+    snapshot.assistants = [model, otherModel];
+    snapshot.selectedConnectionId = second.id;
+    snapshot.defaultModelId = otherModel.id;
+    await page.route("**/api/sessions", (route) => route.fulfill({ json: [created] }));
+    await page.goto(`${origin}/ja/app/sessions?id=${created.id}`);
+    const heading = page.locator(".session-heading");
+    for (const reload of [false, true]) {
+      if (reload) await page.reload();
+      await expect(heading.locator("h2")).toHaveText(created.title);
+      await expect.soft(heading).toContainText("このWeChatリンクの標準モデルを使用", { timeout: 1000 });
+      await expect.soft(heading).not.toContainText("タスク実行モデルを利用できません", { timeout: 1000 });
+      await expect(heading).not.toContainText(otherModel.name);
+      await expect(heading).not.toContainText(otherModel.model);
+    }
+    await heading.screenshot({ path: testInfo.outputPath("session-other-link-default.png") });
+    snapshot.selectedConnectionId = first.id;
+    snapshot.defaultModelId = model.id;
+    await page.reload();
+    await expect(heading).toContainText(model.model);
+  });
+}

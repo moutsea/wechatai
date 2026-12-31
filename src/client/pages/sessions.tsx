@@ -221,12 +221,13 @@ export function Sessions() {
   );
   const sessionPlugin = data.plugins?.find((p) => p.id === session?.pluginInstanceId);
   const cloudSession = isCloudAgent(sessionPlugin);
+  const sameConnection = (session?.connectionId ?? "default") === data.selectedConnectionId;
   const expiredSession = locale === "ja" && expiredProSession(data.plan, session);
   const assistant = locale === "ja" && cloudSession
     ? resolveCloudAgentModel(
         sessionPlugin,
         data.assistants,
-        (session?.connectionId ?? "default") === data.selectedConnectionId ? data.defaultModelId : null,
+        sameConnection ? data.defaultModelId : null,
       )
     : data.assistants.find((a) => a.id === session?.assistantId);
   const displayTitle = (s: ChatSession) => locale === "en" || locale === "ja" ? localizedSessionTitle(locale, s) : s.title;
@@ -528,7 +529,9 @@ export function Sessions() {
                     ) : expiredSession ? (
                       proCopy[locale].expiry
                     ) : locale === "ja" && cloudSession ? (
-                      dashboardCopy[locale].dashboard.executionModelUnavailable
+                      !sameConnection && !sessionPlugin.modelId
+                        ? jaCopy["沿用此微信链接的默认模型"]
+                        : dashboardCopy[locale].dashboard.executionModelUnavailable
                     ) : locale !== "ja" || isRemoteAgent(sessionPlugin) ? (
                       pageCopy["远端 Agent 会话"]
                     ) : (
