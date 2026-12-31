@@ -317,7 +317,7 @@ export function Sessions() {
             </span>
           </div>
           <Link className="button" to={`${base}/billing`}>
-            {pageCopy["了解 Plus"]}
+            {locale === "ja" ? jaCopy["了解 Plus 和 Pro"] : pageCopy["了解 Plus"]}
             <ArrowRight size={17} />
           </Link>
           <small>{pageCopy["Free 仍可在微信使用 /new、/sessions、/switch 等会话指令。"]}</small>

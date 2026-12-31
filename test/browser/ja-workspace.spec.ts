@@ -2669,3 +2669,22 @@ for (const scenario of ["success", "partial", "limit"] as const) {
     }
   });
 }
+
+for (const width of [390, 1280]) {
+  test(`Japanese Free session gate names Plus and Pro at ${width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 844 });
+    const snapshot = await fixture(page);
+    snapshot.plan = "free";
+    await page.goto(`${origin}/ja/app/sessions`);
+    const gate = page.locator(".premium-gate");
+    await expect.soft(gate.locator(".tag")).toHaveText("Plus・Pro限定");
+    await expect.soft(gate.locator("p")).toContainText("PlusまたはProに加入すると");
+    const billing = gate.getByRole("link");
+    await expect.soft(billing).toHaveText("PlusとProを見る");
+    await expect(billing).toHaveAttribute("href", "/ja/app/billing");
+    await expect(gate.getByText(/FreeでもWeChatで \/new/)).toBeVisible();
+    await gate.screenshot({ path: testInfo.outputPath("session-free-gate.png") });
+    await billing.click();
+    await expect(page).toHaveURL(`${origin}/ja/app/billing`);
+  });
+}

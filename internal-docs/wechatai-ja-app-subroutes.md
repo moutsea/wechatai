@@ -861,3 +861,13 @@ Worker 已将首次提交的两种失败原因分别保存。日语任务详情�
 普通聊天后的单次 `@画图` 调用仍把回复归入原会话。Worker 保存的回复行带内置生图模型标识、单张平台图片和 200 credits 费用。会话原先把当前聊天模型名称用作每条回复的显示名。日语会话现在仅在回复行的模型和平台生图 Markdown 格式都吻合时显示「内蔵画像生成」和「AIが生成した画像」。原始消息、复制内容、会话名称、图片链接及费用保持原值。
 
 390px 与 1280px 回归以评审 Worker 实测回执的格式构造历史，覆盖直达和刷新。旧构建显示 DeepSeek Flash 和中文提示，修后两条通过。测试也验证普通回复与相同 Markdown 的聊天回复保留原文，外部模型和图片服务在评审复现中使用本地替身。[390px 生图记录](ja-workspace-evidence/session-built-in-image-390.png) · [1280px 生图记录](ja-workspace-evidence/session-built-in-image-1280.png)
+
+### 免费会话页的升级提示
+
+日语会话页的付费功能标签、说明和账单入口现在都明确列出 Plus 和 Pro。与账单和价格页的权益一致。评审在本地 Worker 验证了 Free 请求会话列表返回 403，Plus 与 Pro 均可打开。390px 与 1280px 回归修前两条失败、修后两条通过，并确认升级链接进入日语账单，免费微信会话指令说明仍可见。[390px 免费会话页](ja-workspace-evidence/session-free-gate-390.png) · [1280px 免费会话页](ja-workspace-evidence/session-free-gate-1280.png)
+
+### 本轮验证
+
+- `pnpm check` 通过 lint、类型检查、2,755 项 Worker 测试、658 项客户端测试、构建和 SEO。OpenClaw 27 项通过，Chromium 13 套共 731 项通过，含 132 项日语工作台用例。
+- 本地构建实际检查 110 个 HTTP 响应、11 个资产哈希和 383 个构建文件。固定日语入口和测试任务详情直达、刷新带 `ja-JP` 与 `noindex`。新增四张截图公开直连返回 404，匿名 `/api/docs` 返回 401，公开文档和构建产物未包含内部需求文档。
+- 完整复审基线为 `6e4903e16f193668bc9b99437b50ba03f1b1c047`，覆盖全部差异和原九项验收。日志、HTTP 记录和完整差异位于 `/tmp/ja-rework35-9268595d/`。
