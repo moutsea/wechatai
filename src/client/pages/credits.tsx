@@ -1,7 +1,7 @@
 import { plansCopy } from "./membership-plans";
 import { BUILTIN_CHAT_RATE } from "../../shared/credits";
 import { proCopy } from "../../shared/i18n/pro";
-import { ledgerNote, workspaceCredits, workspaceLabel } from "../workspace-copy";
+import { ledgerNote, workspaceLabel, workspaceReceiptCredits } from "../workspace-copy";
 import { localizedHref, useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/credits-page";
 import { copy as jaCopy } from "../../shared/i18n/ja/copy/credits-page";
@@ -146,7 +146,7 @@ export function Credits() {
               </time>
               <b className={l.amount > 0 ? "credit-positive" : ""}>
                 {l.amount > 0 ? "+" : ""}
-                {workspaceCredits(locale, l.amount)}
+                {workspaceReceiptCredits(locale, l.amount)}
               </b>
             </div>
           ))

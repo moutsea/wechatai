@@ -9,7 +9,7 @@ import { ChevronDown, MessageCircle, RotateCcw } from "lucide-react";
 import { BUILTIN_IMAGE_NAME } from "../shared/credits";
 import type { ChatMessage } from "../shared/types";
 import { formatCopy } from "../shared/i18n/dashboard";
-import { workspaceCredits, workspaceLabel } from "./workspace-copy";
+import { workspaceLabel, workspaceReceiptCredits } from "./workspace-copy";
 import { ChatMarkdown, CopyMessage } from "./chat-markdown";
 
 export function ModelAvatar({ src }: { src?: string }) {
@@ -112,7 +112,7 @@ export function ChatMessageBubble({
             <CopyMessage text={message.content} />
             <details className="message-usage">
               <summary>
-                {workspaceCredits(locale, message.cost)} credits
+                {workspaceReceiptCredits(locale, message.cost)} credits
                 <ChevronDown size={12} />
               </summary>
               <span>

@@ -19,6 +19,12 @@ export function workspaceCredits(locale: Locale, amount: number) {
   return formatCredits(amount, locale === "es" || locale === "en" ? locale : undefined);
 }
 
+export function workspaceReceiptCredits(locale: Locale, amount: number) {
+  return locale === "ja"
+    ? new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 3 }).format(amount)
+    : workspaceCredits(locale, amount);
+}
+
 export function workspaceCurrency(
   locale: Locale,
   amount: number,
@@ -129,8 +135,12 @@ const ledgerNotes = new Set([
 
 export function ledgerNote(locale: Locale, note: string): string {
   const managed = /^内置服务消耗 (\d+(?:\.\d+)?) credits$/.exec(note);
-  if (managed)
-    return formatCopy(proCopy[locale].usage, { amount: formatCredits(Number(managed[1]), locale, 3) });
+  if (managed) {
+    const amount = Number(managed[1]);
+    return formatCopy(proCopy[locale].usage, {
+      amount: locale === "ja" ? workspaceReceiptCredits(locale, amount) : formatCredits(amount, locale, 3),
+    });
+  }
   const monthly = /^Pro 每月赠送(?:；抵扣欠额 (\d+(?:\.\d+)?) credits)?$/.exec(note);
   if (monthly) {
     const copy = dashboardCopy[locale].dashboard;
@@ -162,7 +172,7 @@ export function ledgerNote(locale: Locale, note: string): string {
       "受邀注册奖励 · 永久有效": "招待経由の登録報酬 · 有効期限なし",
     };
     const translated = usage
-      ? `${usage[1] === "实际消耗" ? "実際の使用量" : "コンテキストの整理"} ${formatCredits(Number(usage[2]), locale)} クレジット`
+      ? `${usage[1] === "实际消耗" ? "実際の使用量" : "コンテキストの整理"} ${workspaceReceiptCredits(locale, Number(usage[2]))} クレジット`
       : labels[description];
     if (!translated) return note;
     return debt

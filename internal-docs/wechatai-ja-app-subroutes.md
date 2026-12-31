@@ -908,3 +908,11 @@ Worker 删除会话后，旧地址仍指向已删 ID，但新列表已选中剩�
 - `pnpm check` 通过 lint、类型检查、2,755 项 Worker 测试、658 项客户端测试、构建及 SEO。OpenClaw 27 项通过。Chromium 13 套共 741 项通过，含 142 项日语工作台用例，上一轮 737 项具名用例均保留。
 - 本地 Worker 检查 123 个页面和接口响应、11 个资产哈希及 383 个构建文件。17 次日语私有壳返回 200、`ja-JP` 和 `noindex`，四张本轮新增内部截图公开直连返回 404。
 - 完整复审基线为 `6e4903e16f193668bc9b99437b50ba03f1b1c047`，覆盖全部差异和原九项验收。日志及范围清单位于 `/tmp/ja-rework37-9268595d/`。
+
+## 第三十八轮返工
+
+### 单笔 credits 金额
+
+评审的本地 Worker 使用内置 Flash，计量记录为 23,765 输入、0 缓存和 355 输出，共 100,740 个计量单位。会话和角色测试返回 100.74 credits，流水为 −100.74。日语会话、插件回执和额度明细现在共用单笔金额格式，最多显示三位小数并省略尾随的零。内置用量及上下文整理说明使用同一格式。账单统计卡仍按原规则显示 101。390px 和 1280px 的浏览器回归在旧构建均失败，修后均通过，覆盖直达、刷新、三位小数、整数及统计卡。
+
+[390px 会话](ja-workspace-evidence/pro-receipt-session-390.png) · [390px 流水](ja-workspace-evidence/pro-receipt-ledger-390.png) · [390px 角色测试](ja-workspace-evidence/pro-receipt-roleplay-390.png) · [1280px 会话](ja-workspace-evidence/pro-receipt-session-1280.png) · [1280px 流水](ja-workspace-evidence/pro-receipt-ledger-1280.png) · [1280px 角色测试](ja-workspace-evidence/pro-receipt-roleplay-1280.png)

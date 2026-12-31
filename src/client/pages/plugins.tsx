@@ -1,4 +1,4 @@
-import { workspaceCredits, workspaceError, workspaceLabel } from "../workspace-copy";
+import { workspaceError, workspaceLabel, workspaceReceiptCredits } from "../workspace-copy";
 import { localizedHref, useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/plugins-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/plugins-page";
@@ -800,7 +800,7 @@ export function Plugins() {
                   <MessageMarkdown content={reply.text} id="research-test" />
                   <small>
                     {pageCopy["本次使用 "]}
-                    {workspaceCredits(locale, reply.cost)} credits
+                    {workspaceReceiptCredits(locale, reply.cost)} credits
                   </small>
                 </div>
               )}

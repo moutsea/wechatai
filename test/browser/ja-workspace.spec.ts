@@ -2928,3 +2928,83 @@ for (const width of [390, 1280]) {
     await expect(heading).toContainText(model.model);
   });
 }
+
+for (const width of [390, 1280]) {
+  test(`Japanese Pro receipts keep fractional credits at ${width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 844 });
+    const snapshot = await fixture(page, { models: true, sessionHistory: true });
+    snapshot.plan = "pro";
+    const model = {
+      ...snapshot.assistants[0], id: BUILTIN_CHAT_ID, name: "DeepSeek Flash", model: "deepseek-v4.1-flash-1214",
+    };
+    snapshot.assistants = [model];
+    const plugin = await createFakeApi()<NonNullable<Snapshot["plugins"]>[number]>("/plugins", {
+      method: "POST",
+      body: JSON.stringify({
+        pluginId: "wechatai/roleplay", name: "旅人", shortcut: "tabi", description: "旅をする人です。", modelId: model.id,
+      }),
+    });
+    snapshot.plugins = [plugin];
+    const cost = 100.74;
+    const now = Date.now();
+    const session: ChatSession = {
+      id: "pro-receipt", title: "長い資料をまとめて", autoTitle: false, assistantId: model.id,
+      connectionId: snapshot.selectedConnectionId, archived: false, messageCount: 2,
+      resetAt: 0, createdAt: now, updatedAt: now,
+    };
+    const reply = { text: "資料をまとめました。", cost };
+    const meter = {
+      policyVersion: "builtin-flash-v1", tokenizerVersion: "deepseek-usage",
+      inputTokens: 23765, cachedTokens: 0, outputTokens: 355, outputImages: 0, units: 100740,
+    } as const;
+    snapshot.ledger = [
+      { id: "usage", kind: "usage", amount: -cost, note: "内置服务消耗 100.740 credits", createdAt: now, meter },
+      { id: "summary", kind: "context_summary", amount: -100.741, note: "上下文整理 100.741 credits", createdAt: now },
+      { id: "grant", kind: "daily", amount: 1000, note: "每日赠送", createdAt: now },
+    ];
+    snapshot.wallet.spentToday = cost;
+    await page.route("**/api/sessions", (route) => route.fulfill({ json: [session] }));
+    await page.route(`**/api/sessions/${session.id}/messages`, (route) => route.fulfill({ json: [
+      { id: 1, role: "user", content: session.title, inputTokens: 0, outputTokens: 0, cost: 0 },
+      { id: 2, role: "assistant", content: reply.text, inputTokens: meter.inputTokens, outputTokens: meter.outputTokens, cost },
+    ].map((message) => ({
+      ...message, sessionId: session.id, createdAt: now, estimated: false, model: model.model,
+    })) }));
+    await page.route(`**/api/plugins/${plugin.id}/test`, (route) => route.fulfill({ json: reply }));
+
+    await page.goto(`${origin}/ja/app/sessions?id=${session.id}`);
+    const message = page.locator("article.chat-message.assistant");
+    for (const reload of [false, true]) {
+      if (reload) await page.reload();
+      await expect(message.locator(".message-content")).toHaveText(reply.text);
+      await expect.soft(message.locator(".message-usage summary")).toHaveText("100.74 credits", { timeout: 1000 });
+    }
+    await message.screenshot({ path: testInfo.outputPath("session.png") });
+
+    await page.goto(`${origin}/ja/app/credits`);
+    const ledger = page.locator(".ledger-table");
+    for (const reload of [false, true]) {
+      if (reload) await page.reload();
+      await expect(ledger.locator(".ledger-row")).toHaveCount(3);
+      await expect.soft(ledger.locator(".ledger-row b")).toHaveText(["-100.74", "-100.741", "+1,000"], { timeout: 1000 });
+      await expect.soft(ledger.locator(".ledger-row strong").first()).toHaveText("内蔵サービスの利用 · 100.74 クレジット", { timeout: 1000 });
+      await expect.soft(ledger.locator(".ledger-row strong").nth(1)).toHaveText("コンテキストの整理 100.741 クレジット", { timeout: 1000 });
+    }
+    await ledger.screenshot({ path: testInfo.outputPath("ledger.png") });
+
+    await page.goto(`${origin}/ja/app/plugins?plugin=wechatai%2Froleplay&config=${plugin.id}`);
+    const dialog = page.getByRole("dialog").last();
+    for (const reload of [false, true]) {
+      if (reload) await page.reload();
+      await page.getByRole("button", { name: "設定をテスト", exact: true }).click();
+      await dialog.locator("textarea").fill("こんにちは");
+      await dialog.getByRole("button", { name: "テストを開始" }).click();
+      await expect(dialog.locator(".research-test-result")).toContainText(reply.text);
+      await expect.soft(dialog.locator(".research-test-result small")).toHaveText("今回の使用量 100.74 credits", { timeout: 1000 });
+    }
+    await dialog.screenshot({ path: testInfo.outputPath("roleplay.png") });
+
+    await page.goto(`${origin}/ja/app/billing`);
+    await expect(page.locator(".wallet-hero div b")).toHaveText("101");
+  });
+}
