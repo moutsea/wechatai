@@ -6,6 +6,7 @@ import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
+import { BUILTIN_CHAT_ID } from "../../shared/credits";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import {
   CLOUD_AGENT_STATUS_MESSAGE,
@@ -755,7 +756,11 @@ export function Plugins() {
                   ? pageCopy[
                       "会实际调用你的模型，按角色设定、输入和最终回复消耗 credits；测试不写入故事会话。"
                     ]
-                  : pageCopy["会实际调用你的模型和搜索服务，并按输入与最终回复消耗 credits。"]
+                  : locale === "ja" &&
+                      testing.pluginId === "wechatai/web-research" &&
+                      testing.modelId === BUILTIN_CHAT_ID
+                    ? jaCopy["会实际调用内置模型和搜索服务。"]
+                    : pageCopy["会实际调用你的模型和搜索服务，并按输入与最终回复消耗 credits。"]
           }
           onClose={() => {
             if (!busy) setTesting(null);

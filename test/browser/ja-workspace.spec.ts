@@ -1,6 +1,7 @@
 import { cloudAgentFailureMessage, cloudAgentRetryMessage } from "../../src/server/cloud-agent-failure";
 import { upstreamPaymentError } from "../../src/server/upstream-error";
 import { BILLING_OFFERS } from "../../src/shared/billing-offers";
+import { BUILTIN_CHAT_ID } from "../../src/shared/credits";
 import { beijingDate } from "../../src/shared/personal-assistant";
 import { expect, test, type Page } from "@playwright/test";
 import { readFile, mkdir } from "node:fs/promises";
@@ -2527,6 +2528,35 @@ test("Japanese image preview exposes the generated asset by its Japanese name", 
   expect(payload).toEqual({ query: "猫を描いて", locale: "ja" });
 });
 
+for (const width of [390, 1280]) {
+  test(`Japanese Pro DS Chat explains built-in billing at ${width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 844 });
+    const snapshot = await fixture(page, { models: true });
+    snapshot.plan = "pro";
+    snapshot.assistants[0] = { ...snapshot.assistants[0], id: BUILTIN_CHAT_ID, name: "DeepSeek Flash" };
+    const plugin = await createFakeApi()<NonNullable<Snapshot["plugins"]>[number]>("/plugins", {
+      method: "POST",
+      body: JSON.stringify({
+        pluginId: "wechatai/web-research", name: "DS Chat", shortcut: "research",
+        modelId: BUILTIN_CHAT_ID, searchProvider: "tavily",
+        searchEndpoint: "https://search.example.com/search",
+      }),
+    });
+    snapshot.plugins = [plugin];
+    await page.goto(`${origin}/ja/app/plugins`);
+    const billing = page.locator(".research-billing");
+    await expect.soft(billing).toContainText("要約とツール呼び出しを含む提供元の使用量");
+    await expect.soft(billing).toContainText("持ち込みモデルは入力と最終返信");
+    await billing.screenshot({ path: testInfo.outputPath("ja-pro-ds-chat-billing.png") });
+    await page.goto(`${origin}/ja/app/plugins?plugin=wechatai%2Fweb-research&config=${plugin.id}`);
+    await page.getByRole("button", { name: "設定をテスト", exact: true }).click();
+    const dialog = page.getByRole("dialog").last();
+    await expect.soft(dialog).toContainText("要約とツール呼び出しを含む提供元の使用量");
+    await expect(dialog).not.toContainText("入力と最終返信");
+    await dialog.screenshot({ path: testInfo.outputPath("ja-pro-ds-chat-test-billing.png") });
+  });
+}
+
 for (const scenario of ["success", "partial", "limit"] as const) {
   test(`Japanese DS Chat displays the Worker preview for ${scenario}`, async ({ page }) => {
     const snapshot = await fixture(page, { models: true });
@@ -2548,6 +2578,7 @@ for (const scenario of ["success", "partial", "limit"] as const) {
     await page.goto(`${origin}/ja/app/plugins?plugin=wechatai%2Fweb-research&config=${plugin.id}`);
     await page.getByRole("button", { name: "設定をテスト", exact: true }).click();
     const dialog = page.getByRole("dialog").last();
+    await expect(dialog).toContainText("入力と最終返信に応じてクレジットを消費します");
     await dialog.locator("textarea").fill("最新情報を調べて");
     await dialog.getByRole("button", { name: "テストを開始" }).click();
     const result = dialog.locator(".research-test-result");

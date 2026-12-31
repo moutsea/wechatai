@@ -833,3 +833,11 @@ Worker 已将首次提交的两种失败原因分别保存。日语任务详情�
 本轮 `pnpm check` 通过 lint、类型检查、2,754 项 Worker 测试、658 项客户端测试、构建与 SEO。OpenClaw 27 项通过。用本地构建 Worker 检查了 98 个 HTTP 响应及 11 个入口资产哈希，并扫描 383 个构建文件。14 次日语私有壳请求均返回 200、`ja-JP` 和 `noindex`。四张新增内部截图直连返回 404，匿名 `/api/docs` 返回 401，公开文档和构建资产未包含内部文档内容。[HTTP 与资产记录](ja-workspace-evidence/http.json)
 
 完整 Chromium 回归 13 套共 725 项通过，其中日语工作台 126 项。内部证据只收录本轮两项各自的手机和桌面截图。
+
+## 第三十四轮返工
+
+### 日语 DS Chat 内置模型计费说明
+
+内置 DeepSeek Flash 使用提供元报告的用量。DS Chat 的搜索规划和最终回复各调用一次模型，Worker 汇总用量后统一结算。日语插件页尾和内置 DS Chat 测试弹窗共用 Pro 计费说明，明确用量包含摘要和工具调用，合计后向上取整到 0.001 credits。自备模型的测试弹窗沿用输入和最终回复计量说明。
+
+390px 和 1280px 的回归均核对页尾及内置模型弹窗，修前两条失败、修后两条通过。三种自备模型预览和两种视口的生图计费回归也通过。[390px 页尾](ja-workspace-evidence/pro-ds-chat-billing-390.png) · [1280px 页尾](ja-workspace-evidence/pro-ds-chat-billing-1280.png) · [390px 弹窗](ja-workspace-evidence/pro-ds-chat-test-billing-390.png) · [1280px 弹窗](ja-workspace-evidence/pro-ds-chat-test-billing-1280.png)
