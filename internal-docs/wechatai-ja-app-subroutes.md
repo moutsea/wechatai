@@ -815,7 +815,7 @@ Worker 已将首次提交的两种失败原因分别保存。日语任务详情�
 ### 验证记录
 
 - `pnpm check`：lint、类型检查、120 个 Worker 文件 2,754 项、55 个客户端文件 658 项、构建、140 个公开页与私有壳预渲染及 SEO 全部通过。
-- `pnpm test:openclaw`：27/27 通过。
+- OpenClaw 连接器：系统 Node 22.18.0 下 `pnpm test:openclaw` 为 22/27，5 项升级用例被连接器内 Node ≥22.19 运行环境检查阻断；同一构建用 Node 26.12.1 运行升级用例 5/5 通过，系统 Node 下 22 项传输用例 22/22 通过。
 - `pnpm test:browser`：13 个 Chromium 套件 721/721 通过，日语工作台 122/122；截图更新至 `internal-docs/ja-workspace-evidence/`。
 - `pnpm check:public`：1,467 个索引文件通过。
-- 本地构建 Worker 与静态资产实测：94 个 HTTP 响应、11 个入口引用 JS/CSS 资产哈希与磁盘一致；12 个固定日语路径及任务详情直达/刷新均为 200、`ja-JP`、`noindex`；`/api/docs` 返回 401，内部需求文档与 74 张截图直连 404；`/llms.txt`、`/llms-full.txt`、`/developers/plugins.md`、`/api/plugins/notifications` 均不含内部文档文本。扫描 414 个构建文件（客户端 367、Worker 47）未发现本需求文件名或独有标题。记录见 [HTTP 与资产记录](ja-workspace-evidence/http.json)。
+- 本地构建 Worker 与静态资产实测：94 个 HTTP 响应、11 个入口引用 JS/CSS 资产哈希与磁盘一致；12 个固定日语路径及任务详情直达/刷新均为 200、`ja-JP`、`noindex`；`/api/docs` 返回 401，内部需求文档与 74 张截图直连 404；`/llms.txt`、`/llms-full.txt`、`/developers/plugins.md`、`/api/plugins/notifications` 均不含内部文档文本。扫描 383 个构建文件（客户端 367、Worker 16）未发现本需求文件名或独有标题。记录见 [HTTP 与资产记录](ja-workspace-evidence/http.json)。
