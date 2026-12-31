@@ -1229,6 +1229,24 @@ for (const width of [1280, 390])
     ).toHaveText(["UTM · 通知2112", "google.com1111", "（直接访问）1111"]);
   });
 
+for (const width of [390, 1280]) {
+  test(`Japanese Pro plugin billing distinguishes image services at ${width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 844 });
+    const snapshot = await fixture(page);
+    snapshot.plan = "pro";
+    snapshot.imageShortcut = "画図";
+    await page.goto(origin + "/ja/app/plugins");
+
+    const imageCard = page.locator(".plugin-entry").filter({ hasText: "@画図" });
+    await expect(imageCard).toContainText("プロンプト込みで 1 枚 200 クレジット");
+    const billing = page.locator(".research-billing");
+    await expect(billing).toContainText("Proの内蔵画像生成はプロンプト込みで1枚200クレジット");
+    await expect(billing).toContainText("持ち込み画像APIによる生成は1枚5クレジットで、プロンプトは別途");
+    await expect(billing).toContainText("返信に含まれる画像は1枚につき5クレジット");
+    await page.screenshot({ path: testInfo.outputPath("ja-pro-image-prices.png"), fullPage: true });
+  });
+}
+
 test("all plugin configuration dialogs and character settings use Japanese", async ({ page }) => {
   await fixture(page, { models: true });
   await page.goto(`${origin}/ja/app/plugins`);

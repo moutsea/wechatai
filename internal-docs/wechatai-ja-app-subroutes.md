@@ -819,3 +819,9 @@ Worker 已将首次提交的两种失败原因分别保存。日语任务详情�
 - `pnpm test:browser`：13 个 Chromium 套件 721/721 通过，日语工作台 122/122；截图更新至 `internal-docs/ja-workspace-evidence/`。
 - `pnpm check:public`：1,467 个索引文件通过。
 - 本地构建 Worker 与静态资产实测：94 个 HTTP 响应、11 个入口引用 JS/CSS 资产哈希与磁盘一致；12 个固定日语路径及任务详情直达/刷新均为 200、`ja-JP`、`noindex`；`/api/docs` 返回 401，内部需求文档与 74 张截图直连 404；`/llms.txt`、`/llms-full.txt`、`/developers/plugins.md`、`/api/plugins/notifications` 均不含内部文档文本。扫描 383 个构建文件（客户端 367、Worker 16）未发现本需求文件名或独有标题。记录见 [HTTP 与资产记录](ja-workspace-evidence/http.json)。
+
+## 第三十三轮返工
+
+### 插件页生图计费
+
+插件卡和 Worker 已使用同一个内置生图费率。日语页尾曾把每张 5 credits 写成通用生图规则，与同页 Pro 卡和日语价格页冲突。页尾现在用共享常量分别列出 Pro 内置生图每张 200 credits（含提示词）、自备图片 API 生图每张 5 credits（提示词单独计量），以及其他插件回复附图的费用。上轮本地 Worker 用替身生成一张内置图片，余额从 50,480 降到 50,280。本轮在 390px 和 1280px 以 Pro、无自备渠道的测试数据打开同一构建入口，核对卡片和页尾。旧构建两条断言失败，修后两条通过。[390px 插件页](ja-workspace-evidence/pro-image-prices-390.png) · [1280px 插件页](ja-workspace-evidence/pro-image-prices-1280.png)
