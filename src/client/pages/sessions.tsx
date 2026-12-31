@@ -12,7 +12,7 @@ import { readyCloudAgents } from "../../shared/wechat-readiness";
 import { isCloudAgent } from "../../shared/cloud-agent";
 import { RoleSummary } from "./role-summary";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Archive,
   BookOpen,
@@ -52,6 +52,8 @@ export function Sessions() {
 
   const { data, base, request, refresh, notify } = useApp();
   const [params, setParams] = useSearchParams();
+  const { hash } = useLocation();
+  const navigate = useNavigate();
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [selected, setSelected] = useState(params.get("id") || "");
   const [mobileDetail, setMobileDetail] = useState(Boolean(params.get("id")));
@@ -248,6 +250,11 @@ export function Sessions() {
           signal,
         });
         if (signal.aborted) return;
+        if (locale === "ja") {
+          const search = new URLSearchParams(params);
+          search.set("id", created.id);
+          navigate({ search: search.toString(), hash }, { replace: true });
+        }
         setSelected(created.id);
         setTab("active");
         setMobileDetail(true);

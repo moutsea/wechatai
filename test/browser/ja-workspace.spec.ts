@@ -2688,3 +2688,68 @@ for (const width of [390, 1280]) {
     await expect(page).toHaveURL(`${origin}/ja/app/billing`);
   });
 }
+
+async function cloudSessionFixture(page: Page) {
+  const snapshot = await fixture(page, { models: true, sessionHistory: true });
+  const model = { ...snapshot.assistants[0], name: "ユーザーのモデル", model: "user-model" };
+  const plugin = {
+    id: "cloud-default", pluginId: "wechatai/cloud-agent", version: "1.0.0", name: "Xiaowei",
+    shortcut: "xiaowei", modelId: "", enabled: true, hasKey: true, createdAt: Date.now(),
+    waitingMessageEnabled: false, waitingMessage: "",
+  } as const;
+  snapshot.assistants = [model];
+  snapshot.defaultModelId = model.id;
+  snapshot.plugins = [plugin];
+  snapshot.connections = [{
+    id: snapshot.selectedConnectionId, name: "仕事用WeChat", currentSessionId: "original",
+    status: "connected", createdAt: Date.now(), paused: false,
+  }];
+  const original = {
+    id: "original", assistantId: model.id, title: "原会話", connectionId: snapshot.selectedConnectionId,
+    archived: false, createdAt: Date.now(), updatedAt: Date.now(), resetAt: 0, messageCount: 0,
+  };
+  const created = {
+    ...original, id: "new-cloud", assistantId: null, title: "新規クラウド",
+    pluginInstanceId: plugin.id, pluginName: plugin.name,
+  };
+  await page.route("**/api/sessions/*/messages", (route) => route.fulfill({ json: [] }));
+  return { snapshot, model, plugin, original, created };
+}
+
+for (const width of [390, 1280]) {
+  test(`Japanese session creation keeps the new address at ${width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 844 });
+    const { snapshot, plugin, original, created } = await cloudSessionFixture(page);
+    let saved = false;
+    await page.route("**/api/sessions", (route) => {
+      if (route.request().method() === "GET")
+        return route.fulfill({ json: saved ? [created, original] : [original] });
+      expect(route.request().postDataJSON()).toEqual({
+        title: created.title, pluginInstanceId: plugin.id, connectionId: snapshot.selectedConnectionId,
+      });
+      saved = true;
+      return route.fulfill({ json: created });
+    });
+    const suffix = "source=history&tag=work&tag=personal#conversation";
+    const path = `${origin}/ja/app/sessions?`;
+    await page.goto(`${path}${width === 1280 ? "id=original&" : ""}${suffix}`);
+    await expect(page.locator(".session-item")).toHaveCount(1);
+    await page.getByRole("button", { name: "会話を作成", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.locator("select").selectOption(`plugin:${plugin.id}`);
+    await dialog.locator("input").fill(created.title);
+    await dialog.getByRole("button", { name: "確認", exact: true }).click();
+    const heading = page.locator(".session-heading h2");
+    await expect(heading).toHaveText(created.title);
+    await expect.soft(page).toHaveURL(url =>
+      url.searchParams.get("id") === created.id &&
+      url.searchParams.get("source") === "history" &&
+      url.searchParams.getAll("tag").join(",") === "work,personal" &&
+      url.hash === "#conversation",
+    );
+    await page.reload();
+    await expect(heading).toBeVisible();
+    await expect(heading).toHaveText(created.title);
+    await heading.screenshot({ path: testInfo.outputPath("session-created.png") });
+  });
+}
