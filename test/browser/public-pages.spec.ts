@@ -3109,7 +3109,11 @@ for (const { locale, path, aiPath, aiLabel, grokPath, grokLabel } of [
     ]) {
       await test.step(`${viewport.width}x${viewport.height}`, async () => {
         await page.setViewportSize(viewport);
+        // React replaces the prerendered heading on the first animation frame.
+        // Measure the mounted node so it cannot detach between visibility and layout checks.
+        const mounted = appMounted(page, origin + path);
         await page.goto(origin + path);
+        await mounted;
 
         const title = page.locator("#use-cases-title");
         await expect(title).toBeVisible();
@@ -3371,7 +3375,9 @@ test("keeps footer and related WeChat AI entries separately clickable", async ({
 
 test("keeps the mobile homepage CTA and counts in the first screen", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  const mounted = appMounted(page, origin + "/");
   await page.goto(origin);
+  await mounted;
 
   const cta = page.locator(".landing-hero .hero-actions .button").first();
   await expect(cta).toBeVisible();
@@ -3429,7 +3435,9 @@ test("hides the homepage counts without moving the layout when the public API fa
   });
 
   await page.setViewportSize({ width: 390, height: 844 });
+  const mounted = appMounted(page, `${origin}/en`);
   await page.goto(`${origin}/en`);
+  await mounted;
 
   const counts = page.locator(".landing-hero .landing-copy .public-account-counts");
   await expect(counts).toHaveCount(1);
