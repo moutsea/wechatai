@@ -8,8 +8,9 @@ import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { dashboardCopy, formatCopy, localizedSessionTitle } from "../../shared/i18n/dashboard";
 import { isChatModel } from "../../shared/model-compatibility";
-import { readyCloudAgents } from "../../shared/wechat-readiness";
+import { expiredProSession, readyCloudAgents } from "../../shared/wechat-readiness";
 import { isCloudAgent, resolveCloudAgentModel } from "../../shared/cloud-agent";
+import { proCopy } from "../../shared/i18n/pro";
 import { isRemoteAgent } from "../../shared/remote-agent";
 import { RoleSummary } from "./role-summary";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -218,6 +219,7 @@ export function Sessions() {
   );
   const sessionPlugin = data.plugins?.find((p) => p.id === session?.pluginInstanceId);
   const cloudSession = isCloudAgent(sessionPlugin);
+  const expiredSession = locale === "ja" && expiredProSession(data.plan, session);
   const assistant = locale === "ja" && cloudSession
     ? resolveCloudAgentModel(
         sessionPlugin,
@@ -497,7 +499,7 @@ export function Sessions() {
                     {displayTitle(session)}
                     {session.archived && <span className="tag">{pageCopy["已归档"]}</span>}
                   </h2>
-                  <p>
+                  <p className={expiredSession ? "session-expiry" : undefined}>
                     {sessionConnection?.name ?? pageCopy["已删除链接"]}{" "}
                     · {pluginName(session) ? `${pluginName(session)} · ` : ""}
                     {assistant ? (
@@ -506,6 +508,8 @@ export function Sessions() {
                         <span>·</span>
                         {assistant.model}
                       </>
+                    ) : expiredSession ? (
+                      proCopy[locale].expiry
                     ) : locale === "ja" && cloudSession ? (
                       dashboardCopy[locale].dashboard.executionModelUnavailable
                     ) : locale !== "ja" || isRemoteAgent(sessionPlugin) ? (

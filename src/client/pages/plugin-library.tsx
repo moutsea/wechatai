@@ -7,7 +7,8 @@ import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { proImageCopy } from "../membership";
-import { proCopy } from "../../shared/i18n/pro";
+import { japaneseProModelExpired, proCopy } from "../../shared/i18n/pro";
+import { expiredProSession } from "../../shared/wechat-readiness";
 import { dashboardCopy, formatCopy } from "../../shared/i18n/dashboard";
 import {
   cloudAgentAvailabilityIssue,
@@ -633,6 +634,10 @@ export function PluginConfiguration({
                           {model.channelName} / {model.name}
                           <code className="plugin-model-id">{model.model}</code>
                         </>
+                      ) : locale === "ja" &&
+                          "modelId" in selected &&
+                          expiredProSession(data.plan, { assistantId: selected.modelId }) ? (
+                        japaneseProModelExpired
                       ) : isCloudAgent(selected) && !selected.modelId ? (
                         pageCopy["尚未配置默认文本模型"]
                       ) : (

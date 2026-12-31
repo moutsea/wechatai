@@ -4,7 +4,7 @@ import { workspaceCopy as esCopy } from "../shared/i18n/es/copy/workspace";
 import { workspaceCopy as enCopy } from "../shared/i18n/en/copy/workspace";
 import { workspaceCopy as jaCopy } from "../shared/i18n/ja/copy/workspace";
 import { IMAGE_CREDITS } from "../shared/credits";
-import { proCopy } from "../shared/i18n/pro";
+import { japaneseProModelExpired, proCopy } from "../shared/i18n/pro";
 import {
   CLOUD_AGENT_COST_NOTE,
   IMAGE_CREDIT_COST_NOTE,
@@ -85,6 +85,7 @@ export function workspaceError(error: unknown, locale: Locale): string {
       : { message: typeof error === "string" ? error : undefined };
   const message = detail.message ?? "";
   if (detail.code === "pro_session_expired") return proCopy[locale].expiry;
+  if (locale === "ja" && detail.code === "pro_required") return japaneseProModelExpired;
   if (detail.code === "insufficient_credits")
     return dashboardCopy[locale].dashboard.insufficientCredits;
   if ((locale === "es" || locale === "en" || locale === "ja") && typeof error === "object" && error !== null &&

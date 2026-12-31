@@ -881,3 +881,13 @@ Worker 已将首次提交的两种失败原因分别保存。日语任务详情�
 ### 小薇会话的默认模型
 
 小薇沿用默认模型时，Worker 会话保留空的模型字段，快照另提供所选微信链接的默认模型。日语详情复用小薇现有的模型解析；只在会话属于该微信链接时使用快照的默认值。远程文案只给可识别的远程插件。390px、1280px 的直达和刷新回归均从失败转为通过，匹配配置的模型名和 ID。[390px](ja-workspace-evidence/session-cloud-model-390.png) · [1280px](ja-workspace-evidence/session-cloud-model-1280.png)
+
+### Pro 到期后的内置模型
+
+Pro 到期、剩余 Plus 生效时，Worker 从可用模型中移除内置模型，但保留旧会话和 DS Chat 的配置 ID。日语界面按内置 ID 和已有会员状态识别到期。旧会话复用续费提示，插件详情及测试的 403 `pro_required` 使用同一恢复说明。真正删除的自备模型仍显示「モデル削除済み」。390px、1280px 两条回归从失败转为通过，覆盖旧会话直达和刷新、详情及测试回执。手机恢复说明的高度断言也在截断版本失败、最终版本通过。[390px 会话](ja-workspace-evidence/session-expired-pro-390.png) · [1280px 会话](ja-workspace-evidence/session-expired-pro-1280.png) · [390px 插件回执](ja-workspace-evidence/plugin-expired-pro-390.png) · [1280px 插件回执](ja-workspace-evidence/plugin-expired-pro-1280.png)
+
+### 本轮验证
+
+- `pnpm check` 通过 lint、类型检查、2,755 项 Worker 测试、658 项客户端测试、构建和 SEO。OpenClaw 27 项通过。Chromium 13 套共 737 项，含日语工作台 138 项。浏览器使用基于评审本地 Worker 回执的测试数据，评审中的外部服务使用替身。
+- 本地构建检查 119 个 HTTP 响应、11 个资产哈希和 383 个构建文件。17 次日语私有壳返回 200、`ja-JP` 和 `noindex`，其中包括带新会话参数的地址。八张新增内部截图公开直连返回 404，匿名 `/api/docs` 返回 401。
+- 完整复审基线为 `6e4903e16f193668bc9b99437b50ba03f1b1c047`，覆盖全部差异及原九项验收。日志、HTTP 记录和完整差异位于 `/tmp/ja-rework36-9268595d/`。

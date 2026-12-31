@@ -2773,4 +2773,61 @@ for (const width of [390, 1280]) {
     }
     await heading.screenshot({ path: testInfo.outputPath("session-cloud-model.png") });
   });
+
+  test(`Japanese expired Pro identifies the saved built-in model at ${width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 844 });
+    const snapshot = await fixture(page, { sessionHistory: true });
+    snapshot.plan = "plus";
+    snapshot.defaultModelId = null;
+    const saved = await createFakeApi()<NonNullable<Snapshot["plugins"]>[number]>("/plugins", {
+      method: "POST",
+      body: JSON.stringify({
+        pluginId: "wechatai/web-research", name: "DS Chat", shortcut: "search",
+        modelId: BUILTIN_CHAT_ID, searchProvider: "tavily",
+        searchEndpoint: "https://search.example.com/search",
+      }),
+    });
+    const deleted = { ...saved, id: "deleted-model-config", name: "別の検索", modelId: "deleted" };
+    snapshot.plugins = [saved, deleted];
+    const session = {
+      id: "old-pro", title: "以前の会話", assistantId: BUILTIN_CHAT_ID,
+      archived: false, createdAt: Date.now(), updatedAt: Date.now(), resetAt: 0, messageCount: 0,
+    };
+    await page.route("**/api/sessions", (route) => route.fulfill({ json: [session] }));
+    await page.route("**/api/sessions/*/messages", (route) => route.fulfill({ json: [] }));
+    await page.goto(`${origin}/ja/app/sessions?id=${session.id}`);
+    const heading = page.locator(".session-heading");
+    for (const reload of [false, true]) {
+      if (reload) await page.reload();
+      await expect(heading.locator("h2")).toHaveText(session.title);
+      await expect.soft(heading).toContainText("Pro の期限切れ", { timeout: 1000 });
+      const description = heading.locator("p");
+      await expect.soft(description).toContainText("ご自身のモデルに切り替えて", { timeout: 1000 });
+      await expect.soft.poll(() => description.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
+      await expect.soft(heading).not.toContainText("リモートエージェントの会話", { timeout: 1000 });
+    }
+    await heading.screenshot({ path: testInfo.outputPath("session-expired-pro.png") });
+
+    const url = `${origin}/ja/app/plugins?plugin=wechatai%2Fweb-research&config=`;
+    await page.goto(url + deleted.id);
+    const details = page.locator(".plugin-config-details");
+    await expect(details).toContainText("モデル削除済み");
+    await page.goto(url + saved.id);
+    await expect(details).toBeVisible();
+    await expect.soft(details).toContainText("Pro の期限切れ", { timeout: 1000 });
+    await expect.soft(details).not.toContainText("モデル削除済み", { timeout: 1000 });
+    await page.route(`**/api/plugins/${saved.id}/test`, (route) => route.fulfill({
+      status: 403,
+      json: { error: "pro_required", message: "Pro 已到期，请续费或通过 /wx channels 切换到自备模型。" },
+    }));
+    await page.getByRole("button", { name: "設定をテスト", exact: true }).click();
+    const dialog = page.getByRole("dialog").last();
+    await dialog.locator("textarea").fill("テスト");
+    await dialog.getByRole("button", { name: "テストを開始" }).click();
+    const failure = dialog.locator(".form-error");
+    await expect(failure).toBeVisible();
+    await expect.soft(failure).toContainText("Pro を更新", { timeout: 1000 });
+    await expect.soft(failure).toContainText("ご自身のモデルに切り替えて", { timeout: 1000 });
+    await dialog.screenshot({ path: testInfo.outputPath("plugin-expired-pro.png") });
+  });
 }
