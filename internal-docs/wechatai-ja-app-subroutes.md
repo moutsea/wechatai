@@ -841,3 +841,15 @@ Worker 已将首次提交的两种失败原因分别保存。日语任务详情�
 内置 DeepSeek Flash 使用提供元报告的用量。DS Chat 的搜索规划和最终回复各调用一次模型，Worker 汇总用量后统一结算。日语插件页尾和内置 DS Chat 测试弹窗共用 Pro 计费说明，明确用量包含摘要和工具调用，合计后向上取整到 0.001 credits。自备模型的测试弹窗沿用输入和最终回复计量说明。
 
 390px 和 1280px 的回归均核对页尾及内置模型弹窗，修前两条失败、修后两条通过。三种自备模型预览和两种视口的生图计费回归也通过。[390px 页尾](ja-workspace-evidence/pro-ds-chat-billing-390.png) · [1280px 页尾](ja-workspace-evidence/pro-ds-chat-billing-1280.png) · [390px 弹窗](ja-workspace-evidence/pro-ds-chat-test-billing-390.png) · [1280px 弹窗](ja-workspace-evidence/pro-ds-chat-test-billing-1280.png)
+
+### 日语 DS Chat 低余额回执
+
+预览 API 将 `locale` 传到 Worker。Worker 在结算后按已有阈值判断是否附加余额提示，日语预览现在在生成系统提示时选用日语。回执保留模型回复、来源、`/wx balance` 和会员页补充说明。默认微信回复仍使用原有中文。
+
+本地 Worker 使用模型与搜索替身复现了两次模型调用和一次搜索。两次输入 1,000 和 1,200 tokens，两次输出 50 和 20 tokens，缓存命中为 0。共扣 9.92 credits，钱包与流水一致，余额从 10,005 降至 9,995.08，跨过 20% 阈值。同一条回归在旧 Worker 只因中文尾注失败，新 Worker 通过。390px 和 1280px 的最终构建回放了经过 Worker 用例断言的同一回执，并验证请求发送 `locale: ja`。[390px 回执](ja-workspace-evidence/pro-ds-chat-low-balance-390.png) · [1280px 回执](ja-workspace-evidence/pro-ds-chat-low-balance-1280.png)
+
+### 本轮验证
+
+- `pnpm check` 通过 lint、类型检查、2,755 项 Worker 测试、658 项客户端测试、构建和 SEO。OpenClaw 27 项通过。Chromium 单 worker 跑完 13 套共 727 项，含 128 项日语工作台用例。
+- 用本地构建 Worker 核对 106 个 HTTP 响应、11 个资产哈希和 383 个构建文件。固定日语入口及测试任务详情直达、刷新返回 200，带 `ja-JP` 和 `noindex`；六张新增截图的公开直连均返回 404，匿名 `/api/docs` 返回 401，构建资产和公开文档未含内部需求文档。
+- 复审范围以 `6e4903e16f193668bc9b99437b50ba03f1b1c047` 为基线，覆盖该基线到交付 HEAD 的全部文件和原九项验收。日志、实际 HTTP 记录及完整差异索引位于 `/tmp/ja-rework34-9268595d/`。

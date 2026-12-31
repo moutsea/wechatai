@@ -5353,7 +5353,10 @@ export class PersonalAccount extends DurableObject<Env> {
         const note =
           (omitted ? "\n\n提示：部分较早的上下文本次未能带入，原始聊天记录仍然保留。" : "") +
           (result.truncated ? `\n\n${limitNotice}` : "");
-        const reply = { text: result.text + note + this.balanceNotice(units), cost: units / 1000 };
+        const reply = {
+          text: result.text + note + this.balanceNotice(units, previewLocale),
+          cost: units / 1000,
+        };
         if (s) {
           this.sql.exec("UPDATE inbox SET sessionId = ? WHERE id = ?", s.id, id);
           this.sql.exec(
@@ -5439,17 +5442,17 @@ export class PersonalAccount extends DurableObject<Env> {
     const result = await this.media.read(id);
     return result ? assetDownload(id, result.asset, result.body) : missingAsset();
   }
-  private balanceNotice(units: number) {
+  private balanceNotice(units: number, previewLocale?: "en" | "ja") {
     if (!this.proTerm()) return "";
     const left = this.wallet.balance();
     for (const percent of [5, 20]) {
       const threshold = PRO_MONTHLY_CREDITS * 10 * percent;
-      if (left <= threshold && left + units > threshold)
-        return (
-          "\n\n剩余 " +
-          (left / 1000).toLocaleString("zh-CN") +
-          " credits。可发送 /wx balance 查询，或在会员页充值。"
-        );
+      if (left <= threshold && left + units > threshold) {
+        const balance = (left / 1000).toLocaleString(previewLocale === "ja" ? "ja-JP" : "zh-CN");
+        return previewLocale === "ja"
+          ? `\n\n残高は ${balance} クレジットです。/wx balance で残高を確認するか、会員ページでクレジットを補充できます。`
+          : `\n\n剩余 ${balance} credits。可发送 /wx balance 查询，或在会员页充值。`;
+      }
     }
     return "";
   }

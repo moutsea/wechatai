@@ -7,6 +7,7 @@ import { assistantSchema } from "../src/server/llm";
 import previews from "./helpers/ds-chat-previews.json";
 import { countTextTokens, limitTextTokens } from "../src/server/tokenizer";
 import { creditUnits } from "../src/server/wallet";
+import { BUILTIN_CHAT_ID } from "../src/shared/credits";
 import type { Assistant, Protocol } from "../src/shared/types";
 import type { WxMessage } from "../src/server/wechat";
 
@@ -1021,6 +1022,59 @@ describe("Plugin configuration, routing and settlement", () => {
       expect(localized.data.cost).toBe(original.data.cost);
     },
   );
+  it("localizes a Japanese Pro DS Chat preview crossing the 20% balance threshold", async () => {
+    const stub = env.ACCOUNTS.getByName(crypto.randomUUID());
+    accounts.push(stub);
+    await stub.applyPayment({ id: "pro", kind: "pro", months: 1 });
+    await api(stub, "wechat.create", { name: "test" });
+    await stub.snapshot();
+    await runInDurableObject(stub, (_, state) => {
+      state.storage.sql.exec("UPDATE credit_buckets SET remaining = 9505000 WHERE kind = 'subscription'");
+    });
+    const before = await stub.snapshot();
+    expect(before.wallet.balance).toBe(10005);
+    const saved = await api(stub, "plugin.save", {
+      ...config, id: undefined, modelId: BUILTIN_CHAT_ID, apiKey: "search-key",
+    });
+    expect(saved.ok).toBe(true);
+
+    const calls: string[] = [];
+    mockFetch((url, init) => {
+      const { hostname } = new URL(url);
+      calls.push(hostname);
+      if (hostname === "search.example.com") {
+        return Response.json({
+          results: [{ url: "https://docs.example.com/article", title: "公式資料", content: "検索結果" }],
+        });
+      }
+      expect(hostname).toBe("api.costper1m.com");
+      const first = calls.length === 1;
+      const body = JSON.parse(String(init?.body));
+      if (!first) expect(JSON.stringify(body.messages)).toContain("検索結果");
+      const reply = toolReply(
+        "chat-completions",
+        first ? "" : "調査結果です [1]。",
+        first ? [{ id: "search_1", name: "web_search", args: { query: "最新情報" } }] : [],
+      );
+      return Response.json({
+        ...reply,
+        usage: {
+          prompt_tokens: first ? 1000 : 1200,
+          prompt_cache_hit_tokens: 0,
+          completion_tokens: first ? 50 : 20,
+        },
+      });
+    });
+
+    const preview = await api(stub, "plugin.test", {
+      id: saved.data.id, query: "最新情報を調べて", locale: "ja",
+    });
+    expect(calls).toEqual(["api.costper1m.com", "search.example.com", "api.costper1m.com"]);
+    const after = await stub.snapshot();
+    expect(after.wallet.balance).toBe(9995.08);
+    expect(after.ledger[0]).toMatchObject({ kind: "usage", amount: -9.92 });
+    expect(preview).toEqual({ ok: true, data: previews.proLowBalance });
+  });
   it("rejects conflicting legacy context limits in tests and WeChat, and resumes after repair", async () => {
     const { stub, input, modelId } = await setup();
     const p = await api(stub, "plugin.save", input);

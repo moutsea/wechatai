@@ -2554,6 +2554,24 @@ for (const width of [390, 1280]) {
     await expect.soft(dialog).toContainText("要約とツール呼び出しを含む提供元の使用量");
     await expect(dialog).not.toContainText("入力と最終返信");
     await dialog.screenshot({ path: testInfo.outputPath("ja-pro-ds-chat-test-billing.png") });
+
+    let payload: unknown;
+    await page.route(`**/api/plugins/${plugin.id}/test`, (route) => {
+      payload = route.request().postDataJSON();
+      return route.fulfill({ json: dsChatPreviews.proLowBalance });
+    });
+    await dialog.locator("textarea").fill("最新情報を調べて");
+    await dialog.getByRole("button", { name: "テストを開始" }).click();
+    const result = dialog.locator(".research-test-result");
+    await expect(result).toContainText("調査結果です [1]。");
+    await expect(result.getByRole("link", { name: "1. 公式資料" })).toHaveAttribute(
+      "href", "https://docs.example.com/article",
+    );
+    await expect(result).toContainText("残高は 9,995.08 クレジットです。/wx balance");
+    await expect(result).toContainText("会員ページでクレジットを補充できます。");
+    await expect(result).toContainText("今回の使用量 9.92 credits");
+    expect(payload).toEqual({ query: "最新情報を調べて", locale: "ja" });
+    await dialog.screenshot({ path: testInfo.outputPath("ja-pro-ds-chat-low-balance.png") });
   });
 }
 
