@@ -20,7 +20,7 @@ import { FAQ_DOC_SECTIONS, faqAnswerText } from "../src/shared/faq-doc";
 import { BILLING_OFFERS, BILLING_PRICE_CHECKED_AT } from "../src/shared/billing";
 import { FREE_PLAN_AMOUNT_CENTS } from "../src/shared/billing-offers";
 import {
-  DAILY_CREDIT_DEFAULTS,
+  PLAN_CREDIT_DEFAULTS,
   IMAGE_CREDITS,
   OUTPUT_TOKEN_WEIGHT,
   TOKENS_PER_CREDIT,
@@ -47,7 +47,13 @@ describe("search indexing boundaries", () => {
     expect(getPageSeo("/guide/?utm_source=wechat#commands").canonical).toBe(
       "https://wechatai.app/docs/getting-started",
     );
-    for (const path of PUBLIC_PATHS) expect(getPageSeo(path).indexable).toBe(true);
+    for (const path of PUBLIC_PATHS) expect(getPageSeo(path).indexable, path).toBe(path !== "/wechat-kimi");
+    const kimi = getPageSeo("/wechat-kimi");
+    expect(kimi.indexable).toBe(false);
+    expect(kimi.canonical).toBe("https://wechatai.app/wechat-kimi");
+    const kimiHead = renderSeoHead(kimi);
+    expect(kimiHead).toContain('content="noindex, follow"');
+    expect(kimiHead).not.toContain('property="og:locale"');
   });
 
   it("preserves old guide sections while removing the duplicate page from search", () => {
@@ -127,7 +133,7 @@ describe("search indexing boundaries", () => {
     expect(head).not.toContain("returnTo");
   });
 
-  it("only lists canonical public pages in the sitemap", () => {
+  it("only lists canonical public URLs in the sitemap", () => {
     const sitemap = renderSitemap();
     expect([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1])).toEqual([
       "https://wechatai.app/",
@@ -136,6 +142,7 @@ describe("search indexing boundaries", () => {
       "https://wechatai.app/wechat-ai",
       "https://wechatai.app/wechat-clawbot",
       "https://wechatai.app/wechat-muse",
+      "https://wechatai.app/xiaowei",
       "https://wechatai.app/wechat-grok-bot",
       "https://wechatai.app/wechat-ai-ban-risk",
       "https://wechatai.app/wechat-clawbot-models",
@@ -144,20 +151,15 @@ describe("search indexing boundaries", () => {
       "https://wechatai.app/wechat-claude",
       "https://wechatai.app/wechat-gpt",
       "https://wechatai.app/wechat-grok",
-      "https://wechatai.app/wechat-kimi",
       "https://wechatai.app/wechat-qwen",
       "https://wechatai.app/wechat-glm",
       "https://wechatai.app/wechat-agent",
-      "https://wechatai.app/wechat-ai-options",
       "https://wechatai.app/compare",
       "https://wechatai.app/compare/wechatai-vs-wechat-official-ai",
       "https://wechatai.app/compare/wechatai-vs-openclaw",
       "https://wechatai.app/compare/wechatai-vs-commercial-wechat-ai",
-      "https://wechatai.app/wechat-ai-partner",
       "https://wechatai.app/wechat-character-card",
       "https://wechatai.app/wechat-bot",
-      "https://wechatai.app/wechat-ai-image",
-      "https://wechatai.app/wechat-ai-privacy",
       "https://wechatai.app/pricing",
       "https://wechatai.app/developers/plugins",
       "https://wechatai.app/developers/openclaw",
@@ -167,6 +169,8 @@ describe("search indexing boundaries", () => {
       "https://wechatai.app/terms",
       "https://wechatai.app/privacy",
       "https://wechatai.app/contact",
+      "https://wechatai.app/agents.md",
+      "https://wechatai.app/SKILL.md",
     ]);
   });
 
@@ -235,10 +239,16 @@ describe("query landing pages", () => {
     for (const page of SEO_PAGES) {
       const seo = getPageSeo(`${page.path}/?utm_source=wechat`);
       const canonical = `https://wechatai.app${page.path}`;
+      const head = renderSeoHead(seo);
       expect(seo.canonical).toBe(canonical);
-      expect(seo.indexable).toBe(true);
+      expect(seo.indexable, page.path).toBe(page.path !== "/wechat-kimi");
       expect(seo.title).toContain(page.title);
-      expect(renderSeoHead(seo)).toContain('content="index, follow, max-image-preview:large"');
+      if (page.path === "/wechat-kimi") {
+        expect(head).toContain('content="noindex, follow"');
+        expect(head).not.toContain('content="index, follow');
+      } else {
+        expect(head).toContain('content="index, follow, max-image-preview:large"');
+      }
       const graph = seo.structuredData?.["@graph"] as Array<Record<string, unknown>>;
       const breadcrumb = graph.find((item) => item["@type"] === "BreadcrumbList");
       expect(breadcrumb?.itemListElement).toEqual([
@@ -264,7 +274,7 @@ describe("query landing pages", () => {
         expect(known.has(path), `${page.path} → ${link.href}`).toBe(true);
       }
       for (const section of page.sections) {
-        for (const match of section.body.matchAll(/\]\((\/[^)#\s]*)/g)) {
+        for (const match of section.body.matchAll(/(?<!!)\[[^\]]*\]\((\/[^)#\s]*)/g)) {
           const target = match[1].replace(/\/$/, "") || "/";
           expect(known.has(target), `${page.path} → ${match[1]}`).toBe(true);
         }
@@ -297,22 +307,25 @@ describe("comparison landing pages", () => {
     }
   });
 
-  it("links all three pairs from the options hub", () => {
-    const options = SEO_PAGES.find((page) => page.path === "/wechat-ai-options");
-    const hrefs = options?.related.map((link) => link.href) ?? [];
-    for (const page of pages) expect(hrefs).toContain(page.path);
+  it("links the comparison index from the merged main page options section", () => {
+    const main = SEO_PAGES.find((page) => page.path === "/wechat-ai");
+    const options = main?.sections.find((section) => section.id === "options");
+    expect(options?.body).toContain("](/compare)");
   });
 
   it("collects every pair on the index and links each pair back", () => {
     const index = SEO_PAGES.find((page) => page.path === "/compare");
     expect(index?.kind, "/compare").toBe("comparison");
-    expect(index?.related.map((link) => link.href)).toContain("/wechat-ai-options");
+    expect(index?.related.map((link) => link.href)).toContain("/wechat-ai#options");
     const sectionHrefs = index?.sections.flatMap((section) =>
       [...section.body.matchAll(/\]\((\/compare\/[^)#\s]+)\)/g)].map((match) => match[1]),
     );
     expect(sectionHrefs).toEqual(pages.map((page) => page.path));
     for (const page of pages) {
-      expect(page.related.map((link) => link.href), page.path).toContain("/compare");
+      expect(
+        page.related.map((link) => link.href),
+        page.path,
+      ).toContain("/compare");
     }
   });
 });
@@ -381,7 +394,7 @@ describe("organization and application structured data", () => {
     });
     expect(String(offers[0].description)).toContain(`${WECHAT_LINK_LIMITS.free} 个微信链接`);
     expect(String(offers[0].description)).toContain(`${PLUGIN_LIMITS.free} 个插件`);
-    const plans = BILLING_OFFERS.filter((offer) => offer.kind === "plus");
+    const plans = BILLING_OFFERS.filter((offer) => offer.kind !== "credits");
     const paid = offers.slice(1);
     expect(paid).toHaveLength(plans.length);
     plans.forEach((plan, index) => {
@@ -393,11 +406,11 @@ describe("organization and application structured data", () => {
     });
   });
 
-  it("publishes free and Plus offers with unit price specifications on /pricing", () => {
+  it("publishes free, Plus and Pro offers with unit price specifications on /pricing", () => {
     const service = nodeOf("/pricing", "Service")!;
     expect(service.provider).toEqual({ "@id": "https://wechatai.app/#organization" });
     const offers = service.offers as Array<Record<string, unknown>>;
-    const plans = BILLING_OFFERS.filter((offer) => offer.kind === "plus");
+    const plans = BILLING_OFFERS.filter((offer) => offer.kind !== "credits");
     expect(offers).toHaveLength(plans.length + 1);
     expect(offers[0]).toMatchObject({
       name: "免费版",
@@ -466,7 +479,7 @@ describe("published prices stay in sync with billing", () => {
   });
 
   it("quotes every Plus offer and the credit limits in each index billing section", () => {
-    const offersByInterval = offers.filter((offer) => offer.kind === "plus");
+    const offersByInterval = offers.filter((offer) => offer.kind !== "credits");
     const quotes = offersByInterval.map(
       (offer) => `¥${offer.amount / 100}/${offer.interval === "month" ? "月" : "年"}`,
     );
@@ -476,9 +489,9 @@ describe("published prices stay in sync with billing", () => {
     for (const [section, text] of Object.entries({ shortBilling, fullBilling, fullPriceFacts })) {
       expect(text?.match(/¥[\d.]+\/[月年]/g), section).toEqual(quotes);
       expect(text, section).toContain(
-        `每天 ${DAILY_CREDIT_DEFAULTS.free} credits、${PLUGIN_LIMITS.free} 个插件、${WECHAT_LINK_LIMITS.free} 个微信链接`,
+        `一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits、${PLUGIN_LIMITS.free} 个插件、${WECHAT_LINK_LIMITS.free} 个微信链接`,
       );
-      expect(text, section).toContain(`每天 ${DAILY_CREDIT_DEFAULTS.plus} credits`);
+      expect(text, section).toContain(`每天 ${PLAN_CREDIT_DEFAULTS.plus} credits`);
       expect(text, section).toContain(`${WECHAT_LINK_LIMITS.plus} 个微信链接`);
       expect(text, section).toContain(
         `输出 token × ${OUTPUT_TOKEN_WEIGHT}）÷ ${TOKENS_PER_CREDIT}`,
@@ -577,9 +590,9 @@ describe("Muse discovery metadata and internal links", () => {
 
   it("links the landing page and technical guide in both directions", () => {
     for (const path of [
+      "/wechat-ai",
       "/wechat-clawbot",
       "/wechat-agent",
-      "/wechat-ai-options",
       "/compare/wechatai-vs-wechat-official-ai",
       "/compare/wechatai-vs-openclaw",
       "/compare/wechatai-vs-commercial-wechat-ai",
@@ -598,7 +611,7 @@ describe("Muse discovery metadata and internal links", () => {
       "/app/plugins",
       "/pricing",
       "/wechat-agent",
-      "/wechat-ai-options",
+      "/wechat-ai#options",
       "/compare/wechatai-vs-openclaw",
     ]) {
       expect(hrefs, href).toContain(href);

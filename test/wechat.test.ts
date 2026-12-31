@@ -55,21 +55,32 @@ async function connectedAccount(maxOutputTokens = input.maxOutputTokens) {
   return stub;
 }
 describe("durable WeChat delivery", () => {
-  it("shares a persistent daily claim across concurrent workspace visits", async () => {
-    const id = env.ACCOUNTS.idFromName(crypto.randomUUID());
-    const stub = env.ACCOUNTS.get(id);
+  it("shares a persistent Free-grant reminder claim across concurrent workspace visits", async () => {
+    const owner = crypto.randomUUID();
+    const stub = env.ACCOUNTS.getByName(owner);
+    await runInDurableObject(stub, (instance) => {
+      const bindings: Env = Reflect.get(instance, "env");
+      const previous = bindings.FREE_TOTAL_CREDITS;
+      try {
+        bindings.FREE_TOTAL_CREDITS = "300";
+        instance.identify(owner);
+      } finally {
+        bindings.FREE_TOTAL_CREDITS = previous;
+      }
+    });
+    await stub.identify(owner);
     const claim = async () => JSON.parse(await stub.api("credits.claimReminder")).data.show;
     expect(await claim()).toBe(false);
-    const setDaily = (units: number) => runInDurableObject(stub, (_, state) => {
-      state.storage.sql.exec("UPDATE credit_buckets SET remaining=? WHERE kind='daily'", units);
+    const setFree = (units: number) => runInDurableObject(stub, (_, state) => {
+      state.storage.sql.exec("UPDATE credit_buckets SET remaining=? WHERE kind='free'", units);
     });
-    await setDaily(20001);
+    await setFree(80000);
     expect(await claim()).toBe(false);
-    await setDaily(20000);
+    await setFree(60000);
     expect((await Promise.all([claim(), claim()])).sort()).toEqual([false, true]);
-    await setDaily(0);
+    await setFree(0);
     await abortAllDurableObjects();
-    const fresh = env.ACCOUNTS.get(id);
+    const fresh = env.ACCOUNTS.getByName(owner);
     expect(JSON.parse(await fresh.api("credits.claimReminder")).data.show).toBe(false);
     await runInDurableObject(fresh, (_, state) => {
       state.storage.sql.exec("UPDATE settings SET value=? WHERE key='topupReminderDay'", JSON.stringify("2000-01-01"));
@@ -209,7 +220,7 @@ describe("durable WeChat delivery", () => {
   it("keeps the daily reminder available after a WeChat command error", async () => {
     const stub = await connectedAccount();
     await runInDurableObject(stub, (_, state) => {
-      state.storage.sql.exec("UPDATE credit_buckets SET remaining=20000 WHERE kind='daily'");
+      state.storage.sql.exec("UPDATE credit_buckets SET remaining=100000 WHERE kind='free'");
     });
     const attempts = await deliverQueuedReplies(stub, 1, false, {
       viaAlarm: true,
@@ -226,7 +237,7 @@ describe("durable WeChat delivery", () => {
     const sends: string[] = [];
     const bodies: string[] = [];
     await runInDurableObject(stub, (_, state) => {
-      state.storage.sql.exec("UPDATE credit_buckets SET remaining=20000 WHERE kind='daily'");
+      state.storage.sql.exec("UPDATE credit_buckets SET remaining=100000 WHERE kind='free'");
       state.storage.sql.exec("INSERT INTO credit_buckets VALUES('pack','purchase',100000,?)", Date.now() + 86400000);
     });
     let models = 0;
@@ -346,7 +357,7 @@ describe("durable WeChat delivery", () => {
   it("keeps the top-up link in one message when a long reply crosses the WeChat text limit", async () => {
     const stub = await connectedAccount(2048);
     await runInDurableObject(stub, (_, state) => {
-      state.storage.sql.exec("UPDATE credit_buckets SET remaining=20000 WHERE kind='daily'");
+      state.storage.sql.exec("UPDATE credit_buckets SET remaining=100000 WHERE kind='free'");
     });
     // At this length the fixed 1,500-character boundary falls inside the URL.
     const answer = "好".repeat(1466);
@@ -387,7 +398,7 @@ describe("durable WeChat delivery", () => {
     expect(sends[0].text).toBe(answer);
     expect(sends[2].id).toBe(sends[0].id.replace(/:0$/, ":1"));
     const offer = new URL("/app/billing?offer=credits_5000", env.PUBLIC_SITE_URL || env.APP_URL);
-    expect(sends[2].text).toBe(`今日赠额剩余不超过 20%，可等明日刷新或查看加油包：${offer.href}`);
+    expect(sends[2].text).toBe(`当前赠额剩余不超过 20%，可查看加油包：${offer.href}`);
     expect((await stub.snapshot()).ledger.filter(row => row.kind === "usage")).toHaveLength(1);
   });
   it("records each text part without resending an ambiguous response", async () => {

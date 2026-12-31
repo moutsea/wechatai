@@ -67,6 +67,38 @@ func TestAdminReportUsesBeijingWindowAndLeavesAccountUntouched(t *testing.T) {
 	}
 }
 
+func TestAdminStatsRetainsProDeadlineEvenAfterExpiry(t *testing.T) {
+	a, id := setup(t)
+	h, err := a.Accounts.Acquire(t.Context(), id, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer h.Close()
+	for _, tc := range []struct {
+		name, terms string
+		want        int64
+	}{
+		{"legacy", "", 0},
+		{"empty", "[]", 0},
+		{"expired", `[{"start":1,"end":100},{"start":100,"end":200}]`, 200},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if tc.terms != "" {
+				if _, err := h.DB.Exec("INSERT OR REPLACE INTO settings VALUES('proTerms',?)", tc.terms); err != nil {
+					t.Fatal(err)
+				}
+			}
+			r := call(t, a, id, rpc.Admin, "operator", "adminStats", []any{}, 1, true)
+			// Distinguish an explicit zero from an absent or null JSON field.
+			var report struct{ Data struct{ ProUntil *int64 } }
+			if err := json.Unmarshal(r.Body.Bytes(), &report); err != nil || r.Code != 200 ||
+				report.Data.ProUntil == nil || *report.Data.ProUntil != tc.want {
+				t.Fatalf("expected proUntil=%d, got %s", tc.want, r.Body)
+			}
+		})
+	}
+}
+
 func TestReferralIdentityPrefersRecordedUseAndCachesOriginalBinding(t *testing.T) {
 	a, id := setup(t)
 	ctx := t.Context()

@@ -14,8 +14,8 @@ const translations = {
   上一页: "Página anterior",
   下一页: "Próxima página",
   额度明细: "Histórico de créditos",
-  "查看每日赠送、模型消耗与充值等额度变动。":
-    "Consulte créditos diários, uso de modelos, recargas e outras movimentações.",
+  "查看套餐赠额、模型消耗与充值等额度变动。":
+    "Consulte os créditos concedidos pelo plano, o uso de modelos, recargas e outras movimentações.",
   "会员与 credits": "Assinatura e créditos",
   最近额度明细: "Movimentações recentes",
   "最近 30 条 · 单位 credits": "Últimos 30 registros · unidade credits",
@@ -51,8 +51,8 @@ const translations = {
   "自动摘要、内部重试和 Agent 内部调用不额外扣本站 credits。整理后的摘要如果包含在实际输入中，则计入该次输入。":
     "Resumos automáticos, tentativas internas e chamadas internas de agentes não geram cobrança adicional de credits. Um resumo incluído na entrada enviada ao modelo conta como parte dessa entrada.",
   查看计费教程: "Ver guia de cobrança",
-  "结算后余额可以为负数，欠额在次日赠送额度刷新、充值或邀请奖励到账时优先抵扣；未抵完的部分继续保留。邀请奖励永久有效。":
-    "O saldo pode ficar negativo após o acerto. Créditos diários, recargas e recompensas futuras abatem primeiro o saldo devedor. O restante continua pendente. Recompensas por convite têm validade permanente.",
+  "结算后余额可以为负数，欠额在套餐赠额、充值或邀请奖励到账时优先抵扣；未抵完的部分继续保留。邀请奖励永久有效。":
+    "O saldo pode ficar negativo após o acerto. Créditos do plano, recargas e recompensas futuras abatem primeiro o saldo devedor. O restante continua pendente. Recompensas por convite têm validade permanente.",
   "Credits 是平台服务额度。": "Credits são unidades de serviço da plataforma. ",
   "云端任务按输入与最终输出计费，失败或确认取消不扣 credits；请求停止后仍可能完成，费用以最终结果为准。 具体额度与套餐以「会员与 credits」页面为准。":
     "Tarefas na nuvem são cobradas pela entrada e pela saída final. Falhas e cancelamentos confirmados são gratuitos. Uma tarefa pode terminar após o pedido de interrupção, e a cobrança depende do resultado final. Consulte os valores e planos em Assinatura e créditos.",
@@ -140,6 +140,8 @@ const translations = {
   更多渠道与自定义模型快捷名称: "Mais canais e atalhos personalizados de modelos",
   "图片问答，正常扣除 credits": "Perguntas com imagens, com cobrança normal de credits",
   "正在跳转…": "Redirecionando…",
+  "正在加载购买方案…": "Carregando opções de compra…",
+  "加载失败，请刷新页面": "Atualize para tentar novamente",
   管理自动续费订阅: "Gerenciar renovação automática",
   "续费 Plus": "Renovar Plus",
   "升级 Plus": "Assinar Plus",
@@ -683,6 +685,8 @@ const translations = {
   收入: "Receita",
   注册用户: "Usuários cadastrados",
   "今日新增 {value0} 人": "{value0} novos hoje",
+  有效会员: "Membros ativos",
+  "Pro 会员": "Assinantes Pro",
   "Plus 会员": "Assinantes Plus",
   当前会员有效期内: "Dentro da validade da assinatura",
   累计收入: "Receita acumulada",

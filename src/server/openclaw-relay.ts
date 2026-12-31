@@ -522,11 +522,12 @@ export class OpenClawRelay {
         };
       }
       if (action === "claim") {
-        const { id, runnerId, nativeCommands } = z
+        const { id, runnerId, nativeCommands, confirm } = z
           .object({
             id: z.string().max(300),
             runnerId: z.string().uuid(),
             nativeCommands: z.boolean().default(false),
+            confirm: z.boolean().default(false),
           })
           .parse(raw);
         const job = this.sql
@@ -537,7 +538,14 @@ export class OpenClawRelay {
         if (job.command && !nativeCommands)
           throw new AppError("connector_upgrade_required", "连接器需要升级才能执行原生命令", 409);
         this.requireRoute(job.routeId);
-        if (job.state === "claimed") return { claimed: false };
+        const maxOutputTokens = Math.min(plugin.maxOutputTokens, job.outputLimit);
+        if (job.state === "claimed") {
+          // Only confirm ownership. A replay must never issue a second grant or
+          // add history tokens again. Legacy callers still get claimed: false.
+          if (confirm && plugin.pluginId === "wechatai/muse" && job.runnerId === runnerId)
+            return { claimed: false, owned: true, maxOutputTokens };
+          return { claimed: false };
+        }
         this.sql.exec(
           "UPDATE claw_jobs SET state = 'claimed', runnerId = ?, inputTokens = inputTokens + ? WHERE id = ?",
           runnerId,
@@ -554,7 +562,7 @@ export class OpenClawRelay {
         return {
           claimed: true,
           ...(plugin.pluginId === "wechatai/muse" || plugin.pluginId === "wechatai/grok"
-            ? { maxOutputTokens: Math.min(plugin.maxOutputTokens, job.outputLimit) }
+            ? { maxOutputTokens }
             : {}),
         };
       }

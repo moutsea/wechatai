@@ -104,7 +104,7 @@ Envie \`/wx plugins\` para ver os aliases configurados e depois \`/use alias\` p
       title: "Como os custos são calculados",
       body: `Com sua própria API, o custo se divide em duas partes:
 
-- **Os credits do Wechatai**: na parte de texto, cada 5.000 tokens ponderados = 1 credit, com a saída contando com peso 8; a geração de imagens custa 5 credits por imagem, com o texto da descrição à parte. O plano Free inclui 100 credits por dia e o Plus inclui 1.000 credits por dia.
+- **Os credits do Wechatai**: na parte de texto, cada 5.000 tokens ponderados = 1 credit, com a saída contando com peso 8; a geração de imagens custa 5 credits por imagem, com o texto da descrição à parte. O plano Free inclui 500 credits no total e o Plus inclui 1.000 credits por dia.
 - **Taxas da API do modelo**: cobradas pelo seu provedor de API conforme a tabela de preços dele. O Wechatai não intermedeia nem acrescenta margem.
 
 ${CLOUD_AGENT_COST_NOTE}
@@ -144,7 +144,7 @@ O Wechatai é um projeto open source sob a licença MIT, com código público, e
     {
       question: "Só com a cota grátis dá para o uso diário?",
       answer:
-        "O plano Free inclui 100 credits por dia, o que equivale aproximadamente a dezenas de milhares de tokens de perguntas e respostas por dia; para perguntas pessoais do dia a dia, costuma ser suficiente. A saída conta com peso 8, então textos longos consomem mais rápido. Se faltar, compre um pacote de credits ou faça upgrade para o Plus.",
+        "O plano Free inclui 500 credits no total. A saída conta com peso 8, então textos longos consomem mais rápido. Se faltar, compre um pacote de credits ou faça upgrade para o Plus.",
     },
     {
       question: "A IA funciona quando o celular não está por perto?",
@@ -158,7 +158,6 @@ O Wechatai é um projeto open source sob a licença MIT, com código público, e
     { label: "Como funciona o plugin WeChat ClawBot", href: "/wechat-clawbot" },
     { label: "Usar IA no WeChat pode bloquear minha conta?", href: "/wechat-ai-ban-risk" },
     { label: "WeChat AI com sua própria API key", href: "/bring-your-own-api-key" },
-    { label: "Comparar opções de conexão", href: "/wechat-ai-options" },
     { label: "Preços e cota grátis", href: "/pricing" },
     { label: "Primeiros passos", href: "/docs/getting-started" },
     { label: "Referência de comandos do WeChat", href: "/docs/commands" },

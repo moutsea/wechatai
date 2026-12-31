@@ -134,7 +134,7 @@ export const wechatCharacterCardPage: SeoPage = {
   ],
   related: [
     { label: "角色扮演插件怎么用", href: "/docs/roleplay" },
-    { label: "微信 AI 搭档", href: "/wechat-ai-partner" },
+    { label: "微信 AI 搭档", href: "/wechat-ai#companion" },
     { label: "微信 AI 助手：把自己的模型接进微信", href: "/wechat-ai" },
     { label: "自带 API Key 的微信 AI", href: "/bring-your-own-api-key" },
     { label: "价格与插件数量", href: "/pricing" },

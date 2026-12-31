@@ -89,7 +89,7 @@ export const wechatGrokBotPage: SeoPage = {
   related: [
     { label: "微信接入 Agent 的几种方式", href: "/wechat-agent" },
     { label: "把 Muse 助理接进微信", href: "/wechat-muse" },
-    { label: "微信 AI 怎么选", href: "/wechat-ai-options" },
+    { label: "微信 AI 怎么选", href: "/wechat-ai#options" },
     { label: "Grok Bot 开发者接入指南", href: "/developers/grok" },
   ],
   updatedAt: "2026-12-06",

@@ -107,7 +107,7 @@ Muse receives the latest 10 messages, up to 3,000 characters each, as a recent e
 | A long task fails midway | Whether the worker is still renewing its lease | A long task renews about every 60 seconds; after ten minutes without renewal it is marked failed and tools are not rerun automatically, so send the task again |
 | WeChat context stops working | Whether the return channel is still warm | Pending tasks are kept for 24 hours; when the return channel fails, send a message in the original WeChat conversation to revive it, then resend the task |
 | Replies are truncated | Output limit | A reply-truncated notice appears before the text; raising the limit affects new requests only. Ask Muse for a full summary first, then expand in parts |
-| It reports insufficient quota | Credit balance | Send \`/wx balance\`; wait for the daily allowance to reset or top up before sending again |
+| It reports insufficient quota | Credit balance | Send \`/wx balance\`; activate Plus or top up before sending again |
 
 Muse's hook triggers every 5 seconds by default and long-polls for up to 15 seconds, returning immediately when a message exists, so Muse connected usually appears quickly. If it stays offline, the problem is usually on the Muse side: check the hook's enabled state and logs instead of scanning again.`,
     },
@@ -155,7 +155,7 @@ Credentials and the send queue live under \`~/hooks/state/wechatai-muse/<config 
     {
       question: "Can Muse send or receive images or files, or approve tool operations in WeChat?",
       answer:
-        "Muse replies can carry up to 4 PNG, JPEG, or WebP images after you run the connection command in Muse once more to install connector 1.1.0. Images and files sent to Muse, video, tool approvals, and native Muse commands do not pass through Wechatai: switch back to the ordinary model or Xiaowei for attachments, and approve operations in Muse.",
+        "With connector 1.1.0 or later, Muse replies can carry up to 4 PNG, JPEG, or WebP images. Follow the Muse setup guide to upgrade in place and keep your pairing and pending replies. Images and files sent to Muse, video, tool approvals, and native Muse commands do not pass through Wechatai. Switch back to the ordinary model or Xiaowei for attachments and approve operations in Muse.",
     },
     {
       question: "How does Wechatai bill for Muse?",
@@ -168,7 +168,7 @@ Credentials and the send queue live under \`~/hooks/state/wechatai-muse/<config 
     { label: "Muse guide", href: "/developers/muse" },
     { label: "Plugin library (sign in to add Muse)", href: "/app/plugins" },
     { label: "Connect an agent to WeChat", href: "/wechat-agent" },
-    { label: "How to choose WeChat AI", href: "/wechat-ai-options" },
+    { label: "How to choose WeChat AI", href: "/wechat-ai#options" },
     { label: "Wechatai vs the built-in WeChat AI", href: "/compare/wechatai-vs-wechat-official-ai" },
     { label: "Wechatai vs self-hosted OpenClaw", href: "/compare/wechatai-vs-openclaw" },
     { label: "Wechatai vs commercial WeChat AI platforms", href: "/compare/wechatai-vs-commercial-wechat-ai" },

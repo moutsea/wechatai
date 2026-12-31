@@ -1,4 +1,4 @@
-import { env, SELF, runInDurableObject } from "cloudflare:test";
+import { abortAllDurableObjects, env, SELF, runInDurableObject } from "cloudflare:test";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PersonalAccount } from "../src/server/personal-account";
 import type { WxMessage } from "../src/server/wechat";
@@ -28,7 +28,7 @@ const send = (stub: DurableObjectStub<PersonalAccount>, text: string, id = crypt
   );
 afterEach(async () => {
   for (const stub of accounts.splice(0))
-    await runInDurableObject(stub, (_, state) => state.storage.deleteAlarm());
+    await runInDurableObject(env.ACCOUNTS.get(stub.id), (_, state) => state.storage.deleteAlarm());
   vi.restoreAllMocks();
 });
 async function setup(plus = true) {
@@ -124,6 +124,62 @@ describe("Muse hosted hook channel", () => {
       body: JSON.stringify({ runnerId: ctx.runnerId }),
     });
     expect(correct.status).toBe(200);
+  });
+
+  it("confirms a lost claim only for its original Muse runner, then delivers and settles once", async () => {
+    const ctx = await setup();
+    await send(ctx.stub, "/use muse");
+    await send(ctx.stub, "第一次");
+    await send(ctx.stub, "第二次");
+    type Responses = {
+      poll: { jobs: { id: string; routeId: string; state: string; text: string }[] };
+      claim: { claimed: boolean; owned?: boolean; maxOutputTokens?: number };
+      event: { id: string; cost: number };
+    };
+    const request = async <K extends keyof Responses>(
+      action: K,
+      body: Record<string, unknown> = {},
+    ) => {
+      const res = await SELF.fetch(`https://wechatai.app/api/muse/${action}`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${ctx.token}`, "content-type": "application/json" },
+        body: JSON.stringify({ runnerId: ctx.runnerId, ...body }),
+      });
+      return { status: res.status, data: await res.json<Responses[K]>() };
+    };
+    const poll = async () => (await request("poll", { waitMs: 15000 })).data.jobs[0];
+    const job = await poll();
+    const id = job.id;
+    const before = (await ctx.stub.snapshot()).wallet.balance;
+    expect((await request("claim", { id })).data.claimed).toBe(true);
+    expect((await request("claim", { id })).data).toEqual({ claimed: false });
+    expect(
+      (await request("claim", { id, runnerId: crypto.randomUUID(), confirm: true })).data,
+    ).toEqual({ claimed: false });
+    await api(ctx.stub, "plugin.save", { ...ctx.saved.data, maxOutputTokens: 256 });
+    expect(await poll()).toMatchObject({ id, state: "claimed" });
+    const confirmed = await request("claim", { id, confirm: true });
+    expect(confirmed.data).toEqual({ claimed: false, owned: true, maxOutputTokens: 256 });
+    expect((await ctx.stub.snapshot()).wallet.balance).toBe(before);
+    const event = { eventId: crypto.randomUUID(), routeId: job.routeId, jobId: id, text: "完成" };
+    const receipt = await request("event", event);
+    expect(receipt.status).toBe(200);
+    expect(receipt.data.cost).toBeGreaterThan(0);
+    expect(await request("event", event)).toEqual(receipt);
+    expect((await request("claim", { id, confirm: true })).status).toBe(409);
+    expect((await poll()).text).toBe("第二次");
+    expect((await ctx.stub.snapshot()).wallet.balance).toBeCloseTo(before - receipt.data.cost, 3);
+    const attempts = await deliverQueuedReplies(ctx.stub, 1, true);
+    expect(attempts.map((r) => r.text)).toEqual(["完成"]);
+    const delivery = async (stub: typeof ctx.stub) =>
+      (await api(stub, "plugin.museStatus", { id: ctx.id })).data.deliveries[0];
+    expect(await delivery(ctx.stub)).toMatchObject({ id: receipt.data.id, state: "reply" });
+    await abortAllDurableObjects();
+    const restored = env.ACCOUNTS.get(ctx.stub.id);
+    expect(await deliverQueuedReplies(restored)).toEqual(attempts);
+    expect(await deliverQueuedReplies(restored)).toEqual([]);
+    expect(await delivery(restored)).toMatchObject({ id: receipt.data.id, state: "done" });
+    expect((await restored.snapshot()).wallet.balance).toBeCloseTo(before - receipt.data.cost, 3);
   });
 
   it("claims once and settles only accepted final text, with duplicate event protection", async () => {

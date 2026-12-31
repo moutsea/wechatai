@@ -1,5 +1,8 @@
 import { DASHBOARD_PATH, localizedPath, splitLocalePath } from "./i18n";
 
+export const WORKSPACE_USER_HEADER = "x-wechatai-workspace-user";
+export const WORKSPACE_ACCOUNT_CHANGED = "workspace_account_changed";
+
 const englishWorkspace = localizedPath("en", DASHBOARD_PATH);
 
 // Preserve workspace and pricing intent without allowing an external post-login redirect.

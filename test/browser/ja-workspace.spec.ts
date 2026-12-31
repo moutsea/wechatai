@@ -1345,25 +1345,42 @@ test("saved Grok editor uses Japanese connection status on mobile", async ({ pag
 test("Japanese Plus upgrade and annual savings identify CNY", async ({ page }) => {
   const snapshot = await fixture(page, { models: true });
   snapshot.plan = "free";
-  const plus = BILLING_OFFERS.filter((offer) => offer.kind === "plus");
+  const offer = (id: string) => BILLING_OFFERS.find((item) => item.id === id)!;
+  const yuan = new Intl.NumberFormat("ja-JP", { style: "currency", currency: "CNY" });
   await page.goto(`${origin}/ja/pricing`);
-  for (const offer of plus) {
-    const price = page.locator(`#plan-${offer.interval} .plan-price`);
-    await expect(price.locator("strong")).toHaveText(`¥${offer.amount / 100}`);
-    await expect(price.locator(".plan-price-unit")).toContainText("人民元");
-  }
+  await expect(page.locator(".plan-plus .plan-price strong")).toHaveText(
+    `¥${offer("plus_yearly").amount / 100}`,
+  );
+  await expect(page.locator(".plan-pro .plan-price strong")).toHaveText(
+    `¥${offer("pro_yearly").amount / 100}`,
+  );
+  await expect(page.locator(".plan-plus .plan-price-unit")).toContainText("人民元");
+  await page.getByRole("button", { name: "月払い", exact: true }).click();
+  await expect(page.locator(".plan-plus .plan-price strong")).toHaveText(
+    `¥${offer("plus_monthly").amount / 100}`,
+  );
+  await expect(page.locator(".plan-pro .plan-price strong")).toHaveText(
+    `¥${offer("pro_monthly").amount / 100}`,
+  );
 
   await page.goto(`${origin}/ja/app/plugins`);
   await page.getByRole("button", { name: "Xiaoweiを設定", exact: true }).click();
-  const prices = page.locator(".plugin-upgrade-price strong");
-  const yuan = new Intl.NumberFormat("ja-JP", { style: "currency", currency: "CNY" });
-  await expect.soft(prices).toHaveText(plus.map((offer) => yuan.format(offer.amount / 100)));
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("heading", { name: "Plus", exact: true })).toBeVisible();
+  await expect(
+    dialog.getByRole("heading", { name: "Pro · API キー不要", exact: true }),
+  ).toBeVisible();
+  const prices = dialog.locator(".plugin-upgrade-price strong");
+  const line = (id: string) => yuan.format(offer(id).amount / 100);
+  await expect(prices).toHaveText([line("plus_yearly"), line("pro_yearly")]);
+  await dialog.getByRole("button", { name: "月払い", exact: true }).click();
+  await expect(prices).toHaveText([line("plus_monthly"), line("pro_monthly")]);
 
   await page.goto(`${origin}/ja/app/billing`);
-  await expect.soft(page.locator(".billing-interval button").last()).toHaveText(
-    /年払い · 元\s*30\.8お得/,
-  );
-  await expect(page.locator(".billing-renewal-note")).toContainText(/月あたり約元\s*7\.3、/);
+  await expect(page.locator(".billing-interval button")).toHaveText(["月払い", "年払い"]);
+  const plusNote = page.locator(".plan-plus .plan-note");
+  await expect(plusNote).toContainText(/月あたり約 ¥7\.3/);
+  await expect(plusNote).toContainText(/月払いより 元\s*30\.80 おトク/);
 });
 
 test("Japanese image billing rules distinguish result images from uploads and previews", async ({ page }) => {
@@ -1373,11 +1390,13 @@ test("Japanese image billing rules distinguish result images from uploads and pr
   const rule = page.locator(".credit-rules p").filter({
     has: page.getByRole("link", { name: "料金ガイドを見る" }),
   });
-  await expect(rule).toContainText("AI画像生成やXiaoweiが返す画像は1枚につき5クレジット");
-  await expect(rule).toContainText("プロンプトと返信のテキストは別途計算");
-  await expect(rule).toContainText("アップロード、プレビュー、同じ結果画像の再配信には画像料金がかかりません");
-  await expect(rule).toContainText("モデルAPIの料金はプロバイダーが別途請求");
-  await expect(page.locator(".credit-rules small")).toContainText("返された画像1枚につき5クレジット");
+  await expect(rule).toContainText("AI 生成画像と Xiaowei が返す画像は 1 枚につき 5 クレジット");
+  await expect(rule).toContainText("プロンプトとテキスト回答は別途計算");
+  await expect(rule).toContainText("アップロード、プレビュー、再送では返却画像の料金は発生しません");
+  await expect(rule).toContainText("モデル API 料金はプロバイダーに別途お支払いください");
+  await expect(page.locator(".credit-rules small")).toContainText(
+    "返却画像 1 枚につき 5 クレジットを消費します",
+  );
   await page.locator(".credit-rules").screenshot({
     path: "internal-docs/ja-workspace-evidence/image-billing-rules.png",
     animations: "disabled",
@@ -1395,7 +1414,7 @@ test("ledger and billing localize the same quantities and currency", async ({ pa
       time: row.querySelector("time")?.getAttribute("datetime"),
     })),
   );
-  await expect(page.getByText("実際の使用量 0.548 credits", { exact: true })).toBeVisible();
+  await expect(page.getByText("実際の使用量 0.548 クレジット", { exact: true })).toBeVisible();
   expect(localized.map((row) => row.amount)).toEqual(["-0.548", "+1,000"]);
   await page.goto(`${origin}/app/credits`);
   await expect(page.locator(".ledger-row")).toHaveCount(2);
@@ -1407,25 +1426,37 @@ test("ledger and billing localize the same quantities and currency", async ({ pa
   );
   expect(defaultRows.map((row) => row.amount)).toEqual(["-0.548", "+1,000"]);
   expect(defaultRows.map((row) => row.time)).toEqual(localized.map((row) => row.time));
-  const priceOffers = ["plus_yearly", "credits_5000"].map((id) =>
+  const priceOffers = ["plus_yearly", "pro_yearly"].map((id) =>
     BILLING_OFFERS.find((offer) => offer.id === id)!,
   );
-  const prices = (locale: string) =>
-    priceOffers.map((offer) =>
-      new Intl.NumberFormat(locale, { style: "currency", currency: "cny" }).format(
-        offer.amount / 100,
-      ),
+  const creditOffers = BILLING_OFFERS.filter((offer) => offer.kind === "credits");
+  const format = (locale: string, offer: (typeof BILLING_OFFERS)[number]) =>
+    new Intl.NumberFormat(locale, { style: "currency", currency: "cny" }).format(
+      offer.amount / 100,
     );
   await page.goto(`${origin}/ja/app/billing`);
   await expect(page.locator(".billing-page")).toBeVisible();
-  const planPrices = page.locator(".plan-price").nth(1);
-  await expect(planPrices).toContainText(prices("ja-JP")[0]);
-  await expect(page.locator(".plan-price").nth(2)).toContainText(prices("ja-JP")[1]);
+  await expect(page.locator(".plan-plus .plan-price strong")).toHaveText(
+    format("ja-JP", priceOffers[0]),
+  );
+  await expect(page.locator(".plan-pro .plan-price strong")).toHaveText(
+    format("ja-JP", priceOffers[1]),
+  );
+  await expect(page.locator(".credit-pack-options strong")).toHaveText(
+    creditOffers.map((offer) => format("ja-JP", offer)),
+  );
   await expect(page.locator(".credit-pack-options")).toContainText("5,000");
   await page.goto(`${origin}/app/billing`);
   await expect(page.locator(".billing-page")).toBeVisible();
-  await expect(planPrices).toContainText(prices("zh-CN")[0]);
-  await expect(page.locator(".plan-price").nth(2)).toContainText(prices("zh-CN")[1]);
+  await expect(page.locator(".plan-plus .plan-price strong")).toHaveText(
+    format("zh-CN", priceOffers[0]),
+  );
+  await expect(page.locator(".plan-pro .plan-price strong")).toHaveText(
+    format("zh-CN", priceOffers[1]),
+  );
+  await expect(page.locator(".credit-pack-options strong")).toHaveText(
+    creditOffers.map((offer) => format("zh-CN", offer)),
+  );
 });
 
 test("unknown workspace paths fall back to the Japanese dashboard", async ({ page }) => {
@@ -1749,7 +1780,7 @@ for (const checkout of [
     );
     await expect(page.locator("html")).toHaveAttribute("lang", "ja-JP");
     if (checkout.startsWith("success") || checkout.includes("tag=")) {
-      await page.getByRole("button", { name: "お支払い通知を閉じる", exact: true }).click();
+      await page.getByRole("button", { name: "支払い通知を閉じる", exact: true }).click();
       const retained = checkout.includes("tag=") ? "&tag=one&tag=two" : "";
       await expect(page).toHaveURL(`${origin}/ja/app/billing?source=plugin${retained}#plans`);
     }
@@ -1764,7 +1795,7 @@ for (const status of ["paid", "pending"]) {
     );
     await page.goto(`${origin}/ja/app/billing?checkout=success&session_id=previous`);
     const notice = page.locator(".billing-page [role=status]");
-    await expect(notice).toContainText(status === "paid" ? "お支払いが完了" : "お支払い結果を確認");
+    await expect(notice).toContainText(status === "paid" ? "支払いが完了" : "支払い結果を確認");
 
     await page.locator('aside nav a[href="/ja/app/billing"]').click();
     await expect(page).toHaveURL(`${origin}/ja/app/billing`);
@@ -1798,7 +1829,7 @@ test("Japanese Plus renewal asks the customer to refresh while payment is being 
     }),
   );
   await page.goto(origin + "/ja/app/billing");
-  await page.getByRole("button", { name: "Plusを更新", exact: true }).click();
+  await page.getByRole("button", { name: "Plus を更新 · 年払い", exact: true }).click();
   const notice = page.locator(".toast.error");
   await expect(notice).toContainText("お支払いを確認しています。しばらくしてから再読み込みしてください。");
   await notice.screenshot({ path: "internal-docs/ja-workspace-evidence/payment-processing.png" });
@@ -1843,18 +1874,25 @@ for (const flow of ["checkout", "portal", "plugin"]) {
     await page.goto(`${origin}${entry}?source=fixture${previousPayment}#plans`);
     if (flow === "portal")
       await expect(
-        page.getByText("お支払いが完了し、Plusの有効期限を更新しました。", { exact: true }),
+        page.getByText("支払いが完了し、Plus の有効期間が更新されました。", { exact: true }),
       ).toBeVisible();
     if (flow === "plugin") {
       await page.getByRole("button", { name: "Xiaoweiを設定", exact: true }).click();
-      await expect(page.getByRole("heading", { name: "Plus 年払い", exact: true })).toBeVisible();
-      await expect(page.getByRole("heading", { name: "Plus 月払い", exact: true })).toBeVisible();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog.getByRole("heading", { name: "Plus", exact: true })).toBeVisible();
+      await expect(
+        dialog.getByRole("heading", { name: "Pro · API キー不要", exact: true }),
+      ).toBeVisible();
       await japaneseUi(page);
       await page.getByRole("button", { name: "年払いPlusに加入", exact: true }).click();
     } else {
       await page
+        .locator(".plan-plus")
         .getByRole("button", {
-          name: flow === "portal" ? "サブスクリプションを管理" : "Plusを更新",
+          name:
+            flow === "portal"
+              ? "自動更新サブスクリプションを管理"
+              : "Plus を更新 · 年払い",
           exact: true,
         })
         .click();
@@ -1870,14 +1908,14 @@ for (const flow of ["checkout", "portal", "plugin"]) {
     if (flow === "portal") {
       await expect(page.locator(".billing-page")).toBeVisible();
       await expect(
-        page.getByText("お支払いが完了し、Plusの有効期限を更新しました。", { exact: true }),
+        page.getByText("支払いが完了し、Plus の有効期間が更新されました。", { exact: true }),
       ).toHaveCount(0);
       expect(checkoutChecks).toBe(1);
     }
     if (flow === "plugin") {
       const returnLink = page.getByRole("link", { name: "プラグイン設定に戻る", exact: true });
       await expect(returnLink).toBeVisible();
-      await page.getByRole("button", { name: "お支払い通知を閉じる", exact: true }).click();
+      await page.getByRole("button", { name: "支払い通知を閉じる", exact: true }).click();
       await expect(page).toHaveURL(
         `${origin}/ja/app/billing?source=fixture&offer=plus_yearly#plans`,
       );
@@ -1885,7 +1923,9 @@ for (const flow of ["checkout", "portal", "plugin"]) {
       await expect(page).toHaveURL(
         `${origin}/ja/app/plugins?plugin=wechatai%2Fcloud-agent&action=create`,
       );
-      await expect(page.getByRole("heading", { name: "Plus 年払い", exact: true })).toBeVisible();
+      await expect(
+        page.locator(".plugin-upgrade-plans").getByRole("heading", { name: "Plus", exact: true }),
+      ).toBeVisible();
       expect(
         await page.evaluate(() =>
           sessionStorage.getItem("wechatai:plugin-upgrade:alex@example.test"),

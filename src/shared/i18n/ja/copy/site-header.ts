@@ -3,7 +3,6 @@ export const headerCopy = {
   topNav: "メインナビゲーション",
   account: "アカウント",
   login: "ログイン",
-  start: "無料で始める",
   workspace: "ワークスペースを開く",
   workspaceFallback: "ワークスペース",
   openMenu: "メニューを開く",

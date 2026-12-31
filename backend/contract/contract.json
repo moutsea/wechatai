@@ -43,6 +43,7 @@
     "notification.revoke",
     "notification.status",
     "notification.token",
+    "onboarding.claimFirstReply",
     "onboarding.dismiss",
     "personal.delete",
     "personal.list",

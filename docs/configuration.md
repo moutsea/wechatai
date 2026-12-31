@@ -12,6 +12,7 @@
 | `ENCRYPTION_KEY`                            | 渠道密钥、连接凭据等加密；必须与登录密钥不同        |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | 可选 Google OAuth                                   |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | 可选 GitHub OAuth                                   |
+| `PRO_DEEPSEEK_API_KEY`、`PRO_IMAGE_API_KEY`、`PRO_IMAGE_BASE_URL`、`PRO_IMAGE_MODEL` | 可选 Pro 内置服务，仅在账户 Worker 配置，见[支付文档](billing.md) |
 | `STRIPE_*`                                  | 可选会员和 credits 支付，详见[支付文档](billing.md) |
 | `TURNSTILE_SECRET_KEY`                      | 邮件注册、重发与密码找回的人机验证密钥              |
 | `KIMISEEK_CONNECT_SECRET`                   | 可选 KimiSeek 关联，须与对端共享配置一致            |
@@ -43,6 +44,7 @@
 
 - `GET /api/metrics/health` 只返回元数据，`authenticated` 表示专用凭据通过鉴权。
 - `GET /api/metrics/overview` 提供用户、活跃与平台用量快照聚合，字段、窗口与未知值语义见[概览接口说明](metrics-overview.md)。以 coverage 为准，不自动在读路径写同步。
+- `GET /api/metrics/conversions` 提供已采集的 CTA 与注册漏斗事件聚合，固定顺序、每日去重访客日和不可用原因见[转化漏斗接口说明](metrics-conversions.md)。注册会话总数仍以 traffic 的 `conversions.total` 为准。
 - `billingMode` 仅在支付密钥可可靠识别时返回 `available: true` 与 `mode: test|live`；未配置返回 `billing_not_configured`，无法识别返回 `billing_mode_unknown`。不会调用 Stripe，也不返回密钥或账号信息。
 - 认证失败返回 401；已知路径的非 GET 方法返回 405（`Allow: GET`）；未知路径返回 404；限流返回 429（`Retry-After: 60`）；限流绑定不可用返回 503。所有响应带 `Cache-Control: no-store` 与 `X-Robots-Tag: noindex, nofollow`。
 - 限流复用 `API_LIMIT`，在每个 Cloudflare 节点内分别按 IP 和有效凭据计 120 次/60 秒；这不是全球严格配额。无效凭据不消耗有效凭据额度。
@@ -72,7 +74,7 @@ Wrangler 的 `vars` 管理非敏感参数：
 | ------------------------------------------- | --------------------------------------------------------- |
 | `APP_URL`                                   | 当前站点源地址，用于登录、OAuth、支付和连接器             |
 | `PUBLIC_SITE_URL`                           | 微信教程等公开链接的源地址；自部署改成自己的域名          |
-| `FREE_DAILY_CREDITS` / `PLUS_DAILY_CREDITS` | 每日 100 / 1,000 credits                                  |
+| `FREE_TOTAL_CREDITS` / `PLUS_DAILY_CREDITS` | Free 一次 500 / Plus 每日 1,000 credits。Free 配置留空时使用默认值，显式填 `0` 时发放 0。 |
 | `FREE_ASSISTANTS` / `PLUS_ASSISTANTS`       | 历史命名，实际为渠道上限 3 / 20                           |
 | `FREE_SESSIONS` / `PLUS_SESSIONS`           | 会话上限 10 / 200                                         |
 | `LLM_ALLOWED_HOSTS`                         | 可选上游域名限制，不能放 API Key                          |
@@ -80,11 +82,11 @@ Wrangler 的 `vars` 管理非敏感参数：
 | `AUTH_EMAIL_MODE`                           | 本地 `preview`，生产 `cloudflare`；生产不允许使用预览模式 |
 | `AUTH_EMAIL_FROM`                           | 已启用 Cloudflare Email Sending 域名下的发件地址          |
 
-Free 默认一条微信链接，Plus 最多十条。Free 最多配置 1 个插件，Plus 插件配置数量不限。会员到期保留最早创建的 1 个插件可用，其余配置保留但暂停；停用配置仍占名额。已绑定且凭据有效的超额微信链接继续收消息，只回复暂停原因与续费入口，不调用模型或 Agent、不扣 credits；收消息服务和云端回退采用相同规则。续费或删除旧链接释放名额后可恢复聊天，主动断开或凭据真正失效则停止接收。暂停配置仍可停用或修改别名，其余设置和调用受套餐限制。网页历史和附件处理等有 Plus 权益限制；具体规则由 `src/server` 校验，套餐文案和价格在 `src/shared/billing.ts`。自部署可以修改这些规则，不依赖微伴官方站点授权。改变套餐须同时更新服务端、网页、文档和测试；不要仅隐藏前端限制。
+Free 默认一条微信链接，Plus 和 Pro 最多十条。Free 最多配置 1 个插件，Plus 和 Pro 插件配置数量不限。会员到期保留最早创建的 1 个插件可用，其余配置保留但暂停；停用配置仍占名额。已绑定且凭据有效的超额微信链接继续收消息，只回复暂停原因与续费入口，不调用模型或 Agent、不扣 credits；收消息服务和云端回退采用相同规则。续费或删除旧链接释放名额后可恢复聊天，主动断开或凭据真正失效则停止接收。暂停配置仍可停用或修改别名，其余设置和调用受套餐限制。网页历史和附件处理等有 Plus 权益限制；具体规则由 `src/server` 校验，套餐文案和价格在 `src/shared/billing.ts`。自部署可以修改这些规则，不依赖微伴官方站点授权。改变套餐须同时更新服务端、网页、文档和测试；不要仅隐藏前端限制。
 
 ## 小薇云端助手（AGT，可选）
 
-小薇的任务受理、微信入口、网页会话与任务管理已接通。默认 `CLOUD_AGENT_ENABLED=false`，配置完整并开启后才向 Plus 用户开放。用户需先配置可用的文本模型；云端插件未单独指定时跟随对应微信选中的普通模型，进入插件后沿用上一次普通模型，也可在插件中指定固定模型。API 费用另付服务商，平台按任务输入与最终输出计 credits，并限制每日受理次数。
+小薇的任务受理、微信入口、网页会话与任务管理已接通。默认 `CLOUD_AGENT_ENABLED=false`，配置完整并开启后才向 Plus 和 Pro 用户开放。用户需先配置可用的文本模型；云端插件未单独指定时跟随对应微信选中的普通模型，进入插件后沿用上一次普通模型，也可在插件中指定固定模型。API 费用另付服务商，平台按任务输入与最终输出计 credits，并限制每日受理次数。
 
 环境变量、服务端密钥、账号隔离、profile 与回调密钥轮换、停用恢复及上线验收统一见[小薇部署说明](cloud-agent.md)。本地配置显示就绪不代表上游可用，生产开放前需完成真实 AGT 与微信联调。
 

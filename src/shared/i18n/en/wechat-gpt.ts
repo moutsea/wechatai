@@ -6,7 +6,7 @@ const content: SeoPage = {
   kind: "tutorial",
   title: "Connect GPT to WeChat Without Deploying an Open-Source Project",
   description:
-    "Use GPT in WeChat by deploying an open-source project such as CowAgent (formerly chatgpt-on-wechat), or let Wechatai relay messages. This guide covers bring-your-own-key setup and QR binding.",
+    "Use GPT in WeChat with Wechatai and no deployment: add your own API key, scan the ClawBot QR code, and chat. Self-hosted CowAgent is a secondary comparison.",
   eyebrow: "GPT × WeChat",
   h1: "Connect GPT to WeChat: skip the deployment",
   lede: "You can run your own WeChat integration service or let Wechatai host it. Choose based on whether you need to change code and maintain a service.",
@@ -98,7 +98,7 @@ After checking, configure different models by task. Use \`/wx models\` to see mo
 
 Switching continues the target model's most recent active session, or creates one. Old sessions are kept, but the current context is not carried to the new model; provide the material again in the target session.
 
-For the full trade-offs, see [WeChat AI connection options](/wechat-ai-options).`,
+For the full trade-offs, see [WeChat AI connection options](/wechat-ai#options).`,
     },
   ],
   faq: [

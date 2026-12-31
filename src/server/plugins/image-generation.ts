@@ -1,3 +1,4 @@
+import { BUILTIN_IMAGE_ID } from "../../shared/credits";
 import { activityFetch, executionId, executionSignal } from "../execution-context";
 import { z } from "zod";
 import type { Assistant } from "../../shared/types";
@@ -212,6 +213,12 @@ export async function invokeImageGeneration(
       } else if (item.url) bytes = await fetchGeneratedBytes(item.url, signal);
       else throw new AppError("image_missing", "上游没有返回图片，本次未扣费", 502);
       checkpoint();
+      // Never deliver a file that contains the private model identifier in clear text.
+      if (config.id === BUILTIN_IMAGE_ID) {
+        const file = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        if (file.includes(model.model) || file.includes(Buffer.from(model.model, "utf16le")))
+          throw new AppError("image_response", "内置生图未完成，本次未扣 credits。", 502);
+      }
       const asset = await store.save(runId, sessionId, bytes);
       assetId = asset.id;
       checkpoint();

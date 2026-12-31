@@ -67,7 +67,7 @@ describe("cloud Agent onboarding", () => {
       await choosePurpose("使用云端助手小薇");
       expect(container.textContent).toContain("小薇当前暂不可用");
       expect(container.textContent).not.toContain("小薇已就绪");
-      expect(container.textContent).not.toContain("了解小薇与 Plus");
+      expect(container.textContent).not.toContain("了解小薇和会员方案");
       expect(container.textContent).not.toContain("去配置小薇");
       await click("查看小薇状态");
       expect(container.querySelector('[data-testid="path"]')?.textContent).toBe("/app/plugins");
@@ -81,7 +81,7 @@ describe("cloud Agent onboarding", () => {
       data.cloudAgent = plugin().status!;
       await onboarding();
       await choosePurpose("使用云端助手小薇");
-      await click(plan === "plus" ? "去配置小薇" : "了解小薇与 Plus");
+      await click(plan === "plus" ? "去配置小薇" : "了解小薇和会员方案");
       expect(container.querySelector('[data-testid="path"]')?.textContent).toBe("/app/plugins");
       expect(request).toHaveBeenCalledExactlyOnceWith("/onboarding/dismiss", { method: "POST" });
     },

@@ -82,8 +82,6 @@ describe("published Japanese pages", () => {
       ["en", `${SITE_URL}/en`],
       ["ja-JP", `${SITE_URL}/ja`],
       ["ko-KR", `${SITE_URL}/ko`],
-      ["es", `${SITE_URL}/es`],
-      ["pt-BR", `${SITE_URL}/pt`],
       ["x-default", `${SITE_URL}/`],
     ]);
     expect(document.body.textContent).not.toMatch(CHINESE_RESIDUE);
@@ -101,12 +99,12 @@ describe("published Japanese pages", () => {
     },
   );
 
-  it("localizes the homepage shell and prefixes only registered targets", () => {
+  it("localizes the homepage shell and falls back to English for unpublished targets", () => {
     const document = parse("/ja");
     const header = document.querySelector(".site-header-nav");
     expect(header?.querySelector('a[href="/ja"]')?.textContent).toBe("ホーム");
     expect(header?.querySelector('a[href="/ja/pricing"]')?.textContent).toBe("料金");
-    expect(header?.querySelector('a[href="/docs"]')?.textContent).toBe("ドキュメント");
+    expect(header?.querySelector('a[href="/en/docs"]')?.textContent).toBe("ドキュメント");
     expect(header?.querySelector('a[href="/ja#how"]')).not.toBeNull();
 
     const switcher = document.querySelector(".site-language");
@@ -121,23 +119,26 @@ describe("published Japanese pages", () => {
     expect(footer?.querySelector('a[href="/ja/pricing"]')?.textContent).toBe(
       "料金と無料クレジット",
     );
-    expect(footer?.querySelector('a[href="/docs"]')?.textContent).toBe(
+    expect(footer?.querySelector('a[href="/en/docs"]')?.textContent).toBe(
       "ドキュメントとチュートリアル",
     );
-    expect(footer?.querySelector('a[href="/terms"]')).not.toBeNull();
+    expect(footer?.querySelector('a[href="/en/terms"]')).not.toBeNull();
+    expect(footer?.querySelector('a[href="/en/privacy"]')).not.toBeNull();
   });
 
   it("keeps prices in CNY and links the registered pricing routes with query and fragment", () => {
     const document = parse("/ja");
-    expect(document.querySelectorAll(".landing-plan")).toHaveLength(4);
-    expect(document.querySelector(".landing-plan-month .landing-plan-price span")?.textContent).toBe(
-      "/ 月（人民元）",
-    );
-    expect(document.querySelector(".landing-plan-year .landing-plan-price strong")?.textContent).toBe(
-      "¥88",
+    expect(document.querySelectorAll(".landing-pricing .plan")).toHaveLength(3);
+    expect(document.querySelector(".landing-pricing .plan-pro .plan-price-unit")?.textContent).toBe(
+      "/ 年（人民元）",
     );
     expect(
-      document.querySelector('.landing-plan-year a[href="/ja/pricing?interval=year#plan-year"]'),
+      document.querySelector(".landing-pricing .plan-plus .plan-price strong")?.textContent,
+    ).toBe("¥88");
+    expect(
+      document.querySelector(
+        '.landing-pricing .plan-plus a[href="/ja/pricing?interval=year#plan-year"]',
+      ),
     ).not.toBeNull();
     expect(document.querySelector('a[href="/ja/pricing#estimate"]')).not.toBeNull();
     expect(document.querySelector(".hero-connections img")?.getAttribute("alt")).toContain(
@@ -167,9 +168,9 @@ describe("published Japanese pages", () => {
   it("renders Japanese pricing copy, plans, estimator and related links", () => {
     const document = parse("/ja/pricing");
     expect(document.querySelector("h1")?.textContent).toBe(
-      "無料で始めて、必要に応じて Plus へ",
+      "無料で始めて、必要に応じて Plus または Pro へ",
     );
-    expect(document.title).toContain("料金：毎日 100 クレジット無料");
+    expect(document.title).toContain("無料プラン、Plus、Pro の料金比較");
     expect(document.documentElement.lang).toBe("ja-JP");
     expect(document.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe(
       `${SITE_URL}/ja/pricing`,
@@ -177,13 +178,13 @@ describe("published Japanese pages", () => {
 
     expect([...document.querySelectorAll(".plan h3")].map((node) => node.textContent)).toEqual([
       "無料プラン",
-      "Plus 月額プラン",
-      "Plus 年間プラン",
+      "Plus",
+      "Pro",
     ]);
-    expect(document.querySelector(".plan-month .plan-price-unit")?.textContent).toBe(
-      "/ 月（人民元）",
+    expect(document.querySelector(".plan-pro .plan-price-unit")?.textContent).toBe(
+      "/ 年（人民元）",
     );
-    expect(document.querySelector(".plan-year .plan-price-unit")?.textContent).toBe(
+    expect(document.querySelector(".plan-plus .plan-price-unit")?.textContent).toBe(
       "/ 年（人民元）",
     );
     expect(document.querySelectorAll(".pricing-faq details")).toHaveLength(8);
@@ -203,14 +204,17 @@ describe("published Japanese pages", () => {
     const seo = getPageSeo("/ja/pricing");
     const graph = seo.structuredData?.["@graph"] as Array<Record<string, unknown>>;
     const service = graph.find((node) => node["@type"] === "Service")!;
-    expect(service.name).toBe("Wechatai 無料プランと Plus");
+    expect(service.name).toBe("Wechatai 無料プラン、Plus と Pro");
     expect(service.serviceType).toBe("WeChat AI 連携サービス");
-    expect((service.offers as Array<Record<string, unknown>>).map((offer) => [offer.name, offer.price]))
-      .toEqual([
-        ["無料プラン", 0],
-        ["Plus 月額プラン", 9.9],
-        ["Plus 年間プラン", 88],
-      ]);
+    expect(
+      (service.offers as Array<Record<string, unknown>>).map((offer) => [offer.name, offer.price]),
+    ).toEqual([
+      ["無料プラン", 0],
+      ["Plus 月額プラン", 9.9],
+      ["Plus 年間プラン", 88],
+      ["Pro 月額プラン", 99],
+      ["Pro 年間プラン", 888],
+    ]);
     const breadcrumb = graph.find((node) => node["@type"] === "BreadcrumbList") as {
       itemListElement: Array<{ name: string; item: string }>;
     };
@@ -264,8 +268,8 @@ describe("published Japanese pages", () => {
     );
     expect(document.body.textContent).not.toMatch(CHINESE_RESIDUE);
 
-    // Chinese guides stay on their unprefixed paths; only the registered pages get a prefix.
-    const guide = document.querySelector('.seopage-prose a[href="/docs/deepseek-in-wechat"]');
+    // Japanese guides fall back to the same English page, never to Chinese.
+    const guide = document.querySelector('.seopage-prose a[href="/en/docs/deepseek-in-wechat"]');
     if (path === "/ja/wechat-deepseek") expect(guide).not.toBeNull();
     expect(document.querySelector('[href="/ja/docs"]')).toBeNull();
 
@@ -299,8 +303,6 @@ describe("published Japanese pages", () => {
       "English",
       "日本語",
       "한국어",
-      "Español",
-      "Português",
     ]);
     expect(home.host.querySelector('a[href="/en"]')?.textContent).toBe("English");
     expect(home.host.querySelector('a[href="/en"]')?.getAttribute("hreflang")).toBe("en");
@@ -311,7 +313,7 @@ describe("published Japanese pages", () => {
 
     const ai = await mountSwitcher("/ja/wechat-ai");
     await ai.open();
-    expect(ai.host.querySelectorAll('[role="menuitem"]')).toHaveLength(6);
+    expect(ai.host.querySelectorAll('[role="menuitem"]')).toHaveLength(4);
     expect(ai.host.querySelector('a[hreflang="en"]')?.textContent).toBe("English");
     expect(ai.host.querySelector('a[hreflang="en"]')?.getAttribute("href")).toBe("/en/wechat-ai");
     expect(ai.host.querySelector('a[hreflang="zh-CN"]')?.getAttribute("href")).toBe("/wechat-ai");
@@ -326,7 +328,8 @@ describe("published Japanese pages", () => {
     const bot = await mountSwitcher("/ja/wechat-bot");
     await bot.open();
     expect(bot.host.querySelector('a[hreflang="en"]')?.getAttribute("href")).toBe("/en/wechat-bot");
-    expect(bot.host.querySelector('a[hreflang="es"]')?.getAttribute("href")).toBe("/es/wechat-bot");
+    expect(bot.host.querySelector('a[hreflang="es"]')).toBeNull();
+    expect(bot.host.querySelector('a[hreflang="pt-BR"]')).toBeNull();
     expect(bot.host.querySelector('a[hreflang="zh-CN"]')?.getAttribute("href")).toBe("/wechat-bot");
     await bot.close();
   });
@@ -377,10 +380,10 @@ describe("published Japanese pages", () => {
     const chineseAlternates = [...chineseHome.querySelectorAll('link[rel="alternate"][hreflang]')].map(
       (link) => link.getAttribute("hreflang"),
     );
-    expect(chineseAlternates).toEqual(["zh-CN", "en", "ja-JP", "ko-KR", "es", "pt-BR", "x-default"]);
+    expect(chineseAlternates).toEqual(["zh-CN", "en", "ja-JP", "ko-KR", "x-default"]);
 
     const pricing = parse("/pricing");
-    expect(pricing.querySelector("h1")?.textContent).toBe("免费开始，按需升级 Plus");
+    expect(pricing.querySelector("h1")?.textContent).toBe("免费开始，按需升级 Plus 或 Pro");
 
     const japanese = publishedLocalizedPaths().filter((path) => path.startsWith("/ja"));
     expect(japanese.sort()).toEqual([
@@ -395,7 +398,14 @@ describe("published Japanese pages", () => {
       "/ja/wechat-qwen",
     ]);
     const sitemap = renderSitemap();
-    for (const path of japanese) expect(sitemap).toContain(`<loc>${SITE_URL}${path}</loc>`);
+    for (const path of japanese) {
+      if (path === "/ja/wechat-kimi") {
+        expect(sitemap, path).not.toContain(`<loc>${SITE_URL}${path}</loc>`);
+      } else {
+        expect(sitemap, path).toContain(`<loc>${SITE_URL}${path}</loc>`);
+      }
+    }
+    expect(sitemap).not.toContain(`<loc>${SITE_URL}/wechat-kimi</loc>`);
   });
 
   it("publishes no other Japanese path", () => {

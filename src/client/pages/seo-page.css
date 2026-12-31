@@ -283,6 +283,15 @@
   margin-top: 48px;
 }
 
+.seopage-prose img {
+  display: block;
+  width: auto;
+  max-width: min(100%, 320px);
+  height: auto;
+  margin: 6px 0 18px;
+  border-radius: 18px;
+}
+
 .seopage-toc,
 .seopage-details {
   margin-bottom: 28px;

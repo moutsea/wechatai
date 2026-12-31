@@ -106,7 +106,7 @@ Muse 侧拿到的是最近 10 条、每条最多 3000 字符的近期片段，�
 | 长任务中途失败 | worker 是否还在续租 | 长任务每约 60 秒续租，超过十分钟未续租会标记失败且不自动重跑工具，需要重新发任务 |
 | 微信上下文失效 | 返回通道是否还热 | 待执行任务保留 24 小时；返回通道失效时，先在原微信对话发一条消息恢复，再重发任务 |
 | 回复被截断 | 输出上限 | 正文前会出现「回复已截断」提示；调高上限只对新请求生效，可让 Muse 先给完整摘要再分次展开 |
-| 提示额度不足 | credits 余额 | 发 \`/wx balance\` 查看，等每日额度刷新或补充额度后再发 |
+| 提示额度不足 | credits 余额 | 发 \`/wx balance\` 查看，开通 Plus 或补充额度后再发 |
 
 Muse 的 hook 默认每 5 秒触发一次，单次最多等 15 秒长轮询，有消息时立即返回，所以「Muse 已连接」通常会很快出现。若长期离线，问题多在 Muse 环境这一侧：检查该配置 hook 的启用状态和日志，而不是反复重新扫码。`,
     },
@@ -154,7 +154,7 @@ Muse 的 hook 默认每 5 秒触发一次，单次最多等 15 秒长轮询，�
     {
       question: "Muse 能收发图片、文件，或在微信里批准工具操作吗？",
       answer:
-        "Muse 的回复可以附带最多 4 张 PNG、JPEG 或 WebP 图片，需要先在 Muse 里重新执行一次连接指令，装上 1.1.0 版连接器。发给 Muse 的图片和文件、视频、工具审批和 Muse 原生命令都不经微伴传递：需要附件时切回普通模型或小薇，需要批准的操作请在 Muse 里完成。",
+        "连接器 1.1.0 起，Muse 的回复可以附带最多 4 张 PNG、JPEG 或 WebP 图片。旧版用户可按 Muse 接入文档原地升级，保留配对和待回传回复。发给 Muse 的图片和文件、视频、工具审批和 Muse 原生命令都不经微伴传递。需要附件时切回普通模型或小薇，需要批准的操作请在 Muse 里完成。",
     },
     {
       question: "用 Muse 时微伴怎么计费？",
@@ -167,7 +167,7 @@ Muse 的 hook 默认每 5 秒触发一次，单次最多等 15 秒长轮询，�
     { label: "Muse 接入指南", href: "/developers/muse" },
     { label: "插件库（登录后添加 Muse）", href: "/app/plugins" },
     { label: "把 Agent 接进微信", href: "/wechat-agent" },
-    { label: "微信 AI 怎么选", href: "/wechat-ai-options" },
+    { label: "微信 AI 怎么选", href: "/wechat-ai#options" },
     { label: "微伴 vs 微信官方内置 AI", href: "/compare/wechatai-vs-wechat-official-ai" },
     { label: "微伴 vs 自建 OpenClaw", href: "/compare/wechatai-vs-openclaw" },
     { label: "微伴 vs 商业微信 AI 平台", href: "/compare/wechatai-vs-commercial-wechat-ai" },

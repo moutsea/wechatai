@@ -52,7 +52,20 @@ jobs:
           WRANGLER_LOG: warn
       - id: release-head
         uses: ./.github/actions/release-head
+      - name: Snapshot live sitemap
+        id: sitemap-snapshot
+        if: steps.release-head.outputs.current == 'true'
+        continue-on-error: true
+        run: |
+          snapshot="$RUNNER_TEMP/sitemap-before.xml"
+          if ! curl --fail --silent --show-error --connect-timeout 10 --max-time 30 \
+            https://wechatai.app/sitemap.xml -o "$snapshot"; then
+            echo "::warning::无法读取线上 sitemap，跳过本次 IndexNow 提交"
+            exit 1
+          fi
+          echo "path=$snapshot" >> "$GITHUB_OUTPUT"
       - name: Publish Cloudflare Worker
+        id: publish
         if: steps.release-head.outputs.current == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -61,3 +74,8 @@ jobs:
         run: |
           : "${CLOUDFLARE_API_TOKEN:?Set the edge-production CLOUDFLARE_API_TOKEN secret}"
           pnpm run publish:edge --tag "${GITHUB_SHA:0:12}" >/dev/null 2>&1
+      - name: Submit changed URLs to IndexNow
+        if: steps.release-head.outputs.current == 'true' && steps.publish.outcome == 'success' && steps.sitemap-snapshot.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 2
+        run: node scripts/indexnow-submit.mjs --changed-since "${{ steps.sitemap-snapshot.outputs.path }}"

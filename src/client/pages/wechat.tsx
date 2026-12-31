@@ -1,3 +1,6 @@
+import { plansCopy } from "./membership-plans";
+import { BUILTIN_CHAT_NAME } from "../../shared/credits";
+import { proCopy } from "../../shared/i18n/pro";
 import { workspaceError } from "../workspace-copy";
 import { localizedHref, useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/wechat-page";
@@ -28,9 +31,11 @@ import { useApp } from "../context";
 import { Modal, PageHead, relativeTime } from "../ui";
 import { json, limitErrorCode } from "../api";
 import { LimitHint } from "../limit-hint";
+import { proChatIntro, usesBuiltInChat } from "../membership";
 import { COMMANDS_GUIDE_PATH } from "../../shared/guide";
 import {
   chatSetupIssue,
+  expiredProSession,
   modelFreeWechatPlugins,
   notificationWechatIssue,
   preferredRemoteAgent,
@@ -187,11 +192,14 @@ export function Wechat() {
     (p) => p.pluginId !== "wechatai/notification" || p.connectionId === data.selectedConnectionId,
   );
   const activePluginId = data.currentSession?.pluginInstanceId;
+  const expiredSession = expiredProSession(data.plan, data.currentSession);
   const remote = preferredRemoteAgent(modelFreePlugins, activePluginId);
   const remoteMode =
+    !expiredSession &&
     !!remote &&
     (activePluginId ? activePluginId === remote.id : !data.assistants.some(isChatModel));
   const notificationMode =
+    !expiredSession &&
     !remoteMode &&
     !activePluginId &&
     !data.assistants.some(isChatModel) &&
@@ -207,15 +215,16 @@ export function Wechat() {
     data.plugins?.find((p) => isCloudAgent(p) && p.enabled) ??
     data.plugins?.find(isCloudAgent);
   const cloudMode =
+    !expiredSession &&
     !remoteMode &&
     !notificationMode &&
     !!cloud &&
     (!data.assistants.some(isChatModel) || data.currentSession?.pluginInstanceId === cloud.id);
   const pluginMode = cloudMode || remoteMode || notificationMode;
-  const channelName =
-    (locale === "ja" || locale === "en") ? sessionChannelName(locale, data.currentSession) : data.currentSession?.channelName;
-  const assistantName =
-    (locale === "ja" || locale === "en") ? sessionAssistantName(locale, data) : data.currentSession?.assistantName;
+  const managePlugins = pluginMode || (!!setupIssue && !expiredSession);
+  const builtInChat = usesBuiltInChat(data);
+  const channelName = sessionChannelName(locale, data.currentSession);
+  const assistantName = sessionAssistantName(locale, data);
   const cloudSetupIssue =
     setupIssue &&
     ["cloud_plus_required", "cloud_agent_unavailable", "plugin_disabled"].includes(setupIssue.code);
@@ -268,6 +277,11 @@ export function Wechat() {
           </button>
         }
       />
+      {data.plan === "pro" && (
+        <p className="wechat-link-limit-note">
+          <strong>Pro · {plansCopy(locale).builtIn}</strong> · {proChatIntro(data, connected, locale)}
+        </p>
+      )}
       {/* 免费用户撞限给升级出口；Plus 撞到 10 条上限时升级没意义，只说清楚该怎么办。 */}
       {upgradeHint && <LimitHint code={upgradeHint} />}
       {data.plan !== "free" && atLimit && (
@@ -301,7 +315,7 @@ export function Wechat() {
         </label>
         <span className="subtle">
           {data.connections.length} / {data.limits.connections}
-          {pageCopy[" 个 ·"]} {data.plan === "plus" ? "Plus" : "Free"}
+          {pageCopy[" 个 ·"]} {data.plan === "pro" ? "Pro" : data.plan === "plus" ? "Plus" : "Free"}
         </span>
         {selected && (
           <div className="wechat-link-tools">
@@ -357,15 +371,13 @@ export function Wechat() {
           <div>
             <h3>{cloudMode ? pageCopy["请检查小薇配置"] : pageCopy["普通模型聊天尚未就绪"]}</h3>
             <p>{workspaceError(setupIssue, locale)}</p>
-            <p>
-              {
-                pageCopy[
-                  "可以先扫码连接微信；接入已有 Agent 或只收通知，可在「插件」中配置，无需另配模型。"
-                ]
-              }
-            </p>
+            {!expiredSession && (
+              <p>
+                {pageCopy["可以先扫码连接微信；接入已有 Agent 或只收通知，可在「插件」中配置，无需另配模型。"]}
+              </p>
+            )}
             <Link className="text-link" to={`${base}${cloudSetupIssue ? "/plugins" : "/channels"}`}>
-              {cloudSetupIssue ? pageCopy["管理小薇"] : pageCopy["配置渠道与模型"]}
+              {expiredSession ? pageCopy["切换渠道与模型"] : cloudSetupIssue ? pageCopy["管理小薇"] : pageCopy["配置渠道与模型"]}
               <ArrowUpRight size={14} />
             </Link>
           </div>
@@ -409,9 +421,11 @@ export function Wechat() {
                       pageCopy[
                         "已完成首次通信。到插件页配置 Token 并测试推送；通知受最近互动后的 24 小时回复窗口限制。"
                       ])
-                    : setupIssue
-                      ? pageCopy["微信已连接。配置模型或插件后即可使用；只收通知也可以继续配置。"]
-                      : pageCopy["现在就可以在微信里与你选择的模型对话。"]
+                    : expiredSession
+                      ? pageCopy["普通模型聊天尚未就绪"]
+                      : setupIssue
+                        ? pageCopy["微信已连接。配置模型或插件后即可使用；只收通知也可以继续配置。"]
+                        : pageCopy["现在就可以在微信里与你选择的模型对话。"]
                 : pageCopy["使用你自己的微信扫码，在手机上完成连接确认。"]}
           </p>
           <ConnectionPrivacy wechat />
@@ -511,7 +525,9 @@ export function Wechat() {
                       ? pageCopy["外部 Agent"]
                       : notificationMode
                         ? pageCopy["HTTP 推送"]
-                        : pageCopy["尚未选择"])}
+                        : builtInChat
+                          ? proCopy[locale].channel
+                          : pageCopy["尚未选择"])}
               </strong>
             </div>
             <div>
@@ -528,15 +544,17 @@ export function Wechat() {
                       ? remote?.name
                       : notificationMode
                         ? pageCopy["消息提醒"]
-                        : pageCopy["尚未选择"])}
+                        : builtInChat
+                          ? BUILTIN_CHAT_NAME
+                          : pageCopy["尚未选择"])}
               </strong>
             </div>
             <div>
               <span>{pageCopy["当前会话"]}</span>
               <strong>
-                {data.currentSession && (locale === "en" || locale === "ja")
+                {data.currentSession
                   ? localizedSessionTitle(locale, data.currentSession)
-                  : data.currentSession?.title || pageCopy["还没有会话"]}
+                  : pageCopy["还没有会话"]}
               </strong>
             </div>
             <div>
@@ -557,9 +575,9 @@ export function Wechat() {
               <>
                 <Link
                   className="button secondary"
-                  to={`${base}${pluginMode || setupIssue ? "/plugins" : "/channels"}`}
+                  to={`${base}${managePlugins ? "/plugins" : "/channels"}`}
                 >
-                  {pluginMode || setupIssue
+                  {managePlugins
                     ? pageCopy["管理插件与接入方式"]
                     : pageCopy["切换渠道与模型"]}
                   <ArrowUpRight size={15} />
@@ -619,10 +637,10 @@ export function Wechat() {
                       ]
                     : [
                         "01",
-                        pageCopy["选择使用方式"],
-                        pageCopy[
-                          "聊模型时配置渠道与文本模型；已有 Agent 或只收通知，可直接在插件页配置。扫码本身无需模型。"
-                        ],
+                        data.plan === "pro" ? plansCopy(locale).builtIn : pageCopy["选择使用方式"],
+                        data.plan === "pro"
+                          ? builtInChat ? proCopy[locale].chat : proCopy[locale].existing
+                          : pageCopy["聊模型时配置渠道与文本模型；已有 Agent 或只收通知，可直接在插件页配置。扫码本身无需模型。"],
                       ],
               [
                 "02",

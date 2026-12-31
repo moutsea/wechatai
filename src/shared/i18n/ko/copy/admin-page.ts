@@ -18,6 +18,8 @@ export const copy: Record<keyof typeof source, string> = {
   失败: "실패",
   注册用户: "가입 사용자",
   "今日新增 {value0} 人": "오늘 신규 {value0}명",
+  有效会员: "활성 회원",
+  "Pro 会员": "Pro 회원",
   "Plus 会员": "Plus 회원",
   当前会员有效期内: "현재 멤버십 유효 기간 내",
   累计收入: "누적 매출",

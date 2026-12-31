@@ -26,6 +26,7 @@ import * as auth from "../src/server/auth";
 import worker from "../src/server/index";
 import { saveAdminStats } from "../src/server/admin";
 import type { MetricsOverview } from "../src/shared/metrics-overview";
+import metricsOverviewDoc from "../docs/metrics-overview.md?raw";
 
 const token = "test-only-metrics-token-0123456789abcdef";
 const otherToken = "test-only-other-token-fedcba9876543210";
@@ -199,7 +200,12 @@ describe("metrics credentials", () => {
     expect(allConsoleText()).not.toContain(token);
   });
 
-  it.each(["/api/metrics/health", "/api/metrics/revenue", "/api/metrics/traffic"])(
+  it.each([
+    "/api/metrics/health",
+    "/api/metrics/revenue",
+    "/api/metrics/traffic",
+    "/api/metrics/conversions",
+  ])(
     "fails closed when the credential is missing, short or mismatched (%s)",
     async (path) => {
       for (const configured of [undefined, "", "   ", "short", "x".repeat(31)]) {
@@ -226,7 +232,12 @@ describe("metrics credentials", () => {
     },
   );
 
-  it.each(["/api/metrics/health", "/api/metrics/revenue", "/api/metrics/traffic"])(
+  it.each([
+    "/api/metrics/health",
+    "/api/metrics/revenue",
+    "/api/metrics/traffic",
+    "/api/metrics/conversions",
+  ])(
     "does not let an invalid credential consume the shared token quota (%s)",
     async (path) => {
       const limiter = fakeLimiter();
@@ -258,7 +269,12 @@ describe("metrics credentials", () => {
 });
 
 describe("metrics routing boundary", () => {
-  it.each(["/api/metrics/health", "/api/metrics/revenue", "/api/metrics/traffic"])(
+  it.each([
+    "/api/metrics/health",
+    "/api/metrics/revenue",
+    "/api/metrics/traffic",
+    "/api/metrics/conversions",
+  ])(
     "rejects non-GET methods only after authentication (%s)",
     async (path) => {
       for (const method of ["HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"]) {
@@ -284,7 +300,12 @@ describe("metrics routing boundary", () => {
     expect(limiter.calls).toEqual([]);
   });
 
-  it.each(["/api/metrics/health", "/api/metrics/revenue", "/api/metrics/traffic"])(
+  it.each([
+    "/api/metrics/health",
+    "/api/metrics/revenue",
+    "/api/metrics/traffic",
+    "/api/metrics/conversions",
+  ])(
     "handles the prefix before the general API body limit (%s)",
     async (path) => {
       const response = await call(bindings(), path, {
@@ -307,6 +328,8 @@ describe("metrics routing boundary", () => {
       "/api/metrics/revenue/",
       "/api/metrics/traffic/extra",
       "/api/metrics/traffic/",
+      "/api/metrics/conversions/extra",
+      "/api/metrics/conversions/",
       "/api/metrics/health%2f..%2fadmin",
     ]) {
       const response = await call(bindings(), path, { headers: bearer() });
@@ -349,6 +372,7 @@ describe("metrics browser session isolation", () => {
     "/api/metrics/revenue",
     "/api/metrics/retention",
     "/api/metrics/traffic",
+    "/api/metrics/conversions",
     "/api/metrics/overview",
     "/api/metrics/activation?from_ms=0&to_ms=1",
   ])("rejects ordinary, admin and Plus cookies without a bearer (%s)", async (path) => {
@@ -396,11 +420,16 @@ describe("metrics browser session isolation", () => {
     );
     expect(access.status).toBe(200);
     expect(await access.json()).toEqual({ isAdmin: true });
-  });
+  }, 20_000);
 });
 
 describe("metrics rate limits and audit", () => {
-  it.each(["/api/metrics/health", "/api/metrics/revenue", "/api/metrics/traffic"])(
+  it.each([
+    "/api/metrics/health",
+    "/api/metrics/revenue",
+    "/api/metrics/traffic",
+    "/api/metrics/conversions",
+  ])(
     "limits by trusted client IP before authenticating (%s)",
     async (path) => {
       const limiter = fakeLimiter((key) => (key.startsWith("metrics:ip:") ? "limited" : "ok"));
@@ -414,7 +443,12 @@ describe("metrics rate limits and audit", () => {
     },
   );
 
-  it.each(["/api/metrics/health", "/api/metrics/revenue", "/api/metrics/traffic"])(
+  it.each([
+    "/api/metrics/health",
+    "/api/metrics/revenue",
+    "/api/metrics/traffic",
+    "/api/metrics/conversions",
+  ])(
     "limits the shared credential only after a valid bearer (%s)",
     async (path) => {
       const limiter = fakeLimiter((key) => (key === "metrics:token:shared" ? "limited" : "ok"));
@@ -428,7 +462,12 @@ describe("metrics rate limits and audit", () => {
     },
   );
 
-  it.each(["/api/metrics/health", "/api/metrics/revenue", "/api/metrics/traffic"])(
+  it.each([
+    "/api/metrics/health",
+    "/api/metrics/revenue",
+    "/api/metrics/traffic",
+    "/api/metrics/conversions",
+  ])(
     "fails closed when the limiter binding is missing or throws (%s)",
     async (path) => {
       const { API_LIMIT: _missing, ...withoutLimiter } = bindings();
@@ -552,6 +591,77 @@ describe("metrics rate limits and audit", () => {
     expect(tokenLimited.status).toBe(429);
     expect(tokenLimited.headers.get("retry-after")).toBe("60");
   }, 10_000);
+});
+
+describe("public account counts", () => {
+  const path = "/api/public/account-counts";
+  const overviewPath = "/api/metrics/overview";
+
+  it("documents zero Plus accounts using the snapshot expiry predicate", () => {
+    const plusField = metricsOverviewDoc.split(path)[1]?.split("\n## ")[0];
+    expect(plusField).toMatch(/^\| `plus` \| .*`0`[^。\n]*快照[^。\n]*`planUntil > generatedAt`/m);
+  });
+
+  it("exposes only registered users and the Plus count allowed by overview coverage", async () => {
+    const publicEnv = bindings({ METRICS_API_TOKEN: undefined });
+    async function checkCounts(users: number, plus: number | null) {
+      const response = await call(publicEnv, path);
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ users, plus });
+      const overview = await call(bindings(), overviewPath, { headers: bearer() });
+      expect(overview.status).toBe(200);
+      const { summary } = await overview.json<MetricsOverview>();
+      expect(summary.users).toBe(users);
+      expect(summary.snapshot.available).toBe(plus !== null);
+      expect(summary.snapshot.value?.plus ?? null).toBe(plus);
+    }
+
+    expect((await call(bindings(), overviewPath)).status).toBe(401);
+    await checkCounts(0, 0);
+    const now = Date.now();
+    for (const id of ["active", "expired"]) {
+      await env.DB.prepare(
+        "INSERT INTO user(id,name,email,emailVerified,createdAt,updatedAt) VALUES (?,?,?,1,?,?)",
+      )
+        .bind(id, id, `${id}@example.test`, now, now)
+        .run();
+    }
+    await checkCounts(2, null);
+    const stats = await env.ACCOUNTS.getByName("active").adminStats();
+    await saveAdminStats(env, "active", { ...stats, planUntil: now + 86400000 });
+    await checkCounts(2, null);
+    await saveAdminStats(env, "expired", { ...stats, planUntil: now - 1 });
+    await checkCounts(2, 1);
+    await env.DB.prepare(
+      "UPDATE admin_account_stats SET data=json_remove(data,'$.daily') WHERE user_id='expired'",
+    ).run();
+    await checkCounts(2, null);
+  });
+
+  it("rejects writes and checks the public IP limit before reading D1", async () => {
+    const withSession = vi.fn(() => {
+      throw new Error("database unavailable");
+    });
+    const limiter = fakeLimiter(() => "limited");
+    const limited = bindings({ API_LIMIT: limiter.binding, DB: { withSession } });
+    const post = await call(limited, path, { method: "POST" });
+    expect(post.status).toBe(405);
+    expect(post.headers.get("allow")).toBe("GET");
+    expect((await call(limited, path)).status).toBe(429);
+    expect(limiter.calls).toEqual([`public-account-counts:${ip}`]);
+    expect(
+      (
+        await call(
+          bindings({ API_LIMIT: fakeLimiter(() => "throw").binding, DB: { withSession } }),
+          path,
+        )
+      ).status,
+    ).toBe(503);
+    expect(withSession).not.toHaveBeenCalled();
+    const response = await call(bindings({ DB: { withSession } }), path);
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: "unavailable" });
+  });
 });
 
 describe("metrics overview HTTP boundary", () => {

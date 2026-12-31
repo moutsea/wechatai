@@ -76,14 +76,23 @@ it("starts with purpose selection and keeps the choice on back navigation", asyn
   await click("下一步");
   expect(container.textContent).toContain("去配置通知");
 });
+it("offers Pro before key setup without starting a checkout", async () => {
+  await click("在微信聊模型");
+  expect(container.textContent).toContain("无需配置 AI 渠道或计算 Token");
+  expect(container.textContent).toContain("只看 credits 余额");
+  await click("了解 Pro");
+  expect(container.textContent).toContain("配置目标页");
+  expect(state.request).toHaveBeenCalledExactlyOnceWith("/onboarding/dismiss", { method: "POST" });
+});
+
 it.each([
   ["在微信聊模型", "我有 Key，去配置模型"],
   ["连接已有 Agent", "去连接 Agent"],
-  ["使用云端助手小薇", "了解小薇与 Plus"],
+  ["使用云端助手小薇", "了解小薇和会员方案"],
   ["接收服务通知", "去配置通知"],
 ])("connects %s to its existing configuration flow without purchasing", async (purpose, action) => {
   await click(purpose);
-  if (purpose.includes("小薇")) expect(container.textContent).toContain("仅对 Plus 会员开放");
+  if (purpose.includes("小薇")) expect(container.textContent).toContain("Plus 和 Pro 会员可用");
   await click(action);
   expect(container.textContent).toContain("配置目标页");
   expect(state.request).toHaveBeenCalledWith("/onboarding/dismiss", { method: "POST" });

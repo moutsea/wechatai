@@ -55,6 +55,7 @@ export function Shell({
   const navigation = isAdmin
     ? [...items, { path: "/admin", label: "admin" as const, icon: ShieldCheck }]
     : items;
+  const navigationHref = (path: string) => path ? localizedHref(locale, base + path) : overview;
   const [mobile, setMobile] = useState(false);
   const [settings, setSettings] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -64,7 +65,7 @@ export function Shell({
   const channelAlias = (locale === "es" || (locale === "ja" || locale === "en")) && matchPath(`${base}/assistants`, location.pathname);
   const activePath = channelAlias ? `${base}/channels` : location.pathname;
   const currentPage = navigation.find((item) =>
-    matchPath({ path: item.path ? base + item.path : overview, end: !item.path }, activePath),
+    matchPath({ path: navigationHref(item.path), end: !item.path }, activePath),
   );
   const page = currentPage ?? items[0];
   const clear = async () => {
@@ -103,7 +104,7 @@ export function Shell({
           {navigation.map((item) => (
             <Link
               key={item.path}
-              to={item.path ? base + item.path : overview}
+              to={navigationHref(item.path)}
               onClick={() => setMobile(false)}
               className={`nav-item ${item === currentPage ? "active" : ""}`}
               aria-current={item === currentPage ? "page" : undefined}
@@ -122,7 +123,7 @@ export function Shell({
             </div>
             <strong>{formatCredits(data?.wallet.balance ?? 0, locale)}</strong>
             <p>{copy.balanceTagline}</p>
-            <Link to={`${base}/billing`}>
+            <Link to={navigationHref("/billing")}>
               {copy.manageCredits}
               <ArrowUpRight size={15} />
             </Link>
@@ -140,7 +141,7 @@ export function Shell({
             <span className="avatar">{user.name.slice(0, 1) || copy.avatar}</span>
             <span>
               <strong>{user.name || copy.account}</strong>
-              <small>{data?.plan === "plus" ? copy.plusAccount : copy.freeAccount}</small>
+              <small>{data?.plan==="pro"?copy.plusAccount.replace("Plus","Pro"):data?.plan === "plus" ? copy.plusAccount : copy.freeAccount}</small>
             </span>
             <Settings2 size={16} />
           </button>
@@ -171,7 +172,7 @@ export function Shell({
             <NoticeBell />
             <LanguageSwitcher />
             <span className="topbar-divider" />
-            <span className="plan-label">{data?.plan === "plus" ? "PLUS" : "FREE"}</span>
+            <span className="plan-label">{data?.plan?.toUpperCase() ?? "FREE"}</span>
           </div>
         </header>
         <main className="main-content">

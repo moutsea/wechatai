@@ -4,8 +4,8 @@
  * from the existing billing, credit, link and plugin modules.
  */
 import { BILLING_OFFERS } from "../../../billing-offers";
-import { DAILY_CREDIT_DEFAULTS, TOPUP_PATH } from "../../../credits";
-import { approxYuan } from "../../../pricing-copy";
+import { BUILTIN_IMAGE_CREDITS, IMAGE_CREDITS, PLAN_CREDIT_DEFAULTS, PRO_MONTHLY_CREDITS, TOPUP_PATH } from "../../../credits";
+import { approxYuan, creditExample } from "../../../pricing-copy";
 import { PLUGIN_LIMITS } from "../../../plugin-access";
 import { WECHAT_LINK_LIMITS } from "../../../wechat-links";
 
@@ -14,19 +14,20 @@ const yearly = BILLING_OFFERS.find((offer) => offer.id === "plus_yearly")!;
 const monthlyPrice = `월 ¥${monthly.amount / 100}`;
 const yearlyPrice = `연 ¥${yearly.amount / 100}`;
 
+const example = creditExample("ko");
 const packs = BILLING_OFFERS.filter((offer) => offer.kind === "credits")
   .map((offer) => `¥${offer.amount / 100}에 ${offer.credits} 크레딧`)
   .join(", ");
 
 export const pricingCopy = {
   seo: {
-    title: `가격: 매일 무료 ${DAILY_CREDIT_DEFAULTS.free} 크레딧, Plus ${monthlyPrice}`,
-    description: `Wechatai 무료 플랜과 Plus를 비교하세요: 일일 크레딧, 위챗 연결, 플러그인, 첨부 파일, Xiaowei AI. 무료 플랜은 매일 ${DAILY_CREDIT_DEFAULTS.free} 크레딧을 제공하며 Plus는 ${monthlyPrice} 또는 ${yearlyPrice}로 1회 구매하고 자동 갱신되지 않습니다. 모델 API 요금은 별도입니다.`,
+    title: "무료, Plus, Pro 요금 비교 · Pro 내장 채팅과 이미지 생성",
+    description: `Pro는 API 키 없이 채팅과 이미지 생성을 제공합니다. 무료 플랜은 ${PLAN_CREDIT_DEFAULTS.free}크레딧을 제공하며 Plus는 ${monthlyPrice} 또는 ${yearlyPrice}입니다. 자동 갱신되지 않습니다. 직접 연결한 모델과 Xiaowei의 API 비용은 별도입니다.`,
     eyebrow: "가격 및 플랜",
-    h1: "무료로 시작하고 필요할 때 Plus로 업그레이드하세요",
-    lede: "무료 플랜으로 일상적인 질문을 해결하세요. Plus는 더 많은 크레딧과 Xiaowei AI를 제공합니다. 모델 API 키는 직접 준비하며 모델 요금은 서비스 제공자가 별도로 청구합니다.",
+    h1: "무료로 시작하고 Plus 또는 Pro로 업그레이드하세요",
+    lede: "무료 플랜으로 일상적인 질문을 해결하세요. Plus는 더 많은 크레딧과 Xiaowei AI를 제공합니다. Pro에서는 API 키 없이 내장 채팅과 이미지 생성을 사용할 수 있습니다.",
     answer:
-      "무료 플랜으로 일상적인 질문을 해결하세요. Plus는 더 많은 크레딧과 Xiaowei AI를 제공합니다. 모델 API 키는 직접 준비하며 모델 요금은 서비스 제공자가 별도로 청구합니다.",
+      "무료 플랜으로 일상적인 질문을 해결하세요. Plus는 더 많은 크레딧과 Xiaowei AI를 제공합니다. Pro에서는 API 키 없이 내장 채팅과 이미지 생성을 사용할 수 있습니다.",
     primaryKeyword: "위챗 AI 가격",
     secondaryKeywords: [
       "Wechatai 가격",
@@ -38,17 +39,17 @@ export const pricingCopy = {
       {
         question: "멤버십 요금에 모델 비용이 포함되나요?",
         answer:
-          "아니요. 멤버십과 크레딧은 Wechatai의 플랫폼 서비스에 사용됩니다. 일반 채팅, 이미지 생성, Xiaowei는 직접 설정한 모델 API를 사용하며 모델 요금은 서비스 제공자가 별도로 청구합니다. 기존 Muse, Hermes, OpenClaw 설정은 각자의 모델과 요금 설정을 유지합니다.",
+          "Pro에서는 모델 API 키 없이 크레딧으로 내장 채팅과 이미지 생성을 이용할 수 있습니다. 직접 연결한 모델과 Xiaowei에는 API 키가 필요하며 제공업체가 별도로 요금을 청구합니다. 기존 Muse, Hermes, OpenClaw 설정은 유지됩니다.",
         guide: { label: "모델 설정 알아보기", href: "/docs/channels-models" },
       },
       {
         question: "크레딧은 어떻게 사용하며 일일 크레딧이 이월되나요?",
-        answer: `크레딧은 플랫폼 사용량입니다. 텍스트는 입력, 출력, 대화 기록에 따라 차감됩니다. 예를 들어 한 요청에서 입력 1,000 토큰과 출력 1,000 토큰을 사용하면 약 1.8 크레딧이 차감됩니다. 이미지 생성은 장당 5 크레딧이 추가되고 설명 텍스트는 별도로 계산됩니다. 무료 플랜은 매일 ${DAILY_CREDIT_DEFAULTS.free}, Plus는 매일 ${DAILY_CREDIT_DEFAULTS.plus} 크레딧을 제공하며 당일만 유효하고 이월되지 않습니다. Webhook 서비스 알림은 크레딧을 차감하지 않습니다.`,
+        answer: `Pro는 매월 ${PRO_MONTHLY_CREDITS.toLocaleString('ko')}크레딧을 지급합니다. 캐시 미적중 입력 ${example.input}토큰과 출력 ${example.output}토큰은 Pro 내장 채팅에서 ${example.builtin}크레딧, 직접 연결한 모델에서 ${example.own}크레딧입니다. 내장 이미지 생성은 프롬프트를 포함해 장당 ${BUILTIN_IMAGE_CREDITS}크레딧입니다. 개인 이미지 API는 장당 ${IMAGE_CREDITS}크레딧에 프롬프트 사용량이 추가됩니다. 무료 플랜은 ${PLAN_CREDIT_DEFAULTS.free} 크레딧을 한 번 지급하며 미사용 잔액은 다음 날에도 유지됩니다. Plus는 매일 ${PLAN_CREDIT_DEFAULTS.plus} 크레딧을 지급하며 당일만 유효하고 이월되지 않습니다. Webhook 서비스 알림은 크레딧을 차감하지 않습니다.`,
         guide: { label: "전체 과금 규칙 보기", href: "/docs/credits" },
       },
       {
         question: "크레딧이 부족하면 어떻게 하나요?",
-        answer: `다음 날 일일 크레딧이 초기화되기를 기다리거나 충전 패키지를 구매하세요: ${packs}. 충전에는 Plus가 필요하지 않으며 구매한 크레딧은 계속 유효합니다. 충전 패키지를 구매해도 Plus 전용 기능이 열리지는 않습니다.`,
+        answer: `Pro 이용 중 Plus를 구매해도 현재 잔액은 늘어나지 않습니다. 즉시 충전하려면 다음 크레딧 팩을 구매하세요. ${packs}. 충전에는 Plus가 필요하지 않으며 구매한 크레딧은 계속 유효합니다. 충전 패키지를 구매해도 Plus 전용 기능이 열리지는 않습니다.`,
         guide: { label: "크레딧 팩 보기", href: "/app" + TOPUP_PATH },
       },
       {
@@ -70,7 +71,7 @@ export const pricingCopy = {
       {
         question: "시작 전에 무엇을 준비해야 하나요?",
         answer:
-          "먼저 휴대폰 위챗에 ClawBot 메뉴가 있는지 확인하세요. Wechatai가 계정에 이 메뉴를 열어 줄 수는 없습니다. 일반 채팅과 Xiaowei에는 모델 API 키가 필요하고 이미지 생성에는 이미지 모델과 플러그인이 필요합니다. 휴대폰으로 스캔할 때는 컴퓨터나 다른 기기에서 QR 코드를 표시하세요.",
+          "휴대폰 위챗에 ClawBot 메뉴가 있는지 확인하세요. Pro는 다른 기기에 표시된 QR 코드를 스캔하면 바로 채팅과 이미지 생성을 이용할 수 있습니다. 직접 연결한 모델과 Xiaowei에는 API 키가 필요합니다.",
         guide: { label: "시작 가이드 보기", href: "/docs/getting-started" },
       },
     ],
@@ -87,7 +88,7 @@ export const pricingCopy = {
     terms: "서비스 약관",
   },
   plans: {
-    title: "무료와 Plus 비교",
+    title: "무료, Plus, Pro 비교",
     free: {
       name: "무료",
       badge: "간편 시작",
@@ -95,7 +96,6 @@ export const pricingCopy = {
       unit: "영구 무료",
       note: "멤버십 없이 바로 시작할 수 있습니다",
       workspace: "워크스페이스 열기",
-      start: "무료로 시작",
     },
     badgeFlexible: "유연한 선택",
     badgeSave: (saving: string) => `${saving} 절약`,
@@ -124,9 +124,9 @@ export const pricingCopy = {
       interval === "year" ? "Plus 연간" : "Plus 월간",
     features: [
       {
-        label: "일일 크레딧",
-        free: DAILY_CREDIT_DEFAULTS.free,
-        plus: DAILY_CREDIT_DEFAULTS.plus,
+        label: "지급 크레딧",
+        free: `총 ${PLAN_CREDIT_DEFAULTS.free} (1회)`,
+        plus: `매일 ${PLAN_CREDIT_DEFAULTS.plus}`,
       },
       {
         label: "위챗 연결",
@@ -143,15 +143,15 @@ export const pricingCopy = {
         href: "/docs/cloud-agent",
       },
     ],
-    highlights: ["일일 크레딧", "위챗 연결", "플러그인 설정"],
+    highlights: ["지급 크레딧", "위챗 연결", "플러그인 설정"],
     supported: "지원",
     unsupported: "미지원",
-    comparisonCaption: "혜택 비교 · Plus 월간과 연간의 혜택은 같습니다",
+    comparisonCaption: "플랜별 혜택 비교 · 월간과 연간 플랜은 같은 기능을 제공합니다",
     comparisonHeaders: ["기능 및 한도", "무료", "Plus"],
     common:
       "모든 플랜에서 모델 채팅, AI 이미지 생성, 역할극, 무료 서비스 알림을 이용할 수 있습니다.",
     fineprint:
-      "Plus는 1회 구매이며 자동 갱신되지 않습니다. 월간과 연간의 혜택은 같습니다. 일일 크레딧은 당일만 유효하며 이월되지 않습니다.",
+      `Plus는 1회 구매이며 자동 갱신되지 않습니다. 월간과 연간의 혜택은 같습니다. Plus 크레딧은 매일 지급되고 다음 날로 이월되지 않습니다. 무료 플랜은 ${PLAN_CREDIT_DEFAULTS.free} 크레딧을 한 번 지급하며 미사용 잔액은 다음 날에도 유지됩니다.`,
     checked: "가격 확인일",
   },
   estimator: {
@@ -170,7 +170,7 @@ export const pricingCopy = {
     creditsUnit: "크레딧",
     platformLabel: "Wechatai 사용량 / 일",
     platformHint: (free: number, plus: number) =>
-      `무료는 매일 ${free}, Plus는 매일 ${plus}입니다. 일일 크레딧은 이월되지 않습니다.`,
+      `무료는 한 번만 ${free}, Plus는 매일 ${plus}입니다. 일일 크레딧은 이월되지 않습니다.`,
     providerLabel: "제공자 모델 비용 / 일",
     providerValue: (amount: string) => `약 ¥${amount}`,
     providerEmpty: "단가를 입력하면 표시됩니다",

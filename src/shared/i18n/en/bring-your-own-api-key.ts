@@ -127,7 +127,7 @@ Having an API key or knowing your usage helps with setup and estimates, but it d
     },
   ],
   related: [
-    { label: "Compare the ways to use AI in WeChat", href: "/wechat-ai-options" },
+    { label: "Compare the ways to use AI in WeChat", href: "/wechat-ai#options" },
     { label: "Which models WeChat ClawBot supports", href: "/wechat-clawbot-models" },
     { label: "Can using AI in WeChat get my account banned?", href: "/wechat-ai-ban-risk" },
     { label: "Pricing and free quota", href: "/pricing" },

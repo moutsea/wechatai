@@ -39,7 +39,7 @@
   align-items: flex-start;
   gap: 12px;
 }
-.plugin-upgrade-plan.annual {
+.plugin-upgrade-plan.pro {
   border-color: var(--green);
   background: #f0f8f2;
 }
@@ -56,6 +56,10 @@
   font-size: var(--text-sm);
   color: var(--muted);
 }
+.plugin-upgrade-description strong {
+  display: block;
+  color: var(--ink);
+}
 .plugin-upgrade-price strong {
   color: var(--ink);
   font-size: 2.125rem;
@@ -65,8 +69,11 @@
 .plugin-upgrade-price span {
   margin-left: 6px;
 }
+.plugin-upgrade-body .billing-interval {
+  margin: 0 auto;
+}
 .plugin-upgrade-plan .button {
-  margin-top: 4px;
+  margin-top: auto;
   width: 100%;
 }
 .plugin-upgrade-note {

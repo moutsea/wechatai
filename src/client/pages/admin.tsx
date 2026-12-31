@@ -215,9 +215,11 @@ function Overview({ data }: { data: AdminOverview }) {
       icon: Users,
     },
     {
-      label: pageCopy["Plus 会员"],
-      value: hasStats ? number(s.plus) : "—",
-      detail: pageCopy["当前会员有效期内"],
+      label: pageCopy["有效会员"],
+      value: hasStats ? number(s.plus + (s.pro ?? 0)) : "—",
+      detail: hasStats
+        ? `Plus ${s.plus.toLocaleString(locale)} · Pro ${(s.pro ?? 0).toLocaleString(locale)}`
+        : pageCopy["待同步"],
       icon: Crown,
     },
     {
@@ -955,6 +957,7 @@ export function Admin() {
             >
               <option value="">{pageCopy["全部会员类型"]}</option>
               <option value="plus">{pageCopy["Plus 会员"]}</option>
+              <option value="pro">{pageCopy["Pro 会员"]}</option>
               <option value="free">{pageCopy["Free 用户"]}</option>
             </select>
             {(query || plan) && (
@@ -1009,11 +1012,18 @@ export function Admin() {
                             <span
                               className={`admin-plan ${u.planUntil! > Date.now() ? "plus" : ""}`}
                             >
-                              {u.planUntil! > Date.now() ? "Plus" : "Free"}
+                              {(u.proUntil ?? 0) > Date.now()
+                                ? "Pro"
+                                : u.planUntil! > Date.now()
+                                  ? "Plus"
+                                  : "Free"}
                             </span>
                             {Boolean(u.planUntil) && (
                               <small>
-                                {date(u.planUntil, false)}
+                                {date(
+                                  (u.proUntil ?? 0) > Date.now() ? u.proUntil! : u.planUntil,
+                                  false,
+                                )}
                                 {pageCopy[" 到期"]}
                               </small>
                             )}

@@ -44,7 +44,7 @@ export async function metricsRevenue(env: Env, mode: "test" | "live", now = Date
       amount: "SUM(amount)/100，整数分求和后转换为人民币元，未扣退款",
       paidOrders: "COUNT(*)，每个匹配订单行计一次",
       payingUsers: "COUNT(DISTINCT user_id)，在累计匹配订单中去重",
-      membershipRevenue: "kind='plus' 的已支付毛额",
+      membershipRevenue: "kind IN ('plus','pro') 的已支付毛额",
       creditsRevenue: "kind='credits' 的已支付毛额",
       dailyTime: "COALESCE(paid_at,created_at)，毫秒时间，按 Asia/Shanghai 分日",
     },

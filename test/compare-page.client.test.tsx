@@ -76,7 +76,7 @@ it("renders the comparison index with links to every pair", async () => {
   ]) {
     expect(hrefs, pair).toContain(pair);
   }
-  expect(hrefs).toContain("/wechat-ai-options");
+  expect(hrefs).toContain("/wechat-ai#options");
   expect(hrefs).toContain("/wechat-ai-ban-risk");
   expect(container.querySelectorAll(".seopage-compare-table")).toHaveLength(0);
 });
@@ -114,32 +114,12 @@ it.each(["wechatai-vs-wechat-official-ai", "wechatai-vs-openclaw", "wechatai-vs-
   },
 );
 
-it("leaves unverified device requirements unknown and separates local and cloud self-hosting", async () => {
-  await renderAt("/wechat-ai-options");
-  const rows = [...container.querySelectorAll("#four table tbody tr")];
-  const cellsFor = (label: string) => {
-    const row = rows.find((row) => row.firstElementChild?.textContent === label);
-    return Array.from(row?.querySelectorAll("td") ?? [], (cell) => cell.textContent);
-  };
-  const [, officialDevice, commercialDevice, selfHostedDevice, relayDevice] =
-    cellsFor("需要设备常开");
-  expect([officialDevice, commercialDevice]).toEqual(["未核实", "未核实"]);
-  expect(selfHostedDevice).toMatch(/运行 Agent 的设备[^；]*在线/);
-  expect(relayDevice).toMatch(/普通模型聊天[^；]*不需要.*自建 Agent[^；]*设备[^；]*在线/);
-
-  const [, , , selfHostedKey, relayKey] = cellsFor("需要自己的 API Key");
-  expect(selfHostedKey).toMatch(/本地[^；]*无需真实服务商凭据.*云 API[^；]*(?:Key|账号)/);
-  expect(relayKey).toMatch(/普通聊天[^；]*小薇[^；]*需要.*已有 OpenClaw[^；]*无需微伴模型渠道/);
-
-  const [, , , selfHostedCost, relayCost] = cellsFor("费用结构");
-  expect(selfHostedCost).toMatch(/运行环境[^；]*维护.*本地[^；]*不产生[^；]*API 费.*云 API[^；]*服务商/);
-  expect(relayCost).toMatch(/中转费.*使用云 API[^；]*模型费[^；]*另付服务商/);
-});
-
-it("renders the WeChat bot guide with its full link label on the options page", async () => {
-  await renderAt("/wechat-ai-options");
-  const link = container.querySelector('.seopage-related a[href="/wechat-bot"]');
-  expect(link?.textContent).toBe("微信机器人怎么弄：先选对路线");
+it("compares the four access approaches on the merged main page", async () => {
+  await renderAt("/wechat-ai");
+  const text = container.querySelector("#options")?.textContent ?? "";
+  expect(text).toMatch(/开源自建[\s\S]*运行环境与维护成本[\s\S]*云 API 模型费另计/);
+  expect(text).toMatch(/自带 Key 中转（微伴）[\s\S]*微伴 credits \+ 模型 API 费用/);
+  expect(text).toMatch(/协议适配不等于所有模型、工具和附件都可用/);
 });
 
 it("distinguishes text usage from per-image credits in the commercial comparison", async () => {

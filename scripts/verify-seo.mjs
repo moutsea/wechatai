@@ -5,6 +5,13 @@ import { runnerImport } from "vite";
 import { AVAILABLE_LOCALES, DASHBOARD_PATH, DEFAULT_LOCALE, LOCALE_DEFINITIONS, localizedPath, splitLocalePath } from "../src/shared/i18n/index.ts";
 import { museGuide } from "../src/shared/muse-docs.ts";
 
+// GitHub displays .github/README.md ahead of the root README on the repository home page.
+await assert.rejects(
+  access(new URL("../.github/README.md", import.meta.url)),
+  { code: "ENOENT" },
+  "GitHub must display the root README with the WeChat AI link",
+);
+
 // Verify the actual deployable output; metadata-only tests cannot catch an empty SPA shell.
 const dir = new URL("../dist/client/", import.meta.url);
 const read = (name) => readFile(new URL(name, dir), "utf8");
@@ -13,6 +20,18 @@ const {
 } = await runnerImport(fileURLToPath(new URL("./locale-expectations.ts", import.meta.url)));
 const localeByPath = new Map(localePageGroups.flat().map((page) => [page.path, page]));
 const publicPaths = [...localeByPath.keys()];
+const englishInventoryFile = "internal-docs/英文核心页维护清单.md";
+const englishInventory = await readFile(new URL(`../${englishInventoryFile}`, import.meta.url), "utf8");
+// Both maintained and frozen pages belong in the public registry, including noindex frozen URLs.
+const englishInventoryPaths = Array.from(
+  englishInventory.matchAll(/^\| +`(\/en(?:\/[a-z0-9-]+)*)` +\| +(?:核心|停更) +\|/gm),
+  ([, path]) => path,
+);
+assert.deepEqual(
+  publicPaths.filter((path) => splitLocalePath(path)?.locale === "en").sort(),
+  englishInventoryPaths.sort(),
+  `English public paths must match ${englishInventoryFile}. Register only listed core pages and preserve listed frozen URLs.`,
+);
 const dashboardLocales = new Map(
   AVAILABLE_LOCALES.filter((locale) => locale !== DEFAULT_LOCALE).map((locale) => [
     localizedPath(locale, DASHBOARD_PATH), LOCALE_DEFINITIONS[locale].htmlLang,
@@ -26,6 +45,9 @@ for (const section of [
     dashboardLocales.set(`/${locale}/app/${section}`, LOCALE_DEFINITIONS[locale].htmlLang);
   }
 }
+for (const section of ["billing", "credits"]) {
+  dashboardLocales.set(`/ja/app/${section}`, LOCALE_DEFINITIONS.ja.htmlLang);
+}
 const htmlFile = (path) => (path === "/" ? "index.html" : `${path.slice(1)}.html`);
 const agentIndexLinks = [
   "(https://wechatai.app/wechat-muse)",
@@ -33,6 +55,7 @@ const agentIndexLinks = [
   "(https://wechatai.app/developers/grok)",
   "(https://wechatai.app/wechat-grok-bot)",
 ];
+const agentMarkdownPaths = ["/agents.md", "/SKILL.md"];
 const workerDocuments = [
   ["/developers/plugins.md", "text/markdown", "给 AI agent 的起点"],
   ["/developers/openclaw.md", "text/markdown", "# OpenClaw 接入指南"],
@@ -41,6 +64,7 @@ const workerDocuments = [
   ["/developers/notifications.md", "text/markdown", "# 消息提醒 HTTP 接入"],
   ["/llms.txt", "text/plain", "# Wechatai", ...agentIndexLinks],
   ["/llms-full.txt", "text/plain", "# Wechatai", ...agentIndexLinks],
+  ...agentMarkdownPaths.map((path) => [path, "text/markdown", "# Wechatai", ...agentIndexLinks]),
 ];
 // These are dynamic responses. An asset-first navigation otherwise returns the
 // static 404 page even when a direct Worker unit test passes.
@@ -115,12 +139,17 @@ const landingPages = [
   [
     "wechat-clawbot.html",
     "https://wechatai.app/wechat-clawbot",
-    "微信 ClawBot 插件：入口、绑定与不回复排查",
+    "微信 ClawBot 找不到入口或扫码失败怎么排查",
   ],
   [
     "wechat-muse.html",
     "https://wechatai.app/wechat-muse",
     "微信接入 Muse 托管助理：连接、切换与不回复排查",
+  ],
+  [
+    "xiaowei.html",
+    "https://wechatai.app/xiaowei",
+    "小薇：在微信交代任务，不用安装或部署",
   ],
   ["wechat-grok-bot.html", "https://wechatai.app/wechat-grok-bot", "把自己的 Grok Bot 接入微信"],
   [
@@ -155,11 +184,6 @@ const landingPages = [
   ["wechat-glm.html", "https://wechatai.app/wechat-glm", "微信接入 GLM：用硅基流动渠道配置"],
   ["wechat-agent.html", "https://wechatai.app/wechat-agent", "把 Agent 接进微信，而不只是模型"],
   [
-    "wechat-ai-options.html",
-    "https://wechatai.app/wechat-ai-options",
-    "微信 AI 怎么选：四类方案的真实取舍",
-  ],
-  [
     "compare.html",
     "https://wechatai.app/compare",
     "微信 AI 对比：先看三类方案再选",
@@ -180,23 +204,12 @@ const landingPages = [
     "微伴 vs 商业微信 AI 平台：费用和模型归谁管",
   ],
   [
-    "wechat-ai-partner.html",
-    "https://wechatai.app/wechat-ai-partner",
-    "微信 AI 搭档：聊天框里的固定搭子",
-  ],
-  [
     "wechat-character-card.html",
     "https://wechatai.app/wechat-character-card",
     "微信角色卡导入教程：PNG、V2 JSON 与兼容说明",
   ],
   ["wechat-bot.html", "https://wechatai.app/wechat-bot", "微信机器人怎么弄：先选对路线"],
-  ["wechat-ai-image.html", "https://wechatai.app/wechat-ai-image", "在微信里生成图片：配置与计费"],
-  [
-    "wechat-ai-privacy.html",
-    "https://wechatai.app/wechat-ai-privacy",
-    "微信 AI 的隐私：三条链路逐个说清",
-  ],
-  ["pricing.html", "https://wechatai.app/pricing", "免费开始，按需升级 Plus"],
+  ["pricing.html", "https://wechatai.app/pricing", "免费开始，按需升级 Plus 或 Pro"],
 ];
 publicPages.push(...landingPages);
 const publicTitles = new Set();
@@ -212,7 +225,12 @@ for (const [file, canonical, text] of publicPages) {
   publicTitles.add(title);
   publicDescriptions.add(description);
   assert(html.includes(`rel="canonical" href="${canonical}"`), `${file}: canonical`);
-  assert(html.includes('content="index, follow, max-image-preview:large"'), `${file}: indexable`);
+  if (localeByPath.get(new URL(canonical).pathname)?.indexable ?? true) {
+    assert(html.includes('content="index, follow, max-image-preview:large"'), `${file}: indexable`);
+  } else {
+    assert(html.includes('content="noindex, follow"'), `${file}: noindex`);
+    assert(!html.includes('content="index, follow'), `${file}: not indexable`);
+  }
   assert(html.includes(text), `${file}: body exists before JavaScript`);
   assert(html.includes('href="/register"'), `${file}: usable registration link`);
   assert(!html.includes('id="root"></div>'), `${file}: not an empty SPA shell`);
@@ -316,7 +334,7 @@ for (const [file, , marker] of landingPages) {
 // The five Portuguese URLs must carry their own prerendered body, not a shell.
 for (const [file, marker] of [
   ["pt.html", "Leve sua IA"],
-  ["pt/pricing.html", "Comece grátis e faça upgrade para o Plus quando precisar"],
+  ["pt/pricing.html", "Comece grátis e escolha Plus ou Pro"],
   ["pt/wechat-ai.html", "WeChat AI: leve seu próprio modelo para o chat do WeChat"],
   ["pt/wechat-bot.html", "Como criar um bot para WeChat: escolha a rota certa primeiro"],
   ["pt/wechat-deepseek.html", "Quer usar DeepSeek no WeChat? Comece aqui"],
@@ -326,12 +344,64 @@ for (const [file, marker] of [
   assert(!html.includes("这个页面没有找到。"), `${file}: not the 404 page`);
 }
 
-const englishClawbot = await read("en/wechat-clawbot.html");
-assert.match(
-  englishClawbot.match(/<ul class="seopage-highlights">.*?<\/ul>/s)?.[0] ?? "",
-  /Binding takes about 30 seconds/,
-  "ClawBot: binding duration, not link expiry",
-);
+for (const [
+  file,
+  heading,
+  faqHref,
+  reconnectHref,
+  overviewHref,
+  markers,
+] of [
+  [
+    "wechat-clawbot.html",
+    "微信 ClawBot 找不到入口或扫码失败怎么排查",
+    "/docs/faq#no-reply",
+    "/docs/wechat-connection#reconnect",
+    "/wechat-ai",
+    [/插件内扫码/, /用手机浏览微伴时/, /重新获取/],
+  ],
+  [
+    "en/wechat-clawbot.html",
+    "WeChat ClawBot entry missing or QR scan failing: how to troubleshoot",
+    "/en/docs/faq#no-reply",
+    "/en/docs/wechat-connection#reconnect",
+    "/en/wechat-ai",
+    [
+      /scan and confirm it inside WeChat ClawBot/,
+      /browsing Wechatai on your phone/,
+      /generate a new QR code/,
+    ],
+  ],
+]) {
+  const html = await read(file);
+  const canonicalPath = file === "wechat-clawbot.html" ? "/wechat-clawbot" : "/en/wechat-clawbot";
+  assert(html.includes(`<h1>${heading}</h1>`), `${file}: troubleshooting heading`);
+  for (const id of ["entry", "missing", "scan", "scan-fail", "no-reply"]) {
+    assert(html.includes(`id="${id}"`), `${file}: section ${id}`);
+  }
+  const noReply = html.match(/<section id="no-reply">[\s\S]*?<\/section>/)?.[0] ?? "";
+  assert(noReply.includes(`href="${faqHref}"`), `${file}: no-reply links to same-language FAQ`);
+  assert(
+    noReply.includes(`href="${reconnectHref}"`),
+    `${file}: no-reply links to same-language connection troubleshooting`,
+  );
+  assert(!noReply.includes("<table"), `${file}: no-reply stays a short pointer`);
+  assert(
+    html.includes(`class="seopage-related"`) && html.includes(`href="${overviewHref}"`),
+    `${file}: same-language WeChat AI overview link`,
+  );
+  for (const marker of markers) {
+    assert(marker.test(html), `${file}: troubleshooting content ${marker}`);
+  }
+  assert(
+    html.includes('content="index, follow, max-image-preview:large"'),
+    `${file}: indexable troubleshooting page`,
+  );
+  assert(
+    html.includes(`rel="canonical" href="https://wechatai.app${canonicalPath}"`),
+    `${file}: self canonical`,
+  );
+}
 
 const englishClawbotModels = await read("en/wechat-clawbot-models.html");
 assert.deepEqual(
@@ -366,6 +436,65 @@ assert.match(
 );
 
 const englishWechatAi = await read("en/wechat-ai.html");
+// Both language homepages lead from the first screen to their own WeChat AI overview.
+for (const [file, href, label, grokHref, grokLabel] of [
+  ["index.html", "/wechat-ai", "微信 AI 接入指南", "/wechat-grok-bot", "接入自己的 Grok Bot"],
+  [
+    "en.html",
+    "/en/wechat-ai",
+    "WeChat AI setup guide",
+    "/en/wechat-grok-bot",
+    "Connect your own Grok Bot",
+  ],
+]) {
+  const html = await read(file);
+  const heroLinks = html.match(/<p class="hero-link">(.*?)<\/p>/s)?.[0] ?? "";
+  assert(heroLinks.includes(`href="${href}"`), `${file}: WeChat AI hero link`);
+  assert(heroLinks.includes(label), `${file}: WeChat AI hero label`);
+  assert(heroLinks.includes(`href="${grokHref}"`), `${file}: Grok Bot hero link kept`);
+  assert(heroLinks.includes(grokLabel), `${file}: Grok Bot hero label kept`);
+}
+// New body links point to the same-language overview; the Grok, risk and comparison pages
+// already linked to its #options and #privacy sections before this change.
+for (const [file, href, label] of [
+  ["wechat-deepseek.html", "/wechat-ai", "微信 AI 接入指南"],
+  ["en/wechat-deepseek.html", "/en/wechat-ai", "WeChat AI setup guide"],
+  ["docs/getting-started.html", "/wechat-ai", "微信 AI 接入指南"],
+  ["en/docs/getting-started.html", "/en/wechat-ai", "WeChat AI setup guide"],
+]) {
+  const html = await read(file);
+  assert(
+    new RegExp(`<a\\b[^>]*\\bhref="${href}"[^>]*>${label}</a>`).test(html),
+    `${file}: WeChat AI overview body link`,
+  );
+}
+for (const [file, answerLead, firstQuestion] of [
+  ["wechat-ai.html", "微信 AI 指的是在微信内直接调用大模型", "微信 AI 是微信官方功能吗？"],
+  [
+    "en/wechat-ai.html",
+    "WeChat AI means calling a large language model directly inside WeChat",
+    "Is WeChat AI an official WeChat feature?",
+  ],
+]) {
+  const html = await read(file);
+  assert(html.includes(answerLead), `${file}: direct answer defines WeChat AI`);
+  const faqSection = html.match(/<section[^>]+id="faq"[^>]*>.*?<\/section>/s)?.[0] ?? "";
+  assert(faqSection.includes(firstQuestion), `${file}: visible FAQ first question`);
+  const faqGraph = JSON.parse(
+    html.match(/<script type="application\/ld\+json" data-seo>(.*?)<\/script>/)[1],
+  )["@graph"].find((item) => item["@type"] === "FAQPage");
+  assert(faqGraph, `${file}: FAQPage structured data`);
+  assert.equal(
+    [...faqSection.matchAll(/<details\b/g)].length,
+    faqGraph.mainEntity.length,
+    `${file}: visible FAQ count matches JSON-LD`,
+  );
+  assert.equal(faqGraph.mainEntity[0].name, firstQuestion, `${file}: FAQPage first question`);
+  assert(
+    faqSection.includes(faqGraph.mainEntity[0].acceptedAnswer.text),
+    `${file}: visible FAQ answer matches JSON-LD`,
+  );
+}
 const aiDescription = englishWechatAi.match(/<meta name="description" content="([^"]+)"/)?.[1];
 assert(aiDescription, "WeChat AI: English meta description");
 assert.match(aiDescription, /Xiaowei uses your own model/, "WeChat AI: bring-your-own model");
@@ -383,6 +512,24 @@ assert.equal(
   aiDescription,
   "WeChat AI: JSON-LD description matches meta description",
 );
+
+for (const model of ["kimi", "qwen", "glm"]) {
+  for (const [prefix, grants] of [
+    ["", /Free 免费版一次性赠送 500 credits，Plus 每日赠送 1000 credits/],
+    ["en/", /Free receives a one-time grant of 500 credits, while Plus receives 1000 credits daily/],
+  ]) {
+    const file = `${prefix}wechat-${model}.html`;
+    const html = await read(file);
+    const graph = JSON.parse(
+      html.match(/<script type="application\/ld\+json" data-seo>(.*?)<\/script>/)[1],
+    )["@graph"];
+    const questions = graph.find((item) => item["@type"] === "FAQPage").mainEntity;
+    const answer = questions.find((item) => grants.test(item.acceptedAnswer.text))?.acceptedAnswer.text;
+    assert(answer, `${file}: FAQPage answer explains Free and Plus credits`);
+    const visibleFaq = html.match(/<section[^>]+id="faq"[^>]*>.*?<\/section>/s)?.[0];
+    assert(visibleFaq?.includes(`<p>${answer}</p>`), `${file}: visible FAQ matches JSON-LD`);
+  }
+}
 
 const englishQwen = await read("en/wechat-qwen.html");
 const qwenAnswer = englishQwen.match(/<section[^>]+id="faq"[^>]*>.*?<details>.*?<p>(.*?)<\/p>/s)?.[1];
@@ -406,15 +553,27 @@ assert.equal(
   "Qwen: first FAQ JSON-LD answer matches the visible answer",
 );
 
+const pricingHtml = await read("pricing.html");
+const relatedSection = /<section\b[^>]*class="seopage-related"[^>]*>.*?<\/section>/s;
+for (const [file, html, region] of [
+  ["index.html", await read("index.html"), /<p\b[^>]*class="landing-pricing-more"[^>]*>.*?<\/p>/s],
+  ["pricing.html", pricingHtml, relatedSection],
+  ["wechat-ai.html", await read("wechat-ai.html"), relatedSection],
+]) {
+  assert.match(
+    html.match(region)?.[0] ?? "",
+    /<a\b[^>]*\shref="\/compare"/,
+    `${file}: comparison index link in the pricing or related links`,
+  );
+}
 // /pricing must ship plan offers and a machine-readable price check date in the
 // static HTML, not only after client JavaScript runs.
-const pricingHtml = await read("pricing.html");
 const pricingGraph = JSON.parse(
   pricingHtml.match(/<script type="application\/ld\+json" data-seo>(.*?)<\/script>/)[1],
 )["@graph"];
 const pricingService = pricingGraph.find((item) => item["@type"] === "Service");
 assert(pricingService, "pricing: Service node");
-assert(pricingService.offers.length >= 3, "pricing: free and Plus offers");
+assert(pricingService.offers.length === 5, "pricing: free and both Plus and Pro intervals");
 for (const offer of pricingService.offers) {
   assert.equal(
     offer.priceSpecification?.["@type"],
@@ -437,6 +596,10 @@ assert(legacy.includes("四、启动插件（可选）"), "legacy guide has a us
 assert(legacy.includes('href="/docs/commands"'), "legacy guide exposes command reference");
 const sitemap = await read("sitemap.xml");
 assert(!sitemap.includes("https://wechatai.app/guide"));
+const homeFooter = (await read("index.html")).match(/<footer\b[\s\S]*?<\/footer>/)?.[0] ?? "";
+for (const path of agentMarkdownPaths) {
+  assert(homeFooter.includes(`href="${path}"`), `homepage footer links to ${path}`);
+}
 const redirectRules = await read("_redirects");
 // Cloudflare counts every rule after the first splat or placeholder as dynamic and
 // drops whatever exceeds 100 of them, so the canonical aliases must stay static.
@@ -449,7 +612,7 @@ assert(dynamicStart >= 0, "_redirects keeps the splat rewrite");
 assert(ruleLines.length - dynamicStart <= 100, "_redirects stays within 100 dynamic rules");
 const staticRuleIndex = new Map(ruleLines.map((rule, index) => [rule, index]));
 for (const path of dashboardLocales.keys()) {
-  if (!/^\/(ko|pt|ja)\/app\//.test(path)) continue;
+  if (!/^\/(ja|ko|pt)\/app\//.test(path)) continue;
   assert(
     staticRuleIndex.get(`${path} ${path} 200`) < dynamicStart,
     `${path}: private shell precedes the workspace fallback`,
@@ -479,6 +642,35 @@ for (const path of publicPaths) {
     );
   }
 }
+const mergedWechatAiPaths = [
+  ["/wechat-ai-assistant-recommendations", "/wechat-ai"],
+  ["/wechat-ai-how-to", "/wechat-ai"],
+  ["/wechat-ai-image", "/wechat-ai"],
+  ["/wechat-ai-options", "/wechat-ai"],
+  ["/wechat-ai-partner", "/wechat-ai"],
+  ["/wechat-ai-privacy", "/wechat-ai"],
+  ["/wechat-ai-without-subscription", "/wechat-ai"],
+  ["/en/wechat-ai-image", "/en/wechat-ai"],
+  ["/en/wechat-ai-options", "/en/wechat-ai"],
+  ["/en/wechat-ai-partner", "/en/wechat-ai"],
+  ["/en/wechat-ai-privacy", "/en/wechat-ai"],
+];
+for (const [from, to] of mergedWechatAiPaths) {
+  for (const alias of [from, `${from}/`, `${from}.html`]) {
+    assert(
+      redirectRules.includes(`${alias} ${to} 301`),
+      `${alias}: permanent redirect to merged page`,
+    );
+    assert(
+      staticRuleIndex.get(`${alias} ${to} 301`) < dynamicStart,
+      `${alias}: merged redirect precedes the dynamic rules`,
+    );
+  }
+  await assert.rejects(
+    access(new URL(htmlFile(from), dir)),
+    `${from}: merged page is no longer prerendered`,
+  );
+}
 const docsIndex = await read("docs.html");
 for (const [file] of publicPages.filter(([file]) => file.startsWith("docs/"))) {
   assert(
@@ -498,7 +690,7 @@ for (const [slug, marker] of [
   ["commands", "Command list"],
   ["sessions", "Create, switch and clean up"],
   ["attachments", "1. Send the attachment first"],
-  ["credits", "1. Free or Plus?"],
+  ["credits", "1. Free, Plus or Pro?"],
   ["faq", "It connects, but why do I get no reply?"],
   ["cloud-agent", "1. Enable Xiaowei"],
   ["ds-chat", "1. Configure the model and search service"],
@@ -547,7 +739,7 @@ for (const [file, marker] of [
   ["pricing.html", "pricing"],
   ["wechat-clawbot.html", "ClawBot"],
   ["wechat-agent.html", "Agent"],
-  ["wechat-ai-options.html", "options"],
+  ["wechat-ai.html", "WeChat AI"],
   ["compare/wechatai-vs-wechat-official-ai.html", "official comparison"],
   ["compare/wechatai-vs-openclaw.html", "OpenClaw comparison"],
   ["compare/wechatai-vs-commercial-wechat-ai.html", "commercial comparison"],
@@ -565,7 +757,7 @@ for (const href of [
   "/app/plugins",
   "/pricing",
   "/wechat-agent",
-  "/wechat-ai-options",
+  "/wechat-ai#options",
   "/compare/wechatai-vs-wechat-official-ai",
   "/compare/wechatai-vs-openclaw",
   "/compare/wechatai-vs-commercial-wechat-ai",
@@ -673,6 +865,18 @@ const robotsRules = (agent) => {
 };
 const robotsBlocksAll = (agent) =>
   robotsRules(agent).some((rule) => rule.directive === "disallow" && rule.path === "/");
+const robotsRuleMatches = (pattern, url) => {
+  const anchored = pattern.endsWith("$");
+  const literal = anchored ? pattern.slice(0, -1) : pattern;
+  const source = literal.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
+  return new RegExp(`^${source}${anchored ? "$" : ""}`).test(url);
+};
+const robotsBlocked = (agent, url) => {
+  const [match] = robotsRules(agent)
+    .filter((rule) => robotsRuleMatches(rule.path, url))
+    .sort((a, b) => b.path.length - a.path.length || (a.directive === "allow" ? -1 : 1));
+  return match?.directive === "disallow";
+};
 for (const agent of [
   "OAI-SearchBot",
   "Claude-SearchBot",
@@ -715,7 +919,82 @@ assert(
   ),
   "wildcard: protocol API allowed",
 );
+const privateProbePaths = [
+  "/login",
+  "/register",
+  "/verify-email",
+  "/forgot-password",
+  "/reset-password",
+  "/app",
+  "/app/tasks/deployment-smoke",
+  ...dashboardLocales.keys(),
+  "/en/app/tasks/deployment-smoke",
+  "/es/app/tasks/deployment-smoke",
+  "/ko/app/tasks/deployment-smoke",
+  "/pt/app/tasks/deployment-smoke",
+  "/admin",
+  "/billing",
+  "/credits",
+  "/sessions",
+  "/tasks",
+  "/channels",
+  "/invite",
+  "/invite/referral-code",
+];
+const publicProbePaths = [
+  ...publicPaths,
+  "/guide",
+  "/sitemap.xml",
+  "/robots.txt",
+  "/llms.txt",
+  ...agentMarkdownPaths,
+  "/developers/plugins.md",
+  "/api/plugins/protocol",
+];
+for (const agent of ["Bingbot", "*"]) {
+  for (const path of privateProbePaths) {
+    assert(robotsBlocked(agent, path), `${agent}: ${path} blocked as non-content`);
+  }
+  for (const path of publicProbePaths) {
+    assert(!robotsBlocked(agent, path), `${agent}: ${path} remains crawlable`);
+  }
+  assert(robotsBlocked(agent, "/api/private"), `${agent}: private API blocked`);
+  assert(robotsBlocked(agent, "/?utm_source=bing"), `${agent}: query homepage blocked`);
+  assert(robotsBlocked(agent, "/docs?from=navigation"), `${agent}: query docs blocked`);
+}
 const translations = localePageGroups.flatMap(([, ...translated]) => translated);
+const indexableTranslations = translations.filter((page) => page.indexable);
+const retiredPaths = ["/es", "/pt"]
+  .flatMap((prefix) =>
+    [
+      "",
+      "/pricing",
+      "/wechat-ai",
+      "/wechat-bot",
+      "/wechat-deepseek",
+      "/wechat-claude",
+      "/wechat-glm",
+      "/wechat-kimi",
+      "/wechat-qwen",
+    ].map((path) => `${prefix}${path}`),
+  )
+  .sort();
+const deindexedModelPaths = [
+  "/wechat-kimi",
+  "/en/wechat-kimi",
+  "/ja/wechat-kimi",
+  "/ko/wechat-kimi",
+  "/es/wechat-kimi",
+  "/pt/wechat-kimi",
+];
+assert.deepEqual(
+  translations
+    .filter((page) => !page.indexable)
+    .map(({ path }) => path)
+    .sort(),
+  [...new Set([...retiredPaths, ...deindexedModelPaths.filter((path) => path !== "/wechat-kimi")])].sort(),
+  "non-indexable translations: retired Spanish/Portuguese pages plus the deindexed Kimi translations",
+);
 for (const locale of ["en", "ja", "ko", "es", "pt"]) {
   for (const model of ["claude", "kimi", "qwen", "glm"]) {
     const path = `/${locale}/wechat-${model}`;
@@ -725,11 +1004,26 @@ for (const locale of ["en", "ja", "ko", "es", "pt"]) {
 assert.deepEqual(
   [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url).sort(),
   [
-    ...publicPages.map(([, canonical]) => canonical),
-    ...translations.map(({ canonical }) => canonical),
+    ...publicPages
+      .filter(([, canonical]) => localeByPath.get(new URL(canonical).pathname)?.indexable ?? true)
+      .map(([, canonical]) => canonical),
+    ...indexableTranslations.map(({ canonical }) => canonical),
+    ...agentMarkdownPaths.map((path) => `https://wechatai.app${path}`),
   ].sort(),
-  "sitemap: exactly the public Chinese and registered localized URLs",
+  "sitemap: exactly the public pages, indexable translations and agent Markdown URLs",
 );
+for (const path of retiredPaths) {
+  assert(
+    !sitemap.includes(`<loc>https://wechatai.app${path}</loc>`),
+    `${path}: retired page stays out of the sitemap`,
+  );
+}
+for (const path of deindexedModelPaths) {
+  assert(
+    !sitemap.includes(`<loc>https://wechatai.app${path}</loc>`),
+    `${path}: deindexed page stays out of the sitemap`,
+  );
+}
 const localizedFiles = (await readdir(dir, { recursive: true })).filter(
   (file) => file.endsWith(".html") && splitLocalePath(`/${file.slice(0, -5)}`),
 );
@@ -739,11 +1033,23 @@ assert.deepEqual(
   "localized HTML: exactly the registered public URLs and private dashboard shells",
 );
 for (const group of localePageGroups) {
+  const switcherPages = group.filter((page) => page.indexable);
   for (const expected of group) {
-    const { path, htmlLang, ogLocale, canonical, lastmod } = expected;
+    const { path, htmlLang, ogLocale, canonical, lastmod, indexable } = expected;
     const html = await read(htmlFile(path));
     assert(html.includes(`<html lang="${htmlLang}">`), `${path}: HTML lang`);
-    assert(html.includes(`property="og:locale" content="${ogLocale}"`), `${path}: og:locale`);
+    if (indexable) {
+      assert(html.includes(`property="og:locale" content="${ogLocale}"`), `${path}: og:locale`);
+    } else {
+      assert(
+        html.includes('content="noindex, follow"'),
+        `${path}: retired page keeps the noindex robots output`,
+      );
+      assert(
+        !html.includes('property="og:locale"'),
+        `${path}: retired page does not advertise a social locale`,
+      );
+    }
     assert.deepEqual(
       [...html.matchAll(/<link rel="canonical" href="([^"]+)"/g)].map(([, href]) => href),
       [canonical],
@@ -753,10 +1059,10 @@ for (const group of localePageGroups) {
       [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/g)].map(
         ([, lang, href]) => [lang, href],
       ),
-      alternateLinks(group),
-      `${path}: hreflang lists exactly the published page group`,
+      alternateLinks(group, path),
+      `${path}: hreflang lists exactly the indexable page group`,
     );
-    if (group.length === 1) {
+    if (switcherPages.length === 1) {
       assert(
         !html.includes('class="site-language"'),
         `${path}: no switcher without a published translation`,
@@ -812,15 +1118,34 @@ for (const group of localePageGroups) {
       );
     }
     if (lastmod) {
-      assert(
-        sitemap.includes(`<loc>${canonical}</loc><lastmod>${lastmod}</lastmod>`),
-        `${path}: lastmod`,
-      );
       assert.equal((html.match(/<h1\b/g) || []).length, 1, `${path}: rendered page heading`);
       assert(!html.includes("这个页面没有找到。"), `${path}: not the 404 page`);
-      assert(html.includes('content="index, follow, max-image-preview:large"'), `${path}: indexable`);
+      if (indexable) {
+        assert(
+          sitemap.includes(`<loc>${canonical}</loc><lastmod>${lastmod}</lastmod>`),
+          `${path}: lastmod`,
+        );
+        assert(
+          html.includes('content="index, follow, max-image-preview:large"'),
+          `${path}: indexable`,
+        );
+      } else {
+        assert(
+          !sitemap.includes(`<loc>${canonical}</loc>`),
+          `${path}: retired page keeps its complete body but leaves the sitemap`,
+        );
+      }
     }
   }
+}
+// Chinese-only pages must not advertise a retired translation either. The
+// group loop above checks the exact hreflang set on every multilingual page.
+for (const [file] of publicPages) {
+  const html = await read(file);
+  assert(
+    !/hreflang="(?:es|pt(?:-BR)?)"/.test(html),
+    `${file}: no retired hreflang`,
+  );
 }
 const image = await readFile(new URL("og-image.png", dir));
 assert.equal(image.subarray(1, 4).toString(), "PNG");
@@ -894,9 +1219,18 @@ if (process.argv[2]) {
     assert(html.includes(`<html lang="${htmlLang}">`), `${path}: HTML lang`);
     if (expectedLocale) {
       assert(
+        html.includes(`rel="canonical" href="https://wechatai.app${path}"`),
+        `${path}: self canonical`,
+      );
+    }
+    if (expectedLocale?.indexable) {
+      assert(
         html.includes(`property="og:locale" content="${expectedLocale.ogLocale}"`),
         `${path}: og locale`,
       );
+    } else if (expectedLocale) {
+      assert(html.includes('content="noindex, follow"'), `${path}: noindex page`);
+      assert(!html.includes('property="og:locale"'), `${path}: noindex without og locale`);
     } else {
       assert.match(response.headers.get("x-robots-tag") || "", /noindex/, `${path}: header`);
       assert(html.includes('content="noindex, follow"'), `${path}: noindex HTML`);
@@ -933,7 +1267,7 @@ if (process.argv[2]) {
     assert.equal(response.headers.get("location"), null, `${path}: no redirect to Chinese`);
     const body = await response.text();
     assert(body.includes("这个页面没有找到。"), `${path}: 404 body`);
-    for (const marker of ["把你的 AI", "免费开始，按需升级 Plus"]) {
+    for (const marker of ["把你的 AI", "免费开始，按需升级 Plus 或 Pro"]) {
       assert(!body.includes(marker), `${path}: does not render Chinese page ${marker}`);
     }
   }

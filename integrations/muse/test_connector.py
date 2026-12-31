@@ -1,9 +1,12 @@
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
 import json
 import os
 from pathlib import Path
+import sqlite3
 import subprocess
 import sys
 import tarfile
@@ -36,8 +39,12 @@ class Relay:
             return {"jobs": [self.job] if self.job else []}
         if action == "claim":
             claimed = self.job["state"] == "pending"
+            if claimed:
+                self.owner = body["runnerId"]
+            elif not body.get("confirm") or self.owner != body["runnerId"]:
+                return {"claimed": False}
             self.job["state"] = "claimed"
-            return {"claimed": claimed, "maxOutputTokens": self.max_output_tokens}
+            return {"claimed": claimed, "owned": not claimed, "maxOutputTokens": self.max_output_tokens}
         if action == "event":
             if body["eventId"] in self.receipts:
                 return self.receipts[body["eventId"]]
@@ -274,7 +281,7 @@ class ConnectorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.c.touch(job["jobId"])
 
-    def test_unknown_claim_outcome_is_never_reclaimed(self):
+    def test_lost_claim_response_recovers_after_restart_before_any_tools_ran(self):
         wake = self.c.watch()
         original = self.c.relay
 
@@ -288,10 +295,22 @@ class ConnectorTests(unittest.TestCase):
         with self.assertRaises(TimeoutError):
             self.c.take(wake["jobId"])
         self.assertFalse(self.c.take(wake["jobId"])["claimed"])
-        self.c.relay = original
-        self.c.db.execute("UPDATE jobs SET touched=0")
-        self.c.watch()
-        self.assertEqual(self.relay.events[0]["status"], "failed")
+        with self.assertRaises(ValueError):
+            self.c.queue(self.relay.job["routeId"], "", wake["jobId"], failed=True)
+        self.c.close()
+        self.c = Connector(self.home, self.relay)
+        self.relay.max_output_tokens = 256
+        result = self.take()
+        self.assertEqual(result["maxOutputTokens"], 256)
+        self.assertFalse(self.c.take(result["jobId"])["claimed"])
+        self.c.close()
+        self.c = Connector(self.home, self.relay)
+        self.assertFalse(self.c.watch()["wake"])
+        self.assertFalse(self.c.take(result["jobId"])["claimed"])
+        self.c.queue(result["routeId"], "完成", result["jobId"])
+        self.relay.next_jobs.append(dict(self.relay.job, id="message-2", state="pending"))
+        self.assertEqual(self.c.watch()["jobId"], "message-2")
+        self.assertEqual([e["status"] for e in self.relay.events], ["completed"])
 
     def test_history_is_scoped_to_route(self):
         job = self.take()
@@ -304,17 +323,85 @@ class ConnectorTests(unittest.TestCase):
         self.relay.job = {"id": "message-3", "routeId": str(uuid.uuid4()), "text": "新会话", "state": "pending"}
         self.assertEqual(self.take()["history"], [])
 
-    def test_expired_unknown_claim_is_closed_even_if_it_never_reached_server(self):
+    def test_claim_that_never_reached_server_is_retried_without_waiting_for_execution_lease(self):
         wake = self.c.watch()
         original = self.c.relay
         self.c.relay = lambda *args: (_ for _ in ()).throw(TimeoutError())
         with self.assertRaises(TimeoutError):
             self.c.take(wake["jobId"])
         self.c.relay = original
-        self.c.db.execute("UPDATE jobs SET touched=0")
+        self.assertEqual(self.take()["jobId"], wake["jobId"])
+        self.assertEqual(self.relay.events, [])
+
+    def test_legacy_starting_is_closed_without_executing_tools(self):
         self.c.watch()
-        self.assertIsNone(self.relay.job)
+        self.c.db.execute("UPDATE jobs SET state='starting', touched=0")
+        self.assertFalse(self.c.watch()["wake"])
         self.assertEqual(self.relay.events[0]["status"], "failed")
+
+    def test_unverified_claim_never_grants_execution_on_an_older_server(self):
+        job = self.c.watch()["jobId"]
+        self.c.db.execute("UPDATE jobs SET state='claiming'")
+        self.relay.job["state"] = "claimed"
+        self.relay.owner = self.c.runner
+        self.assertTrue(self.c.watch()["wake"])
+        with patch.object(self.c, "relay", return_value={"claimed": False}):
+            self.assertEqual(self.c.take(job), {"claimed": False})
+        self.assertFalse(self.c.watch()["wake"])
+        self.assertEqual([e["status"] for e in self.relay.events], ["failed"])
+
+    def test_server_failure_after_grant_and_malformed_poll_preserve_unstarted_claim(self):
+        def offline(account, action, body):
+            response = self.relay(account, action, body)
+            if action == "claim":
+                raise RelayError(503, "internal_error")
+            if action == "poll" and self.relay.job["state"] == "claimed":
+                return {"jobs": [{}]}
+            return response
+
+        self.c.close()
+        with patch("connector.time.time", return_value=10000) as clock:
+            self.c = Connector(self.home, offline)
+            job = self.c.watch()["jobId"]
+            with self.assertRaises(RelayError) as unavailable:
+                self.c.take(job)
+            self.assertIn('"http":503', unavailable.exception.diagnostic)
+            clock.return_value += 8
+            with self.assertRaises(RelayError) as malformed:
+                self.c.watch()
+            self.assertIn('"code":"invalid_response"', malformed.exception.diagnostic)
+            self.c.close()
+            clock.return_value += 8
+            self.c = Connector(self.home, self.relay)
+            self.assertEqual(self.take()["jobId"], job)
+            self.assertFalse(self.c.take(job)["claimed"])
+            self.assertEqual(self.relay.events, [])
+
+    def test_poll_backoff_survives_watch_process_and_resets_after_success(self):
+        def offline(account, action, body):
+            if action == "poll":
+                raise TimeoutError()
+            return self.relay(account, action, body)
+        self.c.close()
+        with patch("connector.time.time", return_value=10000) as clock:
+            for delay in (5, 10, 20, 30):
+                self.c = Connector(self.home, offline)
+                with self.assertRaises(TimeoutError):
+                    self.c.watch()
+                self.c.close()
+                self.c = Connector(self.home, offline)
+                count = len(self.relay.calls)
+                self.assertIn(self.c.watch()["retryAfterSeconds"], range(delay, delay + 3))
+                self.assertEqual(len(self.relay.calls), count)
+                self.c.close()
+                clock.return_value += delay + 3
+            self.c = Connector(self.home, self.relay)
+            self.assertTrue(self.c.watch()["wake"])
+            self.c.close()
+            self.c = Connector(self.home, offline)
+            with self.assertRaises(TimeoutError):
+                self.c.watch()
+            self.assertLessEqual(self.c.watch()["retryAfterSeconds"], 7)
 
     def test_denied_claim_can_be_retried_after_membership_renewal(self):
         wake = self.c.watch()
@@ -324,6 +411,34 @@ class ConnectorTests(unittest.TestCase):
             self.c.take(wake["jobId"])
         self.c.relay = original
         self.assertTrue(self.c.take(wake["jobId"])["claimed"])
+
+    def test_cancel_during_claim_recovery_does_not_block_next_job(self):
+        first = self.c.watch()
+        with patch.object(self.c, "relay", side_effect=TimeoutError()):
+            with self.assertRaises(TimeoutError):
+                self.c.take(first["jobId"])
+        self.relay.job = dict(self.relay.job, id="next-job")
+        self.assertEqual(self.take()["jobId"], "next-job")
+        self.assertEqual(self.relay.events, [])
+
+    def test_rate_limited_claim_defers_the_hook_and_recovers_after_retry_after(self):
+        def limited(account, action, body):
+            if action == "claim":
+                raise RelayError(429, "rate_limited", retry_after=45)
+            return self.relay(account, action, body)
+        self.c.close()
+        with patch("connector.time.time", return_value=10000) as clock:
+            self.c = Connector(self.home, limited)
+            first = self.c.watch()
+            with self.assertRaises(RelayError):
+                self.c.take(first["jobId"])
+            self.c.close()
+            self.c = Connector(self.home, self.relay)
+            clock.return_value += 42
+            self.assertEqual(self.c.watch(), {"wake": False, "retryAfterSeconds": 3})
+            clock.return_value += 3
+            self.assertEqual(self.take()["jobId"], first["jobId"])
+            self.assertEqual(self.relay.events, [])
 
     def test_new_credentials_use_a_new_runner_and_private_journal(self):
         runner = self.c.runner
@@ -440,6 +555,7 @@ class ConnectorTests(unittest.TestCase):
             self.c.flush()
         self.c.close()
         self.c = Connector(self.home, self.relay, self.fake_upload)
+        original = self.c.relay
         self.c.relay = lose_first_event
         self.c.flush()
         self.assertEqual([(j, d) for j, _, d in self.uploads], [(job["jobId"], PNG), (job["jobId"], PNG)])
@@ -520,6 +636,133 @@ class InstallTests(unittest.TestCase):
                 info.size = len(data)
                 archive.addfile(info, io.BytesIO(data))
         return output.getvalue()
+
+    def test_installed_hook_recovers_dropped_ack_and_redacts_http_failures(self):
+        archive = self.package()
+        relay = Relay()
+        rejected = [True]
+        lost = [True]
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def do_GET(self):
+                self.send_response(200 if self.path.endswith("muse-1.1.1.tgz") else 404)
+                self.end_headers()
+                self.wfile.write(archive)
+
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                action = self.path.rsplit("/", 1)[1]
+                if action == "heartbeat" and rejected:
+                    rejected.pop()
+                    self.send_response(429)
+                    self.send_header("CF-Ray", "0123456789abcdef-SJC")
+                    self.send_header("X-Request-Id", "23dd51f2-8f5e-4e04-a602-b61e84615783")
+                    self.send_header("Retry-After", "45")
+                    self.end_headers()
+                    self.wfile.write(b'{"error":"rate_limited","message":"private-body"}')
+                    return
+                data = relay(None, action, body)
+                if action == "claim" and lost:
+                    lost.pop()
+                    self.close_connection = True
+                    return
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(json.dumps(data).encode())
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(thread.join)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        with tempfile.TemporaryDirectory() as root:
+            plugin = str(uuid.uuid4())
+            home = Path(root) / "hooks" / "state" / "wechatai-muse" / plugin
+            home.mkdir(parents=True)
+            (home / "account.json").write_text(json.dumps({
+                "token": "private-token", "endpoint": f"http://127.0.0.1:{server.server_port}",
+            }))
+            script = Path(root) / "wechatai-muse-connect.py"
+            script.write_text(Path(connect.__file__).read_text().replace(
+                "__WECHATAI_MUSE_ARCHIVE_SHA256__", hashlib.sha256(archive).hexdigest()))
+            runtime = Path(root) / "runtime.sh"
+            runtime.write_text('silent() { echo "SILENT:$1"; }; wake() { echo "WAKE:$1:$2"; };\n')
+            env = {**os.environ, "HOME": root, "HATCH_HOOK_RUNTIME": str(runtime),
+                   "HATCH_HOOK_DRY_RUN": "0", "no_proxy": "127.0.0.1"}
+
+            def run(*command, expected=0):
+                result = subprocess.run(command, text=True, capture_output=True, env=env, timeout=8)
+                self.assertEqual(result.returncode, expected, result.stderr)
+                for private in ("private-token", "private-body", "Bearer "):
+                    self.assertNotIn(private, result.stdout + result.stderr)
+                return result
+
+            def advance_retry():
+                with closing(sqlite3.connect(next(home.glob("journal-*.sqlite")))) as db, db:
+                    db.execute("DELETE FROM settings WHERE id LIKE 'retry:%'")
+
+            run(sys.executable, script, "--upgrade", plugin)
+            hook = ("bash", Path(root) / "hooks" / "scripts" / f"wechatai-muse-{plugin}.sh")
+            failure = run(*hook)
+            for field in ('"http":429', '"code":"rate_limited"', '"action":"heartbeat"',
+                          '"retryAfterSeconds":45', "0123456789abcdef-SJC", "elapsedMs",
+                          '"requestId":"23dd51f2-8f5e-4e04-a602-b61e84615783"'):
+                self.assertIn(field, failure.stdout)
+            self.assertIn("正在等待重试", run(*hook).stdout)
+            advance_retry()
+            self.assertIn("WAKE:", run(*hook).stdout)
+            take = (sys.executable, home / "connector.py", "--home", home, "take", "--job", relay.job["id"])
+            error = run(*take, expected=1)
+            self.assertIn('"action":"claim"', error.stderr)
+            self.assertIn("RemoteDisconnected", error.stderr)
+            self.assertNotIn(relay.job["id"], error.stderr)
+            self.assertFalse(json.loads(run(*take).stdout)["claimed"])
+            advance_retry()
+            self.assertIn("WAKE:", run(*hook).stdout)
+            # Race two independent worker processes for the recovered claim.
+            with ThreadPoolExecutor(max_workers=2) as workers:
+                takes = [workers.submit(run, *take) for _ in range(2)]
+                self.assertCountEqual([json.loads(t.result().stdout)["claimed"] for t in takes], [True, False])
+            self.assertFalse(json.loads(run(*take).stdout)["claimed"])
+            self.assertNotIn("WAKE:", run(*hook).stdout)
+            claims = [body for action, body in relay.calls if action == "claim"]
+            self.assertEqual(len(claims), 2)
+            self.assertEqual(claims[0]["runnerId"], claims[1]["runnerId"])
+            self.assertTrue(claims[1]["confirm"])
+
+    def test_upgrade_preserves_pairing_runner_and_unsent_reply_without_repairing(self):
+        archive = self.package()
+        plugin = str(uuid.uuid4())
+        with tempfile.TemporaryDirectory() as root, patch.object(Path, "home", return_value=Path(root)):
+            home = Path(root) / "hooks" / "state" / "wechatai-muse" / plugin
+            home.mkdir(parents=True)
+            account = home / "account.json"
+            original = json.dumps({"endpoint": "https://example.test", "token": "private-test-token"})
+            account.write_text(original)
+            relay = Relay()
+            old = Connector(home, relay)
+            runner = old.runner
+            wake = old.watch()
+            job = old.take(wake["jobId"])
+            queued = old.queue(job["routeId"], "待回传", job["jobId"])
+            old.close()
+            with patch.object(connect, "fetch", return_value=archive) as fetch, patch.object(
+                    connect, "ARCHIVE_SHA256", hashlib.sha256(archive).hexdigest()):
+                result = connect.upgrade(plugin)
+                fetch.assert_called_once_with("https://example.test/downloads/wechatai-muse-1.1.1.tgz")
+            self.assertTrue(Path(result["hook"]).is_file())
+            self.assertEqual(account.read_text(), original)
+            upgraded = Connector(home, relay)
+            try:
+                self.assertEqual(upgraded.runner, runner)
+                upgraded.watch()
+                self.assertEqual([e["eventId"] for e in relay.events], [queued["eventId"]])
+            finally:
+                upgraded.close()
 
     def test_reconnect_waits_for_running_jobs_and_all_pending_deliveries(self):
         archive = self.package()
@@ -712,7 +955,7 @@ class InstallTests(unittest.TestCase):
                 request(account, "claim", {})
             self.assertEqual((temporary.exception.status, temporary.exception.code), (403, None))
             self.assertEqual([r[0] for r in requests], ["/api/muse/poll", "/api/muse/heartbeat", "/api/muse/event", "/api/muse/claim"])
-            self.assertTrue(all(r[1] == "Bearer fixture" and r[2] == "Wechatai-Muse/1.1.0" for r in requests))
+            self.assertTrue(all(r[1] == "Bearer fixture" and r[2] == "Wechatai-Muse/1.1.1" for r in requests))
         finally:
             server.shutdown()
             server.server_close()

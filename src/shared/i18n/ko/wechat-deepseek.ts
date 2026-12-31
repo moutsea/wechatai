@@ -1,4 +1,4 @@
-import { DAILY_CREDIT_DEFAULTS } from "../../credits";
+import { PLAN_CREDIT_DEFAULTS } from "../../credits";
 import type { SeoPage } from "../../seo-pages";
 import type { TranslationPage } from "../index";
 
@@ -33,7 +33,7 @@ const content: SeoPage = {
 | --- | --- |
 | 위챗에서 DeepSeek을 쓸 수 있나요? | Wechatai로 자신의 DeepSeek API를 위챗 ClawBot 1:1 대화에 연결할 수 있습니다. 먼저 계정에 해당 진입점이 있는지 확인하세요. |
 | 앱을 설치하거나 PC를 계속 켜야 하나요? | 일반 모델 채팅은 Wechatai 서버에서 중계하므로 PC를 켜 둘 필요가 없습니다. 기기에서 에이전트를 실행하는 방식을 고를 때만 온라인 기기가 필요합니다. |
-| 무료인가요? | Wechatai 무료 플랜은 매일 ${DAILY_CREDIT_DEFAULTS.free} 크레딧의 중계 한도를 제공합니다. DeepSeek API는 서비스 제공자가 별도로 청구하며 무료 모델 한도가 아닙니다. |
+| 무료인가요? | Wechatai 무료 플랜은 한 번만 ${PLAN_CREDIT_DEFAULTS.free} 크레딧의 중계 한도를 제공합니다. DeepSeek API는 서비스 제공자가 별도로 청구하며 무료 모델 한도가 아닙니다. |
 | 어디서 시작하나요? | 키가 있고 위챗에 진입점이 있다면 [스크린샷 설정 가이드](/docs/deepseek-in-wechat)를 바로 보세요. 진입점이 없다면 [ClawBot 확인 안내](/wechat-clawbot)를 먼저 보세요. |
 
 Wechatai는 여러 모델을 연결하는 도구이며 DeepSeek은 그중 하나입니다. 연결한 뒤에도 Claude, GPT 또는 다른 호환 모델을 설정해 필요에 따라 전환할 수 있습니다. 모델마다 대화 맥락이 자동으로 공유되지는 않습니다.`,
@@ -127,7 +127,7 @@ Wechatai 관리형 채팅을 선택했다면 [DeepSeek 사용 가이드](/docs/d
     },
     {
       question: "DeepSeek 연결에 비용이 드나요?",
-      answer: `모델 호출은 DeepSeek 공식 요금표에 따라 계정 잔액에서 차감됩니다. Wechatai를 사용하면 메시지 텍스트량 기준 크레딧 비용이 추가됩니다. 무료 플랜은 매일 ${DAILY_CREDIT_DEFAULTS.free} 크레딧을 제공하며 실제 사용 가능한 대화 횟수는 입력, 출력, 대화 기록에 따라 달라집니다.`,
+      answer: `모델 호출은 DeepSeek 공식 요금표에 따라 계정 잔액에서 차감됩니다. Wechatai를 사용하면 메시지 텍스트량 기준 크레딧 비용이 추가됩니다. 무료 플랜은 한 번만 ${PLAN_CREDIT_DEFAULTS.free} 크레딧을 제공하며 실제 사용 가능한 대화 횟수는 입력, 출력, 대화 기록에 따라 달라집니다.`,
     },
     {
       question: "DeepSeek 추론 모델을 사용할 수 있나요?",

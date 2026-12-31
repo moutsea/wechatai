@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+
 	"github.com/moutsea/wechatai/backend/internal/accounts"
 	"github.com/moutsea/wechatai/backend/internal/rpc"
 )
@@ -25,7 +26,10 @@ func (a *App) identify(ctx context.Context, command rpc.Command) (json.RawMessag
 		if owner != "" && owner != user {
 			return accounts.ErrIdentity
 		}
-		return accounts.SetSetting(ctx, tx, "ownerId", user)
+		if err := accounts.SetSetting(ctx, tx, "ownerId", user); err != nil {
+			return err
+		}
+		return a.initializeFreeAllowance(ctx, tx, a.Now().UnixMilli())
 	})
 	return json.RawMessage(`null`), err
 }

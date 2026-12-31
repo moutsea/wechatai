@@ -52,6 +52,31 @@ describe("public plugin developer resources", () => {
     }
   });
 
+  it("publishes the new allowances and keeps the internal rollout document out of discovery", async () => {
+    for (const path of ["/llms.txt", LLMS_FULL_PATH, "/api/docs"]) {
+      const response = await request(path);
+      const text = await response.text();
+      expect(text).not.toMatch(/free-total-500-credits|08dab203|免费版改为每账号一次性/);
+      if (path === "/api/docs") {
+        expect(response.status).toBe(401);
+      } else {
+        expect(response.status).toBe(200);
+        expect(text).toContain("一次性赠送 500 credits");
+        expect(text).toContain("每天 1000 credits");
+      }
+    }
+  });
+
+  it("keeps the internal WeChat AI link-weight document out of public discovery", async () => {
+    for (const path of ["/llms.txt", LLMS_FULL_PATH, "/api/docs", PLUGIN_MARKDOWN_PATH]) {
+      const response = await request(path, undefined, {} as Env);
+      const text = await response.text();
+      expect(text, path).not.toMatch(
+        /主入口与内链权重|e977b362|wechat-ai-49c|首屏与正文链接共用一份目标清单/,
+      );
+    }
+  });
+
   it("returns real Markdown and plain discovery text instead of a login page or SPA", async () => {
     const markdown = await request(PLUGIN_MARKDOWN_PATH, undefined, {} as Env);
     expect(markdown.headers.get("content-type")).toBe("text/markdown; charset=utf-8");
@@ -108,6 +133,23 @@ describe("public plugin developer resources", () => {
     },
   );
 
+  it("serves the public agent Markdown with the same body as llms.txt", async () => {
+    const discovery = await request("/llms.txt", undefined, {} as Env);
+    const llms = await discovery.text();
+    const agents = await request("/agents.md", undefined, {} as Env);
+    const skill = await request("/SKILL.md", undefined, {} as Env);
+
+    for (const response of [agents, skill]) {
+      expect(response.status).toBe(200);
+      expect(response.headers.get("content-type")).toBe("text/markdown; charset=utf-8");
+    }
+    expect(await agents.text()).toBe(llms);
+    const skillMarkdown = await skill.text();
+    const frontmatter = skillMarkdown.match(/^---\nname: wechatai\ndescription: [^\n]+\n---\n\n/);
+    expect(frontmatter).not.toBeNull();
+    expect(skillMarkdown.slice(frontmatter![0].length)).toBe(llms);
+  });
+
   it("serves the full index with every landing page, document summary and protocol entry", async () => {
     const discovery = await request("/llms.txt", undefined, {} as Env);
     expect(await discovery.text()).toContain(protocolLinks.fullDiscovery);
@@ -152,6 +194,8 @@ describe("public plugin developer resources", () => {
       PLUGIN_SCHEMA_PATH,
       "/llms.txt",
       LLMS_FULL_PATH,
+      "/agents.md",
+      "/SKILL.md",
     ]) {
       const first = await request(path);
       const tag = first.headers.get("etag");
@@ -191,6 +235,8 @@ describe("public plugin developer resources", () => {
       PLUGIN_MARKDOWN_PATH,
       "/llms.txt",
       LLMS_FULL_PATH,
+      "/agents.md",
+      "/SKILL.md",
     ]) {
       const response = await request(path, { method: "POST" });
       expect(response.status).toBe(405);

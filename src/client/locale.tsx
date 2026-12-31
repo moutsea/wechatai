@@ -1,9 +1,11 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import {
+  DASHBOARD_PATH,
   DEFAULT_LOCALE,
   alternateLocales,
   hasRegisteredTranslation,
+  localizedContentPath,
   localizedPath,
   normalizePath,
   splitLocalePath,
@@ -54,14 +56,26 @@ export function useLocale(): LocaleContextValue {
   return useContext(LocaleContext);
 }
 
-/** Keeps query strings and fragments and prefixes only registered translations. */
+/**
+ * Keeps query strings and fragments. Workspace routes localize only when the
+ * locale publishes them (en/es/pt keep their existing route families). Public
+ * content prefers the current language, then the same page in English; it
+ * never falls back to another locale's workspace or an invented path.
+ */
 export function localizedHref(locale: Locale, href: string) {
   if (locale === DEFAULT_LOCALE) return href;
+  // The shared registration form takes its language from the workspace return path.
+  if (href === "/register")
+    return `/register?returnTo=${encodeURIComponent(localizedPath(locale, DASHBOARD_PATH))}`;
   const [, path, suffix] = /^([^?#]*)(.*)$/.exec(href)!;
   const base = path || "/";
-  const localizedWorkspace = (locale === "pt" || locale === "es" || (locale === "ja" || locale === "en")) && (base === "/app" || base.startsWith("/app/"));
-  if (!localizedWorkspace && !hasRegisteredTranslation(locale, base)) return href;
-  return `${localizedPath(locale, base)}${suffix}`;
+  if (base === DASHBOARD_PATH || base.startsWith(`${DASHBOARD_PATH}/`)) {
+    const localizedWorkspace = locale === "pt" || locale === "es" || locale === "en";
+    if (!localizedWorkspace && !hasRegisteredTranslation(locale, base)) return href;
+    return `${localizedPath(locale, base)}${suffix}`;
+  }
+  const target = localizedContentPath(locale, base);
+  return target ? `${target}${suffix}` : href;
 }
 
 // English public pages link directly to the original workspace children.

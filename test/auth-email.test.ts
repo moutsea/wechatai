@@ -1,3 +1,4 @@
+import accountRoutes from "../migrations/0019_account_backend_routes.sql?raw";
 import { resetPasswordAtomically } from "../src/server/auth-recovery";
 import { privateAuthResponse } from "../src/server/auth-email-link";
 import { env, createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
@@ -178,6 +179,7 @@ it("logs only a route template, status and request ID when an auth handler fails
 });
 
 beforeAll(async () => {
+  await env.DB.exec(accountRoutes.replace(/^--.*$/gm, "").replace(/\n/g, " "));
   for (const migration of [authMigration, referralMigration, emailMigration, funnelMigration])
     await env.DB.exec(migration.replace(/^--.*$/gm, "").replace(/\n/g, " "));
 });

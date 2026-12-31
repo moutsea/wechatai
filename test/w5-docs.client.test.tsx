@@ -22,7 +22,7 @@ it("directs each image-generation credit error to the right account or setting",
     .map((item) => item.textContent);
   expect(errorHelp).toEqual(
     expect.arrayContaining([
-      expect.stringMatching(/微伴.*余额不足.*每日额度刷新.*补充微伴额度/),
+      expect.stringMatching(/微伴.*余额不足.*开通 Plus.*补充微伴额度/),
       expect.stringMatching(/单次 credits 上限不足.*模型设置.*提高.*上限/),
       expect.stringMatching(/上游.*余额或额度不足.*服务商.*账户/),
     ]),

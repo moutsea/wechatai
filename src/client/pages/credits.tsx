@@ -1,17 +1,21 @@
+import { plansCopy } from "./membership-plans";
+import { BUILTIN_CHAT_RATE } from "../../shared/credits";
+import { proCopy } from "../../shared/i18n/pro";
 import { ledgerNote, workspaceCredits, workspaceLabel } from "../workspace-copy";
 import { localizedHref, useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/credits-page";
+import { copy as jaCopy } from "../../shared/i18n/ja/copy/credits-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/credits-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
-import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
-import { formatCopy } from "../../shared/i18n/dashboard";
+import { dashboardCopy, formatCopy } from "../../shared/i18n/dashboard";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, CreditCard } from "lucide-react";
 import { useApp } from "../context";
 import { PageHead, SectionTitle } from "../ui";
 import {
+  creditExample,
   OWN_API_COST_NOTE,
   CLOUD_AGENT_COST_NOTE,
   IMAGE_CREDIT_COST_NOTE,
@@ -20,26 +24,32 @@ import {
 export function Credits() {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko"
-      ? koCopy
-      : locale === "pt"
-        ? ptCopy
-        : locale === "es"
-          ? esCopy
-          : locale === "ja"
-            ? jaCopy
-            : locale === "en" ? enCopy : sourceCopy;
+    locale === "ja"
+      ? jaCopy
+      : locale === "ko"
+        ? koCopy
+        : locale === "pt"
+          ? ptCopy
+          : locale === "es"
+            ? esCopy
+            : locale === "en"
+              ? enCopy
+              : sourceCopy;
 
   const { data, base } = useApp();
+  const pro = proCopy[locale];
+  const plans = plansCopy(locale);
+  const { inputUnits, outputWeight, cacheDivisor } = BUILTIN_CHAT_RATE;
+  const example = creditExample(locale);
   if (!data) return null;
   return (
     <div className="page-enter credits-page">
       <PageHead
-        eyebrow="CREDIT HISTORY"
+        eyebrow={locale === "ja" ? "クレジット履歴" : "CREDIT HISTORY"}
         title={pageCopy["额度明细"]}
-        description={pageCopy["查看每日赠送、模型消耗与充值等额度变动。"]}
+        description={pageCopy["查看套餐赠额、模型消耗与充值等额度变动。"]}
         action={
-          <Link className="button secondary" to={`${base}/billing`}>
+          <Link className="button secondary" to={localizedHref(locale, `${base}/billing`)}>
             {pageCopy["会员与 credits"]}
             <ArrowUpRight size={16} />
           </Link>
@@ -62,20 +72,39 @@ export function Credits() {
                 <strong>{ledgerNote(locale, l.note)}</strong>
                 {l.meter && (
                   <small>
-                    {pageCopy["平台计量 · "]}
-                    {l.meter.inputTokens.toLocaleString(locale === "es" ? locale : undefined)}
-                    {pageCopy[" 输入 /"]}{" "}
-                    {l.meter.outputTokens.toLocaleString(locale === "es" ? locale : undefined)}
-                    {pageCopy[" 输出"]}
-                    {l.meter.outputImages > 0 &&
-                      formatCopy(pageCopy[" / {value0} 张图片"], { value0: l.meter.outputImages })}
-                    <span title={l.meter.tokenizerVersion}>{pageCopy[" · 规则 v1"]}</span>
+                    {l.meter.policyVersion === "builtin-image-v1" ? (
+                      locale === "zh-CN" ? (
+                        "内置生图 · 1 张，含提示词"
+                      ) : (
+                        formatCopy(pageCopy[" / {value0} 张图片"], { value0: 1 }).replace(
+                          /^ *\/ */,
+                          "",
+                        )
+                      )
+                    ) : (
+                      <>
+                        {l.meter.policyVersion === "builtin-flash-v1"
+                          ? "DeepSeek Flash · "
+                          : pageCopy["平台计量 · "]}
+                        {l.meter.inputTokens.toLocaleString(locale)}
+                        {l.meter.policyVersion === "builtin-flash-v1" &&
+                          ` (${pro.cached} ${l.meter.cachedTokens.toLocaleString(locale)})`}
+                        {pageCopy[" 输入 /"]} {l.meter.outputTokens.toLocaleString(locale)}
+                        {pageCopy[" 输出"]}
+                        {l.meter.outputImages > 0 &&
+                          formatCopy(pageCopy[" / {value0} 张图片"], {
+                            value0: l.meter.outputImages,
+                          })}
+                        <span title={l.meter.tokenizerVersion}>{pageCopy[" · 规则 v1"]}</span>
+                      </>
+                    )}
                   </small>
                 )}
               </div>
               <span className="tag">
                 {(
                   {
+                    free: dashboardCopy[locale].dashboard.freeGrantLabel,
                     daily: pageCopy["每日赠送"],
                     purchase: pageCopy["充值"],
                     referral: pageCopy["邀请奖励"],
@@ -95,12 +124,25 @@ export function Credits() {
                 )[l.kind] || l.kind}
               </span>
               <time dateTime={new Date(l.createdAt).toISOString()}>
-                {new Date(l.createdAt).toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : locale === "en" ? "en-US" : "zh-CN", {
-                  month: "2-digit",
-                  day: "2-digit",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
+                {new Date(l.createdAt).toLocaleString(
+                  locale === "ja"
+                    ? "ja-JP"
+                    : locale === "ko"
+                      ? "ko-KR"
+                      : locale === "pt"
+                        ? "pt-BR"
+                        : locale === "es"
+                          ? "es-ES"
+                          : locale === "en"
+                            ? "en-US"
+                            : "zh-CN",
+                  {
+                    month: "2-digit",
+                    day: "2-digit",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  },
+                )}
               </time>
               <b className={l.amount > 0 ? "credit-positive" : ""}>
                 {l.amount > 0 ? "+" : ""}
@@ -119,6 +161,20 @@ export function Credits() {
             <CreditCard size={23} />
           </span>
           <div>
+            <section className="builtin-credit-rules">
+              <h3>Pro · {plans.builtIn}</h3>
+              <p>{plans.proDescription}</p>
+              <p>
+                DeepSeek Flash = ({pro.uncached} + {pro.cached} ×{" "}
+                {(1 / cacheDivisor).toLocaleString(locale)} + {pro.output} × {outputWeight}) ÷{" "}
+                {1000 / inputUnits}
+              </p>
+              <p>
+                <strong>{formatCopy(pro.example, { ...example, cost: example.builtin })}</strong>
+              </p>
+              <p>{pro.rules}</p>
+            </section>
+            <h3>{pro.own}</h3>
             <p>
               {
                 pageCopy[
@@ -128,7 +184,7 @@ export function Credits() {
             </p>
             <p>
               {pageCopy["例如：4,000 输入 + 500 输出 = "]}
-              <strong>{workspaceCredits(locale, 1.6)} credits</strong>
+              <strong>{example.own} credits</strong>
               {
                 pageCopy[
                   "。请求前不预扣，模型请求成功后按实际用量扣费，失败不扣费。余额大于 0 即可发起请求，余额为 0 或负数时暂停新请求。"
@@ -144,7 +200,7 @@ export function Credits() {
             </p>
             <p>
               {workspaceLabel(locale, IMAGE_CREDIT_COST_NOTE)}{" "}
-              <Link to={locale === "en" ? localizedHref(locale, "/docs/credits#metering") : "/docs/credits#metering"}>
+              <Link to={localizedHref(locale, "/docs/credits#metering")}>
                 {pageCopy["查看计费教程"]}
               </Link>
               {locale === "en" ? "." : "。"}
@@ -152,7 +208,7 @@ export function Credits() {
             <p>
               {
                 pageCopy[
-                  "结算后余额可以为负数，欠额在次日赠送额度刷新、充值或邀请奖励到账时优先抵扣；未抵完的部分继续保留。邀请奖励永久有效。"
+                  "结算后余额可以为负数，欠额在套餐赠额、充值或邀请奖励到账时优先抵扣；未抵完的部分继续保留。邀请奖励永久有效。"
                 ]
               }
             </p>

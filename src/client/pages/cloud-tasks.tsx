@@ -736,7 +736,7 @@ export function CloudTasks() {
                     ? pageCopy["已接收的云端任务会显示在这里，可返回全部任务查看其他记录。"]
                     : !data.cloudAgent.ready
                       ? pageCopy["小薇暂时不可用，已有任务记录仍可查看。"]
-                      : data.plan === "plus"
+                      : data.plan !== "free"
                         ? pageCopy[
                             "在插件页配置小薇后，从微信发送文字或附件处理要求，即可在这里查看进度与结果。"
                           ]
@@ -750,13 +750,13 @@ export function CloudTasks() {
                       className="button"
                       to={
                         data.cloudAgent.ready
-                          ? `${base}/${data.plan === "plus" ? "plugins" : "billing"}`
-                          : locale === "en" ? localizedHref(locale, "/docs/cloud-agent") : "/docs/cloud-agent"
+                          ? `${base}/${data.plan !== "free" ? "plugins" : "billing"}`
+                          : localizedHref(locale, "/docs/cloud-agent")
                       }
                     >
                       {!data.cloudAgent.ready
                         ? pageCopy["查看使用指南"]
-                        : data.plan === "plus"
+                        : data.plan !== "free"
                           ? pageCopy["配置小薇"]
                           : pageCopy["了解 Plus"]}
                       <ArrowUpRight size={15} />
@@ -797,7 +797,7 @@ export function CloudTasks() {
                 ]
               }
             </p>
-            <Link className="text-link" to={locale === "en" ? localizedHref(locale, "/docs/cloud-agent") : "/docs/cloud-agent"}>
+            <Link className="text-link" to={localizedHref(locale, "/docs/cloud-agent")}>
               {pageCopy["查看使用指南 "]}
               <ArrowUpRight size={14} />
             </Link>

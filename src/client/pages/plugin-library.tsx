@@ -6,7 +6,9 @@ import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
-import { formatCopy } from "../../shared/i18n/dashboard";
+import { proImageCopy } from "../membership";
+import { proCopy } from "../../shared/i18n/pro";
+import { dashboardCopy, formatCopy } from "../../shared/i18n/dashboard";
 import {
   cloudAgentAvailabilityIssue,
   isCloudAgent,
@@ -100,7 +102,7 @@ function getLibrary(pageCopy: typeof sourceCopy) {
         pageCopy[
           "你的微伴云端助手，不用安装、不用部署。在微信交代任务，小薇帮你处理文件、生成文档，结果直接发回来。"
         ],
-      tags: [pageCopy["Plus 专属"], pageCopy["自备模型 Key"], pageCopy["无需部署"]],
+      tags: ["Plus / Pro", pageCopy["自备模型 Key"], pageCopy["无需部署"]],
     },
     {
       id: "wechatai/notification",
@@ -203,6 +205,10 @@ export function PluginLibrary({
   return (
     <div className="plugin-library">
       {visible.map(({ id, name, description, tags }) => {
+        const builtInImage =
+          id === "wechatai/image-generation" && data.plan === "pro"
+            ? proImageCopy(locale, data.imageShortcut)
+            : null;
         const configs = (data.plugins ?? []).filter((p) => p.pluginId === id);
         const conflicts = configs.filter((p) => shortcutConflicts.has(p.shortcut.toLowerCase()));
         const usable = configs.filter((p) => availableIds.has(p.id));
@@ -231,7 +237,7 @@ export function PluginLibrary({
             ? pageCopy["服务未就绪"]
             : pageCopy["暂未开放"]
           : id === "wechatai/cloud-agent" && configs.length
-            ? data.plan !== "plus"
+            ? data.plan === "free"
               ? pageCopy["需开通或续费 Plus"]
               : !enabled
                 ? pageCopy["已停用"]
@@ -262,14 +268,15 @@ export function PluginLibrary({
                           : pageCopy["待连接"];
         const statusLabel = cloudLabel ?? defaultStatusLabel;
         const positiveStatus =
-          allowed &&
-          (id === "wechatai/cloud-agent"
-            ? cloudLabel === pageCopy["已配置"]
-            : id === "wechatai/notification"
-              ? notificationReady
-              : remote.length
-                ? online.length > 0
-                : configs.length > 0);
+          (builtInImage && !configs.length) ||
+          (allowed &&
+            (id === "wechatai/cloud-agent"
+              ? cloudLabel === pageCopy["已配置"]
+              : id === "wechatai/notification"
+                ? notificationReady
+                : remote.length
+                  ? online.length > 0
+                  : configs.length > 0));
         const actionLabel =
           id === "wechatai/notification"
             ? configs.some((p) => p.hasKey)
@@ -288,7 +295,7 @@ export function PluginLibrary({
                 <h2>{name}</h2>
                 <span className={`plugin-status ${positiveStatus ? "configured" : ""}`}>
                   {positiveStatus ? <Check size={13} /> : null}
-                  {statusLabel}
+                  {builtInImage && !configs.length ? proCopy[locale].ready : statusLabel}
                   {configs.length > 1 &&
                     formatCopy(pageCopy[" · {value0}{value1} 组"], {
                       value0: online.length ? `${online.length}/` : "",
@@ -296,12 +303,12 @@ export function PluginLibrary({
                     })}
                 </span>
               </div>
-              <p>{description}</p>
+              <p>{builtInImage?.command || description}</p>
               <div className="plugin-entry-tags">
                 {id === "wechatai/cloud-agent" && data.cloudAgent.adminPreview && (
                   <span>{pageCopy["管理员内测"]}</span>
                 )}
-                {tags.map((tag) => (
+                {(builtInImage ? [pageCopy["文字生图"], builtInImage.price] : tags).map((tag) => (
                   <span key={tag}>{tag}</span>
                 ))}
               </div>
@@ -373,6 +380,15 @@ export function PluginLibrary({
                 >
                   {actionLabel} <ArrowRight size={15} />
                 </button>
+              ) : builtInImage ? (
+                <>
+                  <Link to={`${base}/wechat`} className="button small">
+                    {dashboardCopy[locale].shell.wechat}
+                  </Link>
+                  <button type="button" className="text-button" onClick={() => onConfigure(id)}>
+                    {proCopy[locale].ownImage}
+                  </button>
+                </>
               ) : cloudUnavailable ? (
                 <button className="button secondary small" disabled>
                   {pageCopy["暂未开放"]}
@@ -712,7 +728,7 @@ export function PluginConfiguration({
                             {pageCopy["查看云端任务"]}
                           </Link>
                           {" · "}
-                          <Link to={locale === "en" ? localizedHref(locale, "/docs/cloud-agent") : "/docs/cloud-agent"}>{pageCopy["使用指南"]}</Link>
+                          <Link to={localizedHref(locale, "/docs/cloud-agent")}>{pageCopy["使用指南"]}</Link>
                         </dd>
                       </div>
                       <div>

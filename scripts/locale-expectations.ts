@@ -5,15 +5,23 @@ import {
   AVAILABLE_LOCALES,
   DEFAULT_LOCALE,
   LOCALE_DEFINITIONS,
+  alternateLocales,
   localizedPath,
   registeredTranslationsForPath,
   type Locale,
 } from "../src/shared/i18n";
-import { PUBLIC_PATHS, SITE_URL } from "../src/shared/seo";
+import { getPageSeo, PUBLIC_PATHS, SITE_URL } from "../src/shared/seo";
 
 function expectedPage(locale: Locale, sourcePath: string, lastmod?: string) {
   const path = localizedPath(locale, sourcePath);
-  return { ...LOCALE_DEFINITIONS[locale], path, canonical: `${SITE_URL}${path}`, lastmod };
+  return {
+    ...LOCALE_DEFINITIONS[locale],
+    locale,
+    path,
+    canonical: `${SITE_URL}${path}`,
+    lastmod,
+    indexable: getPageSeo(path).indexable,
+  };
 }
 
 export const defaultLocale = LOCALE_DEFINITIONS[DEFAULT_LOCALE];
@@ -24,12 +32,27 @@ export const localePageGroups = PUBLIC_PATHS.map((path) => [
   ),
 ]);
 
-export function alternateLinks(group: (typeof localePageGroups)[number]) {
-  if (group.length === 1) return [];
+/**
+ * Head alternates for one page in a group. A retired page has none; surviving
+ * pages only advertise the group members that are still indexable.
+ */
+export function alternateLinks(
+  group: (typeof localePageGroups)[number],
+  path = group[0].path,
+) {
+  const current = group.find((page) => page.path === path);
+  if (!current?.indexable) return [];
+  const indexable = group.filter((page) => page.indexable);
+  if (indexable.length < 2) return [];
   return [
-    ...group.map(({ htmlLang, canonical }) => [htmlLang, canonical]),
-    ["x-default", group[0].canonical],
+    ...indexable.map(({ htmlLang, canonical }) => [htmlLang, canonical]),
+    ["x-default", indexable[0].canonical],
   ];
+}
+
+/** Locales offered in the public language menu for this page group. */
+export function switcherLocales(group: (typeof localePageGroups)[number]) {
+  return alternateLocales(group[0].path);
 }
 
 const publishedPaths = new Set(localePageGroups.flat().map(({ path }) => path));

@@ -12,7 +12,7 @@ const steps = [
     title: "接入你常用的模型",
     tab: "配置模型",
     description:
-      "支持 DeepSeek、硅基流动、阿里云、OpenAI、Anthropic 等渠道，填入 API Key，一键同步模型。",
+      "Pro 已内置聊天和生图，可直接连接微信。使用自备模型时，选择服务商、填入 API Key 即可同步模型。",
     guide: "/docs/channels-models",
     guideLabel: "查看模型配置教程",
   },
@@ -74,7 +74,7 @@ const stepsCopyZh = {
   guide: "查看入门教程",
   requirementsPrefix: "请先确认微信已有",
   requirementsLink: "ClawBot 入口",
-  requirementsSuffix: "； 普通聊天需自备模型 API Key。手机扫码请用电脑或另一台设备展示二维码。",
+  requirementsSuffix: "。Pro 可跳过模型配置，直接扫码。手机浏览时，请用另一台设备展示二维码。",
   tabsLabel: "使用步骤",
   preview: {
     providersTitle: "支持的模型渠道",
@@ -286,7 +286,7 @@ export function LandingSteps({ startAction }: { startAction: ReactNode }) {
       </div>
       <p className="steps-alternatives">
         {copy.alternativesPrefix}
-        <Link to="/wechat-agent">{copy.alternativesAgent}</Link>
+        <Link to={localizedHref(locale, "/wechat-agent")}>{copy.alternativesAgent}</Link>
         {copy.alternativesMiddle}
         <Link to={localizedHref(locale, "/docs/notifications")}>
           {copy.alternativesNotifications}

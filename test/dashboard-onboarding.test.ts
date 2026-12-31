@@ -1,4 +1,4 @@
-import { abortAllDurableObjects, env, SELF } from "cloudflare:test";
+import { abortAllDurableObjects, env, runInDurableObject, SELF } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { dashboardSetupProgress, shouldShowDashboardOnboarding } from "../src/shared/onboarding";
 import type { Snapshot } from "../src/shared/types";
@@ -8,6 +8,25 @@ import {
 } from "../src/shared/wechat-readiness";
 
 describe("dashboard onboarding", () => {
+  it("restores a historical first reply without announcing it again", async () => {
+    const account = env.ACCOUNTS.getByName(crypto.randomUUID());
+    const deliveredAt = Date.now() - 86_400_000;
+    await runInDurableObject(account, (_, state) =>
+      state.storage.sql.exec(
+        "INSERT INTO settings(key,value) VALUES ('firstWechatReplyAt', ?)",
+        JSON.stringify(deliveredAt),
+      ),
+    );
+    expect(await account.snapshot()).toMatchObject({
+      activation: { firstWechatReplyAt: deliveredAt },
+      firstReplyNoticePending: false,
+    });
+    expect(JSON.parse(await account.api("onboarding.claimFirstReply"))).toMatchObject({
+      ok: true,
+      data: { show: false },
+    });
+  });
+
   it("keeps initialization separate from the reply window and accepts a refreshed interaction", () => {
     const now = Date.now();
     const connection = {
@@ -171,17 +190,20 @@ describe("dashboard onboarding", () => {
     expect(dashboardSetupProgress(snapshot).message).toBe(false);
   });
 
-  it("requires login and a trusted Origin to dismiss via HTTP", async () => {
-    const path = new URL("/api/onboarding/dismiss", env.APP_URL).href;
-    const unauthenticated = await SELF.fetch(path, {
-      method: "POST",
-      headers: { Origin: new URL(env.APP_URL).origin },
-    });
-    expect(unauthenticated.status).toBe(401);
-    const crossSite = await SELF.fetch(path, {
-      method: "POST",
-      headers: { Origin: "https://untrusted.example.com" },
-    });
-    expect(crossSite.status).toBe(403);
-  });
+  it.each(["/api/onboarding/dismiss", "/api/dashboard/first-reply-notice"])(
+    "requires login and a trusted Origin for %s",
+    async (route) => {
+      const path = new URL(route, env.APP_URL).href;
+      const unauthenticated = await SELF.fetch(path, {
+        method: "POST",
+        headers: { Origin: new URL(env.APP_URL).origin },
+      });
+      expect(unauthenticated.status).toBe(401);
+      const crossSite = await SELF.fetch(path, {
+        method: "POST",
+        headers: { Origin: "https://untrusted.example.com" },
+      });
+      expect(crossSite.status).toBe(403);
+    },
+  );
 });

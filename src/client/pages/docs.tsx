@@ -27,7 +27,7 @@ import { EN_DOC_CONTENT } from "../../shared/i18n/en/data/docs-content-en";
 import { SiteHeader } from "../site-header";
 import { SiteFooter } from "../site-footer";
 import { NotFound } from "../not-found";
-import { localizedHref, useLocale } from "../locale";
+import { localizedHref, localizedPublicHref, useLocale } from "../locale";
 import { useDocumentInputs } from "../document-handoff";
 import { DOC_CONTENT } from "./docs-content";
 import { docsCopy, type DocsCopy } from "./docs-copy";
@@ -70,13 +70,14 @@ function contentFor(locale: Locale, slug: string): DocContent {
 }
 
 function DocMarkdown({ children, copy }: { children: string; copy: DocsCopy }) {
+  const { locale } = useLocale();
   return (
     <ReactMarkdown
       remarkPlugins={[remarkGfm]}
       components={{
         a: ({ href, children }) =>
           href?.startsWith("/") ? (
-            <Link to={href}>{children}</Link>
+            <Link to={localizedPublicHref(locale, href)}>{children}</Link>
           ) : (
             <a href={href} rel="noreferrer" target="_blank">
               {children}
@@ -206,13 +207,13 @@ function DocsNavigation({
           </Link>
         )}
         {showMuse && (
-          <Link id={`${inputId}-muse`} to="/developers/muse">
+          <Link id={`${inputId}-muse`} to={localizedHref(locale, "/developers/muse")}>
             <Bot size={15} />
             {museTitle}
             <ArrowUpRight size={13} />
           </Link>
         )}
-        <Link id={`${inputId}-developer`} to="/developers/plugins">
+        <Link id={`${inputId}-developer`} to={localizedHref(locale, "/developers/plugins")}>
           <Terminal size={15} />
           {copy.developerDocs}
           <ArrowUpRight size={13} />
@@ -387,7 +388,7 @@ export function DocsIndex() {
         <h2 id="tutorials-title">{copy.tutorialsTitle}</h2>
         <p>
           {copy.tutorialsIntroBefore}
-          <Link to="/wechat-deepseek">{copy.tutorialsIntroLink}</Link>
+          <Link to={localizedHref(locale, "/wechat-deepseek")}>{copy.tutorialsIntroLink}</Link>
           {copy.tutorialsIntroAfter}
         </p>
         <div className="docs-tutorial-list">
@@ -434,7 +435,7 @@ export function DocsIndex() {
           {copy.helpBefore}
           <Link to={docsHref(locale, "faq")}>{copy.helpFaq}</Link>
           {copy.helpMiddle}
-          <Link to="/contact">{copy.helpContact}</Link>
+          <Link to={localizedHref(locale, "/contact")}>{copy.helpContact}</Link>
         </span>
       </div>
     </DocsLayout>

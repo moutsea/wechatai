@@ -54,38 +54,53 @@ function hanResidue(document: Document) {
 const pageGroups = ["/", "/pricing", "/wechat-ai", "/wechat-bot", "/wechat-deepseek"];
 
 describe("published Brazilian Portuguese pages", () => {
-  it.each(pageGroups)("serves the full published language group for %s", (source) => {
-    const suffix = source === "/" ? "" : source;
-    const group = [
-      { path: source, lang: "zh-CN", ogLocale: "zh_CN" },
-      { path: `/en${suffix}`, lang: "en", ogLocale: "en_US" },
-      { path: `/ja${suffix}`, lang: "ja-JP", ogLocale: "ja_JP" },
-      { path: `/ko${suffix}`, lang: "ko-KR", ogLocale: "ko_KR" },
-      { path: `/es${suffix}`, lang: "es", ogLocale: "es_ES" },
-      { path: `/pt${suffix}`, lang: "pt-BR", ogLocale: "pt_BR" },
-    ];
-    const expected = [
-      ...group.map(({ lang, path }) => [lang, `${SITE_URL}${path}`]),
-      ["x-default", `${SITE_URL}${source}`],
-    ];
-    for (const { path, lang, ogLocale } of group) {
-      const document = parse(path);
-      expect(document.documentElement.lang, path).toBe(lang);
-      expect(document.querySelector('meta[property="og:locale"]')?.getAttribute("content"), path)
-        .toBe(ogLocale);
-      expect(
-        [...document.querySelectorAll('link[rel="canonical"]')].map((link) =>
-          link.getAttribute("href"),
-        ),
-        path,
-      ).toEqual([`${SITE_URL}${path}`]);
-      const alternates = [...document.querySelectorAll('link[rel="alternate"][hreflang]')].map(
-        (link) => [link.getAttribute("hreflang"), link.getAttribute("href")],
-      );
-      expect(alternates, path).toEqual(expected);
-      if (lang === "pt-BR") expect(hanResidue(document), path).toEqual([]);
-    }
-  });
+  it.each(pageGroups)(
+    "retires Spanish and Portuguese while keeping the remaining group for %s",
+    (source) => {
+      const suffix = source === "/" ? "" : source;
+      const retained = [
+        { path: source, lang: "zh-CN", ogLocale: "zh_CN" },
+        { path: `/en${suffix}`, lang: "en", ogLocale: "en_US" },
+        { path: `/ja${suffix}`, lang: "ja-JP", ogLocale: "ja_JP" },
+        { path: `/ko${suffix}`, lang: "ko-KR", ogLocale: "ko_KR" },
+      ];
+      const expected = [
+        ...retained.map(({ lang, path }) => [lang, `${SITE_URL}${path}`]),
+        ["x-default", `${SITE_URL}${source}`],
+      ];
+      for (const { path, lang, ogLocale } of retained) {
+        const document = parse(path);
+        expect(document.documentElement.lang, path).toBe(lang);
+        expect(document.querySelector('meta[property="og:locale"]')?.getAttribute("content"), path)
+          .toBe(ogLocale);
+        expect(
+          [...document.querySelectorAll('link[rel="canonical"]')].map((link) =>
+            link.getAttribute("href"),
+          ),
+          path,
+        ).toEqual([`${SITE_URL}${path}`]);
+        const alternates = [...document.querySelectorAll('link[rel="alternate"][hreflang]')].map(
+          (link) => [link.getAttribute("hreflang"), link.getAttribute("href")],
+        );
+        expect(alternates, path).toEqual(expected);
+      }
+      for (const path of [`/es${suffix}`, `/pt${suffix}`]) {
+        const document = parse(path);
+        expect(
+          [...document.querySelectorAll('link[rel="canonical"]')].map((link) =>
+            link.getAttribute("href"),
+          ),
+          path,
+        ).toEqual([`${SITE_URL}${path}`]);
+        expect(document.querySelectorAll('link[rel="alternate"][hreflang]'), path).toHaveLength(0);
+        expect(document.querySelector('meta[name="robots"]')?.getAttribute("content"), path).toBe(
+          "noindex, follow",
+        );
+        expect(document.querySelector('meta[property="og:locale"]'), path).toBeNull();
+        if (path.startsWith("/pt")) expect(hanResidue(document), path).toEqual([]);
+      }
+    },
+  );
 
   it("renders the complete Portuguese homepage and keeps only registered links under /pt", async () => {
     const document = parse("/pt");
@@ -95,7 +110,7 @@ describe("published Brazilian Portuguese pages", () => {
     const header = document.querySelector(".site-header-nav");
     expect(header?.querySelector('a[href="/pt"]')?.textContent).toBe("Início");
     expect(header?.querySelector('a[href="/pt/pricing"]')?.textContent).toBe("Preços");
-    expect(header?.querySelector('a[href="/docs"]')?.textContent).toBe("Documentação");
+    expect(header?.querySelector('a[href="/en/docs"]')?.textContent).toBe("Documentação");
     expect(header?.querySelector('a[href="/pt#how"]')).not.toBeNull();
 
     const footer = document.querySelector(".landing-footer");
@@ -103,7 +118,7 @@ describe("published Brazilian Portuguese pages", () => {
     expect(footer?.querySelector('a[href="/pt/wechat-ai"]')?.textContent).toBe(
       "Assistente de IA no WeChat",
     );
-    expect(footer?.querySelector('a[href="/docs"]')?.textContent).toBe(
+    expect(footer?.querySelector('a[href="/en/docs"]')?.textContent).toBe(
       "Documentação e tutoriais",
     );
 
@@ -111,9 +126,9 @@ describe("published Brazilian Portuguese pages", () => {
     expect(document.querySelector(".landing-faq summary")?.textContent).toContain(
       "Preciso da minha própria API key?",
     );
-    expect(document.querySelectorAll(".landing-plan")).toHaveLength(4);
+    expect(document.querySelectorAll(".landing-pricing .plan")).toHaveLength(3);
     expect(
-      document.querySelector('.landing-plan-year a[href="/pt/pricing?interval=year#plan-year"]'),
+      document.querySelector('.landing-pricing .plan-plus a[href="/pt/pricing?interval=year#plan-year"]'),
     ).not.toBeNull();
     const hero = document.querySelector(".hero-connections img");
     expect(hero?.getAttribute("src")).toBe("/images/landing/ai-wechat-connections-en.webp");
@@ -133,8 +148,6 @@ describe("published Brazilian Portuguese pages", () => {
       ["Inglês", "/en", "en"],
       ["Japonês", "/ja", "ja-JP"],
       ["Coreano", "/ko", "ko-KR"],
-      ["Espanhol", "/es", "es"],
-      ["Português", "/pt", "pt-BR"],
     ]);
     await switcher.close();
   });
@@ -169,16 +182,16 @@ describe("published Brazilian Portuguese pages", () => {
   it("renders Portuguese pricing plans, FAQ, estimator and related links", () => {
     const document = parse("/pt/pricing");
     expect(document.querySelector("h1")?.textContent).toBe(
-      "Comece grátis e faça upgrade para o Plus quando precisar",
+      "Comece grátis e escolha Plus ou Pro",
     );
     expect(document.title).toBe(
-      "Preços: 100 credits grátis por dia, Plus ¥9.9/mês | Wechatai",
+      "Preços do Free, Plus e Pro · Chat e imagens com o Pro | Wechatai",
     );
 
     const planTitles = [...document.querySelectorAll(".plan h3")].map((node) => node.textContent);
-    expect(planTitles).toEqual(["Free", "Plus Mensal", "Plus Anual"]);
-    expect(document.querySelector(".plan-year .plan-price strong")?.textContent).toBe("¥88");
-    expect(document.querySelector(".plan-year .plan-price-unit")?.textContent).toBe("/ ano");
+    expect(planTitles).toEqual(["Free", "Plus", "Pro"]);
+    expect(document.querySelector(".plan-plus .plan-price strong")?.textContent).toBe("¥88");
+    expect(document.querySelector(".plan-plus .plan-price-unit")?.textContent).toBe("/ ano");
     expect(document.querySelectorAll(".pricing-faq details")).toHaveLength(8);
     expect(document.querySelector(".pricing-estimate summary")?.textContent).toContain(
       "Estimar meu uso diário",
@@ -189,7 +202,7 @@ describe("published Brazilian Portuguese pages", () => {
     expect(document.querySelector(".seopage-related h2")?.textContent).toBe(
       "Continue explorando",
     );
-    expect(document.querySelector('.seopage-related a[href="/wechat-muse"]')?.textContent).toContain(
+    expect(document.querySelector('.seopage-related a[href="/en/wechat-muse"]')?.textContent).toContain(
       "Assistente gerenciado Muse para WeChat",
     );
     expect(document.querySelector('.pricing-breadcrumb a[href="/pt"]')?.textContent).toBe("Início");
@@ -214,7 +227,7 @@ describe("published Brazilian Portuguese pages", () => {
       path: "/pt/wechat-bot",
       heading: "Como criar um bot para WeChat: escolha a rota certa primeiro",
       faq: 5,
-      related: "/wechat-ai-ban-risk",
+      related: "/en/wechat-ai-ban-risk",
       copyLabel: null,
     },
   ])(
@@ -242,7 +255,7 @@ describe("published Brazilian Portuguese pages", () => {
 
   it("keeps the DeepSeek language capability claim aligned with the Chinese source", () => {
     const doc = parse("/pt/wechat-ai");
-    const deepSeek = doc.querySelector('#models a[href="/docs/deepseek-in-wechat"]')?.closest("li");
+    const deepSeek = doc.querySelector('#models a[href="/en/docs/deepseek-in-wechat"]')?.closest("li");
     expect(deepSeek?.textContent).toMatch(/chinês/i);
     expect(deepSeek?.textContent).not.toMatch(/português/i);
   });

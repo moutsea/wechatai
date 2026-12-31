@@ -178,10 +178,11 @@ try {
     }
   } else if (mode === "compare") {
     const { reference, replica, grants } = await request("/compare");
-    assert.equal(grants.length, 2);
+    assert.equal(grants.length, 3);
+    assert.equal(grants[0].id, "free:total");
     for (const grant of grants) {
       assert.equal(grant.amount, 500000);
-      assert.equal(grant.remaining, grant.amount);
+      assert.equal(grant.remaining, grant.id === "free:total" ? 482000 : grant.amount);
       assert.equal(grant.expires, Number.MAX_SAFE_INTEGER);
     }
     await writeFile(join(directory, "reference-grants.json"), JSON.stringify(grants), {
@@ -254,6 +255,8 @@ try {
     assert.equal(reference.stats.failedRequests, 1);
     assert.equal(reference.stats.pluginUsage[0].pluginId, "example/plugin");
     assert.equal(reference.stats.purchasedCredits, 42);
+    assert.ok(reference.stats.proUntil > reference.stats.sampledAt + 330 * 86400000);
+    assert.ok(reference.stats.planUntil > reference.stats.proUntil);
     // Only the sampling instant differs between these sequential RPCs.
     assert.ok(Math.abs(reference.stats.sampledAt - replica.stats.sampledAt) < 30000);
     delete reference.stats.sampledAt;

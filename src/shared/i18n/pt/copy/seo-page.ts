@@ -16,11 +16,9 @@ export const seoPageLabels = {
   ctaTitle: "Confira os requisitos e configure seu WeChat AI",
   ctaBody:
     "Comece pela entrada do ClawBot no WeChat e depois configure um modelo, um agente ou notificações. O uso do modelo é cobrado à parte.",
-  ctaAction: "Comece grátis",
   updated: "Atualizado em",
   checkRequirements: "Confira os requisitos de acesso antes de se cadastrar",
   estimateCosts: "Estime os custos da plataforma e do modelo",
-  startFree: "Comece grátis",
   estimateFirst: "Estime o custo de uso primeiro",
   setupGuide: "Leia o guia de configuração",
 } as const;

@@ -4,6 +4,41 @@
 /guide/ /docs/getting-started 301
 /guide.html /docs/getting-started 301
 
+# Merge duplicate WeChat AI intent pages into the single canonical page.
+/wechat-ai-assistant-recommendations /wechat-ai 301
+/wechat-ai-assistant-recommendations/ /wechat-ai 301
+/wechat-ai-assistant-recommendations.html /wechat-ai 301
+/wechat-ai-how-to /wechat-ai 301
+/wechat-ai-how-to/ /wechat-ai 301
+/wechat-ai-how-to.html /wechat-ai 301
+/wechat-ai-image /wechat-ai 301
+/wechat-ai-image/ /wechat-ai 301
+/wechat-ai-image.html /wechat-ai 301
+/wechat-ai-options /wechat-ai 301
+/wechat-ai-options/ /wechat-ai 301
+/wechat-ai-options.html /wechat-ai 301
+/wechat-ai-partner /wechat-ai 301
+/wechat-ai-partner/ /wechat-ai 301
+/wechat-ai-partner.html /wechat-ai 301
+/wechat-ai-privacy /wechat-ai 301
+/wechat-ai-privacy/ /wechat-ai 301
+/wechat-ai-privacy.html /wechat-ai 301
+/wechat-ai-without-subscription /wechat-ai 301
+/wechat-ai-without-subscription/ /wechat-ai 301
+/wechat-ai-without-subscription.html /wechat-ai 301
+/en/wechat-ai-image /en/wechat-ai 301
+/en/wechat-ai-image/ /en/wechat-ai 301
+/en/wechat-ai-image.html /en/wechat-ai 301
+/en/wechat-ai-options /en/wechat-ai 301
+/en/wechat-ai-options/ /en/wechat-ai 301
+/en/wechat-ai-options.html /en/wechat-ai 301
+/en/wechat-ai-partner /en/wechat-ai 301
+/en/wechat-ai-partner/ /en/wechat-ai 301
+/en/wechat-ai-partner.html /en/wechat-ai 301
+/en/wechat-ai-privacy /en/wechat-ai 301
+/en/wechat-ai-privacy/ /en/wechat-ai 301
+/en/wechat-ai-privacy.html /en/wechat-ai 301
+
 # Serve each registered Korean shell before the workspace fallback.
 /ko/app/channels /ko/app/channels 200
 /ko/app/assistants /ko/app/assistants 200

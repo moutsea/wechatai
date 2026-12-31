@@ -7,6 +7,7 @@ import { drizzle } from "drizzle-orm/d1";
 import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
 import { secret, trustedAppOrigins } from "./config";
 import { registrationReferrer } from "./referrals";
+import { initializeAccountCredits } from "./account-route";
 import { authEmailSender } from "./auth-email";
 import { PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH } from "../shared/auth";
 import { authReturnPath } from "../shared/auth";
@@ -205,7 +206,8 @@ export function createAuth(env: Env, context?: Pick<ExecutionContext, "waitUntil
           before: async (user, context) => ({
             data: { ...user, referrerId: await registrationReferrer(env, context?.headers) },
           }),
-          after: async (_user, context) => {
+          after: async (user, context) => {
+            await initializeAccountCredits(env, user.id);
             // 仅真实的新账户触发；重复邮箱注册、登录、账号关联均不记为注册。
             // 不保存账户 ID，OAuth 会话号使用框架校验过的 state 传递。
             try {

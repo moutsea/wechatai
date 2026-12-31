@@ -27,7 +27,7 @@ type Config struct {
 	CallbackKeyVersion                                  string
 	CallbackKeys                                        map[string]string
 	MaxOpenAccounts                                     int
-	FreeDailyUnits                                      int64
+	FreeTotalUnits                                      int64
 	PlusDailyUnits                                      int64
 }
 
@@ -74,7 +74,7 @@ func (c Config) DeploymentSettings() (DeploymentSettings, error) {
 }
 
 func Load() (Config, error) {
-	c := Config{PublicSiteURL: os.Getenv("PUBLIC_SITE_URL"), AppURL: os.Getenv("APP_URL"), Listen: os.Getenv("WECHATAI_LISTEN"), DataDir: DataDirectory(), MaxOpenAccounts: 32, FreeDailyUnits: 100000, PlusDailyUnits: 1000000}
+	c := Config{PublicSiteURL: os.Getenv("PUBLIC_SITE_URL"), AppURL: os.Getenv("APP_URL"), Listen: os.Getenv("WECHATAI_LISTEN"), DataDir: DataDirectory(), MaxOpenAccounts: 32, FreeTotalUnits: 500000, PlusDailyUnits: 1000000}
 	if c.Listen == "" {
 		c.Listen = "127.0.0.1:8088"
 	}
@@ -134,7 +134,7 @@ func Load() (Config, error) {
 	for _, entry := range []struct {
 		name   string
 		target *int64
-	}{{"FREE_DAILY_CREDITS", &c.FreeDailyUnits}, {"PLUS_DAILY_CREDITS", &c.PlusDailyUnits}} {
+	}{{"FREE_TOTAL_CREDITS", &c.FreeTotalUnits}, {"PLUS_DAILY_CREDITS", &c.PlusDailyUnits}} {
 		if value := os.Getenv(entry.name); value != "" {
 			n, err := strconv.ParseFloat(value, 64)
 			if err != nil || math.IsNaN(n) || math.IsInf(n, 0) || n < 0 || n > 9007199254740 {

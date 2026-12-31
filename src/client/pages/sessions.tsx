@@ -85,7 +85,7 @@ export function Sessions() {
   const load = useCallback(async () => {
     const signal = pageController.current?.signal;
     if (!signal || signal.aborted) return;
-    if (data?.plan !== "plus") {
+    if (!data || data.plan === "free") {
       setLoading(false);
       return;
     }
@@ -108,7 +108,7 @@ export function Sessions() {
     scrollIntent.current = null;
     setMessageError("");
     setMessages([]);
-    if (!selected || data?.plan !== "plus") {
+    if (!selected || !data || data.plan === "free") {
       return;
     }
     const controller = new AbortController();
@@ -283,7 +283,7 @@ export function Sessions() {
       if (!signal.aborted) setBusy(false);
     }
   };
-  if (data.plan !== "plus")
+  if (data.plan === "free")
     return (
       <div className="page-enter">
         <PageHead

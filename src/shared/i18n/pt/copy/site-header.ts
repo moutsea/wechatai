@@ -10,7 +10,6 @@ export const headerCopy = {
   topNav: "Navegação principal",
   account: "Conta",
   login: "Entrar",
-  start: "Comece grátis",
   workspace: "Abrir o painel",
   workspaceFallback: "Abrir o painel",
   openMenu: "Abrir menu",

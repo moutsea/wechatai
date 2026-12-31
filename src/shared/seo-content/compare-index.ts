@@ -54,7 +54,7 @@ export const compareIndexPage: SeoPage = {
     },
   ],
   related: [
-    { label: "微信 AI 的几种接入方案对比", href: "/wechat-ai-options" },
+    { label: "微信 AI 的几种接入方案对比", href: "/wechat-ai#options" },
     { label: "微信用 AI 会不会封号", href: "/wechat-ai-ban-risk" },
   ],
   updatedAt: "2026-11-20",

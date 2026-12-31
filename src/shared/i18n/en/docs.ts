@@ -9,6 +9,7 @@ import type { Locale, TranslationPage } from "../index";
  * body, navigation and structured data cannot drift from the published paths.
  */
 const UPDATED_AT = "2026-11-20";
+const GETTING_STARTED_UPDATED_AT = "2026-12-16";
 const BRAND = "Wechatai";
 
 export const EN_DOCS_INDEX_UPDATED_AT = "2026-12-06";
@@ -33,7 +34,7 @@ export interface EnglishDocArticle extends Omit<DocArticle, "slug"> {
 const articles: readonly Omit<EnglishDocArticle, "path">[] = [
   {
     slug: "getting-started",
-    updatedAt: UPDATED_AT,
+    updatedAt: GETTING_STARTED_UPDATED_AT,
     seoTitle: "WeChat AI guide: configure a model and connect by QR code",
     title: "Getting started",
     description:

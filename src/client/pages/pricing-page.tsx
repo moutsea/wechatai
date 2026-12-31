@@ -10,6 +10,7 @@ import { SiteFooter } from "../site-footer";
 import { localizedPublicHref, useLocale } from "../locale";
 import { PricingPlans } from "./pricing-plans";
 import { SeoRelated } from "./seo-related";
+import { PublicAccountCounts } from "../public-account-counts";
 
 const pageCopyZh = {
   skip: "跳到正文",
@@ -50,7 +51,15 @@ export function PricingPage({ page, children }: { page: SeoPage; children?: Reac
           <p className="eyebrow">{content.eyebrow}</p>
           <h1>{content.h1}</h1>
           <p className="seopage-answer pricing-intro">{content.answer}</p>
+          {content.introPoints?.length ? (
+            <ul className="pricing-intro-points">
+              {content.introPoints.map((point) => (
+                <li key={point}>{point}</li>
+              ))}
+            </ul>
+          ) : null}
         </header>
+        <PublicAccountCounts />
         <PricingPlans />
         <section className="pricing-faq" id="faq" aria-labelledby="pricing-faq-title">
           <h2 id="pricing-faq-title">{copy.faqTitle}</h2>
@@ -79,8 +88,8 @@ export function PricingPage({ page, children }: { page: SeoPage; children?: Reac
             <CostEstimator />
           </details>
           <p className="pricing-help">
-            <Link to="/contact">{copy.help}</Link>
-            <Link to="/terms">{copy.terms}</Link>
+            <Link to={localizedPublicHref(locale, "/contact")}>{copy.help}</Link>
+            <Link to={localizedPublicHref(locale, "/terms")}>{copy.terms}</Link>
           </p>
         </section>
         <SeoRelated links={content.related} />

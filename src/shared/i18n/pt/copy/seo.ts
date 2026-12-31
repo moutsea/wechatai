@@ -1,9 +1,10 @@
+import { PLAN_CREDIT_DEFAULTS } from "../../../credits";
 export const seoCopy = {
   organizationDescription:
     "Serviço mantido de forma independente que conecta modelos de IA e agentes a conversas individuais do WeChat ClawBot. Sem vínculo oficial com a Tencent ou o WeChat.",
   freeOfferDescription: (connections: number, plugins: number) =>
-    `Inclui credits diários, ${connections} conexão do WeChat e ${plugins} configuração de plugin.`,
-  serviceName: "Wechatai Free e Plus",
+    `Inclui ${PLAN_CREDIT_DEFAULTS.free} créditos no total, ${connections} conexão do WeChat e ${plugins} configuração de plugin.`,
+  serviceName: "Wechatai Free, Plus e Pro",
   serviceType: "Serviço de integração de IA ao WeChat",
   featureList: [
     "Use sua própria API key e endpoint de modelo",

@@ -1,3 +1,4 @@
+import { WorkerEntrypoint } from "cloudflare:workers";
 import { routePath } from "hono/route";
 import {
   emailLinkPage,
@@ -32,6 +33,7 @@ import {
 } from "./cloud-agent-callback";
 import { parseNotificationToken, notificationTokenHash } from "./notification-token";
 import {
+  initializeAccountCredits,
   accountForGrok,
   accountForNotification,
   accountForUser,
@@ -74,6 +76,7 @@ import {
   isAdmin,
   adminAccessUntil,
   adminOverview,
+  publicAccountCounts,
   adminUsers,
   syncAdminStats,
   adminMembership,
@@ -86,7 +89,12 @@ import { admitSessionLookup, entryLimited } from "./public-admission";
 import { availableAuthProviders, createAuth } from "./auth";
 import { reserveAuthEmail } from "./auth-email";
 import { authEmailConfig, checkAuthEmailChallenge } from "./auth-email-challenge";
-import { authEmailActions, authErrorMessage } from "../shared/auth";
+import {
+  authEmailActions,
+  authErrorMessage,
+  WORKSPACE_ACCOUNT_CHANGED,
+  WORKSPACE_USER_HEADER,
+} from "../shared/auth";
 import { z } from "zod";
 import { AppError, trustedAppOrigins } from "./config";
 import { catalog, checkout, checkoutStatus, subscriptionInfo, portal, webhook } from "./billing";
@@ -267,6 +275,21 @@ app.post("/api/internal/executor/:accountId/:action", async (c) => {
   });
 });
 app.get("/api/health", (c) => c.json({ ok: true, service: "wechatai" }));
+app.all("/api/public/account-counts", async (c) => {
+  c.header("Cache-Control", "no-store");
+  if (c.req.method !== "GET") {
+    c.header("Allow", "GET");
+    return c.json({ error: "method_not_allowed" }, 405);
+  }
+  const ip = c.req.header("cf-connecting-ip") || "unknown";
+  try {
+    if (!(await c.env.API_LIMIT.limit({ key: `public-account-counts:${ip}` })).success)
+      return entryLimited();
+    return c.json(await publicAccountCounts(c.env));
+  } catch {
+    return c.json({ error: "unavailable" }, 503);
+  }
+});
 /** 公开 PV 上报的格式、来源和限流校验。 */
 async function analyticsPrecheck(c: import("hono").Context<App>): Promise<Response | null> {
   c.header("Cache-Control", "no-store");
@@ -625,6 +648,9 @@ app.use("/api/*", async (c, next) => {
   if (!(await admitSessionLookup(c.env, c.req.raw)).success) return entryLimited();
   const result = await createAuth(c.env).api.getSession({ headers: c.req.raw.headers });
   if (!result) return c.json({ error: "unauthorized", message: "请先登录" }, 401);
+  const workspaceUser = c.req.header(WORKSPACE_USER_HEADER);
+  if (workspaceUser !== undefined && workspaceUser !== result.user.id)
+    return c.json({ error: WORKSPACE_ACCOUNT_CHANGED, message: "工作台账号已切换，请重试。" }, 409);
   c.set("user", result.user);
   if (!(await c.env.API_LIMIT.limit({ key: result.user.id })).success)
     return c.json({ error: "rate_limited", message: "操作过于频繁，请稍后再试" }, 429);
@@ -902,6 +928,7 @@ app.get("/api/assets/:id", async (c) =>
   (await accountForUser(c.env, c.var.user.id)).imageAsset(c.req.param("id")),
 );
 app.get("/api/dashboard", invoke("snapshot"));
+app.post("/api/dashboard/first-reply-notice", invoke("onboarding.claimFirstReply"));
 app.post("/api/dashboard/topup-reminder", invoke("credits.claimReminder"));
 app.post("/api/onboarding/dismiss", invoke("onboarding.dismiss"));
 app.get("/api/plugins", invoke("plugin.list"));
@@ -1193,6 +1220,21 @@ app.onError((error, c) => {
   );
   return c.json({ error: "internal_error", message: "服务暂时不可用，请稍后重试" }, 500);
 });
+// Operator-only named service binding. Backfill the D1 registration roster, including dormant users.
+export class FreeCreditBackfill extends WorkerEntrypoint<Env> {
+  async fetch(request: Request) {
+    if (request.method !== "POST") return new Response(null, { status: 405 });
+    const after = await request.text();
+    const { results } = await this.env.DB.prepare(
+      'SELECT id FROM "user" WHERE id > ? ORDER BY id LIMIT 20',
+    )
+      .bind(after)
+      .all<{ id: string }>();
+    for (const { id } of results) await initializeAccountCredits(this.env, id);
+    return Response.json({ count: results.length, cursor: results.at(-1)?.id ?? null });
+  }
+}
+
 export default {
   fetch: app.fetch,
   async scheduled(_controller, env, ctx) {

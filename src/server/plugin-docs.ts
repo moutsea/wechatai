@@ -34,7 +34,8 @@ import {
   protocolLinks,
   protocolMarkdown,
 } from "../shared/plugin-docs";
-import { llmsFullText, llmsText } from "../shared/llms-docs";
+import { AGENTS_PATH, AGENT_SKILL_PATH } from "../shared/agent-doc-paths";
+import { agentSkillMarkdown, llmsFullText, llmsText } from "../shared/llms-docs";
 
 const definitions = {
   Manifest: pluginManifestSchema,
@@ -226,6 +227,8 @@ for (const [path, content, contentType] of [
   ["/developers/notifications.md", notificationGuide, "text/markdown; charset=utf-8"],
   ["/llms.txt", llmsText, "text/plain; charset=utf-8"],
   [LLMS_FULL_PATH, llmsFullText, "text/plain; charset=utf-8"],
+  [AGENTS_PATH, llmsText, "text/markdown; charset=utf-8"],
+  [AGENT_SKILL_PATH, agentSkillMarkdown, "text/markdown; charset=utf-8"],
 ] as const) {
   publicPluginDocs.use(path, publicCors);
   publicPluginDocs.use(path, etag());

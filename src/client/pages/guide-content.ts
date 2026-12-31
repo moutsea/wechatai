@@ -19,7 +19,9 @@ export const GUIDE_CONTENT: Record<(typeof DOC_GUIDES)[number]["slug"], DocConte
         id: "setup",
         title: "一、启用小薇，交代第一件事",
         illustration: "plugin-cloud",
-        body: `第一次使用？可以先跟着[小薇实操教程](/docs/wechat-ai-assistant)完成一次 Markdown 转 Word，再回到本页查询配额和任务规则。
+        body: `想先了解小薇能做什么、需要哪些条件，可以打开[小薇落地页](/xiaowei)。
+
+第一次使用？可以先跟着[小薇实操教程](/docs/wechat-ai-assistant)完成一次 Markdown 转 Word，再回到本页查询配额和任务规则。
 
 先完成[模型配置](/docs/channels-models)和[连接微信](/docs/wechat-connection)。模型需要支持工具调用；购买会员前，请先确认微信里能找到 ClawBot 入口。
 
@@ -106,15 +108,15 @@ Plus 到期或新任务暂停后，仍可查看保留的任务和请求停止。
 
 网页负责配置，微信负责日常使用，无需在电脑上安装或一直运行微伴。
 
-**开始前：** 先确认手机微信里有「我 → 设置 → 插件 → 微信 ClawBot」入口。找不到该入口时，请更新微信至最新版本。普通模型聊天还需要服务商提供的 API Key（不是聊天网站的登录密码）。
+**开始前：** 先确认手机微信里有「我 → 设置 → 插件 → 微信 ClawBot」入口。找不到该入口时，请更新微信至最新版本。Pro 内置聊天和生图，无需 API Key。使用自备模型时才需要向服务商申请 API Key。
 
-模型 API 费用由服务商收取，与微伴的 credits 分开计算。[了解费用](/docs/credits)。`,
+自备模型 API 费用由服务商收取，与微伴的 credits 分开计算。[了解费用](/docs/credits)。`,
       },
       {
         id: "prepare",
         title: "二、配置模型",
         illustration: "channel-setup",
-        body: `微伴不提供大模型服务。使用模型聊天前，需要接入模型供应商，使用该供应商提供的 **API Key**。
+        body: `[开通 Pro](/app/billing#plan-pro) 后可以直接跳到[连接微信](/docs/getting-started#start)。自备模型用户请先接入模型供应商，使用该供应商提供的 **API Key**。
 
 支持 DeepSeek、硅基流动、OpenAI、Anthropic 等服务商，也支持兼容 OpenAI、Anthropic 协议的第三方渠道。[查看支持的模型服务商与接入方式](/docs/model-providers)。
 
@@ -130,7 +132,7 @@ Plus 到期或新任务暂停后，仍可查看保留的任务和请求停止。
 2. 在手机微信进入 **我 → 设置 → 插件 → 微信 ClawBot「详情」→ 连接新的 OpenClaw**，扫描微伴的二维码并确认。部分版本显示为「扫一扫」，无需安装 OpenClaw。`,
         afterIllustration: `3. 微伴显示「已连接」后，普通聊天选好当前渠道与模型；使用已有 Agent 时，先完成下一节的插件配置。随后在对应的微信会话发一句「你好」，收到回答就能继续聊了。
 
-**用手机看本站？** 请用电脑或另一台设备显示二维码，再用手机微信扫码。找不到入口或连接失败时，查看[连接微信教程](/docs/wechat-connection#connect)。`,
+**用手机看本站？** 请用电脑或另一台设备显示二维码，再用手机微信扫码。找不到入口或连接失败时，查看[连接微信教程](/docs/wechat-connection#connect)；绑定后发消息仍没有回复时，按 [ClawBot 入口、绑定与不回复排查](/wechat-clawbot#no-reply)逐项核对，不必先重新绑定。`,
       },
       {
         id: "next",
@@ -143,13 +145,14 @@ Plus 到期或新任务暂停后，仍可查看保留的任务和请求停止。
 3. 在微信发送 \`/use 快捷名\` 选用它。例如快捷名设为「画图」，发送 \`/use 画图\`，再描述想画的内容。`,
         afterIllustration: `**只想用一次？** 发送 \`@画图 画一只在窗边晒太阳的猫\`；发送 \`/exit\` 可回到普通模型聊天。快捷名以你保存的配置为准，网页启用插件不会自动切换微信当前会话。
 
-按需了解：[AI 生图（需生图模型）](/docs/image-generation) · [角色扮演](/docs/roleplay) · [小薇：处理文件与任务（仅 Plus）](/docs/cloud-agent)。已有 Agent 的连接方法见 [Muse](/developers/muse)、[Hermes](/developers/hermes)、[OpenClaw](/developers/openclaw)。`,
+按需了解：[AI 生图（需生图模型）](/docs/image-generation) · [角色扮演](/docs/roleplay) · [小薇：处理文件与任务（仅 Plus）](/docs/cloud-agent)。已有 Agent 的连接方法见 [Muse](/developers/muse)、[Hermes](/developers/hermes)、[OpenClaw](/developers/openclaw)。
+
+**按问题继续：** 把 [DeepSeek API Key 接进微信](/docs/deepseek-in-wechat) · [微信用 AI 会不会封号](/wechat-ai-ban-risk) · [微信 AI 接入指南](/wechat-ai)。`,
       },
     ],
   },
   "model-providers": {
-    intro:
-      "微伴负责把 AI 接入微信，不提供大模型服务。使用模型聊天时，需要接入你选择的模型供应商；模型 API 费用由该供应商收取。",
+    intro: "Pro 内置模型无需配置。本页介绍如何接入自备模型，其 API 费用由你选择的服务商收取。",
     sections: [
       {
         id: "providers",
@@ -194,7 +197,7 @@ Plus 到期或新任务暂停后，仍可查看保留的任务和请求停止。
         id: "configure",
         title: "一、添加模型渠道",
         illustration: "channel-form",
-        body: `渠道就是模型服务商的连接配置。微伴不提供大模型服务，需要使用服务商提供的 **API Key**，不是聊天网站的登录密码。
+        body: `渠道就是模型服务商的连接配置。Pro 内置服务无需添加渠道。接入自备模型时需要使用服务商提供的 **API Key**，不是聊天网站的登录密码。
 
 1. 打开[渠道与模型](/app/channels)，点击「添加渠道」，选择服务商。
 2. 填入 API Key，点击「保存并获取模型」。预设渠道的地址与协议会自动填写。
@@ -525,12 +528,14 @@ Free 用户仍可在微信中使用会话命令，账号设置也支持清理平
   },
   credits: {
     intro:
-      "credits 是微伴的平台使用额度，与模型服务商的 API 余额分开计算。免费版可以开始聊天，Plus 提供更多每日额度、微信连接和进阶功能；模型、搜索或生图 API 的费用由对应服务商另计。",
+      "credits 是微伴的平台使用额度，与模型服务商的 API 余额分开计算。Pro 内置聊天和生图，无需另付 API 费用。自备模型、搜索或生图 API 的费用由对应服务商另计。",
     sections: [
       {
         id: "plans",
-        title: "一、免费版与 Plus，怎么选？",
-        body: `先用免费版配置模型、连接微信。需要处理附件、使用小薇或连接多个微信时，再选择 Plus。`,
+        title: "一、免费版、Plus 和 Pro，怎么选？",
+        body: `不想配置 API Key，可以选择 **Pro（月付 ¥99，年付 ¥888）**，扫码即可使用 DeepSeek Flash 与前沿顶级生图模型。每月按开通日发放 50,000 credits，替代每日赠额，当期未用完不结转。升级立即生效，剩余 Plus 时长在 Pro 到期后接续。购买额度与邀请奖励保留，单买加油包不会开通 Pro。
+
+自备模型可先用免费版配置模型、连接微信。需要处理附件、使用小薇或连接多个微信时，再选择 Plus。`,
         illustration: "membership-plans",
         afterIllustration: `Plus 月付和年付权益相同，**都不包含模型 API 费用**。小薇使用你配置的模型，执行次数与当前可用状态见[小薇说明](/docs/cloud-agent#limits)。
 
@@ -538,7 +543,7 @@ Free 用户仍可在微信中使用会话命令，账号设置也支持清理平
         details: [
           {
             title: "每日赠送什么时候刷新？升级当天怎么算？",
-            body: `每日额度在**北京时间零点**刷新，当天未用完的赠送额度不累计。升级当天按 Plus 的每日上限补足，不会再叠加一整份。
+            body: `Free 注册时一次获赠 500 credits，余额跨天保留。Plus 每日额度在**北京时间零点**刷新，当天未用完的赠送额度不累计。升级当天可领取 Plus 日赠，Free 的剩余额度继续保留。当天已领过的日赠计入当日上限。
 
 有多笔额度时，优先使用最早到期的部分，所以每日赠送通常先于永久充值和邀请奖励消耗。`,
           },
@@ -553,7 +558,13 @@ Plus 到期后恢复免费版。配置和记录保留，超出免费版名额的
       {
         id: "metering",
         title: "二、一次使用扣多少 credits？",
-        body: `**文字按输入和回复长度计费**，向上取整到 0.001 credit：
+        body: `**Pro 内置聊天**按服务商返回的实际用量计算。每轮合计后向上取整到 0.001 credit。
+
+\`credits =（未命中缓存输入 + 缓存命中输入 × 0.02 + 输出 × 4）÷ 250\`
+
+例如 3,000 个未命中输入和 500 个输出消耗 20 credits。发送「@画图 一幅山水画」使用内置生图，每张 200 credits，已含提示词。快捷名如有冲突以微信连接页为准。内置服务会先预留额度，失败释放，成功按实际用量结算。
+
+**自备模型的文字按输入和回复长度计费**，向上取整到 0.001 credit：
 
 \`credits =（输入 tokens + 输出 tokens × ${OUTPUT_TOKEN_WEIGHT}）÷ ${TOKENS_PER_CREDIT.toLocaleString("en-US")}\`
 
@@ -570,11 +581,11 @@ Token 是模型处理文字的计量单位，不等同于汉字数。输入还�
 
 小薇按输入与最终回复文字计费，返回图片每张另计 ${IMAGE_CREDITS} credits，非图片文件不额外计费。失败、需要澄清或已确认取消的任务不收成功结果的费用；任务受理后的失败仍计入执行次数。请求停止时，如果任务先完成，仍会结算有效结果。详见[小薇计费与任务规则](/docs/cloud-agent#limits)。
 
-微伴的自动摘要和内部重试不额外扣平台 credits。**平台失败未扣费，不代表上游免费**：模型、搜索或生图服务商可能已产生 API 费用。`,
+自备模型的自动摘要和内部重试不额外扣平台 credits。Pro 内置聊天会将摘要和工具调用产生的实际模型用量计入本轮。**平台失败未扣费，不代表上游免费**：模型、搜索或生图服务商可能已产生 API 费用。`,
           },
           {
             title: "为什么与模型服务商显示的 tokens 不一样？",
-            body: `微伴使用自己的文本计量方式（cl100k_base），不直接采用服务商返回的用量。不同模型的分词方式可能不同，微伴的 credits 与服务商账单应分别查看。`,
+            body: `使用自备模型时，微伴使用自己的文本计量方式（cl100k_base），不直接采用服务商返回的用量。不同模型的分词方式可能不同，微伴的 credits 与服务商账单应分别查看。`,
           },
         ],
       },
@@ -583,11 +594,11 @@ Token 是模型处理文字的计量单位，不等同于汉字数。输入还�
         title: "三、查看余额，补充额度",
         body: `在微信发送 \`/wx balance\` 查看余额，或打开[额度明细](/app/credits)查看消耗记录。
 
-额度不够时，可以等待次日赠送、[购买 credits](/app/billing)，或邀请好友。**充值 credits 长期有效，但不会升级为 Plus。**
+额度不够时，可以开通 Plus、[购买 credits](/app/billing)，或邀请好友。**充值 credits 长期有效，但不会升级为 Plus。**
 
-**为什么会出现负余额？** 请求开始时不预扣，余额大于 0 就能发起，成功后按实际消耗结算，因此可能变成负数。余额小于或等于 0 时，新付费请求会暂停。
+**为什么会出现负余额？** 自备模型请求开始时不预扣，余额大于 0 就能发起，成功后按实际消耗结算，因此可能变成负数。余额小于或等于 0 时，新付费请求会暂停。
 
-次日赠送、充值或邀请奖励会先抵扣欠额，**不会直接清零欠额**；补足后余额仍小于或等于 0 的，请求继续暂停。`,
+套餐赠额、充值或邀请奖励会先抵扣欠额，**不会直接清零欠额**；补足后余额仍小于或等于 0 的，请求继续暂停。`,
         details: [
           {
             title: "credits 充值包有哪些？",
@@ -698,11 +709,11 @@ DeepSeek 搜索模型 ID 留空时默认使用 \`deepseek-flash\`；自定义 ID
   },
   "image-generation": {
     intro:
-      "微伴的 AI 生图插件把你自己的生图 API 接入微信：写一句画面描述，就能接收生成的图片。Free 可将 AI 生图选为自己的 1 个插件，Plus 不限插件数量；每次生成一张，描述文字按输入另计，平台原图保留 30 天。",
+      "Pro 可直接在微信发送「@画图 一幅山水画」，调用前沿顶级生图模型。每张 200 credits，包含提示词，快捷名以微信连接页为准。也可以配置自备生图 API。每次生成一张，原图保留 30 天。",
     sections: [
       {
         id: "configure",
-        title: "一、配置生图服务",
+        title: "一、配置自备生图服务（Pro 内置生图可跳过）",
         body: `1. 在[渠道与模型](/app/channels)添加服务商的地址和 API Key，再添加类型为「生图」的模型。服务商需要支持 \`/v1/images/generations\` 接口；普通文本模型不能直接用于生图。[查看添加模型步骤](/docs/channels-models#import)。
 2. 打开[插件页](/app/plugins)，找到「AI 生图」，点击「配置插件」，在「生图模型」中选择刚添加的模型。插件沿用该渠道已保存的地址和密钥，不需要再填一次。
 3. 设置微信快捷名（默认「画图」），按需要开启或修改提交后的「等待提示」，保存并启用；还没连接微信时，先完成[扫码连接](/docs/wechat-connection)。
@@ -739,11 +750,11 @@ DeepSeek 搜索模型 ID 留空时默认使用 \`deepseek-flash\`；自定义 ID
       {
         id: "results",
         title: "三、保存图片与计费",
-        body: `成功后图片直接发到微信，请及时保存。Plus 会员也可在[会话记录](/app/sessions)查看；平台原图保留 30 天，过期后无法再下载。
+        body: `成功后图片直接发到微信，请及时保存。Plus 和 Pro 会员也可在[会话记录](/app/sessions)查看；平台原图保留 30 天，过期后无法再下载。
 
-每张 **${IMAGE_CREDITS} credits**，描述文字按输入另计，生图 API 费用由服务商收取。失败时微伴不扣本次 credits，上游已发生的费用以服务商账单为准；模型输入和单次 credits 上限仍生效。[了解计费](/docs/credits#metering)。
+Pro 内置生图每张 200 credits，包含提示词。自备生图每张 **${IMAGE_CREDITS} credits**，描述文字按输入另计，生图 API 费用由服务商收取。失败时微伴不扣本次 credits，上游已发生的费用以服务商账单为准；模型输入和单次 credits 上限仍生效。[了解计费](/docs/credits#metering)。
 
-收到图片后可在微信里直接保存或转发；没有及时保存时，Plus 会员还能到会话记录下载。平台原图 30 天后过期，任务失败或超时不会生成可下载文件，重试会按新请求重新计费。`,
+收到图片后可在微信里直接保存或转发；没有及时保存时，Plus 和 Pro 会员还能到会话记录下载。平台原图 30 天后过期，任务失败或超时不会生成可下载文件，重试会按新请求重新计费。`,
       },
       {
         id: "troubleshoot",
@@ -752,7 +763,7 @@ DeepSeek 搜索模型 ID 留空时默认使用 \`deepseek-flash\`；自定义 ID
 
 - **鉴权失败或没有权限**：检查 API Key 是否有效、是否允许该生图模型；必要时在服务商后台重新生成 Key。
 - **接口或模型不存在**：确认服务商支持 \`/v1/images/generations\`，模型 ID 与服务商后台一致；聊天模型不能替代生图模型。
-- **微伴 credits 余额不足**：等待每日额度刷新，或到[账单](/app/billing)补充微伴额度。
+- **微伴 credits 余额不足**：开通 Plus，或到[账单](/app/billing)补充微伴额度。
 - **单次 credits 上限不足**：每轮至少需要 ${IMAGE_CREDITS} credits 加描述文字的输入费用，请在[模型设置](/docs/channels-models#limits)提高该生图模型的单次上限。
 - **上游生图服务余额或额度不足**：检查服务商账户的余额和计费状态；这与微伴 credits 分开计算。
 - **请求过于频繁**：等待一段时间再试，避免连续重复提交。

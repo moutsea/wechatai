@@ -27,6 +27,7 @@ jobs:
       - run: pnpm exec playwright install --with-deps --only-shell chromium
       - run: pnpm test:browser
       - run: pnpm test:openclaw
+      - run: pnpm test:muse
       - run: pnpm test:receiver
       - run: pnpm test:executor
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6

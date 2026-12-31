@@ -69,11 +69,11 @@ describe("Japanese workspace", () => {
     for (const path of [
       "/app/billing?offer=plus#plans",
       "/app/tasks/task-1?query=a%23b#part#second",
-      "/app/missing",
     ]) {
       expect(localizedHref("ja", path)).toBe(`/ja${path}`);
       expect(localizedHref("ja", `/ja${path}`)).toBe(`/ja${path}`);
     }
+    expect(localizedHref("ja", "/app/missing")).toBe("/app/missing");
     expect(localizedHref("ja", "/docs/credits#metering")).toBe("/docs/credits#metering");
     expect(localizedHref("en", "/app/tasks/task-1")).toBe("/en/app/tasks/task-1");
   });
@@ -134,9 +134,9 @@ describe("Japanese workspace", () => {
   });
 
   it("preserves quantities, currency units and custom ledger notes", () => {
-    expect(ledgerNote("ja", "实际消耗 0.548 credits")).toBe("実際の使用量 0.548 credits");
+    expect(ledgerNote("ja", "实际消耗 0.548 credits")).toBe("実際の使用量 0.548 クレジット");
     expect(ledgerNote("ja", "每日赠送；抵扣欠额 2.340 credits")).toBe(
-      "毎日の無料付与。不足分2.340クレジットに充当",
+      "毎日付与 · 未払い分に 2.340 クレジット充当",
     );
     expect(ledgerNote("ja", "管理员自定义中文说明")).toBe("管理员自定义中文说明");
     expect(ledgerNote("ja", "通知")).toBe("通知");

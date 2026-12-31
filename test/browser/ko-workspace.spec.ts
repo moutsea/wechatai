@@ -361,9 +361,48 @@ test("opens the credit pack selector from the mobile dashboard reminder", async 
   const snapshot = await fixture(page);
   snapshot.wallet.daily = 0;
   await page.route("**/api/dashboard/topup-reminder", (route) => route.fulfill({ json: { show: true } }));
+  const catalog = Promise.withResolvers<void>();
+  await page.route("**/api/billing/catalog", async (route) => {
+    await catalog.promise;
+    return route.fulfill({
+      json: {
+        mode: "live",
+        offers: BILLING_OFFERS.map((offer) => ({
+          ...offer,
+          currency: "cny",
+          price: offer.amount / 100,
+          enabled: offer.id === "credits_5000",
+        })),
+      },
+    });
+  });
+  const creditPacks = page.locator("#credit-packs");
   await page.goto(origin + "/ko/app");
-  await page.locator(".usage-panel a").click();
-  await expect(page.locator("#credit-packs")).toBeInViewport();
+  try {
+    await page.locator(".usage-panel a").click();
+    await expect(creditPacks).toBeInViewport();
+    await expect(page.getByRole("button", { name: "구매 옵션을 불러오는 중…" })).toHaveCount(3);
+    await expect(creditPacks.getByRole("button")).toBeDisabled();
+  } finally {
+    catalog.resolve();
+  }
+  await expect(creditPacks.getByRole("radio", { name: /5,000/ })).toBeChecked();
+  await expect(creditPacks.getByRole("button", { name: "크레딧 충전" })).toBeEnabled();
+  for (const plan of [".plan-plus", ".plan-pro"]) {
+    await expect(page.locator(plan).getByRole("button", { name: "아직 구매할 수 없음" })).toBeDisabled();
+  }
+});
+
+test("shows a catalog load failure on the mobile billing page", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await fixture(page);
+  await page.route("**/api/billing/catalog", (route) => route.abort());
+  await page.goto(origin + "/ko/app/billing?offer=credits_5000");
+  const creditPacks = page.locator("#credit-packs");
+  await expect(creditPacks).toBeInViewport();
+  await expect(
+    creditPacks.getByRole("button", { name: "페이지를 새로고침하세요" }),
+  ).toBeDisabled();
 });
 
 test("keeps query and fragment when switching the billing language", async ({ page }) => {
@@ -408,7 +447,7 @@ test("shows Korean read failures and keeps the tutorial target reachable", async
   await page.goto(origin + "/ko/app/credits");
   await page.locator(".credit-rules summary").click();
   const tutorial = page.getByRole("link", { name: "과금 안내 보기" });
-  await expect(tutorial).toHaveAttribute("href", "/docs/credits#metering");
+  await expect(tutorial).toHaveAttribute("href", "/en/docs/credits#metering");
 });
 
 test("anonymous sessions retain the Korean return URL with query and fragment", async ({
@@ -504,10 +543,12 @@ for (const width of [1280, 390]) {
         return route.fulfill({ json: { status: "paid", kind: "plus", credits: 0 } });
       });
       await page.goto(origin + "/ko/app/plugins?plugin=wechatai%2Fcloud-agent&action=create");
-      await expect(page.locator(".plugin-upgrade-plan h3")).toHaveText([
-        "Plus 월간 결제",
-        "Plus 연간 결제",
-      ]);
+      const dialog = page.getByRole("dialog");
+      await expect(dialog.getByRole("article", { name: "Plus 연간" })).toBeVisible();
+      await expect(dialog.getByRole("article", { name: "Pro 연간" })).toBeVisible();
+      await dialog.getByRole("button", { name: "월간", exact: true }).click();
+      await expect(dialog.getByRole("article", { name: "Plus 월간" })).toBeVisible();
+      await expect(dialog.getByRole("article", { name: "Pro 월간" })).toBeVisible();
       await koreanUi(page);
       await page.getByRole("button", { name: "월간 Plus 가입", exact: true }).click();
       await page.waitForURL("https://checkout.stripe.com/**");

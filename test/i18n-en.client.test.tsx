@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { renderPublicPage } from "../src/client/prerender";
 import englishDocs from "../src/shared/i18n/en/docs";
@@ -61,12 +62,18 @@ describe("published English pages", () => {
     expect(document.querySelector(".landing-faq summary")?.textContent).toContain(
       "Do I need my own API key?",
     );
-    expect(document.querySelectorAll(".landing-plan")).toHaveLength(4);
+    expect(document.querySelectorAll(".landing-pricing .plan")).toHaveLength(3);
     expect(
-      document.querySelector('.landing-plan-year a[href="/en/pricing?interval=year#plan-year"]'),
+      document.querySelector(
+        '.landing-pricing .plan-plus a[href="/en/pricing?interval=year#plan-year"]',
+      ),
     ).not.toBeNull();
     expect(document.querySelector(".hero-connections img")?.getAttribute("alt")).toContain(
       "connected by lines into WeChat below",
+    );
+    expect(document.querySelectorAll(".scene-task-examples li").length).toBe(3);
+    expect(document.querySelector(".scene-task-examples")?.textContent).toContain(
+      "Meeting notes to conclusions and action items",
     );
     expect(document.querySelector(".landing-repository")?.getAttribute("aria-label")).toContain(
       "View the moutsea/wechatai GitHub repository",
@@ -106,19 +113,72 @@ describe("published English pages", () => {
     expect(inspection?.previousElementSibling?.textContent).toBe("No proactive review");
   });
 
-  it.each([
-    ["/en", ".landing-plan-month .landing-plan-note"],
-    ["/en/pricing", ".plan-month .plan-note"],
-  ])("describes Plus Monthly as a one-time purchase on %s", (path, selector) => {
-    expect(parse(path).querySelector(selector)?.textContent).toBe(
-      "One-time payment for one month. Renew when needed.",
+  it.each(["/en", "/en/pricing"])(
+    "shows one shared billing period and renewal terms on %s",
+    (path) => {
+      const document = parse(path);
+      expect(document.querySelectorAll(".billing-interval")).toHaveLength(1);
+      expect(document.querySelector(".plans-fineprint")?.textContent).toContain(
+        "One-time payment, no auto-renewal.",
+      );
+      expect(document.querySelector(".plan-pro .plan-price strong")?.textContent).toBe("¥888");
+    },
+  );
+
+  it("keeps the homepage hero body to the positioning sentence in every locale", () => {
+    const names = ["DeepSeek", "Claude", "GPT", "Muse", "Hermes", "OpenClaw"];
+    for (const path of ["/", "/en", "/ja", "/ko", "/pt", "/es"]) {
+      const document = parse(path);
+      const body = document.querySelector(".landing-copy > p.hero-body")?.textContent ?? "";
+      expect(body).not.toBe("");
+      const useCases = document.querySelector(".landing-use-cases")?.textContent ?? "";
+      for (const name of names) {
+        expect(body).not.toContain(name);
+        expect(useCases).toContain(name);
+      }
+    }
+    expect(parse("/").querySelector(".landing-copy > p.hero-body")?.textContent).toBe(
+      "微伴将模型与 Agent 接入微信，支持聊天、生图，以及云端助手小薇的文件与任务处理。",
     );
   });
 
-  it("preserves the Chinese homepage hero sentence boundary", () => {
-    expect(parse("/").querySelector(".landing-copy > p")?.textContent).toBe(
-      "微伴将模型与 Agent 接入微信，支持聊天、生图，以及云端助手小薇的文件与任务处理。 DeepSeek、Claude、GPT、Muse、Hermes、OpenClaw，一个账号按需连接。 接入自己的 Grok Bot",
+  it.each([
+    [
+      "/",
+      "/wechat-ai",
+      "微信 AI 接入指南",
+      "/wechat-grok-bot",
+      "接入自己的 Grok Bot",
+    ],
+    [
+      "/en",
+      "/en/wechat-ai",
+      "WeChat AI setup guide",
+      "/en/wechat-grok-bot",
+      "Connect your own Grok Bot",
+    ],
+  ])("renders the topic links as their own row on %s", (path, aiHref, aiLabel, grokHref, grokLabel) => {
+    const document = parse(path);
+    expect(document.querySelector(".landing-copy > p.hero-body")?.textContent).not.toContain(
+      "Grok Bot",
     );
+    const links = [...document.querySelectorAll<HTMLAnchorElement>(".landing-copy > p.hero-link a")];
+    expect(links.map((link) => [link.getAttribute("href"), link.textContent])).toEqual([
+      [aiHref, aiLabel],
+      [grokHref, grokLabel],
+    ]);
+    for (const link of links) expect(link.closest(".hero-body")).toBeNull();
+  });
+
+  it("shows Xiaowei task examples based on documented file and document tasks", () => {
+    const examples = [...parse("/").querySelectorAll(".scene-task-examples li")].map(
+      (node) => node.textContent,
+    );
+    expect(examples).toEqual([
+      "Markdown 转 Word",
+      "提取会议结论与待办",
+      "整理笔记生成文档初稿",
+    ]);
   });
 
   it("renders English pricing copy, plans, FAQ, estimator and related links", () => {
@@ -127,17 +187,42 @@ describe("published English pages", () => {
       document.querySelector('.pricing-faq-guide[href="/app/billing?offer=credits_5000"]')?.textContent,
     ).toContain("View credit packs");
     expect(document.querySelector("h1")?.textContent).toBe(
-      "Start free, upgrade to Plus when you need more",
+      "Start free, upgrade to Plus or Pro",
     );
     expect(document.title).toBe(
-      "Pricing: 100 free credits per day, Plus ¥9.9/month | Wechatai",
+      "Free, Plus and Pro pricing · Built-in chat and images with Pro | Wechatai",
     );
     expect(document.documentElement.lang).toBe("en");
 
     const planTitles = [...document.querySelectorAll(".plan h3")].map((node) => node.textContent);
-    expect(planTitles).toEqual(["Free", "Plus Monthly", "Plus Yearly"]);
-    expect(document.querySelector(".plan-year .plan-price strong")?.textContent).toBe("¥88");
-    expect(document.querySelector(".plan-year .plan-price-unit")?.textContent).toBe("/ year");
+    expect(planTitles).toEqual(["Free", "Plus", "Pro"]);
+    const introPoints = [...document.querySelectorAll(".pricing-intro-points li")].map(
+      (node) => node.textContent,
+    );
+    expect(introPoints).toHaveLength(4);
+    expect(introPoints.join(" ")).toContain("Free: text chat");
+    expect(introPoints.join(" ")).toContain("Pro includes chat and images with 50,000 credits a month");
+    expect(introPoints.join(" ")).toContain("Your own models and Xiaowei incur separate API charges");
+    expect(document.querySelector(".plan-plus .plan-note")?.textContent).toContain("¥30.8");
+    expect(document.querySelector(".plan-pro .plan-badge")?.textContent).toContain("No API key");
+    expect(document.querySelector(".plan-plus .plan-price strong")?.textContent).toBe("¥88");
+    expect(document.querySelector(".plan-plus .plan-price-unit")?.textContent).toBe("/ year");
+    expect(document.querySelector("#estimate .cost-results")?.textContent).toContain(
+      "exceeds the initial Free grant by 20 credits",
+    );
+    for (const plan of [".plan-plus", ".plan-pro"]) {
+      const names = [...document.querySelectorAll(`${plan} .plan-features li > span`)];
+      expect(names.map((row) => row.textContent)).toEqual([
+        plan === ".plan-pro" ? "Monthly credits" : "Daily credits",
+        "WeChat connections",
+        "Plugin configurations",
+        "Image and file input",
+        "View chat history on the web",
+        "Xiaowei AI cloud assistant",
+        "Built-in chat and images",
+      ]);
+      expect(document.querySelector(`${plan} .plan-highlights dd`)?.textContent).toBe(plan === ".plan-pro" ? "50,000" : "1,000");
+    }
     expect(document.querySelectorAll(".pricing-faq details")).toHaveLength(8);
     expect(document.querySelector(".pricing-estimate summary")?.textContent).toContain(
       "Estimate my daily usage",
@@ -146,7 +231,7 @@ describe("published English pages", () => {
       "Estimate your text usage first",
     );
     expect(document.querySelector(".seopage-related h2")?.textContent).toBe("Continue exploring");
-    expect(document.querySelector('.seopage-related a[href="/wechat-muse"]')?.textContent).toContain(
+    expect(document.querySelector('.seopage-related a[href="/en/wechat-muse"]')?.textContent).toContain(
       "Muse managed assistant for WeChat",
     );
     expect(document.querySelector('.pricing-breadcrumb a[href="/en"]')?.textContent).toBe("Home");
@@ -175,7 +260,7 @@ describe("published English pages", () => {
     const seo = getPageSeo("/en/pricing");
     const graph = seo.structuredData?.["@graph"] as Array<Record<string, unknown>>;
     const service = graph.find((node) => node["@type"] === "Service")!;
-    expect(service.name).toBe("Wechatai Free and Plus");
+    expect(service.name).toBe("Wechatai Free, Plus and Pro");
     expect(service.serviceType).toBe("WeChat AI integration service");
     expect(service["@id"]).toBe("https://wechatai.app/pricing#plans");
     const offers = service.offers as Array<Record<string, unknown>>;
@@ -183,6 +268,8 @@ describe("published English pages", () => {
       ["Free", 0],
       ["Plus Monthly", 9.9],
       ["Plus Yearly", 88],
+      ["Pro Monthly", 99],
+      ["Pro Yearly", 888],
     ]);
     const faq = graph.find((node) => node["@type"] === "FAQPage") as {
       mainEntity: Array<{ name: string }>;
@@ -224,12 +311,17 @@ describe("published English pages", () => {
     const home = parse("/");
     expect(home.querySelector("h1")?.textContent).toContain("把你的 AI");
     expect(home.querySelector('.site-header-nav a[href="/pricing"]')?.textContent).toBe("价格");
-    expect(home.querySelector('.landing-plan-year a[href="/pricing?interval=year#plan-year"]'))
-      .not.toBeNull();
+    expect(
+      home.querySelector('.landing-pricing .plan-plus a[href="/pricing?interval=year#plan-year"]'),
+    ).not.toBeNull();
 
     const pricing = parse("/pricing");
-    expect(pricing.querySelector("h1")?.textContent).toBe("免费开始，按需升级 Plus");
-    expect(pricing.querySelector(".plan-year h3")?.textContent).toBe("Plus 年付");
+    expect(pricing.querySelector("h1")?.textContent).toBe("免费开始，按需升级 Plus 或 Pro");
+    expect(pricing.querySelector(".pricing-intro-points")?.querySelectorAll("li")).toHaveLength(4);
+    expect(pricing.querySelector(".pricing-intro-points")?.textContent).toContain("小薇");
+    expect(pricing.querySelector(".plan-plus .plan-note")?.textContent).toContain("省 ¥30.8");
+    expect(pricing.querySelector(".plan-pro .plan-badge")?.textContent).toContain("免 API Key");
+    expect(pricing.querySelector(".plan-plus h3")?.textContent).toBe("Plus");
     expect(pricing.querySelector(".pricing-faq details summary")?.textContent).toContain(
       "会员费包含模型费用吗？",
     );
@@ -253,10 +345,6 @@ describe("published English pages", () => {
       "/en/wechat-agent",
       "/en/wechat-ai",
       "/en/wechat-ai-ban-risk",
-      "/en/wechat-ai-image",
-      "/en/wechat-ai-options",
-      "/en/wechat-ai-partner",
-      "/en/wechat-ai-privacy",
       "/en/wechat-bot",
       "/en/wechat-character-card",
       "/en/wechat-claude",
@@ -308,10 +396,87 @@ describe("published English pages", () => {
       "/pt/wechat-qwen",
     ].sort();
     expect(publishedLocalizedPaths().sort()).toEqual(expected);
+    const retired = expected.filter(
+      (path) => path === "/es" || path === "/pt" || path.startsWith("/es/") || path.startsWith("/pt/"),
+    );
+    expect(retired).toHaveLength(18);
+    const deindexed = ["/en/wechat-kimi", "/ja/wechat-kimi", "/ko/wechat-kimi"];
     const sitemap = renderSitemap();
     const localized = [
       ...sitemap.matchAll(/<loc>https:\/\/wechatai\.app(\/(?:en|ja|ko|es|pt)[^<]*)<\/loc>/g),
     ].map(([, path]) => path);
-    expect(localized.sort()).toEqual(expected);
+    expect(localized.sort()).toEqual(
+      expected.filter((path) => !retired.includes(path) && !deindexed.includes(path)),
+    );
+    expect(sitemap).not.toContain("<loc>https://wechatai.app/wechat-kimi</loc>");
+  });
+
+  it("lists both published DeepSeek tutorial links in the maintenance record", () => {
+    const guidePaths = ["/docs/getting-started", "/en/docs/getting-started"];
+    const links = guidePaths.map((path) => {
+      const deepseek = [...parse(path).querySelectorAll("#next a")].find((link) =>
+        link.textContent?.includes("DeepSeek"),
+      );
+      const href = deepseek?.getAttribute("href");
+      expect(href, path).toBeTruthy();
+      return href;
+    });
+    const record = readFileSync("internal-docs/英文侧收缩与步骤词内容.md", "utf8");
+    const listedLinks = [...record.matchAll(/^\| `([^`]+)` \| `([^`]+)` \|/gm)].map(
+      ([, zh, en]) => [zh, en],
+    );
+    expect(listedLinks).toContainEqual(links);
+  });
+
+  it("routes both getting-started guides to the maintained step tutorials in the same language", () => {
+    const cases = [
+      {
+        guide: "/docs/getting-started",
+        clawbot: "/wechat-clawbot#no-reply",
+        deepseek: "/docs/deepseek-in-wechat",
+        banRisk: "/wechat-ai-ban-risk",
+      },
+      {
+        guide: "/en/docs/getting-started",
+        clawbot: "/en/wechat-clawbot#no-reply",
+        deepseek: "/en/docs/deepseek-in-wechat",
+        banRisk: "/en/wechat-ai-ban-risk",
+      },
+    ] as const;
+
+    for (const item of cases) {
+      const guide = parse(item.guide);
+      expect(guide.querySelector(`#start a[href="${item.clawbot}"]`), item.guide).not.toBeNull();
+      expect(guide.querySelector(`#next a[href="${item.deepseek}"]`), item.guide).not.toBeNull();
+      expect(guide.querySelector(`#next a[href="${item.banRisk}"]`), item.guide).not.toBeNull();
+
+      const clawbot = parse(item.clawbot.split("#")[0]);
+      expect(clawbot.querySelector("#no-reply"), item.clawbot).not.toBeNull();
+      const englishPrefix = item.guide.startsWith("/en/") ? "/en" : "";
+      expect(
+        clawbot.querySelector(`#no-reply a[href="${englishPrefix}/docs/faq#no-reply"]`),
+        item.clawbot,
+      ).not.toBeNull();
+      expect(
+        clawbot.querySelector(
+          `#no-reply a[href="${englishPrefix}/docs/wechat-connection#reconnect"]`,
+        ),
+        item.clawbot,
+      ).not.toBeNull();
+      expect(parse(item.deepseek).querySelector("h1")?.textContent, item.deepseek).toContain(
+        "DeepSeek",
+      );
+      expect(parse(item.banRisk).querySelector("#self-check"), item.banRisk).not.toBeNull();
+    }
+
+    // English readers must not be sent to the Chinese copies of these pages.
+    const english = parse("/en/docs/getting-started");
+    for (const href of [
+      "/wechat-clawbot#no-reply",
+      "/docs/deepseek-in-wechat",
+      "/wechat-ai-ban-risk",
+    ]) {
+      expect(english.querySelector(`#start a[href="${href}"], #next a[href="${href}"]`)).toBeNull();
+    }
   });
 });

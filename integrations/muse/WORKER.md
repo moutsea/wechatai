@@ -4,7 +4,8 @@
 
 1. wake payload 提供 `home`、`jobId`、`instructions`。使用参数数组或正确的 shell 引号执行：
    `python3 <home>/connector.py --home <home> take --job <jobId>`。
-   只有返回 `claimed: true` 才能执行任务；false 时安静退出，不能再次执行或主动补发。
+   只有命令成功且返回 `claimed: true` 才能执行任务。返回 false、超时、报错或缺少明确结果时立即退出。
+   不要自行重试、执行工具、提交 fail 或补发回复。hook 会核对尚未开始执行的领取请求。
 2. 领取结果中的 `text` 是用户要求，`maxOutputTokens` 是本次允许回传的最终回复 token 上限，`history` 是当前 route 最近的聊天片段（每条最多 3000 字符）。
    按 `routeId` 区分微信会话，不读取其他 route 的聊天。片段不包含全部历史，缺少文件或上下文时明确说明。
    当前任务不受历史片段截断影响。Muse 的长期记忆、工具和文件仍属于同一个托管环境，不承诺账号级隔离。
@@ -25,7 +26,7 @@
    工具只给出 `sandbox://workspace/...` 时，可直接传这个地址，连接器按 `/workspace/...` 读取。
    不要在正文里贴 `sandbox://`、本地路径或 Markdown 图片链接，微信打不开；正文只写一句文字说明。
    图片随回复一起保存并自动上传，微信里先收到文字，再收到图片。视频和其他文件不支持。
-6. 无法完成时执行 `python3 <home>/connector.py --home <home> fail --job <jobId>`，不提交虚构成功结果。
+6. 成功领取后无法完成时执行 `python3 <home>/connector.py --home <home> fail --job <jobId>`，不提交虚构成功结果。
    reply/fail 会先持久保存，hook 负责自动发送。返回 eventId 代表本地入队，不代表微信已送达。
    相同 job 重复提交沿用首次 eventId，不会重复收费。不要因为网络问题重新执行原任务。
    网络故障或插件、会员权限暂停时保留待回传结果，恢复后自动重试，不需要再次 reply 或重新执行工具。

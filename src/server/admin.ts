@@ -140,7 +140,7 @@ const value = (field: string) => `json_extract(s.data,'$.${field}')`;
 
 // Inspect existing snapshots in the same batch as their aggregates, so a sync
 // cannot race the completeness check. Missing or invalid old fields stay unknown.
-function snapshotCoverageColumns() {
+function snapshotCoverageColumn() {
   const numeric = (source: string, fields: string[]) =>
     fields
       .map(
@@ -153,8 +153,7 @@ function snapshotCoverageColumns() {
     ["daily", [...usage, "failedRequests"]],
     ["pluginUsage", usage],
   ] as const;
-  return `,
-    COUNT(CASE WHEN s.user_id IS NOT NULL AND NOT (
+  return `COUNT(CASE WHEN s.user_id IS NOT NULL AND NOT (
       ${numeric("s.data", ["sampledAt", "planUntil", "links", "connected", "channels", "models", "plugins", "sessions", ...usage, "failedRequests", "purchasedCredits", "debt"])}
       AND ${value("sampledAt")}=s.synced_at
       AND ${rowChecks
@@ -171,6 +170,35 @@ function snapshotCoverageColumns() {
     ) THEN 1 END) legacySnapshots`;
 }
 
+function accountCountsQuery(db: D1DatabaseSession, now: number, additionalColumns: string) {
+  return db
+    .prepare(`SELECT COUNT(*) users, COUNT(s.user_id) synced,
+      COALESCE(SUM(${value("planUntil")}>? AND COALESCE(${value("proUntil")},0)<=?),0) plus, COALESCE(SUM(${value("proUntil")}>?),0) pro, ${additionalColumns}
+      FROM user u LEFT JOIN admin_account_stats s ON s.user_id=u.id`)
+    .bind(now,now,now);
+}
+
+export function summarySnapshotReason(users: number, synced: number, legacySnapshots: number) {
+  if (users > synced) return "not_synced";
+  return legacySnapshots > 0 ? "legacy_snapshot" : null;
+}
+
+export async function publicAccountCounts(env: Env, now = Date.now()) {
+  const db = env.DB.withSession("first-primary");
+  const counts = await accountCountsQuery(db, now, snapshotCoverageColumn()).first<{
+    users: number;
+    synced: number;
+    legacySnapshots: number;
+    plus: number;
+  }>();
+  if (!counts) throw new Error("Account counts unavailable");
+  const { users, synced, legacySnapshots, plus } = counts;
+  return {
+    users,
+    plus: summarySnapshotReason(users, synced, legacySnapshots) === null ? plus : null,
+  };
+}
+
 export async function adminOverview(
   env: Env,
   now = Date.now(),
@@ -183,12 +211,12 @@ export async function adminOverview(
   const db = env.DB.withSession("first-primary");
   const [paymentSummary, paymentDays] = billingRevenueQueries(db, mode, start, now);
   const results = await db.batch<Record<string, string | number | null>>([
-    db
-      .prepare(`SELECT COUNT(*) users, COUNT(s.user_id) synced, MIN(s.synced_at) oldest, MAX(s.synced_at) newest,
-      COALESCE(SUM(${value("planUntil")}>?),0) plus,
-      ${["links", "connected", "channels", "models", "plugins", "sessions", "requests", "failedRequests", "tokens", "credits", "purchasedCredits", "debt"].map((k) => `COALESCE(SUM(${value(k)}),0) ${k}`).join(",")}${options.snapshotCoverage ? snapshotCoverageColumns() : ""}
-      FROM user u LEFT JOIN admin_account_stats s ON s.user_id=u.id`)
-      .bind(now),
+    accountCountsQuery(
+      db,
+      now,
+      `MIN(s.synced_at) oldest, MAX(s.synced_at) newest,
+      ${["links", "connected", "channels", "models", "plugins", "sessions", "requests", "failedRequests", "tokens", "credits", "purchasedCredits", "debt"].map((k) => `COALESCE(SUM(${value(k)}),0) ${k}`).join(",")}${options.snapshotCoverage ? ", " + snapshotCoverageColumn() : ""}`,
+    ),
     paymentSummary,
     db.prepare("SELECT COUNT(*) rewardedReferrals FROM referral WHERE status='rewarded'"),
     db
@@ -263,11 +291,19 @@ export async function adminUsers(
   const pageRequested = /^\d{1,6}$/.test(input.page || "") ? Math.max(1, Number(input.page)) : 1;
   const filters = ["(u.email LIKE ? ESCAPE '\\' OR u.name LIKE ? ESCAPE '\\')"];
   const args: (string | number)[] = [`%${q}%`, `%${q}%`];
-  if (["free", "plus"].includes(input.plan || "")) {
+  if (input.plan === "pro") {
+    filters.push(`${value("proUntil")}>?`);
+    args.push(Date.now());
+  } else if (["free", "plus"].includes(input.plan || "")) {
     filters.push(
       `s.user_id IS NOT NULL AND ${value("planUntil")} ${input.plan === "plus" ? ">" : "<="} ?`,
     );
-    args.push(Date.now());
+    const now = Date.now();
+    args.push(now);
+    if (input.plan === "plus") {
+      filters.push(`COALESCE(${value("proUntil")},0)<=?`);
+      args.push(now);
+    }
   }
   const where = filters.join(" AND ");
   const db = env.DB.withSession("first-primary");
@@ -284,7 +320,7 @@ export async function adminUsers(
     await db
       .prepare(`SELECT u.id,u.name,u.email,(${createdMillis}) createdAt,
       EXISTS(SELECT 1 FROM admin_user a WHERE a.user_id=u.id AND (a.expires_at IS NULL OR a.expires_at>?)) isAdmin, s.synced_at syncedAt,
-      ${["planUntil", "links", "connected", "requests", "failedRequests", "lastFailureAt", "lastFailureCode", "lastFailureStatus", "credits", "lastActiveAt"].map((k) => `${value(k)} ${k}`).join(",")},
+      ${["planUntil", "proUntil", "links", "connected", "requests", "failedRequests", "lastFailureAt", "lastFailureCode", "lastFailureStatus", "credits", "lastActiveAt"].map((k) => `${value(k)} ${k}`).join(",")},
       (SELECT COALESCE(SUM(amount),0)/100.0 FROM billing_order o WHERE o.user_id=u.id AND o.mode=? AND o.status='paid' AND o.currency='cny') paidAmount
       FROM user u LEFT JOIN admin_account_stats s ON s.user_id=u.id WHERE ${where}
       ORDER BY (${createdMillis}) DESC,u.id DESC LIMIT 20 OFFSET ?`)

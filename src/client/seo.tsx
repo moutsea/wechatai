@@ -20,6 +20,7 @@ function showPendingMetadata(pendingTitle = "页面信息暂不可用") {
 export function PageMetadata() {
   const { locale, path } = useLocale();
   const englishWorkspace = locale === "en" && (path === DASHBOARD_PATH || path.startsWith(`${DASHBOARD_PATH}/`));
+  const translatedWorkspace = englishWorkspace || (locale === "ja" && path.startsWith(`${DASHBOARD_PATH}/`) && !!registeredTranslation(locale, path));
   const [failedPath, setFailedPath] = useState<string | null>(null);
   useEffect(() => {
     setFailedPath(null);
@@ -29,9 +30,9 @@ export function PageMetadata() {
     if (canonical && new URL(canonical.href).pathname === localizedPath(locale, path)) return;
     let active = true;
     // Until the current route's metadata is available, never retain another page's canonical.
-    if (path === DASHBOARD_PATH || englishWorkspace) document.documentElement.lang = LOCALE_DEFINITIONS[locale].htmlLang;
+    if (path === DASHBOARD_PATH || translatedWorkspace) document.documentElement.lang = LOCALE_DEFINITIONS[locale].htmlLang;
     showPendingMetadata(
-      path === DASHBOARD_PATH || englishWorkspace
+      path === DASHBOARD_PATH || translatedWorkspace
         ? registeredTranslation(locale, path)?.title ?? (englishWorkspace ? "Workspace | Wechatai" : "工作台 | 微伴 Wechatai")
         : undefined,
     );
@@ -53,13 +54,13 @@ export function PageMetadata() {
     return () => {
       active = false;
     };
-  }, [path, locale, englishWorkspace]);
+  }, [path, locale, englishWorkspace, translatedWorkspace]);
   if (failedPath !== path) return null;
   return (
     <aside className="form-error" role="alert">
-      {englishWorkspace ? dashboardCopy.en.shell.refreshFailed : "页面信息未能加载，请重新加载以恢复。"}
+      {translatedWorkspace ? dashboardCopy[locale].shell.refreshFailed : "页面信息未能加载，请重新加载以恢复。"}
       <button type="button" className="button secondary small" onClick={reloadPage}>
-        {englishWorkspace ? dashboardCopy.en.shell.reload : "重新加载页面"}
+        {translatedWorkspace ? dashboardCopy[locale].shell.reload : "重新加载页面"}
       </button>
     </aside>
   );

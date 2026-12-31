@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowRight, ShieldCheck } from "lucide-react";
-import { DAILY_CREDIT_DEFAULTS } from "../../shared/credits";
+import { splitLocalePath } from "../../shared/i18n";
+import { homeCopyFor } from "../../shared/i18n/copy";
+import { PLAN_CREDIT_DEFAULTS } from "../../shared/credits";
 import { ANALYTICS_SESSION_HEADER } from "../../shared/analytics";
 import {
   authReturnPath,
@@ -114,6 +116,7 @@ function AuthForm({ register }: { register: boolean }) {
   const [error, setError] = useState("");
   const [params] = useSearchParams();
   const returnTo = authReturnPath(params.get("returnTo"));
+  const grantLocale = splitLocalePath(returnTo)?.locale ?? "zh-CN";
   const returnQuery = returnTo === "/app" ? "" : `?returnTo=${encodeURIComponent(returnTo)}`;
   const errorCode = params.get("error");
   const navigate = useNavigate();
@@ -231,9 +234,10 @@ function AuthForm({ register }: { register: boolean }) {
       <form className="auth-form" onSubmit={(e) => void submit(e)}>
         <span className="eyebrow">YOUR PERSONAL AI SPACE</span>
         <h1>{register ? "从这里，开启微伴。" : "欢迎回来。"}</h1>
-        <p>
+        <p lang={register ? grantLocale : undefined}>
           {register
-            ? `创建账户后按指引配置。每天 ${DAILY_CREDIT_DEFAULTS.free} credits 免费，不绑卡。`
+            ? (homeCopyFor(grantLocale)?.hero.note ??
+              `创建账户后按指引配置。一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits，无需绑卡。`)
             : "你的模型和未完的对话，都在这里。"}
         </p>
         {register && (

@@ -6,6 +6,8 @@ const keys = JSON.parse(await readFile(".stripe.local", "utf8"));
 const offers = [
   ["plus_monthly", "Plus 月付", 990, "month", 0, "STRIPE_PLUS_MONTHLY_PRICE_ID"],
   ["plus_yearly", "Plus 年付", 8800, "year", 0, "STRIPE_PLUS_YEARLY_PRICE_ID"],
+  ["pro_monthly", "Pro 月付", 9900, "month", 0, "STRIPE_PRO_MONTHLY_PRICE_ID"],
+  ["pro_yearly", "Pro 年付", 88800, "year", 0, "STRIPE_PRO_YEARLY_PRICE_ID"],
   ["credits_5000", "Credits 5,000", 990, null, 5000, "STRIPE_CREDITS_5000_PRICE_ID"],
   ["credits_20000", "Credits 20,000", 2900, null, 20000, "STRIPE_CREDITS_20000_PRICE_ID"],
   ["credits_50000", "Credits 50,000", 5900, null, 50000, "STRIPE_CREDITS_50000_PRICE_ID"],
@@ -21,7 +23,7 @@ const origin = mode === "live" ? productionOrigin() : "http://localhost:5173";
   const metadata = { service: "wechatai", environment: mode };
   const products = await stripe.products.list({ limit: 100 });
   const groups = {};
-  for (const kind of ["plus", "credits"]) {
+  for (const kind of ["plus", "pro", "credits"]) {
     groups[kind] =
       products.data.find(
         (p) =>
@@ -32,11 +34,18 @@ const origin = mode === "live" ? productionOrigin() : "http://localhost:5173";
       ) ||
       (await stripe.products.create(
         {
-          name: kind === "plus" ? "Wechatai 微伴 Plus" : "Wechatai 微伴 Credits",
+          name:
+            kind === "pro"
+              ? "Wechatai 微伴 Pro"
+              : kind === "plus"
+                ? "Wechatai 微伴 Plus"
+                : "Wechatai 微伴 Credits",
           description:
-            kind === "plus"
-              ? "个人微信 AI 会员：每日 1,000 credits、网页历史记录与会话管理。模型 API 费用另付。"
-              : "微伴平台服务额度，不随每日刷新清零；不包含模型供应商 API 费用，不附带 Plus 会员权益。",
+            kind === "pro"
+              ? "每月 50,000 credits，内置 DeepSeek Flash 和前沿顶级生图模型，扫码即用。"
+              : kind === "plus"
+                ? "个人微信 AI 会员：每日 1,000 credits、网页历史记录与会话管理。模型 API 费用另付。"
+                : "微伴通用 credits，永久有效。内置模型需另开通 Pro，自备 API 费用另付。",
           metadata: { ...metadata, kind },
         },
         { idempotencyKey: `wechatai:product:v1:${mode}:${kind}` },
@@ -58,7 +67,7 @@ const origin = mode === "live" ? productionOrigin() : "http://localhost:5173";
       prices.data[0] ||
       (await stripe.prices.create(
         {
-          product: groups[interval ? "plus" : "credits"].id,
+          product: groups[id.startsWith("pro_") ? "pro" : interval ? "plus" : "credits"].id,
           currency: "cny",
           unit_amount: amount,
           nickname: `Wechatai ${name}`,
@@ -79,7 +88,7 @@ const origin = mode === "live" ? productionOrigin() : "http://localhost:5173";
       price.currency !== "cny" ||
       price.type !== "one_time" ||
       price.metadata.offerId !== id ||
-      price.product !== groups[interval ? "plus" : "credits"].id
+      price.product !== groups[id.startsWith("pro_") ? "pro" : interval ? "plus" : "credits"].id
     )
       throw new Error("Existing price conflicts with Wechatai catalog");
     config[envName] = price.id;

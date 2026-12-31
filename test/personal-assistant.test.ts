@@ -21,6 +21,7 @@ import {
   note,
   entry,
   future,
+  reminderTestDate,
   setup,
   savePlugin,
   list,
@@ -566,7 +567,8 @@ describe("personal assistant execution", () => {
       const p = await savePlugin(stub, model.id, { reminderConnectionId: "default" });
       const bad =
         "到点会通过微信推送。之前那条时间对不上的「喝水 09:45」提醒还没处理，要我删掉吗？";
-      const remindAt = future();
+      // A relative time can itself be 09:45, making the stale-time assertion ambiguous.
+      const remindAt = new Date(`${reminderTestDate}T12:30:00+08:00`).toISOString();
       const bodies = modelNetwork(protocol, [
         response(protocol, "喝水 09:45 还挂着。"),
         response(protocol, "", [
@@ -580,13 +582,14 @@ describe("personal assistant execution", () => {
       ]);
       await send(stub, "/use 助理");
       await send(stub, "之前有提醒吗");
-      const result = await send(stub, "一小时后提醒我吃饭", "verified-receipt");
+      const result = await send(stub, "后天中午 12:30 提醒我吃饭", "verified-receipt");
       expect(JSON.stringify(bodies[1])).toContain("喝水 09:45 还挂着。");
       expect(result).toContain("提醒已设置");
       expect(result).toContain("提醒：吃饭");
       expect(result).not.toContain("待办");
       expect((await list(stub, p.id, { kind: "task" })).data.total).toBe(0);
       expect(result).toContain("北京时间");
+      expect(result).toContain("12:30");
       expect(result).not.toContain("09:45");
       expect(result).not.toContain("要我删掉");
       expect(bodies).toHaveLength(3);

@@ -70,6 +70,56 @@ export function normalizePath(pathname: string): string {
   return pathname.split(/[?#]/, 1)[0].replace(/\/+$/, "") || "/";
 }
 
+/**
+ * Public Spanish and Portuguese pages retired from search. Their URLs keep
+ * serving the complete translation for bookmarks, price-plan returns and
+ * inbound links, but no longer appear in the sitemap, hreflang or language
+ * menus. Workspace paths are deliberately absent: login and billing returns
+ * still switch the dashboard locale.
+ */
+export const RETIRED_PUBLIC_TRANSLATION_PATHS = [
+  "/",
+  "/pricing",
+  "/wechat-ai",
+  "/wechat-bot",
+  "/wechat-deepseek",
+  "/wechat-claude",
+  "/wechat-glm",
+  "/wechat-kimi",
+  "/wechat-qwen",
+] as const;
+
+const retiredPublicTranslationPaths: ReadonlySet<string> = new Set(
+  RETIRED_PUBLIC_TRANSLATION_PATHS,
+);
+
+export function isRetiredPublicSourcePath(path: string): boolean {
+  return retiredPublicTranslationPaths.has(normalizePath(path));
+}
+
+export function isRetiredPublicTranslation(locale: Locale, path: string): boolean {
+  return (locale === "es" || locale === "pt") && isRetiredPublicSourcePath(path);
+}
+
+/**
+ * Public pages retired from search in every language. Kept separate from the
+ * Spanish/Portuguese retirement list so that rule never widens to other pages
+ * or locales. URLs stay published with a self canonical and noindex.
+ */
+export const DEINDEXED_PUBLIC_PATHS = ["/wechat-kimi"] as const;
+
+const deindexedPublicPaths: ReadonlySet<string> = new Set(DEINDEXED_PUBLIC_PATHS);
+
+export function isDeindexedPublicPath(path: string): boolean {
+  return deindexedPublicPaths.has(normalizePath(path));
+}
+
+/** Whether a public page in this language may be indexed and listed in the sitemap. */
+export function isPublicPageIndexable(locale: Locale, path: string): boolean {
+  const normalized = normalizePath(path);
+  return !isRetiredPublicTranslation(locale, normalized) && !isDeindexedPublicPath(normalized);
+}
+
 export function localizedPath(locale: Locale, path: string): string {
   const normalized = normalizePath(path);
   const prefix = localePrefix(locale);
@@ -165,6 +215,22 @@ export function hasRegisteredTranslation(locale: Locale, path: string): boolean 
   return registeredTranslation(locale, path) !== undefined;
 }
 
+/**
+ * Public content link destination: the current language when that exact page
+ * is published, otherwise the same page in English.
+ *
+ * Returns undefined when neither exists. Callers must keep the original
+ * source path in that case instead of inventing a URL or silently assuming a
+ * Chinese fallback is acceptable.
+ */
+export function localizedContentPath(locale: Locale, path: string): string | undefined {
+  if (locale === DEFAULT_LOCALE) return normalizePath(path);
+  if (hasRegisteredTranslation(locale, path)) return localizedPath(locale, path);
+  if (locale !== "en" && hasRegisteredTranslation("en", path))
+    return localizedPath("en", path);
+  return undefined;
+}
+
 export function registeredTranslationsForPath(path: string): readonly RegisteredTranslation[] {
   const normalized = normalizePath(path);
   return AVAILABLE_LOCALES.flatMap((locale) => {
@@ -174,9 +240,22 @@ export function registeredTranslationsForPath(path: string): readonly Registered
   });
 }
 
-/** Locales with a registered translation for this path, including the Chinese source. */
+/** Registered translations that may still be indexed and offered as alternates. */
+export function indexableTranslationsForPath(path: string): readonly RegisteredTranslation[] {
+  return registeredTranslationsForPath(path).filter((page) =>
+    isPublicPageIndexable(page.locale, path),
+  );
+}
+
+/**
+ * Locales with a registered translation for this path, including the Chinese
+ * source. Spanish and Portuguese retired translations are excluded; pages that
+ * are noindex by path remain published and keep their existing language choices.
+ */
 export function alternateLocales(path: string): readonly Locale[] {
-  const translated = registeredTranslationsForPath(path).map((page) => page.locale);
+  const translated = registeredTranslationsForPath(path)
+    .filter((page) => !isRetiredPublicTranslation(page.locale, path))
+    .map((page) => page.locale);
   return translated.length ? [DEFAULT_LOCALE, ...translated] : [];
 }
 

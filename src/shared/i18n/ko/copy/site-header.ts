@@ -12,7 +12,6 @@ export const headerCopy = {
   topNav: "주요 메뉴",
   account: "계정",
   login: "로그인",
-  start: "무료로 시작",
   workspace: "워크스페이스 열기",
   workspaceFallback: "워크스페이스",
   openMenu: "메뉴 열기",

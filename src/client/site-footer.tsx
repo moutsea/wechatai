@@ -2,12 +2,8 @@ import { Link } from "react-router-dom";
 import { ChevronDown } from "lucide-react";
 import { SiteBrand } from "./site-header";
 import { DOC_TUTORIALS, docPath } from "../shared/docs";
-import {
-  DEFAULT_LOCALE,
-  hasRegisteredTranslation,
-  localizedPath,
-  type Locale,
-} from "../shared/i18n";
+import { AGENT_MARKDOWN_PATHS } from "../shared/agent-doc-paths";
+import { DEFAULT_LOCALE, type Locale } from "../shared/i18n";
 import {
   footerCopy as footerCopyKo,
   groupLabels as groupLabelsKo,
@@ -24,7 +20,7 @@ import {
   linkLabels as linkLabelsPt,
   tutorialLabels as tutorialLabelsPt,
 } from "../shared/i18n/pt/copy/site-footer";
-import { useLocale } from "./locale";
+import { localizedHref, useLocale } from "./locale";
 
 const footerLabel = (article: { title: string; navTitle?: string }) =>
   article.navTitle ?? article.title;
@@ -46,7 +42,8 @@ const tutorialLabelsEs: Record<string, string> = {
 };
 
 type LabelKey = "zh" | "en" | "ja" | "ko" | "es" | "pt";
-type FooterLink = { href: string; zh: string; en: string } & Partial<Record<LabelKey, string>>;
+type FooterLink = { href: string | ((locale: Locale) => string); zh: string; en: string } &
+  Partial<Record<LabelKey, string>>;
 type FooterGroup = Record<LabelKey, string> & { links: FooterLink[] };
 
 const footerGroups: FooterGroup[] = [
@@ -59,7 +56,16 @@ const footerGroups: FooterGroup[] = [
     es: "Producto",
     links: [
       { href: "/wechat-ai", zh: "微信 AI 助手", en: "WeChat AI assistant", ja: footerCopyJa.links.wechatAi, ko: linkLabelsKo.wechatAi, pt: linkLabelsPt.wechatAi, es: "Asistente de IA para WeChat" },
-      { href: "/wechat-ai-options", zh: "方案对比", en: "Compare options", ja: footerCopyJa.links.compare, ko: linkLabelsKo.compareOptions, pt: linkLabelsPt.compareOptions, es: "Comparar opciones" },
+      {
+        href: (locale) =>
+          locale === DEFAULT_LOCALE || locale === "en" ? "/wechat-ai#options" : "/wechat-ai#what",
+        zh: "方案对比",
+        en: "Compare options",
+        ja: footerCopyJa.links.compare,
+        ko: linkLabelsKo.compareOptions,
+        pt: linkLabelsPt.compareOptions,
+        es: "Comparar opciones",
+      },
       {
         href: "/pricing",
         zh: "价格与免费额度",
@@ -188,6 +194,10 @@ const footerGroups: FooterGroup[] = [
       es: "Trae tu propia clave de API",
       },
       { href: "/developers/plugins.md", zh: "协议 Markdown", en: "Protocol Markdown", ja: footerCopyJa.links.protocol, ko: linkLabelsKo.protocol, pt: linkLabelsPt.protocol, es: "Protocolo en Markdown" },
+      ...AGENT_MARKDOWN_PATHS.map((href) => {
+        const filename = href.slice(1);
+        return { href, zh: filename, en: filename, ja: filename, ko: filename, pt: filename, es: filename };
+      }),
     ],
   },
   {
@@ -274,20 +284,11 @@ const quickLinks: FooterLink[] = [
   },
 ];
 
-/** Only registered localized pages get a prefix; other links stay real. */
-function localizedHref(locale: Locale, href: string) {
-  if (locale === DEFAULT_LOCALE) return href;
-  const [beforeHash, hash] = href.split("#");
-  const base = beforeHash || "/";
-  if (!hasRegisteredTranslation(locale, base)) return href;
-  return `${localizedPath(locale, base)}${hash ? `#${hash}` : ""}`;
-}
-
 function FooterLinks({ links, label }: { links: FooterLink[]; label: LabelKey }) {
   const { locale } = useLocale();
   return links.map((link) => {
     if (!link[label]) return null;
-    const { href } = link;
+    const href = typeof link.href === "function" ? link.href(locale) : link.href;
     return href.startsWith("https://") || href.endsWith(".md") ? (
       <a key={href} href={href}>
         {link[label]}

@@ -57,7 +57,6 @@ const content: SeoPage = {
   related: [
     { label: "ClawBot 지원 모델", href: "/wechat-clawbot-models" },
     { label: "WeChat에서 Qwen 사용하기", href: "/wechat-qwen" },
-    { label: "WeChat에서 Kimi 사용하기", href: "/wechat-kimi" },
     { label: "모델 제공업체와 연결 방법", href: "/docs/model-providers" },
     { label: "채널 및 모델 설정", href: "/docs/channels-models" },
     { label: "요금 및 크레딧", href: "/pricing" },

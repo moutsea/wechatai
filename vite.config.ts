@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { AGENT_MARKDOWN_PATHS } from "./src/shared/agent-doc-paths.ts";
 import { getPageSeo, replaceSeoHead } from "./src/shared/seo.ts";
 export default defineConfig(({ command, isPreview }) => ({
   plugins: [
@@ -71,7 +72,12 @@ export default defineConfig(({ command, isPreview }) => ({
         const rules = assets.run_worker_first;
         if (rules !== true) {
           assets.run_worker_first = [
-            ...new Set([...(Array.isArray(rules) ? rules : []), "/llms.txt", "/llms-full.txt"]),
+            ...new Set([
+              ...(Array.isArray(rules) ? rules : []),
+              "/llms.txt",
+              "/llms-full.txt",
+              ...AGENT_MARKDOWN_PATHS,
+            ]),
           ];
         }
       },

@@ -144,7 +144,7 @@ Note that the export contains text settings only: no PNG cover, and no shortcut 
   ],
   related: [
     { label: "How to use the roleplay plugin", href: "/docs/roleplay" },
-    { label: "WeChat AI companion", href: "/wechat-ai-partner" },
+    { label: "WeChat AI companion", href: "/wechat-ai#companion" },
     { label: "WeChat AI assistant: connect your own model", href: "/wechat-ai" },
     { label: "WeChat AI with your own API key", href: "/bring-your-own-api-key" },
     { label: "Pricing and plugin count", href: "/pricing" },

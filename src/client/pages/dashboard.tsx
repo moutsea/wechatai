@@ -1,3 +1,5 @@
+import { proCopy } from "../../shared/i18n/pro";
+import { expiredProSession } from "../../shared/wechat-readiness";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -10,29 +12,32 @@ import {
   Coins,
   Cpu,
   Link2,
-  Check,
   LockKeyhole,
   Crown,
 } from "lucide-react";
 import { useApp } from "../context";
 import { Empty, relativeTime, renderCommandCopy, SectionTitle } from "../ui";
 import { ChannelIcon } from "../channel-icon";
-import { membershipExpiry } from "../membership";
+import { membershipExpiry, proChatIntro, usesBuiltInChat } from "../membership";
 import { formatCredits, type ChatSession } from "../../shared/types";
-import { DashboardOnboarding } from "./dashboard-onboarding";
-import { dashboardSetupProgress } from "../../shared/onboarding";
+import { shanghaiDay } from "../../shared/analytics";
+import { plansCopy } from "./membership-plans";
+import { ActivationChecklist, DashboardOnboarding } from "./dashboard-onboarding";
 import { trackFunnel } from "../analytics-client";
-import { useLocale } from "../locale";
+import { localizedHref, useLocale } from "../locale";
 import { dashboardCopy, formatCopy, localizedSessionTitle, sessionAssistantName, sessionChannelName } from "../../shared/i18n/dashboard";
-import { lowDailyAllowance, TOPUP_PATH } from "../../shared/credits";
+import { BUILTIN_CHAT_NAME, lowDailyAllowance, TOPUP_PATH } from "../../shared/credits";
 export function Dashboard() {
   const { data, user, base, request } = useApp();
   const { locale } = useLocale();
   const copy = dashboardCopy[locale].dashboard;
   const source = dashboardCopy["zh-CN"].dashboard;
-  const reminderKey = data && lowDailyAllowance(data.wallet.daily, data.wallet.dailyGrant)
-    ? JSON.stringify([user.email, data.wallet.resetsAt])
-    : null;
+  const reminderRemaining = data?.plan === "plus" ? data.wallet.daily : data?.wallet.freeRemaining;
+  const reminderGrant = data?.plan === "plus" ? data.wallet.dailyGrant : data?.wallet.freeTotal;
+  const reminderKey =
+    data && data.plan !== "pro" && lowDailyAllowance(reminderRemaining ?? 0, reminderGrant ?? 0)
+      ? JSON.stringify([user.email, data.plan, shanghaiDay()])
+      : null;
   const claim = useRef<{ key: string; result: Promise<{ show: boolean }> } | null>(null);
   const [shownFor, setShownFor] = useState<string | null>(null);
   useEffect(() => {
@@ -44,10 +49,14 @@ export function Dashboard() {
         result: request<{ show: boolean }>("/dashboard/topup-reminder", { method: "POST" }),
       };
     }
-    void claim.current.result.then(({ show }) => {
-      if (active && show) setShownFor(reminderKey);
-    }).catch(() => {});
-    return () => { active = false; };
+    void claim.current.result
+      .then(({ show }) => {
+        if (active && show) setShownFor(reminderKey);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, [reminderKey, request]);
   const credits = (amount: number) => formatCredits(amount, locale);
   const count = (amount: number) => amount.toLocaleString(locale);
@@ -67,7 +76,7 @@ export function Dashboard() {
   useEffect(() => {
     setSessions(null);
     setSessionsError(false);
-    if (data?.plan !== "plus") return;
+    if (!data || data.plan === "free") return;
     const controller = new AbortController();
     void request<ChatSession[]>("/sessions", { signal: controller.signal })
       .then((result) => {
@@ -79,7 +88,7 @@ export function Dashboard() {
     return () => controller.abort();
   }, [request, data?.plan, data?.stats.sessions, sessionsRetry]);
   useEffect(() => {
-    if (!data || data.plan === "plus" || !data.stats.sessions) return;
+    if (!data || data.plan !== "free" || !data.stats.sessions) return;
     if (paywallSeen.current) return;
     paywallSeen.current = true;
     trackFunnel("paywall_view", { surface: "dashboard_recent" });
@@ -88,10 +97,12 @@ export function Dashboard() {
   const selectedLink = data.connections.find((l) => l.id === data.selectedConnectionId);
   const connected = data.connection.status === "connected" && !selectedLink?.paused;
   const { currentSession } = data;
+  const isPro = data.plan === "pro";
+  const builtIn = usesBuiltInChat(data);
+  const expiredSession = expiredProSession(data.plan, currentSession);
   // The snapshot returns these built-in labels as display strings, including on older accounts.
   const entryName = sessionChannelName(locale, currentSession) || copy.notSet;
   const assistantName = sessionAssistantName(locale, data) || copy.notSet;
-  const setup = dashboardSetupProgress(data);
   const maximum = Math.max(...data.activity.map((a) => a.credits), 1);
   const activity = Array.from({ length: 7 }, (_, i) => {
     const date = new Date(Date.now() + 8 * 3600000 - (6 - i) * 86400000);
@@ -110,11 +121,19 @@ export function Dashboard() {
           <p>{copy.tagline}</p>
         </div>
         <div className="dashboard-actions">
-          <DashboardOnboarding data={data} />
-          <Link className="button secondary" to={`${base}/channels?new=1`}>
-            <Plus size={16} />
-            {copy.addChannel}
-          </Link>
+          {data.plan === "pro" ? (
+            <Link className="button" to={`${base}/wechat`}>
+              {connected ? copy.viewConnection : copy.setupWechat}
+            </Link>
+          ) : (
+            <>
+              <DashboardOnboarding data={data} />
+              <Link className="button secondary" to={`${base}/channels?new=1`}>
+                <Plus size={16} />
+                {copy.addChannel}
+              </Link>
+            </>
+          )}
         </div>
       </div>
       <section className="welcome-banner">
@@ -124,9 +143,17 @@ export function Dashboard() {
             {copy.bannerKicker}
           </div>
           <h2>{copy.bannerTitle}</h2>
-          <p>{connected ? copy.bannerConnected : copy.bannerWaiting}</p>
-          <Link to={`${base}/wechat`}>
-            {connected ? copy.viewMyConnection : copy.connectMyWechat}
+          <p>
+            {isPro
+              ? proChatIntro(data, connected, locale)
+              : expiredSession
+                ? proCopy[locale].expiry
+                : connected
+                  ? copy.bannerConnected
+                  : copy.bannerWaiting}
+          </p>
+          <Link to={`${base}${expiredSession ? "/channels" : "/wechat"}`}>
+            {expiredSession ? copy.manageChannels : connected ? copy.viewMyConnection : copy.connectMyWechat}
             <ArrowRight size={17} />
           </Link>
         </div>
@@ -141,18 +168,24 @@ export function Dashboard() {
         </div>
       </section>
       <div className="stats-grid dashboard-stats">
-        <article className={`stat-card membership-stat ${data.plan === "plus" ? "is-plus" : ""}`}>
+        <article className={`stat-card membership-stat ${data.plan !== "free" ? "is-plus" : ""}`}>
           <div>
             <span>{copy.membership}</span>
             <Crown size={18} aria-hidden="true" />
           </div>
           <strong>
-            {data.plan === "plus" ? "Plus" : "Free"}
-            <small>{data.plan === "plus" ? copy.plusAccount : copy.freeAccount}</small>
+            {data.plan === "pro" ? "Pro" : data.plan !== "free" ? "Plus" : "Free"}
+            <small>
+              {data.plan === "pro"
+                ? copy.plusAccount.replace("Plus", "Pro")
+                : data.plan !== "free"
+                  ? copy.plusAccount
+                  : copy.freeAccount}
+            </small>
           </strong>
           <p>
             <span>
-              {data.plan === "plus" ? (
+              {data.plan !== "free" ? (
                 <time
                   dateTime={new Date(data.planUntil).toISOString()}
                   title={formatCopy(copy.expiresBeijing, {
@@ -166,11 +199,11 @@ export function Dashboard() {
               ) : data.planUntil > 0 ? (
                 copy.expired
               ) : (
-                formatCopy(copy.dailyGrant, { credits: credits(data.wallet.dailyGrant) })
+                formatCopy(copy.freeGrant, { credits: credits(data.wallet.freeTotal) })
               )}
             </span>
-            <Link to={`${base}/billing`}>
-              {data.plan === "plus" ? copy.renew : copy.upgrade}
+            <Link to={localizedHref(locale, `${base}/billing`)}>
+              {data.plan !== "free" ? copy.renew : copy.upgrade}
               <ArrowUpRight size={12} aria-hidden="true" />
             </Link>
           </p>
@@ -186,7 +219,7 @@ export function Dashboard() {
           </strong>
           <p>
             {formatCopy(copy.spentToday, { credits: credits(data.wallet.spentToday) })}
-            <Link to={`${base}/credits`}>
+            <Link to={localizedHref(locale, `${base}/credits`)}>
               {copy.creditDetails}
               <ArrowUpRight size={12} />
             </Link>
@@ -227,36 +260,24 @@ export function Dashboard() {
           </p>
         </article>
       </div>
-      {(!setup.service || !setup.wechat || !setup.message) && (
-        <div className="onboarding-strip">
-          {[
-            [
-              setup.service,
-              copy.setupService,
-              data.plugins?.length
-                ? "/plugins"
-                : data.channels.length
-                  ? "/channels"
-                  : "/channels?new=1",
-            ],
-            [setup.wechat, copy.setupWechat, "/wechat"],
-            [setup.message, copy.setupMessage, "/wechat"],
-          ].map(([done, label, path], i) => (
-            <Link key={i} to={base + path}>
-              <span className={done ? "step-done" : ""}>
-                {done ? <Check size={14} /> : `0${i + 1}`}
-              </span>
-              {label}
-              <ArrowUpRight size={14} />
-            </Link>
-          ))}
-        </div>
-      )}
+      <ActivationChecklist data={data} />
       <div className="dashboard-columns">
         <div>
           <SectionTitle title={copy.channels} link={copy.manageChannels} to={`${base}/channels`} />
           <div className="compact-assistant-grid">
-            {data.channels.slice(0, 3).map((a) => (
+            {isPro && (
+              <Link className="compact-assistant builtin" to={`${base}/channels`}>
+                <span className="assistant-icon sage"><Sparkles size={22} /></span>
+                <h3>{proCopy[locale].channel}</h3>
+                <p>{BUILTIN_CHAT_NAME}</p>
+                <div>
+                  <span className="model-dot" />
+                  {plansCopy(locale).builtIn}
+                  <ArrowUpRight size={14} />
+                </div>
+              </Link>
+            )}
+            {data.channels.slice(0, isPro ? 2 : 3).map((a) => (
               <Link
                 className="compact-assistant"
                 to={`${base}/channels?channel=${a.id}`}
@@ -277,7 +298,7 @@ export function Dashboard() {
                 </div>
               </Link>
             ))}
-            {data.channels.length < 3 && (
+            {!isPro && data.channels.length < 3 && (
               <Link className="add-assistant-card" to={`${base}/channels?new=1`}>
                 <span>
                   <Plus size={22} />
@@ -303,7 +324,7 @@ export function Dashboard() {
                     </Link>
                   }
                 />
-              ) : data.plan !== "plus" ? (
+              ) : data.plan === "free" ? (
                 <div className="history-locked">
                   <span className="lock-icon">
                     <LockKeyhole size={23} />
@@ -314,7 +335,7 @@ export function Dashboard() {
                   </div>
                   <Link
                     className="button secondary small"
-                    to={`${base}/billing`}
+                    to={localizedHref(locale, `${base}/billing`)}
                     onClick={() => trackFunnel("paywall_click", { surface: "dashboard_recent" })}
                   >
                     {copy.learnPlus}
@@ -402,7 +423,9 @@ export function Dashboard() {
                   ? copy.currentEntry
                   : copy.currentChannel}
               </span>
-              <strong>{entryName}</strong>
+              <strong>
+                {builtIn ? proCopy[locale].channel : entryName}
+              </strong>
             </div>
             <div className="connection-detail">
               <span>
@@ -410,7 +433,9 @@ export function Dashboard() {
                   ? copy.currentAgent
                   : copy.currentModel}
               </span>
-              <strong>{assistantName}</strong>
+              <strong>
+                {builtIn ? BUILTIN_CHAT_NAME : assistantName}
+              </strong>
             </div>
             <div className="connection-detail">
               <span>{copy.lastMessage}</span>
@@ -452,7 +477,7 @@ export function Dashboard() {
             </div>
             {reminderKey && shownFor === reminderKey && (
               <p>
-                <Link className="text-link" to={base + TOPUP_PATH}>
+                <Link className="text-link" to={localizedHref(locale, base + TOPUP_PATH)}>
                   {copy.topupReminder} <ArrowRight size={14} aria-hidden="true" />
                 </Link>
               </p>

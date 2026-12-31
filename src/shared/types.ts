@@ -83,7 +83,17 @@ export type ChatMessage = {
   model: string;
 };
 export type LedgerEntry = {
-  meter?: PlatformMeter;
+  meter?:
+    | PlatformMeter
+    | (Omit<PlatformMeter, "policyVersion" | "tokenizerVersion"> &
+        (
+          | {
+              policyVersion: "builtin-flash-v1";
+              tokenizerVersion: "deepseek-usage";
+              cachedTokens: number;
+            }
+          | { policyVersion: "builtin-image-v1"; tokenizerVersion: string }
+        ));
   id: string;
   kind: string;
   amount: number;
@@ -114,13 +124,24 @@ export type WechatLink = Connection & {
   paused: boolean;
   currentSessionId: string;
 };
+export type ActivationMilestones = {
+  firstModelTestAt: number | null;
+  firstWechatConnectedAt: number | null;
+  firstWechatReplyAt: number | null;
+};
 export type Snapshot = {
+  activation?: ActivationMilestones;
+  firstReplyNoticePending?: boolean;
   onboardingDismissedAt?: number;
   plugins?: UserPlugin[];
   grokBotReady?: boolean;
   grokBotVisible?: boolean;
   cloudAgent: CloudAgentStatus;
-  plan: "free" | "plus";
+  plan: "free" | "plus" | "pro";
+  /** Includes any remaining Plus time after Pro. */
+  accessUntil?: number;
+  expiredPro?: boolean;
+  imageShortcut?: string;
   planUntil: number;
   assistants: Assistant[];
   /** Ordinary model selected for selectedConnectionId, retained while a plugin is active. */
@@ -148,9 +169,11 @@ export type Snapshot = {
     purchased: number;
     referral: number;
     subscription: number;
+    freeRemaining: number;
+    freeTotal: number;
     dailyGrant: number;
     dailyGrants: { free: number; plus: number };
-    resetsAt: number;
+    resetsAt: number | null;
     spentToday: number;
   };
   stats: { sessions: number; messages: number; tokens: number };

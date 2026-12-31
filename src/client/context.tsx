@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -11,10 +12,12 @@ import { useNavigate } from "react-router-dom";
 import type { Snapshot } from "../shared/types";
 import { api, ApiError } from "./api";
 import { useAuth } from "./auth";
-import { authReturnPath } from "../shared/auth";
+import { authReturnPath, WORKSPACE_ACCOUNT_CHANGED, WORKSPACE_USER_HEADER } from "../shared/auth";
 import { useWechatConnectionTracker } from "./wechat-connection-tracker";
 import { useLocale } from "./locale";
 import { localizedPath } from "../shared/i18n";
+import { BUILTIN_CHANNEL_ID } from "../shared/credits";
+import { proCopy } from "../shared/i18n/pro";
 import { dashboardCopy } from "../shared/i18n/dashboard";
 import { LanguageSwitcher } from "./language-switcher";
 type AppState = {
@@ -40,24 +43,66 @@ export function useApp() {
  * 可替换的依赖，而不是产品里一个能切换的模式，才不会又长回演示工作台那样的分支。
  */
 export function AppProvider({
-  request = api,
+  request: send = api,
   children,
 }: {
   request?: typeof api;
   children: ReactNode;
 }) {
-  const [data, setData] = useState<Snapshot | null>(null);
+  const [snapshot, setData] = useState<Snapshot | null>(null);
+  const [accountChanged, setAccountChanged] = useState(false);
   const { locale } = useLocale();
   const copy = dashboardCopy[locale].shell;
+  // Only relabel the virtual provider. Personal channels can have the same display name.
+  const data = useMemo(() => {
+    if (!snapshot || snapshot.plan !== "pro") return snapshot;
+    const channelName = proCopy[locale].channel;
+    const session = snapshot.currentSession;
+    return {
+      ...snapshot,
+      assistants: snapshot.assistants.map((model) =>
+        model.channelId === BUILTIN_CHANNEL_ID ? { ...model, channelName } : model,
+      ),
+      currentSession: session?.channelId === BUILTIN_CHANNEL_ID ? { ...session, channelName } : session,
+    };
+  }, [snapshot, locale]);
   useWechatConnectionTracker(data);
   const [isAdmin, setIsAdmin] = useState(false);
   const { data: session, refetch: refreshSession, requireSignIn } = useAuth();
   const user = session?.user ?? { name: "", email: "" };
+  const userId = session?.user.id;
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
   const [failure, setFailure] = useState("");
   const active = useRef(false);
   const refreshController = useRef<AbortController | null>(null);
   const navigate = useNavigate();
+  const request = useCallback(
+    async <T,>(path: string, options?: RequestInit): Promise<T> => {
+      if (!userId) return send<T>(path, options);
+      const headers = new Headers(options?.headers);
+      headers.set(WORKSPACE_USER_HEADER, userId);
+      try {
+        return await send<T>(path, { ...options, headers: Object.fromEntries(headers) });
+      } catch (error) {
+        if (
+          active.current &&
+          !options?.signal?.aborted &&
+          error instanceof ApiError &&
+          error.code === WORKSPACE_ACCOUNT_CHANGED
+        ) {
+          refreshController.current?.abort();
+          setData(null);
+          setNotice(null);
+          setAccountChanged(true);
+        }
+        throw error;
+      }
+    },
+    [send, userId],
+  );
+  useEffect(() => {
+    if (accountChanged) void refreshSession();
+  }, [accountChanged, refreshSession]);
   useEffect(() => {
     setIsAdmin(false);
     if (!session?.user.id) return;
@@ -95,6 +140,7 @@ export function AppProvider({
       ]);
       if (!isCurrent()) return;
       setData(next);
+      setAccountChanged(false);
       setFailure("");
     } catch (e) {
       if (ownsRefresh() && e === timeoutError) {
@@ -167,7 +213,7 @@ export function AppProvider({
         notify,
       }}
     >
-      {failure && !data ? (
+      {accountChanged || (failure && !data) ? (
         <div className="full-state">
           <LanguageSwitcher />
           <h2>{copy.loadFailed}</h2>
@@ -179,7 +225,7 @@ export function AppProvider({
       ) : (
         children
       )}
-      {toast && (
+      {!accountChanged && toast && (
         <div
           className={`toast ${toast.error ? "error" : ""}`}
           role={toast.error ? "alert" : "status"}

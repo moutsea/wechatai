@@ -65,8 +65,9 @@ func (a *App) accountActions() accountActions {
 		"cloud.tasks": {run: func(ctx context.Context, tx *sql.Tx, p actionInput) (any, error) {
 			return cloudagent.List(ctx, tx, p.stringValue("pluginInstanceId"), p.text("cursor"))
 		}},
-		"onboarding.dismiss":    {run: a.dismissOnboarding},
-		"credits.claimReminder": {run: a.claimTopupReminder},
+		"onboarding.claimFirstReply": {run: a.claimFirstReply},
+		"onboarding.dismiss":         {run: a.dismissOnboarding},
+		"credits.claimReminder":      {run: a.claimTopupReminder},
 		"session.list": {plus: true, run: func(ctx context.Context, tx *sql.Tx, _ actionInput) (any, error) {
 			return conversation.Sessions(ctx, tx)
 		}},
@@ -84,6 +85,15 @@ func (a *App) accountActions() accountActions {
 	}
 	a.registerConnectorActions(actions)
 	return actions
+}
+
+func (a *App) claimFirstReply(ctx context.Context, tx *sql.Tx, _ actionInput) (any, error) {
+	result, err := tx.ExecContext(ctx, "DELETE FROM settings WHERE key='firstReplyNoticePending'")
+	if err != nil {
+		return nil, err
+	}
+	count, err := result.RowsAffected()
+	return map[string]bool{"show": count > 0}, err
 }
 
 func (a *App) dismissOnboarding(ctx context.Context, tx *sql.Tx, _ actionInput) (any, error) {
@@ -111,12 +121,16 @@ func (a *App) claimTopupReminder(ctx context.Context, tx *sql.Tx, _ actionInput)
 	if err != nil {
 		return nil, err
 	}
-	grant := a.Config.FreeDailyUnits
+	kind := "free"
+	var grant int64
 	if until > now.UnixMilli() {
+		kind = "daily"
 		grant = a.Config.PlusDailyUnits
+	} else if err := tx.QueryRowContext(ctx, "SELECT COALESCE((SELECT amount FROM credit_ledger WHERE id='grant:free:total'),0)").Scan(&grant); err != nil {
+		return nil, err
 	}
 	var remaining int64
-	err = tx.QueryRowContext(ctx, "SELECT COALESCE(SUM(remaining),0) FROM credit_buckets WHERE kind='daily' AND expires>?", now.UnixMilli()).Scan(&remaining)
+	err = tx.QueryRowContext(ctx, "SELECT COALESCE(SUM(remaining),0) FROM credit_buckets WHERE kind=? AND expires>?", kind, now.UnixMilli()).Scan(&remaining)
 	if err != nil {
 		return nil, err
 	}

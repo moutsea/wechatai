@@ -1,3 +1,5 @@
+import { PLAN_CREDIT_DEFAULTS } from "./credits";
+import { AGENT_MARKDOWN_PATHS } from "./agent-doc-paths";
 import { INFO_PAGES, INFO_PAGE_UPDATED_AT, SITE_MAINTAINER, type InfoPageKind } from "./site-info";
 import { EN_SITE_INFO_PAGES } from "./i18n/en/site-info";
 import {
@@ -28,6 +30,8 @@ import { DEVELOPER_PAGES_EN } from "./i18n/en/developer-pages";
 import {
   DEFAULT_LOCALE,
   hasRegisteredTranslation,
+  indexableTranslationsForPath,
+  isPublicPageIndexable,
   LOCALE_DEFINITIONS,
   DASHBOARD_PATH,
   localizedPath,
@@ -222,10 +226,10 @@ function softwareApplicationOffers(locale: Locale = DEFAULT_LOCALE) {
   const spanish = locale === "es";
   const copy =
     japanese || korean || portuguese || spanish ? pricingCopyFor(locale)?.plans : undefined;
-  const plans = BILLING_OFFERS.filter((offer) => offer.kind === "plus").map((offer) => {
+  const plans = BILLING_OFFERS.filter((offer) => offer.kind !== "credits").map((offer) => {
     const price = offer.amount / 100;
     const name = offer.interval === "year" ? "Plus Yearly" : "Plus Monthly";
-    const localizedName = english ? name : copy?.offerName(offer.interval) ?? offer.name;
+    const localizedName = (english ? name : copy?.offerName(offer.interval) ?? offer.name).replace("Plus",offer.kind==="pro"?"Pro":"Plus");
     return {
       "@type": "Offer",
       name: localizedName,
@@ -252,16 +256,16 @@ function softwareApplicationOffers(locale: Locale = DEFAULT_LOCALE) {
       priceCurrency: "CNY",
       availability: "https://schema.org/InStock",
       description: english
-        ? `Includes daily credits, ${WECHAT_LINK_LIMITS.free} WeChat connection, and ${PLUGIN_LIMITS.free} plugin configuration.`
+        ? `Includes a one-time grant of ${PLAN_CREDIT_DEFAULTS.free} credits, ${WECHAT_LINK_LIMITS.free} WeChat connection, and ${PLUGIN_LIMITS.free} plugin configuration.`
         : japanese
           ? pricingCopyJa.seo.freeOfferDescription
           : portuguese
             ? seoCopyPt.freeOfferDescription(WECHAT_LINK_LIMITS.free, PLUGIN_LIMITS.free)
             : spanish
-              ? `Incluye créditos diarios, ${WECHAT_LINK_LIMITS.free} conexión de WeChat y ${PLUGIN_LIMITS.free} configuración de plugin.`
+              ? `Incluye ${PLAN_CREDIT_DEFAULTS.free} créditos en total, ${WECHAT_LINK_LIMITS.free} conexión de WeChat y ${PLUGIN_LIMITS.free} configuración de plugin.`
             : korean
               ? seoCopyKo.freeOfferDescription(WECHAT_LINK_LIMITS.free, PLUGIN_LIMITS.free)
-              : `每天赠送 credits，可绑定 ${WECHAT_LINK_LIMITS.free} 个微信链接和 ${PLUGIN_LIMITS.free} 个插件。`,
+              : `一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits，可绑定 ${WECHAT_LINK_LIMITS.free} 个微信链接和 ${PLUGIN_LIMITS.free} 个插件。`,
       priceSpecification: {
         "@type": "UnitPriceSpecification",
         price: freePrice,
@@ -368,16 +372,16 @@ function seoLandingPage(
                 "@type": "Service",
                 "@id": `${SITE_URL}${page.path}#plans`,
                 name: english
-                  ? "Wechatai Free and Plus"
+                  ? "Wechatai Free, Plus and Pro"
                   : japanese
                     ? pricingCopyJa.seo.serviceName
                     : portuguese
                       ? seoCopyPt.serviceName
                       : spanish
-                        ? "Wechatai Gratis y Plus"
+                        ? "Wechatai Gratis, Plus y Pro"
                       : korean
                         ? seoCopyKo.serviceName
-                        : `${SITE_NAME} 免费版与 Plus`,
+                        : `${SITE_NAME} 免费版、Plus 与 Pro`,
                 serviceType: english
                   ? "WeChat AI integration service"
                   : japanese
@@ -761,13 +765,14 @@ function notFoundPageSeo(): PageSeo {
 }
 
 /**
- * One page group lists every published language, including itself, plus an
- * x-default that points at the unprefixed Chinese source.
+ * One page group lists every indexable language, including itself, plus an
+ * x-default that points at the unprefixed Chinese source. Retired translations
+ * stay reachable but are not advertised to crawlers or in the language menu.
  */
 function pageAlternates(path: string): PageAlternate[] {
   const locales = [
     DEFAULT_LOCALE,
-    ...registeredTranslationsForPath(path).map((page) => page.locale),
+    ...indexableTranslationsForPath(path).map((page) => page.locale),
   ];
   if (locales.length < 2) return [];
   return [
@@ -795,13 +800,17 @@ function translatedPageSeo(path: string, translation: RegisteredTranslation): Pa
     ? seoLandingPage(content, canonical, htmlLang, locale)
     : basePageSeo(path, locale);
   if (!base.indexable) return notFoundPageSeo();
+  const deindexed = !isPublicPageIndexable(locale, path);
   return {
     ...base,
     title,
     description,
     htmlLang,
     ogLocale,
-    alternates: pageAlternates(path),
+    // Keep the self-canonical and full translation, but let the crawler drop
+    // the URL on its next visit instead of hiding the page from users.
+    indexable: !deindexed,
+    alternates: deindexed ? undefined : pageAlternates(path),
   };
 }
 
@@ -818,10 +827,10 @@ export function getPageSeo(pathname: string, locale: Locale = DEFAULT_LOCALE): P
   if (
     activeLocale !== DEFAULT_LOCALE &&
     (workspacePath === DASHBOARD_PATH ||
-      ((activeLocale === "ko" || activeLocale === "pt" || activeLocale === "es" || activeLocale === "en" || activeLocale === "ja") && workspacePath.startsWith(`${DASHBOARD_PATH}/`)))
+      workspacePath.startsWith(`${DASHBOARD_PATH}/`))
   ) {
     const translation = registeredTranslation(activeLocale, workspacePath)
-      ?? ((activeLocale === "pt" || activeLocale === "es" || activeLocale === "en" || activeLocale === "ja") ? registeredTranslation(activeLocale, DASHBOARD_PATH) : undefined);
+      ?? ((activeLocale === "pt" || activeLocale === "es" || activeLocale === "en") ? registeredTranslation(activeLocale, DASHBOARD_PATH) : undefined);
     if (!translation) return notFoundPageSeo();
     const { htmlLang } = LOCALE_DEFINITIONS[activeLocale];
     return {
@@ -841,7 +850,11 @@ export function getPageSeo(pathname: string, locale: Locale = DEFAULT_LOCALE): P
     if (!translation || !publicPathSet.has(normalized)) return notFoundPageSeo();
     return translatedPageSeo(normalized, translation);
   }
-  return withAlternates(basePageSeo(normalized), normalized);
+  const source = basePageSeo(normalized);
+  if (!isPublicPageIndexable(DEFAULT_LOCALE, normalized)) {
+    return { ...source, indexable: false, alternates: undefined };
+  }
+  return withAlternates(source, normalized);
 }
 
 function escapeHtml(value: string) {
@@ -954,13 +967,19 @@ export function publishedLocalizedPaths(): string[] {
 export function renderSitemap() {
   const entries = PUBLIC_PATHS.flatMap((path) => {
     const modified = pageLastModified(path);
+    const source = isPublicPageIndexable(DEFAULT_LOCALE, path)
+      ? [`  <url><loc>${SITE_URL}${path}</loc>${modified ? `<lastmod>${modified}</lastmod>` : ""}</url>`]
+      : [];
     return [
-      `  <url><loc>${SITE_URL}${path}</loc>${modified ? `<lastmod>${modified}</lastmod>` : ""}</url>`,
-      ...registeredTranslationsForPath(path).map(
+      ...source,
+      ...indexableTranslationsForPath(path).map(
         (translation) =>
           `  <url><loc>${SITE_URL}${localizedPath(translation.locale, path)}</loc><lastmod>${translation.updatedAt}</lastmod></url>`,
       ),
     ];
   });
+  for (const path of AGENT_MARKDOWN_PATHS) {
+    entries.push(`  <url><loc>${SITE_URL}${path}</loc></url>`);
+  }
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join("\n")}\n</urlset>\n`;
 }

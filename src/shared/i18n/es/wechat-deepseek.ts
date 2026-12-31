@@ -1,6 +1,6 @@
 import type { SeoPage } from "../../seo-pages";
 import type { TranslationPage } from "../index";
-import { DAILY_CREDIT_DEFAULTS } from "../../credits";
+import { PLAN_CREDIT_DEFAULTS } from "../../credits";
 
 /**
  * Spanish body for /wechat-deepseek. Facts, commands and troubleshooting order
@@ -41,7 +41,7 @@ export const wechatDeepseekContent: SeoPage = {
 | --- | --- |
 | ¿Puedo usar DeepSeek dentro de WeChat? | Sí, mediante el chat directo de Wechatai entre tu propia API de DeepSeek y WeChat ClawBot; primero confirma que tu cuenta tiene la entrada. |
 | ¿Tengo que instalar software o dejar un equipo encendido? | El chat normal con modelos se retransmite por los servidores de Wechatai, así que tu equipo no necesita estar encendido; solo un agente local necesita un dispositivo en línea. |
-| ¿Es gratis? | Wechatai Gratis incluye ${DAILY_CREDIT_DEFAULTS.free} créditos de retransmisión al día; la API de DeepSeek la factura el proveedor por separado y no es una cuota gratuita de modelo. |
+| ¿Es gratis? | Wechatai Gratis incluye ${PLAN_CREDIT_DEFAULTS.free} créditos de retransmisión en total; la API de DeepSeek la factura el proveedor por separado y no es una cuota gratuita de modelo. |
 | ¿Por dónde empiezo? | Si ya tienes una clave y la entrada de WeChat, ve directamente al [tutorial de configuración con capturas](/docs/deepseek-in-wechat). Si falta la entrada, lee primero la [comprobación de ClawBot](/wechat-clawbot). |
 
 Wechatai es una herramienta de conexión multimodelo, y DeepSeek es una de las opciones. También puedes configurar Claude, GPT u otros modelos compatibles y cambiar según lo necesites; el contexto no pasa de un modelo a otro automáticamente.`,
@@ -136,7 +136,7 @@ Si necesitas leer un documento largo o código, usa primero \`/wx models\` para 
     },
     {
       question: "¿Cuesta dinero conectar DeepSeek?",
-      answer: `Las llamadas al modelo se facturan según los precios oficiales de DeepSeek y se descuentan del saldo de tu cuenta. Con Wechatai hay además un coste en créditos según el volumen de texto de los mensajes; el plan gratuito incluye ${DAILY_CREDIT_DEFAULTS.free} créditos al día, y el número real de turnos depende de la entrada, la salida y el contexto del historial.`,
+      answer: `Las llamadas al modelo se facturan según los precios oficiales de DeepSeek y se descuentan del saldo de tu cuenta. Con Wechatai hay además un coste en créditos según el volumen de texto de los mensajes; el plan gratuito incluye ${PLAN_CREDIT_DEFAULTS.free} créditos en total, y el número real de turnos depende de la entrada, la salida y el contexto del historial.`,
     },
     {
       question: "¿Puedo usar los modelos de razonamiento de DeepSeek?",

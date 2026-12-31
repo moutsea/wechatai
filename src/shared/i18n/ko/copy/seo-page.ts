@@ -16,11 +16,9 @@ export const seoPageLabels = {
   ctaTitle: "연결 조건을 확인하고 위챗 AI 설정을 시작하세요",
   ctaBody:
     "먼저 위챗 ClawBot 진입점을 확인한 뒤 모델, 에이전트, 알림 경로에 따라 설정하세요. 모델 호출 요금은 별도입니다.",
-  ctaAction: "무료로 시작",
   updated: "이 페이지 업데이트",
   checkRequirements: "가입 전 연결 조건 확인",
   estimateCosts: "플랫폼과 모델 비용 예측",
-  startFree: "무료로 시작",
   estimateFirst: "먼저 사용 비용 예측",
   setupGuide: "사용 가이드 보기",
 } as const;

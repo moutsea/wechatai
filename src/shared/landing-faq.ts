@@ -2,7 +2,7 @@
  * 首页问答与 FAQPage 结构化数据共用的事实源。
  * 价格与额度来自共享常量，教程链接在可见回答后展示。
  */
-import { DAILY_CREDIT_DEFAULTS } from "./credits";
+import { PLAN_CREDIT_DEFAULTS } from "./credits";
 import { homeCopy as homeCopyEn } from "./i18n/en/copy/home";
 import { homeCopy as homeCopyEs } from "./i18n/es/copy/home";
 import { homeCopyPt } from "./i18n/pt/copy/home";
@@ -25,18 +25,18 @@ export const LANDING_FAQ: readonly LandingFaqItem[] = [
   {
     question: "需要自己准备 API Key 吗？",
     answer:
-      "普通模型聊天和小薇需要在微伴配置自己的模型 API Key，模型费用另付服务商。接入已有 Muse、Hermes 或 OpenClaw，沿用各自的模型配置；只接收服务通知则不需要模型 Key。",
+      "Pro 内置 DeepSeek Flash 和前沿顶级生图模型，微信扫码即用。无需配置 AI 渠道、填写 API Key 或计算 Token，聊天和生图只扣 credits。使用自备模型或小薇需配置自己的模型 API Key，模型费用另付服务商。接入已有 Muse、Hermes 或 OpenClaw，沿用各自的模型配置；只接收服务通知则不需要模型 Key。",
     guide: { href: "/docs/channels-models", label: "查看 API Key 与模型配置教程" },
   },
   {
     question: "免费版有额度吗？会过期吗？",
-    answer: `有。免费版永久免费，每天赠送 ${DAILY_CREDIT_DEFAULTS.free} credits，支持 ${WECHAT_LINK_LIMITS.free} 个微信连接、${PLUGIN_LIMITS.free} 个插件配置。每日赠额当天有效，用不完不累积；模型 API 费用另付服务商。`,
+    answer: `有。免费版永久免费，一次性赠送 ${PLAN_CREDIT_DEFAULTS.free} credits，支持 ${WECHAT_LINK_LIMITS.free} 个微信连接、${PLUGIN_LIMITS.free} 个插件配置。一次性赠额长期有效，用完后不再补发；模型 API 费用另付服务商。`,
     guide: { href: "/pricing#estimate", label: "估算自己的每日用量" },
   },
   {
     question: "Plus 多少钱？比免费版多什么？",
-    answer: `Plus ${yuan(PLUS_MONTHLY_YUAN)}/月或 ${yuan(PLUS_YEARLY_YUAN)}/年，每天 ${DAILY_CREDIT_DEFAULTS.plus} credits、${WECHAT_LINK_LIMITS.plus} 个微信连接，插件配置不限，支持图片与文件输入，还可启用小薇 AI 云端助手。小薇需配置模型，模型 API 费用另付；月付与年付权益相同，单次购买，不自动续费。`,
-    guide: { href: "/docs/cloud-agent", label: "了解小薇能做什么与使用条件" },
+    answer: `Plus ${yuan(PLUS_MONTHLY_YUAN)}/月或 ${yuan(PLUS_YEARLY_YUAN)}/年，每天 ${PLAN_CREDIT_DEFAULTS.plus} credits、${WECHAT_LINK_LIMITS.plus} 个微信连接，插件配置不限，支持图片与文件输入，还可启用小薇 AI 云端助手。小薇需配置模型，模型 API 费用另付；月付与年付权益相同，单次购买，不自动续费。`,
+    guide: { href: "/xiaowei", label: "了解小薇能做什么与使用条件" },
   },
   {
     question: "支持哪些模型？",
@@ -53,13 +53,13 @@ export const LANDING_FAQ: readonly LandingFaqItem[] = [
   {
     question: "从注册到在微信里聊上，要几步？",
     answer:
-      "普通聊天分三步：配置模型、扫码连接微信、发送消息。开始前先确认微信有 ClawBot 入口并准备好 API Key；手机浏览时，用电脑或另一台设备展示二维码。已有 Agent 可按对应指南连接，无需另配本站模型。",
+      "先确认微信有 ClawBot 入口。Pro 用户扫码连接微信即可发消息。使用自备模型时，先填写 API Key 并配置模型；手机浏览时，用电脑或另一台设备展示二维码。已有 Agent 可按对应指南连接，无需另配本站模型。",
     guide: { href: "/docs/getting-started", label: "跟着入门教程开始" },
   },
   {
     question: "可以先不注册，看看界面上有什么吗？",
     answer:
-      "可以。公开教程有配置步骤和真实界面截图，无需注册即可阅读；首页的对话、任务和扫码展示是功能示意。注册与扫码无需模型 Key，普通聊天和小薇执行任务前再配置模型。",
+      "可以。公开教程有配置步骤和真实界面截图，无需注册即可阅读；首页的对话、任务和扫码展示是功能示意。注册、扫码和使用 Pro 内置模型均无需 API Key。自备模型和小薇需要单独配置。",
     guide: { href: "/docs/getting-started", label: "先看配置步骤与界面" },
   },
   {

@@ -71,6 +71,8 @@ export interface SeoPage {
   lede: string;
   /** Direct answer block: the sentence an AI answer engine can quote. */
   answer: string;
+  /** Optional scannable points rendered under the direct answer. */
+  introPoints?: readonly string[];
   /** The single query this page is built for. */
   primaryKeyword: string;
   /** Supporting queries the same page should also satisfy. */

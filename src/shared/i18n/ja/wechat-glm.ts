@@ -56,7 +56,6 @@ const content: SeoPage = {
   related: [
     { label: "ClawBot で使えるモデル", href: "/wechat-clawbot-models" },
     { label: "WeChat で Qwen を使う", href: "/wechat-qwen" },
-    { label: "WeChat で Kimi を使う", href: "/wechat-kimi" },
     { label: "モデル提供元と接続方法", href: "/docs/model-providers" },
     { label: "チャネルとモデルの設定", href: "/docs/channels-models" },
     { label: "料金とクレジット", href: "/pricing" },

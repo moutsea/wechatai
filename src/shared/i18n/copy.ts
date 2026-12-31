@@ -12,7 +12,7 @@ import { homeCopy as homeCopyEs } from "./es/copy/home";
 import { homeCopy as homeCopyJa } from "./ja/copy/home";
 import { homeCopy as homeCopyKo } from "./ko/copy/home";
 import { homeCopyPt } from "./pt/copy/home";
-import { pricingCopy as pricingCopyEn } from "./en/copy/pricing";
+import { pricingCopy as pricingCopyEn, pricingExtras as pricingExtrasEn } from "./en/copy/pricing";
 import { pricingCopy as pricingCopyEs } from "./es/copy/pricing";
 import { pricingCopy as pricingCopyJa } from "./ja/copy/pricing";
 import { pricingCopy as pricingCopyKo } from "./ko/copy/pricing";
@@ -33,7 +33,18 @@ type Widen<T> = T extends string
             : T;
 
 export type HomeCopy = Widen<typeof homeCopyEn>;
-export type PricingCopy = Widen<typeof pricingCopyEn>;
+/**
+ * Optional fields the pricing page uses when a translation provides them.
+ * Kept outside the inferred English shape so every other locale can keep
+ * falling back to its existing paragraph and annual description.
+ */
+export type PricingCopy = Widen<typeof pricingCopyEn> & {
+  readonly seo: { readonly introPoints?: readonly string[] };
+  readonly plans: {
+    readonly annualDescription?: (saving: string) => string;
+    readonly recommended?: string;
+  };
+};
 
 const homeCopies: Partial<Record<Locale, HomeCopy>> = {
   en: homeCopyEn,
@@ -44,7 +55,15 @@ const homeCopies: Partial<Record<Locale, HomeCopy>> = {
 };
 
 const pricingCopies: Partial<Record<Locale, PricingCopy>> = {
-  en: pricingCopyEn,
+  en: {
+    ...pricingCopyEn,
+    seo: { ...pricingCopyEn.seo, introPoints: pricingExtrasEn.introPoints },
+    plans: {
+      ...pricingCopyEn.plans,
+      annualDescription: pricingExtrasEn.annualDescription,
+      recommended: pricingExtrasEn.recommended,
+    },
+  },
   ja: pricingCopyJa,
   ko: pricingCopyKo,
   es: pricingCopyEs,

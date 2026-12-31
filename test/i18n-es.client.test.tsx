@@ -47,7 +47,7 @@ describe("published Spanish pages", () => {
     const header = document.querySelector(".site-header-nav");
     expect(header?.querySelector('a[href="/es"]')?.textContent).toBe("Inicio");
     expect(header?.querySelector('a[href="/es/pricing"]')?.textContent).toBe("Precios");
-    expect(header?.querySelector('a[href="/docs"]')?.textContent).toBe("Documentación");
+    expect(header?.querySelector('a[href="/en/docs"]')?.textContent).toBe("Documentación");
     expect(header?.querySelector('a[href="/es#how"]')).not.toBeNull();
 
     const footer = document.querySelector(".landing-footer");
@@ -57,7 +57,7 @@ describe("published Spanish pages", () => {
     expect(footer?.querySelector('a[href="/es/wechat-ai"]')?.textContent).toBe(
       "Asistente de IA para WeChat",
     );
-    expect(footer?.querySelector('a[href="/docs"]')?.textContent).toBe(
+    expect(footer?.querySelector('a[href="/en/docs"]')?.textContent).toBe(
       "Documentación y tutoriales",
     );
     expect(footer?.querySelector(".landing-footer-title")?.textContent).toBe("Producto");
@@ -66,9 +66,9 @@ describe("published Spanish pages", () => {
     expect(document.querySelector(".landing-faq summary")?.textContent).toContain(
       "¿Necesito mi propia clave de API?",
     );
-    expect(document.querySelectorAll(".landing-plan")).toHaveLength(4);
+    expect(document.querySelectorAll(".landing-pricing .plan")).toHaveLength(3);
     expect(
-      document.querySelector('.landing-plan-year a[href="/es/pricing?interval=year#plan-year"]'),
+      document.querySelector('.landing-pricing .plan-plus a[href="/es/pricing?interval=year#plan-year"]'),
     ).not.toBeNull();
     expect(document.querySelector(".hero-connections img")?.getAttribute("alt")).toContain(
       "conectados con líneas a WeChat abajo",
@@ -83,22 +83,22 @@ describe("published Spanish pages", () => {
   it("renders the Spanish pricing page, plans, estimator and related links", () => {
     const document = parse("/es/pricing");
     expect(document.documentElement.lang).toBe("es");
-    expect(document.title).toBe("Precios: 100 créditos gratis al día, Plus ¥9.9/mes | Wechatai");
+    expect(document.title).toBe("Precios de Gratis, Plus y Pro · Chat e imágenes con Pro | Wechatai");
     expect(document.querySelector("h1")?.textContent).toBe(
-      "Empieza gratis y pasa a Plus cuando necesites más",
+      "Empieza gratis y elige Plus o Pro",
     );
     const planTitles = [...document.querySelectorAll(".plan h3")].map((node) => node.textContent);
-    expect(planTitles).toEqual(["Gratis", "Plus mensual", "Plus anual"]);
-    expect(document.querySelector(".plan-year .plan-price strong")?.textContent).toBe("¥88");
-    expect(document.querySelector(".plan-year .plan-price-unit")?.textContent).toBe("/ año");
+    expect(planTitles).toEqual(["Gratis", "Plus", "Pro"]);
+    expect(document.querySelector(".plan-plus .plan-price strong")?.textContent).toBe("¥88");
+    expect(document.querySelector(".plan-plus .plan-price-unit")?.textContent).toBe("/ año");
     expect(document.querySelectorAll(".pricing-faq details")).toHaveLength(8);
     expect(document.querySelector(".pricing-estimate summary")?.textContent).toContain(
       "Calcular mi uso diario",
     );
-    expect(document.querySelector(".plan-highlights")?.textContent).toContain("Créditos al día");
+    expect(document.querySelector(".plan-free .plan-highlights dd")?.textContent).toBe("500");
     expect(document.querySelector("#estimate")?.textContent).toContain("Uso de Wechatai / día");
     expect(document.querySelector("#estimate")?.textContent).toContain(
-      "Gratis incluye 100 al día; Plus incluye 1000.",
+      "Gratis incluye 500 en total; Plus incluye 1000 al día.",
     );
     expect(document.querySelector(".seopage-related h2")?.textContent).toBe("Sigue explorando");
     expect(document.querySelector('.seopage-related a[href="/es/wechat-muse"]')).toBeNull();
@@ -132,16 +132,40 @@ describe("published Spanish pages", () => {
       label: "Usar DeepSeek en WeChat",
     });
     expect(related).toContainEqual({ href: "/es/pricing", label: "Precios y cuota gratuita" });
-    expect(related).toContainEqual({ href: "/wechat-gpt", label: "Usar GPT en WeChat" });
+    expect(related).toContainEqual({ href: "/en/wechat-gpt", label: "Usar GPT en WeChat" });
     expect(related).toContainEqual({
-      href: "/docs/getting-started",
+      href: "/en/docs/getting-started",
       label: "Guía de inicio",
     });
 
     const deepseek = parse("/es/wechat-deepseek");
     expect(deepseek.querySelector('a[href="/es/pricing#estimate"]')).not.toBeNull();
     expect(deepseek.querySelector('a[href="/es/pricing"]')).not.toBeNull();
-    expect(deepseek.querySelector('a[href="/docs/deepseek-in-wechat"]')).not.toBeNull();
+    expect(deepseek.querySelector('a[href="/en/docs/deepseek-in-wechat"]')).not.toBeNull();
+  });
+
+  it("keeps every Spanish retired page complete but noindex with a self canonical", () => {
+    for (const path of [
+      "/es",
+      "/es/pricing",
+      "/es/wechat-ai",
+      "/es/wechat-bot",
+      "/es/wechat-deepseek",
+      "/es/wechat-claude",
+      "/es/wechat-glm",
+      "/es/wechat-kimi",
+      "/es/wechat-qwen",
+    ]) {
+      const seo = getPageSeo(path);
+      expect(seo.indexable, path).toBe(false);
+      expect(seo.canonical, path).toBe(`https://wechatai.app${path}`);
+      const head = renderSeoHead(seo);
+      expect(head, path).toContain('content="noindex, follow"');
+      expect(head, path).not.toContain("hreflang");
+      const body = renderPublicPage(path);
+      expect(body, path).not.toContain("这个页面没有找到。");
+      expect(body, path).toContain("<h1");
+    }
   });
 
   it("renders the not-found page for unregistered Spanish paths", () => {

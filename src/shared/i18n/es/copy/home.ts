@@ -5,7 +5,7 @@
  * WeChat-link and plugin-limit modules. This file only supplies wording; it is
  * not a second source for amounts or commercial terms.
  */
-import { DAILY_CREDIT_DEFAULTS } from "../../../credits";
+import { PLAN_CREDIT_DEFAULTS } from "../../../credits";
 import { PLUGIN_LIMITS } from "../../../plugin-access";
 import { PLUS_MONTHLY_YUAN, PLUS_YEARLY_YUAN, approxYuan } from "../../../pricing-copy";
 import { WECHAT_LINK_LIMITS } from "../../../wechat-links";
@@ -31,7 +31,6 @@ export const homeCopy = {
       unit: "Gratis para siempre",
       note: "No necesitas membresía para empezar",
       badge: "Para empezar",
-      action: "Empezar gratis",
     },
     month: {
       name: "Plus mensual",
@@ -50,6 +49,7 @@ export const homeCopy = {
       action: "Elegir Plus anual",
     },
     features: {
+      freeCreditsPrefix: "Una sola vez",
       creditsPrefix: "Cada día",
       creditsSuffix: "créditos",
       wechatConnections: (count: number) =>
@@ -71,20 +71,18 @@ export const homeCopy = {
   hero: {
     titleLead: "Trae tu IA",
     titleAccent: "a WeChat",
-    body: "Wechatai conecta modelos y agentes a WeChat, con chat, generación de imágenes y tareas en la nube de Xiaowei para archivos y documentos. Conecta DeepSeek, Claude, GPT, Muse, Hermes y OpenClaw desde una sola cuenta.",
+    body: "Wechatai conecta modelos y agentes a WeChat, con chat, generación de imágenes y tareas en la nube de Xiaowei para archivos y documentos.",
     ctaWorkspace: "Abrir el espacio de trabajo",
-    ctaStart: "Empezar",
     how: "Ver cómo conectar",
-    note: `Gratis: ${DAILY_CREDIT_DEFAULTS.free} créditos cada día; trae tu propia clave de API del modelo y el proveedor factura las tarifas del modelo.`,
+    note: `Gratis: ${PLAN_CREDIT_DEFAULTS.free} créditos en total; trae tu propia clave de API del modelo y el proveedor factura las tarifas del modelo.`,
     imageAlt:
       "DeepSeek, Claude, GPT, Muse, Hermes y OpenClaw arriba, conectados con líneas a WeChat abajo.",
   },
-  ctaSteps: "Empezar",
   pricingSection: {
     title: "Empieza gratis y desbloquea más con Plus",
     intro:
       "Empieza con el plan gratuito para las preguntas del día a día. Elige Plus para tener más créditos, más conexiones de WeChat y Xiaowei IA.",
-    note: "Los créditos son la cuota de uso de la plataforma Wechatai y se descuentan según el consumo. Las membresías son pagos únicos sin renovación automática; los créditos diarios no se acumulan. Las tarifas de la API del modelo se pagan por separado al proveedor.",
+    note: `Los créditos son la cuota de uso de la plataforma Wechatai y se descuentan según el consumo. Gratis recibe ${PLAN_CREDIT_DEFAULTS.free} créditos una sola vez y conserva el saldo no usado entre días. Los créditos diarios de Plus no se acumulan. Las membresías son pagos únicos sin renovación automática; las tarifas de la API del modelo se pagan por separado al proveedor.`,
     noteSecond:
       "Xiaowei IA usa el modelo que configures; el número de tareas y el estado del servicio aparecen en la página del plugin. Los planes mensual y anual incluyen los mismos beneficios.",
     estimate: "¿Cómo funcionan los créditos? Calcula tu uso diario",
@@ -125,17 +123,17 @@ export const homeCopy = {
     {
       question: "¿Necesito mi propia clave de API?",
       answer:
-        "El chat normal con modelos y Xiaowei necesitan tu propia clave de API del modelo configurada en Wechatai; las tarifas del modelo las factura el proveedor por separado. Si conectas una instalación existente de Muse, Hermes u OpenClaw, conserva su propia configuración de modelo. Las notificaciones de servicio no necesitan clave de modelo.",
+        "Pro incluye chat y generación de imágenes sin clave de API. Solo se descuentan créditos. Los modelos propios y Xiaowei requieren tu clave de API y el proveedor cobra por separado. Muse, Hermes y OpenClaw mantienen sus ajustes.",
       guide: { href: "/docs/channels-models", label: "Ver la guía de claves de API y modelos" },
     },
     {
       question: "¿El plan gratuito incluye créditos? ¿Caducan?",
-      answer: `Sí. El plan gratuito es gratis para siempre e incluye ${DAILY_CREDIT_DEFAULTS.free} créditos al día, ${WECHAT_LINK_LIMITS.free} conexión de WeChat y ${PLUGIN_LIMITS.free} configuración de plugin. Los créditos diarios valen para ese día y no se acumulan; las tarifas de la API del modelo las factura el proveedor por separado.`,
+      answer: `Sí. El plan gratuito es gratis para siempre e incluye ${PLAN_CREDIT_DEFAULTS.free} créditos en total, ${WECHAT_LINK_LIMITS.free} conexión de WeChat y ${PLUGIN_LIMITS.free} configuración de plugin. Los créditos gratuitos no caducan; las tarifas de la API del modelo las factura el proveedor por separado.`,
       guide: { href: "/pricing#estimate", label: "Calcula tu uso diario" },
     },
     {
       question: "¿Cuánto cuesta Plus y qué añade?",
-      answer: `Plus cuesta ¥${PLUS_MONTHLY_YUAN}/mes o ¥${PLUS_YEARLY_YUAN}/año, con ${DAILY_CREDIT_DEFAULTS.plus} créditos al día, ${WECHAT_LINK_LIMITS.plus} conexiones de WeChat, configuraciones de plugins ilimitadas, entrada de imágenes y archivos y el asistente en la nube Xiaowei IA. Xiaowei necesita un modelo configurado, y las tarifas de la API del modelo se facturan por separado. Los planes mensual y anual incluyen los mismos beneficios; ambos son pagos únicos sin renovación automática.`,
+      answer: `Plus cuesta ¥${PLUS_MONTHLY_YUAN}/mes o ¥${PLUS_YEARLY_YUAN}/año, con ${PLAN_CREDIT_DEFAULTS.plus} créditos al día, ${WECHAT_LINK_LIMITS.plus} conexiones de WeChat, configuraciones de plugins ilimitadas, entrada de imágenes y archivos y el asistente en la nube Xiaowei IA. Xiaowei necesita un modelo configurado, y las tarifas de la API del modelo se facturan por separado. Los planes mensual y anual incluyen los mismos beneficios; ambos son pagos únicos sin renovación automática.`,
       guide: { href: "/docs/cloud-agent", label: "Descubre qué puede hacer Xiaowei" },
     },
     {

@@ -2,7 +2,8 @@ import { TOPUP_PATH } from "../shared/credits";
 import type { WechatSendReceipt, WxMessage } from "./wechat";
 
 const wechatTextLimit = 1500;
-export const wechatTopupReminderPrefix = "\n\n今日赠额剩余不超过 20%，可等明日刷新或查看加油包：";
+export const wechatTopupReminderPrefix = "\n\n当前赠额剩余不超过 20%，可查看加油包：";
+const legacyWechatTopupReminderPrefix = "\n\n今日赠额剩余不超过 20%，可等明日刷新或查看加油包：";
 
 function splitWechatText(text: string) {
   return Array.from(text).reduce<string[]>((parts, character, index) => {
@@ -15,9 +16,12 @@ function splitWechatText(text: string) {
 export function splitWechatReply(reply: string) {
   const parts = splitWechatText(reply);
   if (parts.length < 2 || !reply.endsWith(`/app${TOPUP_PATH}`)) return parts;
-  const start = reply.lastIndexOf(wechatTopupReminderPrefix);
+  const currentStart = reply.lastIndexOf(wechatTopupReminderPrefix);
+  const legacyStart = reply.lastIndexOf(legacyWechatTopupReminderPrefix);
+  const start = Math.max(currentStart, legacyStart);
   if (start < 0) return parts;
-  const url = reply.slice(start + wechatTopupReminderPrefix.length);
+  const prefix = currentStart > legacyStart ? wechatTopupReminderPrefix : legacyWechatTopupReminderPrefix;
+  const url = reply.slice(start + prefix.length);
   const reminder = reply.slice(start + 2);
   if (
     !/^https?:\/\/\S+$/u.test(url) ||

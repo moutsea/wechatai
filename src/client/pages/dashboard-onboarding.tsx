@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
@@ -18,6 +18,7 @@ import { Modal, renderCommandCopy } from "../ui";
 import { localizedHref, useLocale } from "../locale";
 import { LanguageSwitcher } from "../language-switcher";
 import { dashboardCopy } from "../../shared/i18n/dashboard";
+import { plansCopy } from "./membership-plans";
 import { dashboardSetupProgress, shouldShowDashboardOnboarding } from "../../shared/onboarding";
 import type { Snapshot } from "../../shared/types";
 import {
@@ -37,6 +38,71 @@ const purposeIcons = {
 };
 type Purpose = keyof typeof purposeIcons;
 const purposes = Object.keys(purposeIcons) as Purpose[];
+
+export function ActivationChecklist({ data }: { data: Snapshot }) {
+  const { base, notify, request } = useApp();
+  const { locale } = useLocale();
+  const copy = dashboardCopy[locale].dashboard;
+  const claim = useRef<Promise<{ show: boolean }> | null>(null);
+  const announced = useRef(false);
+  useEffect(() => {
+    let active = true;
+    const announce = () => {
+      if (document.hidden || announced.current) return;
+      if (data.firstReplyNoticePending && !claim.current) {
+        claim.current = request<{ show: boolean }>("/dashboard/first-reply-notice", {
+          method: "POST",
+        }).catch(() => {
+          // Retry when the next successful snapshot still has a pending notice.
+          claim.current = null;
+          return { show: false };
+        });
+      }
+      // The claim may already have cleared pending in a newer snapshot.
+      void claim.current?.then(({ show }) => {
+        if (active && show && !document.hidden && !announced.current) {
+          announced.current = true;
+          notify(copy.firstReplyNotice);
+        }
+      });
+    };
+    announce();
+    document.addEventListener("visibilitychange", announce);
+    return () => {
+      active = false;
+      document.removeEventListener("visibilitychange", announce);
+    };
+  }, [copy.firstReplyNotice, data, notify, request]);
+  const milestones = data.activation;
+  if (!milestones) return null;
+  const steps = [
+    ...(data.plan === "pro"
+      ? []
+      : [
+          [
+            milestones.firstModelTestAt,
+            copy.setupModelTest,
+            data.channels.length ? "/channels" : "/channels?new=1",
+          ] as const,
+        ]),
+    [milestones.firstWechatConnectedAt, copy.setupWechat, "/wechat"],
+    [milestones.firstWechatReplyAt, copy.setupFirstReply, "/wechat"],
+  ] as const;
+  return (
+    <div className="onboarding-strip">
+      {steps.map(([at, label, path], i) => (
+        <Link key={i} to={base + path}>
+          <span aria-hidden="true">{at !== null ? <Check size={14} /> : i + 1}</span>
+          <div>
+            {label}
+            <small>{at !== null ? copy.stepComplete : copy.stepPending}</small>
+          </div>
+          <ArrowUpRight size={14} aria-hidden="true" />
+        </Link>
+      ))}
+    </div>
+  );
+}
 
 export function DashboardOnboarding({ data }: { data: Snapshot }) {
   const { base, request, refresh } = useApp();
@@ -163,7 +229,25 @@ export function DashboardOnboarding({ data }: { data: Snapshot }) {
                 </div>
                 {purpose === "model" && (
                   <>
-                    <p className="onboarding-explainer">{copy.modelSetup}</p>
+                    {!modelReady && (
+                      <button
+                        type="button"
+                        className="button onboarding-connect"
+                        disabled={saving || kimiseek.busy}
+                        onClick={() => void dismiss(`${base}/billing#plan-pro`)}
+                      >
+                        {locale === "zh-CN"
+                          ? "了解 Pro · 免 API Key，扫码即用"
+                          : `Pro · ${plansCopy(locale).proBadge}`}{" "}
+                        <ArrowRight size={16} />
+                      </button>
+                    )}
+                    <p className="onboarding-explainer">
+                      {!modelReady &&
+                        locale === "zh-CN" &&
+                        "用 Pro 聊天和生图，无需配置 AI 渠道或计算 Token，只看 credits 余额。"}
+                      {copy.modelSetup}
+                    </p>
                     <button
                       className="button onboarding-connect"
                       disabled={saving || kimiseek.busy}

@@ -5,13 +5,15 @@ import { fileURLToPath } from "node:url";
 import { runnerImport } from "vite";
 import type * as LocaleExpectations from "../../scripts/locale-expectations";
 import { createFakeApi } from "../support/fake-api";
+import type { Snapshot } from "../../src/shared/types";
+import { BUILTIN_CHAT_ID, BUILTIN_CHANNEL_ID } from "../../src/shared/credits";
 import { languageSwitcher, languageTriggerName, openLanguageMenu, selectLanguage } from "./language-menu";
 
 // Run `pnpm build` first: these regressions depend on real code splitting and prerendering.
 const assets = new URL("../../dist/client/", import.meta.url);
 const origin = "http://public-pages.test";
 const {
-  module: { alternateLinks, locale404Probes, localePageGroups },
+  module: { alternateLinks, locale404Probes, localePageGroups, switcherLocales },
 } = await runnerImport<typeof LocaleExpectations>(
   fileURLToPath(new URL("../../scripts/locale-expectations.ts", import.meta.url)),
 );
@@ -40,6 +42,8 @@ test.beforeEach(async ({ page }) => {
     if (pathname === "/api/referrals/attribution")
       return route.fulfill({ json: { active: false } });
     if (pathname === "/api/admin/access") return route.fulfill({ json: { isAdmin: false } });
+    if (pathname === "/api/public/account-counts")
+      return route.fulfill({ json: { users: 38, plus: null } });
     if (pathname.startsWith("/api/")) {
       return route.fulfill({ json: await fakeApi(pathname.slice(4) + search) });
     }
@@ -75,9 +79,42 @@ const appMounted = (page: Page, url: string) =>
       new URL(request.url()).pathname === "/api/auth/get-session" && request.frame().url() === url,
   );
 
+const comparisons = [
+  { entry: "/", path: "/compare/wechatai-vs-wechat-official-ai", heading: "微伴 vs 微信官方内置 AI" },
+  { entry: "/pricing", path: "/compare/wechatai-vs-openclaw", heading: "微伴 vs 自建 OpenClaw" },
+  { entry: "/wechat-ai", path: "/compare/wechatai-vs-commercial-wechat-ai", heading: "微伴 vs 商业微信 AI 平台" },
+];
+
+for (const article of comparisons) {
+  test(`comparison navigation from ${article.entry}`, async ({ page }) => {
+    const mounted = appMounted(page, origin + article.entry);
+    await page.goto(origin + article.entry);
+    await mounted;
+
+    const indexLink = page.locator('a[href="/compare"]').first();
+    const title = page.getByRole("heading", { level: 1 });
+    await indexLink.click();
+    await expect(page).toHaveURL(origin + "/compare");
+    await expect(title).toContainText("微信 AI 对比");
+    await page.locator(`a[href="${article.path}"]`).click();
+    await expect(page).toHaveURL(origin + article.path);
+    await expect(title).toContainText(article.heading);
+
+    for (const other of comparisons.filter((item) => item !== article)) {
+      await page.locator(`a[href="${other.path}"]`).click();
+      await expect(page).toHaveURL(origin + other.path);
+      await expect(title).toContainText(other.heading);
+      await page.goBack();
+      await expect(title).toContainText(article.heading);
+    }
+    await indexLink.click();
+    await expect(page).toHaveURL(origin + "/compare");
+    await expect(title).toContainText("微信 AI 对比");
+  });
+}
+
 for (const [path, section] of [
-  ["/wechat-ai-options", "#four"],
-  ["/wechat-ai-options", "#choose"],
+  ["/wechat-ai", "#options"],
   ["/", ".landing-faq"],
   ["/wechat-ai-ban-risk", ".seopage-related"],
 ]) {
@@ -95,6 +132,78 @@ for (const [path, section] of [
   });
 }
 
+for (const [path, privacyHeading] of [
+  ["/wechat-ai", "数据流向和隐私边界"],
+  ["/en/wechat-ai", "Data flow and privacy boundaries"],
+]) {
+  test(`opens the privacy section from ${path} #options`, async ({ page }) => {
+    const url = `${origin}${path}`;
+    const mounted = appMounted(page, `${url}#options`);
+    await page.goto(`${url}#options`);
+    await mounted;
+
+    const link = page.locator("#options").getByRole("link", { name: privacyHeading, exact: true });
+    await expect(link).toHaveAttribute("href", "#privacy");
+    await link.click();
+    await expect(page).toHaveURL(`${url}#privacy`);
+    await expect(
+      page.locator("#privacy").getByRole("heading", { name: privacyHeading, exact: true }),
+    ).toBeInViewport();
+  });
+}
+
+for (const [locale, compareLabel, compareHeading, imageDescription] of [
+  [
+    "ja",
+    "プラン比較",
+    "「WeChat AI」はふつう 3 つの別物を指します",
+    "ご自身の画像モデルで画像を生成",
+  ],
+  [
+    "ko",
+    "옵션 비교",
+    "「위챗 AI」는 보통 세 가지를 뜻합니다",
+    "직접 설정한 이미지 모델로 이미지 생성",
+  ],
+  [
+    "es",
+    "Comparar opciones",
+    "«IA para WeChat» suele significar tres cosas distintas",
+    "Genera imágenes con tu propio modelo de imagen",
+  ],
+  [
+    "pt",
+    "Comparar opções",
+    "“WeChat AI” costuma significar três coisas diferentes",
+    "Gera imagens com o seu modelo de imagem",
+  ],
+]) {
+  const home = `${origin}/${locale}`;
+  const guide = `${home}/wechat-ai`;
+
+  test(`WeChat AI homepage anchors: comparison in ${locale}`, async ({ page }) => {
+    const mounted = appMounted(page, home);
+    await page.goto(home);
+    await mounted;
+    await page.getByRole("contentinfo").getByRole("link", { name: compareLabel, exact: true }).click();
+    await expect(page).toHaveURL(`${guide}#what`);
+    await expect(
+      page.locator("#what").getByRole("heading", { name: compareHeading, exact: true }),
+    ).toBeInViewport();
+  });
+
+  test(`WeChat AI homepage anchors: image generation in ${locale}`, async ({ page }) => {
+    const mounted = appMounted(page, home);
+    await page.goto(home);
+    await mounted;
+    await page.locator("a.use-case-creative").click();
+    await expect(page).toHaveURL(`${guide}#what-you-can-do`);
+    const section = page.locator("#what-you-can-do");
+    await expect(section.getByRole("heading")).toBeInViewport();
+    await expect(section.getByRole("cell", { name: imageDescription, exact: true })).toBeVisible();
+  });
+}
+
 /** Switcher endonyms (中文, 日本語) are page chrome, not page copy. */
 function withoutSwitcherLabels(text: string) {
   return text.replaceAll("中文", "").replaceAll("日本語", "");
@@ -109,7 +218,10 @@ const CHINESE_RESIDUE =
 for (const group of localePageGroups) {
   // Keep the Chinese homepage/pricing regressions and cover both sides of each registered group.
   if (group.length === 1 && !["/", "/pricing"].includes(group[0].path)) continue;
+  const menuLocales = switcherLocales(group);
+  const switcherPages = group.filter((page) => menuLocales.includes(page.locale));
   for (const expected of group) {
+    const targets = switcherPages.filter((target) => target.path !== expected.path);
     test(`serves ${expected.path} with ${expected.htmlLang} metadata and published alternatives`, async ({
       page,
     }) => {
@@ -118,13 +230,21 @@ for (const group of localePageGroups) {
       expect(response?.status()).toBe(200);
       await mounted;
       await expect(page.locator("html")).toHaveAttribute("lang", expected.htmlLang);
-      await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute(
-        "content",
-        expected.ogLocale,
-      );
+      if (expected.indexable) {
+        await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute(
+          "content",
+          expected.ogLocale,
+        );
+      } else {
+        await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+          "content",
+          "noindex, follow",
+        );
+        await expect(page.locator('meta[property="og:locale"]')).toHaveCount(0);
+      }
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", expected.canonical);
       const alternates = page.locator('link[rel="alternate"][hreflang]');
-      const links = alternateLinks(group);
+      const links = alternateLinks(group, expected.path);
       await expect(alternates).toHaveCount(links.length);
       for (const [lang, href] of links) {
         await expect(alternates.and(page.locator(`[hreflang="${lang}"]`))).toHaveAttribute(
@@ -132,17 +252,20 @@ for (const group of localePageGroups) {
           href,
         );
       }
-      const targets = group.filter((target) => target !== expected);
-      if (!targets.length) {
+      if (switcherPages.length < 2) {
         await expect(page.locator(".site-language")).toHaveCount(0);
         return;
       }
 
       const menu = await openLanguageMenu(page, expected.htmlLang, expected.label);
-      await expect(menu.getByRole("menuitem")).toHaveCount(group.length);
+      await expect(menu.getByRole("menuitem")).toHaveCount(switcherPages.length);
       const current = menu.locator('[role="menuitem"][aria-current="true"]');
-      await expect(current).toHaveCount(1);
-      await expect(current).toHaveAttribute("href", expected.path);
+      if (menuLocales.includes(expected.locale)) {
+        await expect(current).toHaveCount(1);
+        await expect(current).toHaveAttribute("href", expected.path);
+      } else {
+        await expect(current).toHaveCount(0);
+      }
 
       const korean = expected.htmlLang === "ko-KR";
       for (const { htmlLang, label, path } of targets) {
@@ -173,7 +296,9 @@ for (const group of localePageGroups) {
         await page.getByRole("button", { name: "Abrir menu", exact: true }).click();
         const mobile = page.locator(".site-mobile-menu.is-open:visible");
         const mobileMenu = await openLanguageMenu(mobile, "pt-BR", "Português");
-        await expect(mobileMenu.locator('[role="menuitem"][hreflang]')).toHaveCount(group.length);
+        await expect(mobileMenu.locator('[role="menuitem"][hreflang]')).toHaveCount(
+          switcherPages.length,
+        );
         for (const { htmlLang, path } of targets) {
           const link = mobileMenu.getByRole("menuitem", {
             name: portugueseLanguageNames[htmlLang],
@@ -188,31 +313,71 @@ for (const group of localePageGroups) {
   }
 }
 
+test("keeps Spanish and Portuguese out of the mobile public language menu", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mounted = page.waitForRequest("**/api/auth/get-session");
+  await page.goto(`${origin}/es/wechat-bot`);
+  await mounted;
+  await page.getByRole("button", { name: "Abrir el menú", exact: true }).click();
+  const mobile = page.locator(".site-mobile-menu.is-open:visible");
+  const menu = await openLanguageMenu(mobile, "es", "Español");
+  await expect(menu.getByRole("menuitem")).toHaveCount(4);
+  await expect(menu.getByRole("menuitem", { name: "Español", exact: true })).toHaveCount(0);
+  await expect(menu.getByRole("menuitem", { name: "Português", exact: true })).toHaveCount(0);
+  await expect(menu.getByRole("menuitem", { name: "中文", exact: true })).toHaveAttribute(
+    "href",
+    "/wechat-bot",
+  );
+  await expect(menu.getByRole("menuitem", { name: "English", exact: true })).toHaveAttribute(
+    "href",
+    "/en/wechat-bot",
+  );
+});
+
 for (const [suffix, selector, attribute, value] of [
   ["?interval=year#plan-year", "#plan-year", "aria-current", "true"],
   ["#estimate", ".pricing-estimate", "open", ""],
 ]) {
-  test(`preserves pricing state when switching to Spanish from /pricing${suffix}`, async ({
+  test(`preserves pricing state when switching to Japanese from /pricing${suffix}`, async ({
     page,
   }) => {
     const mounted = page.waitForRequest("**/api/auth/get-session");
     await page.goto(`${origin}/pricing${suffix}`);
     await mounted;
 
-    const target = `/es/pricing${suffix}`;
+    const target = `/ja/pricing${suffix}`;
     const menu = await openLanguageMenu(page, "zh-CN", "中文");
     const destinationMounted = appMounted(page, origin + target);
-    await selectLanguage(menu, { name: "Español", href: target, hreflang: "es" });
+    await selectLanguage(menu, { name: "日本語", href: target, hreflang: "ja-JP" });
     await destinationMounted;
     await expect(page).toHaveURL(`${origin}${target}`);
-    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    await expect(page.locator("html")).toHaveAttribute("lang", "ja-JP");
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Empieza gratis y pasa a Plus cuando necesites más",
+        name: "無料で始めて、必要に応じて Plus または Pro へ",
         exact: true,
       }),
     ).toBeVisible();
+    await expect(page.locator(selector)).toHaveAttribute(attribute, value);
+  });
+
+  test(`preserves pricing state when leaving a retired Spanish page${suffix}`, async ({
+    page,
+  }) => {
+    const mounted = page.waitForRequest("**/api/auth/get-session");
+    await page.goto(`${origin}/es/pricing${suffix}`);
+    await mounted;
+
+    const target = `/en/pricing${suffix}`;
+    const menu = await openLanguageMenu(page, "es", "Español");
+    await expect(menu.getByRole("menuitem", { name: "Español", exact: true })).toHaveCount(0);
+    await expect(menu.getByRole("menuitem", { name: "Português", exact: true })).toHaveCount(0);
+    const destinationMounted = appMounted(page, origin + target);
+    await selectLanguage(menu, { name: "English", href: target, hreflang: "en" });
+    await destinationMounted;
+    await expect(page).toHaveURL(`${origin}${target}`);
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.locator(selector)).toHaveAttribute(attribute, value);
   });
 }
@@ -253,7 +418,7 @@ for (const { path } of localePageGroups.flat()) {
 
 const portuguesePages: Record<string, string> = {
   "/pt": "Leve sua IA para o WeChat",
-  "/pt/pricing": "Comece grátis e faça upgrade para o Plus quando precisar",
+  "/pt/pricing": "Comece grátis e escolha Plus ou Pro",
   "/pt/wechat-ai": "WeChat AI: leve seu próprio modelo para o chat do WeChat",
   "/pt/wechat-bot": "Como criar um bot para WeChat: escolha a rota certa primeiro",
   "/pt/wechat-deepseek": "Quer usar DeepSeek no WeChat? Comece aqui",
@@ -269,7 +434,7 @@ for (const [path, heading] of Object.entries(portuguesePages)) {
     if (await toggle.isVisible()) await toggle.click();
     for (const [name, href] of [
       ["Entrar", "/login"],
-      ["Comece grátis", "/register"],
+      ["Comece grátis", "/register?returnTo=%2Fpt%2Fapp"],
     ]) {
       const link = header.getByRole("link", { name, exact: true });
       await expect(link).toBeInViewport({ ratio: 1 });
@@ -289,7 +454,7 @@ for (const [path, heading] of Object.entries(portuguesePages)) {
     await expect(english).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(834);
     await header.getByRole("link", { name: "Comece grátis" }).click();
-    await expect(page).toHaveURL(`${origin}/register`);
+    await expect(page).toHaveURL(`${origin}/register?returnTo=%2Fpt%2Fapp`);
   });
 
   test(`serves ${path} in Portuguese after application takeover`, async ({ page }) => {
@@ -311,7 +476,7 @@ for (const [path, heading] of Object.entries(portuguesePages)) {
     );
     await expect(
       navigation.getByRole("link", { name: "Documentação", exact: true }),
-    ).toHaveAttribute("href", "/docs");
+    ).toHaveAttribute("href", "/en/docs");
     await expect(
       page.locator(".landing-footer").getByRole("link", { name: /Wechatai AI IN WECHAT Início/ }),
     ).toHaveAttribute("href", "/pt");
@@ -342,7 +507,7 @@ test.describe("short touch viewport", () => {
       const english = path === "/en";
       await page.getByRole("button", { name: english ? "Open menu" : "Abrir menu" }).tap();
       const register = page.locator(".site-mobile-menu").getByRole("link", {
-        name: english ? "Get started" : "Comece grátis",
+        name: english ? "Start for free" : "Comece grátis",
         exact: true,
       });
 
@@ -383,7 +548,11 @@ test.describe("short touch viewport", () => {
       // Tap at its current location; locator.tap() could scroll it into view itself.
       const box = (await register.boundingBox())!;
       await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-      await expect(page).toHaveURL(`${origin}/register`);
+      const locale = english ? "en" : "pt";
+      await expect(page.locator(`.auth-form p[lang="${locale}"]`)).toContainText(
+        english ? "Free 500 credits total" : "Uma única vez, 500 credits grátis",
+      );
+      await expect(page).toHaveURL(`${origin}/register?returnTo=%2F${locale}%2Fapp`);
     });
   }
 });
@@ -412,7 +581,7 @@ for (const [path, fragment, heading] of [
   });
 }
 
-const englishPricingHeading = "Start free, upgrade to Plus when you need more";
+const englishPricingHeading = "Start free, upgrade to Plus or Pro";
 
 test("keeps the selected annual plan when switching Portuguese pricing to English", async ({
   page,
@@ -541,7 +710,7 @@ test("opens Portuguese FAQ answers and the pricing estimator from a DeepSeek CTA
   await expect(faq).toHaveAttribute("open", "");
   await expect(faq.locator("p")).toContainText("ClawBot");
 
-  await expect(page.locator(".seopage-cta a")).toHaveAttribute("href", "/register");
+  await expect(page.locator(".seopage-cta a")).toHaveAttribute("href", "/register?returnTo=%2Fpt%2Fapp");
   await page.locator(".seopage-actions a[href='/pt/pricing#estimate']").click();
   await expect(page).toHaveURL(`${origin}/pt/pricing#estimate`);
   await expect(page.locator("#pricing-estimate")).toHaveAttribute("open", "");
@@ -562,7 +731,7 @@ for (const width of [320, 360]) {
     }));
     expect(viewport).toEqual({ width, contentWidth: width });
     await tutorial.click();
-    await expect(page).toHaveURL(`${origin}/docs/deepseek-in-wechat`);
+    await expect(page).toHaveURL(`${origin}/en/docs/deepseek-in-wechat`);
   });
 }
 
@@ -592,6 +761,41 @@ test("returns a real 404 for an unregistered English document", async ({ page })
   await expect(page.locator(".site-header a[hreflang]")).toHaveCount(0);
   await expect(page.getByText("Put your AI to work in WeChat.")).toHaveCount(0);
 });
+
+for (const [prefix, label] of [
+  ["", "免费开始"],
+  ["/en", "Start for free"],
+  ["/ja", "無料で始める"],
+  ["/ko", "무료로 시작"],
+  ["/es", "Empezar gratis"],
+  ["/pt", "Comece grátis"],
+]) {
+  test(`uses the same free CTA across ${prefix || "/"} marketing pages`, async ({ page }) => {
+    for (const [path, selectors] of [
+      [
+        prefix || "/",
+        [
+          ".hero-actions .button:first-child",
+          ".steps-actions .button:first-child",
+          ".plan-free .button",
+        ],
+      ],
+      [`${prefix}/pricing`, [".plan-free .plan-cta"]],
+    ] as const) {
+      await page.setViewportSize({ width: 1280, height: 844 });
+      const url = origin + path;
+      const mounted = appMounted(page, url);
+      await page.goto(url);
+      await mounted;
+      await expect(page.locator(".site-header-account .button")).toHaveText(label);
+      for (const selector of selectors) await expect(page.locator(selector)).toHaveText(label);
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.locator(".site-menu-toggle").click();
+      await expect(page.locator(".site-mobile-menu.is-open .site-mobile-cta")).toHaveText(label);
+    }
+  });
+}
 
 for (const width of [390, 1280]) {
   for (const path of ["/", "/#how"]) {
@@ -631,7 +835,7 @@ for (const width of [390, 1280]) {
       await expect(questions.nth(1)).toHaveAttribute("open", "");
 
       // Later lazy navigation must not restore the homepage snapshot again.
-      await page.locator(".landing-faq-more a").click();
+      await page.locator('.landing-faq-more a[href="/docs/faq"]').click();
       await expect(page).toHaveURL(`${origin}/docs/faq`);
       await expect(page.locator(".docs-page")).toBeVisible();
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
@@ -746,8 +950,8 @@ test("keeps the prerendered article visible while its chunk loads and React moun
   await page.locator('.site-header-nav a[href="/pricing"]').click();
   await expect(page).toHaveURL(`${origin}/pricing`);
   await expect(page.locator(".plans-grid .plan")).toHaveCount(3);
-  await expect(page.locator(".plan-year .plan-price-unit")).toHaveText("/ 年");
-  await expect(page.locator(".plan-year .plan-cta")).toHaveAttribute(
+  await expect(page.locator(".plan-plus .plan-price-unit")).toHaveText("/ 年");
+  await expect(page.locator(".plan-plus .plan-cta")).toHaveAttribute(
     "href",
     `/register?returnTo=${encodeURIComponent("/pricing?interval=year#plan-year")}`,
   );
@@ -856,9 +1060,59 @@ test("adopts all typed estimate values, calculates from them and allows further 
   await expect(page).toHaveURL(`${origin}/docs`);
   await expect(page.locator(".docs-page")).toBeVisible();
   await page.locator('.site-header-nav a[href="/pricing"]').click();
-  await expect(inputs.first()).toHaveValue("1000");
-  await expect(page.locator(".cost-results strong")).toHaveText(["18 credits", "填写单价后显示"]);
+  await expect(inputs.first()).toHaveValue("25000");
+  await expect(page.locator(".cost-results strong")).toHaveText(["520 credits", "填写单价后显示"]);
 });
+
+for (const sample of [
+  {
+    path: "/pricing",
+    short: "还差 20 credits",
+    spare: "还剩 10 credits",
+    exact: "恰好用完",
+    over: "还差 10 credits",
+    zero: "还剩 500 credits",
+    invalid: "请填写有效的非负数字",
+  },
+  {
+    path: "/en/pricing",
+    short: "by 20 credits",
+    spare: "10 credits to spare",
+    exact: "exactly matches",
+    over: "by 10 credits",
+    zero: "500 credits to spare",
+    invalid: "Enter valid non-negative numbers",
+  },
+]) {
+  test(`compares estimated usage with the one-time Free grant on ${sample.path}`, async ({
+    page,
+  }) => {
+    const mounted = page.waitForRequest("**/api/auth/get-session");
+    await page.goto(`${origin}${sample.path}#estimate`);
+    await mounted;
+    const result = page.locator("#estimate .cost-results");
+    await expect(result.locator("strong").first()).toHaveText("520 credits");
+    await expect(result).toContainText(sample.short);
+    await page.locator("#estimate-input-tokens").fill("10000");
+    const rounds = page.locator("#estimate-rounds");
+    for (const [count, expected] of [
+      ["49", sample.spare],
+      ["50", sample.exact],
+      ["51", sample.over],
+    ]) {
+      await rounds.fill(count);
+      await expect(result).toContainText(expected);
+    }
+    await rounds.fill("0");
+    await expect(result.locator("strong").first()).toHaveText("0 credits");
+    await expect(result).toContainText(sample.zero);
+    for (const invalid of ["", "-1", "0.5"]) {
+      await rounds.fill(invalid);
+      await expect(result.locator("strong")).toHaveCount(0);
+      await expect(result).toContainText(sample.invalid);
+    }
+  });
+}
 
 test("preserves cleared and zero estimate fields instead of substituting defaults", async ({
   page,
@@ -1403,6 +1657,81 @@ test("English docs keep navigation, search, table of contents and pagination in 
   ).toBeVisible();
 });
 
+for (const item of [
+  {
+    path: "/wechat-clawbot",
+    h1: "微信 ClawBot 找不到入口或扫码失败怎么排查",
+    overview: "/wechat-ai",
+    faq: "/docs/faq#no-reply",
+  },
+  {
+    path: "/en/wechat-clawbot",
+    h1: "WeChat ClawBot entry missing or QR scan failing: how to troubleshoot",
+    overview: "/en/wechat-ai",
+    faq: "/en/docs/faq#no-reply",
+  },
+]) {
+  test(`renders ClawBot troubleshooting page after client mount: ${item.path}`, async ({
+    page,
+  }) => {
+    const mounted = appMounted(page, origin + item.path);
+    await page.goto(origin + item.path);
+    await mounted;
+    await expect(
+      page.getByRole("heading", { level: 1, name: item.h1, exact: true }),
+    ).toBeVisible();
+    for (const id of ["entry", "missing", "scan", "scan-fail", "no-reply"]) {
+      await expect(page.locator(`#${id}`)).toBeVisible();
+    }
+    await expect(page.locator(`.seopage-related a[href="${item.overview}"]`)).toBeVisible();
+    await expect(page.locator(`#no-reply a[href="${item.faq}"]`)).toBeVisible();
+    await expect(page.locator("#faq details").first().locator("summary")).toBeVisible();
+  });
+}
+
+for (const item of [
+  {
+    guide: "/docs/getting-started",
+    clawbot: "/wechat-clawbot#no-reply",
+    faq: "/docs/faq#no-reply",
+    deepseek: "/docs/deepseek-in-wechat",
+    banRisk: "/wechat-ai-ban-risk",
+  },
+  {
+    guide: "/en/docs/getting-started",
+    clawbot: "/en/wechat-clawbot#no-reply",
+    faq: "/en/docs/faq#no-reply",
+    deepseek: "/en/docs/deepseek-in-wechat",
+    banRisk: "/en/wechat-ai-ban-risk",
+  },
+] as const) {
+  test(`getting-started guide reaches step tutorials in the same language: ${item.guide}`, async ({
+    page,
+  }) => {
+    const openGuide = async () => {
+      const mounted = appMounted(page, origin + item.guide);
+      await page.goto(origin + item.guide);
+      await mounted;
+    };
+
+    await openGuide();
+    await page.locator(`#start a[href="${item.clawbot}"]`).click();
+    await expect(page).toHaveURL(origin + item.clawbot);
+    await expect(page.locator("#no-reply")).toBeVisible();
+    await expect(page.locator(`#no-reply a[href="${item.faq}"]`)).toBeVisible();
+
+    await openGuide();
+    await page.locator(`#next a[href="${item.deepseek}"]`).click();
+    await expect(page).toHaveURL(origin + item.deepseek);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("DeepSeek");
+
+    await openGuide();
+    await page.locator(`#next a[href="${item.banRisk}"]`).click();
+    await expect(page).toHaveURL(origin + item.banRisk);
+    await expect(page.locator("#self-check")).toBeVisible();
+  });
+}
+
 test("keeps the original Xiaowei prompt in the English tutorial", async ({ page }) => {
   await page.goto(`${origin}/docs/wechat-ai-assistant`);
   const example = page.locator("#first-task pre code");
@@ -1543,6 +1872,36 @@ test("preserves an expanded mobile footer and focus when React takes over", asyn
 
 test.describe("static public pages", () => {
   test.use({ javaScriptEnabled: false });
+
+  test("links the Xiaowei landing page and cloud agent guide directly", async ({ page }) => {
+    await page.goto(`${origin}/xiaowei`);
+    await page.getByRole("link", { name: "查看小薇教程", exact: true }).click();
+    await expect(page).toHaveURL(`${origin}/docs/cloud-agent`);
+
+    const backlink = page.locator(".docs-prose").getByRole("link", {
+      name: "小薇落地页",
+      exact: true,
+    });
+    await expect(backlink).toHaveAttribute("href", "/xiaowei");
+    await backlink.click();
+    await expect(page).toHaveURL(`${origin}/xiaowei`);
+
+    await page.goto(`${origin}/en/docs/cloud-agent`);
+    await expect(page.locator('.docs-prose a[href="/xiaowei"]')).toHaveCount(0);
+  });
+
+  test("fits English credit allowances in the mobile pricing cards", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${origin}/en/pricing`);
+    const highlights = page.locator(".plan-highlights > div:first-child");
+    await expect(highlights.locator("dt")).toHaveText(["Total credits", "Daily credits", "Monthly credits"]);
+    await expect(highlights.locator("dd")).toHaveText(["500", "1,000", "50,000"]);
+    for (const cell of await highlights.all()) {
+      await expect(cell).toBeVisible();
+      expect(await cell.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    }
+  });
+
   for (const width of [390, 1280]) {
     test(`includes guide and pricing styles without JavaScript at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
@@ -1590,7 +1949,10 @@ for (const width of [390, 1280]) {
   test(`links the model tutorial to Muse hosted setup at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto(origin);
-    await page.locator(".hero-how").click();
+    const how = page.getByRole("link", { name: "看看怎么连接", exact: true });
+    await expect(how).toHaveCSS("border-top-style", "solid");
+    await expect(how).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await how.click();
     await expect(page).toHaveURL(`${origin}/#how`);
     await page.locator('#how a[href="/wechat-agent"]').click();
     await expect(page).toHaveURL(`${origin}/wechat-agent`);
@@ -1641,47 +2003,59 @@ for (const authenticated of [true, false]) {
   });
 }
 
-test("keeps one mobile Plus card with the selected price and purchase link", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`${origin}/`);
-  const visiblePlans = page.locator(".landing-plan:visible");
-  await expect(visiblePlans).toHaveCount(2);
-  const plus = page.locator(".landing-plan-mobile-plus");
-  await expect(plus.locator("h3")).toHaveText("Plus 年付");
-  await expect(plus.locator(".landing-plan-price")).toHaveText("¥88/ 年");
-  await expect(plus.locator(".landing-plan-action")).toHaveAttribute(
-    "href",
-    "/pricing?interval=year#plan-year",
-  );
-  const monthly = plus.getByRole("button", { name: "月付", exact: true });
-  await monthly.focus();
-  await page.keyboard.press("Enter");
-  await expect(monthly).toHaveAttribute("aria-pressed", "true");
-  await expect(plus.locator("h3")).toHaveText("Plus 月付");
-  await expect(plus.locator(".landing-plan-price")).toHaveText("¥9.9/ 月");
-  await expect(plus.locator(".landing-plan-action")).toHaveAttribute(
-    "href",
-    "/pricing?interval=month#plan-month",
-  );
-  await plus.getByRole("button", { name: "年付 · 更划算" }).click();
-  await plus.locator(".landing-plan-action").click();
-  await expect(page.locator("#plan-year h3")).toBeInViewport();
-  await expect(page.locator("#plan-year .plan-cta")).toBeInViewport();
-  await expect(page.locator(".plan-year .plan-price-unit")).toHaveText("/ 年");
-  await expect(page.locator(".plan-year .plan-cta")).toHaveAttribute(
-    "href",
-    `/register?returnTo=${encodeURIComponent("/pricing?interval=year#plan-year")}`,
-  );
-  await page.goto(`${origin}/`);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await expect(visiblePlans).toHaveCount(3);
-  await expect(page.locator(".landing-plan-month").first()).toBeVisible();
-  await expect(page.locator(".landing-plan-year").first()).toBeVisible();
-});
+for (const width of [390, 1280]) {
+  test(`switches both paid tiers together on the ${width}px homepage`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(`${origin}/`);
+    const plans = page.locator(".landing-pricing");
+    await expect(plans.locator(".plan:visible h3")).toHaveText(["免费版", "Plus", "Pro"]);
+    const plus = plans.locator(".plan-plus");
+    const pro = plans.locator(".plan-pro");
+    const toggle = plans.locator(".billing-interval");
+    await expect(toggle).toHaveCount(1);
+    await expect(plus.locator(".plan-price")).toHaveText("¥88/ 年");
+    await expect(pro.locator(".plan-price")).toHaveText("¥888/ 年");
+    await expect(pro.locator(".plan-cta")).toHaveAttribute(
+      "href",
+      "/pricing?offer=pro_yearly#plan-pro",
+    );
+    if (width === 390) {
+      await pro.evaluate((card) => card.scrollIntoView({ block: "start", behavior: "instant" }));
+      await expect(toggle).toBeInViewport();
+      const comparison = plans.locator(".plans-comparison");
+      expect(await comparison.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+    }
+    const monthly = toggle.getByRole("button", { name: "月付" });
+    await monthly.focus();
+    await page.keyboard.press("Enter");
+    await expect(monthly).toHaveAttribute("aria-pressed", "true");
+    await expect(plus.locator(".plan-price")).toHaveText("¥9.9/ 月");
+    await expect(pro.locator(".plan-price")).toHaveText("¥99/ 月");
+    await expect(plus.locator(".plan-cta")).toHaveAttribute(
+      "href",
+      "/pricing?interval=month#plan-month",
+    );
+    await expect(pro.locator(".plan-cta")).toHaveAttribute(
+      "href",
+      "/pricing?offer=pro_monthly#plan-pro",
+    );
+    await toggle.getByRole("button", { name: "年付" }).click();
+    await plus.locator(".plan-cta").click();
+    await expect(page.locator("#plan-year h3")).toBeInViewport();
+    await expect(page.locator("#plan-year .plan-cta")).toBeInViewport();
+    await expect(page.locator(".plan-plus .plan-cta")).toHaveAttribute(
+      "href",
+      `/register?returnTo=${encodeURIComponent("/pricing?interval=year#plan-year")}`,
+    );
+  });
+}
 
-for (const [path, interval] of [
+for (const [path, interval, target = "plus"] of [
+  ["/pricing", "month", "pro"],
   ["/pricing", "month"],
   ["/pricing", "year"],
+  ["/en/pricing", "month"],
+  ["/en/pricing", "year"],
   ["/ja/pricing", "year"],
   ["/ko/pricing", "month"],
   ["/ko/pricing", "year"],
@@ -1690,11 +2064,14 @@ for (const [path, interval] of [
   ["/pt/pricing", "month"],
   ["/pt/pricing", "year"],
 ]) {
-  test(`returns mobile buyers on ${path} to the ${interval} card after signing in`, async ({
+  test(`returns mobile buyers on ${path} to the ${target} ${interval} card after signing in`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    const destination = `${path}?interval=${interval}#plan-${interval}`;
+    const destination =
+      target === "pro"
+        ? `${path}?offer=pro_monthly#plan-pro`
+        : `${path}?interval=${interval}#plan-${interval}`;
     let signedIn = false;
     const user = {
       id: "pricing-buyer",
@@ -1716,7 +2093,7 @@ for (const [path, interval] of [
       return route.fulfill({ json: { redirect: false, token: session.token, user } });
     });
     await page.goto(`${origin}${destination}`);
-    const card = page.locator(`#plan-${interval}`);
+    const card = page.locator(`.plan-${target}`);
     await expect(card.locator("h3")).toBeInViewport();
     await expect(card.locator(".plan-cta")).toBeInViewport();
     await card.locator(".plan-cta").click();
@@ -1738,6 +2115,9 @@ for (const [path, interval] of [
     await expect(card.locator("h3")).toBeInViewport();
     await expect(card.locator("button.plan-cta")).toBeInViewport();
     await expect(card.locator("button.plan-cta")).toBeEnabled();
+    await expect(
+      page.locator(".billing-interval button").nth(interval === "month" ? 0 : 1),
+    ).toHaveAttribute("aria-pressed", "true");
   });
 }
 
@@ -1906,6 +2286,67 @@ for (const width of [320, 390]) {
   });
 }
 
+for (const width of [390, 1280]) {
+  test(`shows Xiaowei value, requirements and CTA before scrolling at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const mounted = page.waitForRequest("**/api/auth/get-session");
+    await page.goto(`${origin}/xiaowei`);
+    await mounted;
+
+    const heading = page.getByRole("heading", { level: 1 });
+    await expect(heading).toHaveText("小薇：在微信交代任务，不用安装或部署");
+    await expect(heading).toBeInViewport();
+    const lede = page.locator(".seopage-lede");
+    await expect(lede).toContainText("运营方开放后可用，以插件页状态为准");
+
+    const primary = page.locator('.seopage-actions a[href="/app/plugins"]');
+    await expect(primary).toContainText("配置小薇 / 查看开放状态");
+    await expect(primary).toBeInViewport();
+    await expect(page.locator('.seopage-actions a[href="/docs/cloud-agent"]')).toBeVisible();
+
+    const highlights = page.locator(".seopage-highlights li");
+    await expect(highlights).toHaveCount(3);
+    for (const item of await highlights.all()) {
+      await expect(item).toBeVisible();
+      await expect(item).toBeInViewport();
+    }
+
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+
+    const image = page.locator('.seopage-prose img[src="/images/plugins/xiaowei.webp"]');
+    await image.scrollIntoViewIfNeeded();
+    await expect(image).toBeVisible();
+    const [headingBox, imageBox] = await Promise.all([heading.boundingBox(), image.boundingBox()]);
+    expect(imageBox!.y).toBeGreaterThan(headingBox!.y + headingBox!.height);
+  });
+}
+
+test("points Xiaowei marketing entries at the landing page", async ({ page }) => {
+  const mounted = page.waitForRequest("**/api/auth/get-session");
+  await page.goto(`${origin}/`);
+  await mounted;
+  const planLinks = page.locator('.landing-pricing .plan-features a[href="/xiaowei"]');
+  expect(await planLinks.count()).toBeGreaterThan(0);
+  await expect(planLinks.first()).toBeVisible();
+  await expect(page.locator('.landing-faq a[href="/xiaowei"]')).toHaveCount(1);
+
+  const pricingMounted = page.waitForRequest("**/api/auth/get-session");
+  await page.goto(`${origin}/pricing`);
+  await pricingMounted;
+  await expect(page.locator('.pricing-faq-guide[href="/xiaowei"]')).toHaveCount(1);
+
+  const englishMounted = page.waitForRequest("**/api/auth/get-session");
+  await page.goto(`${origin}/en`);
+  await englishMounted;
+  await expect(
+    page.locator('.landing-pricing .plan-features a[href="/en/docs/cloud-agent"]').first(),
+  ).toBeVisible();
+});
+
 test("keeps signed-in account controls English on both marketing pages", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 844 });
   await page.route("**/api/auth/get-session*", (route) => route.fulfill({ json: englishBuyer }));
@@ -1913,7 +2354,7 @@ test("keeps signed-in account controls English on both marketing pages", async (
     route.fulfill({ json: { plan: "free", planUntil: 0, wallet: { balance: 100 } } }),
   );
   for (const [path, freeCard] of [
-    ["/en", ".landing-plan-free"],
+    ["/en", ".landing-pricing .plan-free"],
     ["/en/pricing", ".plan-free"],
   ]) {
     await page.goto(`${origin}${path}`);
@@ -1930,6 +2371,175 @@ test("keeps signed-in account controls English on both marketing pages", async (
   }
 });
 
+async function proBuyerWithoutChannels(page: Page) {
+  const snapshot = await createFakeApi()<Snapshot>("/dashboard");
+  snapshot.plan = "pro";
+  snapshot.channels = [];
+  snapshot.assistants = [
+    {
+      ...snapshot.assistants[0],
+      id: BUILTIN_CHAT_ID,
+      channelId: BUILTIN_CHANNEL_ID,
+      name: "DeepSeek Flash",
+      channelName: "微伴内置",
+      model: "deepseek-flash",
+    },
+  ];
+  snapshot.defaultModelId = BUILTIN_CHAT_ID;
+  snapshot.imageShortcut = "画图";
+  snapshot.currentSession = null;
+  snapshot.connections = [];
+  snapshot.plugins = [];
+  snapshot.connection = { status: "disconnected" };
+  Object.assign(snapshot.wallet, {
+    subscription: 50000,
+    balance: 50500,
+    freeRemaining: 500,
+    daily: 0,
+    dailyGrant: 0,
+  });
+  await page.route("**/api/auth/get-session*", (route) => route.fulfill({ json: englishBuyer }));
+  await page.route("**/api/dashboard", (route) => route.fulfill({ json: snapshot }));
+  return snapshot;
+}
+
+for (const [prefix, optional] of [
+  ["", "添加自备渠道（可选）"],
+  ["/en", "Add your own provider (optional)"],
+  ["/es", "Añadir proveedor propio (opcional)"],
+  ["/pt", "Adicionar provedor próprio (opcional)"],
+  ["/ko", "내 제공업체 추가(선택 사항)"],
+] as const) {
+  test(`Pro works without provider setup across ${prefix || "zh"}/app on mobile`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const snapshot = await proBuyerWithoutChannels(page);
+    // The WeChat alias is an actual command, even on a non-Chinese page.
+    snapshot.imageShortcut = "微伴画图";
+    const app = `${origin}${prefix}/app`;
+    const checkCopy = async (selector: string) => {
+      const text = await page.locator(selector).allInnerTexts();
+      expect(text.length).toBeGreaterThan(0);
+      if (prefix) expect(text.join(" ").replaceAll("@微伴画图", "")).not.toMatch(/\p{Script=Han}/u);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    };
+    await page.goto(app);
+    await expect(page.locator(".welcome-banner")).toContainText("@微伴画图");
+    await expect(page.locator('.dashboard a[href*="channels?new"]')).toHaveCount(0);
+    await checkCopy(".dashboard-actions, .welcome-banner, .compact-assistant.builtin");
+    await page.locator(".compact-assistant.builtin").click();
+    await expect(page).toHaveURL(app + "/channels");
+    const card = page.locator(".builtin-channel");
+    await expect(card).toContainText("DeepSeek Flash");
+    await expect(card).toContainText("@微伴画图");
+    await expect(page.locator(".page-head .button, .empty")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: optional })).toBeVisible();
+    await checkCopy(".builtin-channel, .page-head");
+    await page.screenshot({ path: testInfo.outputPath("channels.png"), fullPage: true, animations: "disabled" });
+    await card.getByRole("link").click();
+    await expect(page).toHaveURL(app + "/wechat");
+    await expect(page.locator(".wechat-link-limit-note").first()).toContainText("@微伴画图");
+    await checkCopy(".wechat-link-limit-note, .guide-step, .binding-details");
+    await page.goto(app + "/plugins");
+    const image = page.locator(".plugin-entry").filter({ hasText: "@微伴画图" });
+    await expect(image.locator(".plugin-status.configured")).toBeVisible();
+    await expect(image.locator(".plugin-entry-tags")).toContainText("200");
+    await expect(image.getByRole("link")).toHaveAttribute("href", prefix + "/app/wechat");
+    await checkCopy(".plugin-entry:has-text('@微伴画图')");
+  });
+}
+
+test("upgrading preserves an existing chat until the owner switches the selected link", async ({ page }) => {
+  const snapshot = await proBuyerWithoutChannels(page);
+  const own = await createFakeApi()<Snapshot>("/dashboard");
+  snapshot.channels = own.channels;
+  snapshot.assistants.push(...own.assistants);
+  snapshot.currentSession = own.currentSession;
+  snapshot.defaultModelId = own.currentSession!.assistantId;
+  snapshot.connections = own.connections;
+  snapshot.connection = { status: "connected" };
+  const switches: string[] = [];
+  await page.route(`**/api/models/${BUILTIN_CHAT_ID}/activate`, (route) => {
+    switches.push(route.request().postDataJSON().connectionId);
+    snapshot.defaultModelId = BUILTIN_CHAT_ID;
+    snapshot.currentSession = {
+      ...snapshot.currentSession!,
+      channelId: BUILTIN_CHANNEL_ID,
+      channelName: "微伴内置",
+      assistantId: BUILTIN_CHAT_ID,
+      assistantName: "DeepSeek Flash",
+    };
+    return route.fulfill({ json: {} });
+  });
+  await page.goto(`${origin}/en/app/channels`);
+  const card = page.locator(".builtin-channel");
+  await expect(card).toContainText("/wx channels");
+  expect(switches).toEqual([]);
+  await card.getByRole("button", { name: "Switch to built-in chat" }).click();
+  await expect(card).toContainText("Active model");
+  expect(switches).toEqual([snapshot.selectedConnectionId]);
+  await card.getByRole("link").click();
+  await expect(page.locator(".binding-details")).toContainText("Wechatai built-in");
+  await expect(page.locator(".wechat-link-limit-note").first()).toContainText("Open WeChat");
+});
+
+test("takes a paid Pro buyer with no channels from checkout to the WeChat QR code", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const snapshot = await proBuyerWithoutChannels(page);
+  await page.route("**/api/billing/checkout-status?*", (route) =>
+    route.fulfill({ json: { status: "paid", kind: "pro", credits: 0 } }),
+  );
+  await page.route("**/api/wechat/bind", (route) => {
+    snapshot.connection = { status: "waiting", qrUrl: "https://wechat.example.test/qr" };
+    return route.fulfill({ json: snapshot });
+  });
+  await page.goto(`${origin}/app/billing?checkout=success&offer=pro_monthly&session_id=cs_pro`);
+  const notice = page.locator(".billing-notice.success");
+  await expect(notice).toContainText("Pro 已生效");
+  await notice.getByRole("link").click();
+  await expect(page).toHaveURL(`${origin}/app/wechat`);
+  await expect(page.getByText("普通模型聊天尚未就绪")).toHaveCount(0);
+  await expect(page.locator(".wechat-link-limit-note").first()).toContainText("无需配置 AI 渠道");
+  await page.getByRole("button", { name: "获取二维码", exact: true }).click();
+  await expect(page.getByText("使用微信 ClawBot 的「扫一扫」", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+});
+
+test("shows the Pro setup benefit and annual savings on the pricing page", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${origin}/pricing`);
+  await expect(page.locator(".pricing-intro")).toHaveText(
+    "开通 Pro，用微信扫码就能聊天、生图。无需 API Key，用量自动换算成 credits。",
+  );
+  await expect(page.locator(".pricing-intro-points li")).toHaveCount(4);
+  await expect(page.locator(".plan-plus .plan-note")).toContainText("省 ¥30.8");
+  await expect(page.locator(".plan-pro .plan-description strong")).toHaveText("无需配置 AI 渠道，即开即用");
+  await expect(page.locator(".plan-pro .plan-badge")).toContainText("免 API Key");
+  const plans = await page.locator(".plans").boundingBox();
+  const faq = await page.locator(".pricing-faq").boundingBox();
+  expect(plans && faq).toBeTruthy();
+  expect(Math.abs(plans!.x - faq!.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(plans!.width - faq!.width)).toBeLessThanOrEqual(1);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await expect(page.locator(".pricing-intro-points li")).toHaveCount(4);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+  ).toBe(true);
+});
+
+test("opens registration in English from the desktop pricing header", async ({ page }) => {
+  const mounted = page.waitForRequest("**/api/auth/get-session");
+  await page.goto(`${origin}/en/pricing`);
+  await mounted;
+  await page.locator(".site-header-account").getByRole("link", { name: "Start for free" }).click();
+  await expect(page.locator('.auth-form p[lang="en"]')).toContainText("Free 500 credits total");
+  await expect(page).toHaveURL(`${origin}/register?returnTo=%2Fen%2Fapp`);
+});
+
 test("serves the English homepage and pricing page without Chinese page copy", async ({
   page,
 }) => {
@@ -1942,7 +2552,9 @@ test("serves the English homepage and pricing page without Chinese page copy", a
   await expect(page.locator('.site-header-nav a[href="/en/pricing"]')).toHaveText("Pricing");
   await expect(page.locator('.site-header-nav a[href="/en/docs"]')).toHaveText("Docs");
   await expect(
-    page.locator('.landing-plan-year a[href="/en/pricing?interval=year#plan-year"]').first(),
+    page
+      .locator('.landing-pricing .plan-plus a[href="/en/pricing?interval=year#plan-year"]')
+      .first(),
   ).toBeVisible();
   const faq = page.locator(".landing-faq details").first();
   await faq.locator("summary").click();
@@ -1953,12 +2565,10 @@ test("serves the English homepage and pricing page without Chinese page copy", a
   );
 
   await page.goto(`${origin}/en/pricing`);
-  await expect(page.locator("h1")).toHaveText(
-    "Start free, upgrade to Plus when you need more",
-  );
-  await expect(page.locator(".plan h3")).toHaveText(["Free", "Plus Monthly", "Plus Yearly"]);
-  await expect(page.locator(".plan-year .plan-price-unit")).toHaveText("/ year");
-  await expect(page.locator('.seopage-related a[href="/wechat-muse"]')).toContainText(
+  await expect(page.locator("h1")).toHaveText(englishPricingHeading);
+  await expect(page.locator(".plan h3")).toHaveText(["Free", "Plus", "Pro"]);
+  await expect(page.locator(".plan-plus .plan-price-unit")).toHaveText("/ year");
+  await expect(page.locator('.seopage-related a[href="/en/wechat-muse"]')).toContainText(
     "Muse managed assistant for WeChat",
   );
   const estimate = page.locator(".pricing-estimate");
@@ -1981,8 +2591,8 @@ test("serves the English homepage and pricing page without Chinese page copy", a
 });
 
 for (const [path, card, note, register] of [
-  ["/ja", ".landing-plan-free", ".landing-plan-note", "/register?returnTo=%2Fja%2Fapp"],
-  ["/ja/pricing", ".plan-free", ".plan-note", "/register"],
+  ["/ja", ".plan-free", ".plan-note", "/register?returnTo=%2Fja%2Fapp"],
+  ["/ja/pricing", ".plan-free", ".plan-note", "/register?returnTo=%2Fja%2Fapp"],
 ]) {
   test(`describes the free plan without promising no registration on ${path}`, async ({ page }) => {
     await page.goto(`${origin}${path}`);
@@ -2003,15 +2613,17 @@ test("serves the Japanese homepage and pricing page without Chinese page copy", 
   await expect(page.locator("h1")).toHaveText("あなたの AI を、WeChat へ");
   await expect(page.locator("html")).toHaveAttribute("lang", "ja-JP");
   await expect(page.locator('.site-header-nav a[href="/ja/pricing"]')).toHaveText("料金");
-  await expect(page.locator('.site-header-nav a[href="/docs"]')).toHaveText("ドキュメント");
+  await expect(page.locator('.site-header-nav a[href="/en/docs"]')).toHaveText("ドキュメント");
   await expect(page.locator('.landing-footer a[href="/ja/pricing"]').first()).toHaveText(
     "料金と無料クレジット",
   );
-  await expect(page.locator(".landing-plan-month .landing-plan-price span").first()).toHaveText(
-    "/ 月（人民元）",
+  await expect(page.locator(".landing-pricing .plan-pro .plan-price-unit").first()).toHaveText(
+    "/ 年（人民元）",
   );
   await expect(
-    page.locator('.landing-plan-year a[href="/ja/pricing?interval=year#plan-year"]').first(),
+    page
+      .locator('.landing-pricing .plan-plus a[href="/ja/pricing?interval=year#plan-year"]')
+      .first(),
   ).toBeVisible();
   await expect(page.locator(".hero-connections img")).toHaveAttribute(
     "src",
@@ -2034,14 +2646,11 @@ test("serves the Japanese homepage and pricing page without Chinese page copy", 
   ).toHaveAttribute("href", "/");
 
   await page.goto(`${origin}/ja/pricing`);
-  await expect(page.locator("h1")).toHaveText("無料で始めて、必要に応じて Plus へ");
-  await expect(page.locator(".plan h3")).toHaveText([
-    "無料プラン",
-    "Plus 月額プラン",
-    "Plus 年間プラン",
-  ]);
-  await expect(page.locator(".plan-month .plan-price-unit")).toHaveText("/ 月（人民元）");
-  await expect(page.locator(".plan-month .plan-note")).toHaveText(
+  await expect(page.locator("h1")).toHaveText("無料で始めて、必要に応じて Plus または Pro へ");
+  await expect(page.locator(".plan h3")).toHaveText(["無料プラン", "Plus", "Pro"]);
+  await page.locator(".billing-interval").getByRole("button", { name: "月払い" }).click();
+  await expect(page.locator(".plan-plus .plan-price-unit")).toHaveText("/ 月（人民元）");
+  await expect(page.locator(".plan-plus .plan-note")).toHaveText(
     "1 か月分を 1 回払いで購入。必要なときに更新できます。",
   );
   const estimate = page.locator(".pricing-estimate");
@@ -2049,7 +2658,7 @@ test("serves the Japanese homepage and pricing page without Chinese page copy", 
   await expect(estimate).toHaveAttribute("open", "");
   await expect(estimate.locator(".cost-results")).toContainText("クレジット");
   await expect(page.locator('.pricing-breadcrumb a[href="/ja"]')).toHaveText("ホーム");
-  await expect(page.locator('.seopage-related a[href="/wechat-muse"]')).toContainText(
+  await expect(page.locator('.seopage-related a[href="/en/wechat-muse"]')).toContainText(
     "Muse マネージドアシスタント",
   );
   expect(withoutSwitcherLabels(await page.locator("body").innerText())).not.toMatch(
@@ -2062,18 +2671,11 @@ test("shows each Japanese homepage plan allowance once on desktop and mobile", a
   await page.goto(`${origin}/ja`);
   await mounted;
 
-  const allowances = page
-    .locator(".landing-plan:visible li")
-    .filter({ hasText: /WeChat 接続|プラグイン設定/ });
-  const plus = ["WeChat 接続 10 件", "プラグイン設定 無制限"];
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 844 });
-    await expect
-      .soft(allowances, `${width}px`)
-      .toHaveText(
-        ["WeChat 接続 1 件", "プラグイン設定 1 件", ...plus, ...(width === 1280 ? plus : [])],
-        { useInnerText: true },
-      );
+    const selector = width === 390 ? ".plan-highlights > div" : ".plan-features li";
+    const allowances = page.locator(`.landing-pricing .plan ${selector}:visible`).filter({hasText:/WeChat 接続|プラグイン設定/});
+    await expect(allowances).toHaveText([/WeChat 接続\s*1$/, /プラグイン設定\s*1$/, /WeChat 接続\s*10$/, /プラグイン設定\s*無制限/, /WeChat 接続\s*10$/, /プラグイン設定\s*無制限/]);
   }
 });
 
@@ -2094,11 +2696,20 @@ test("opens a Japanese account menu for signed-in pricing visitors", async ({ pa
     "href",
     "/ja/app",
   );
-  await expect(menu.getByRole("link", { name: "クレジット残高" })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "クレジット残高" })).toHaveAttribute(
+    "href",
+    "/ja/app/credits",
+  );
   await expect(menu).toContainText("Plus 会員");
   await expect(menu).toContainText("有効期限： 2026/12/01 08:00（北京時間）");
-  await expect(menu.getByRole("link", { name: "会員期間を更新" })).toBeVisible();
-  await expect(menu.getByRole("link", { name: "管理コンソール" })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "会員期間を更新" })).toHaveAttribute(
+    "href",
+    "/ja/app/billing",
+  );
+  await expect(menu.getByRole("link", { name: "管理コンソール" })).toHaveAttribute(
+    "href",
+    "/ja/app/admin",
+  );
   await expect(menu.getByRole("button", { name: "ログアウト" })).toBeVisible();
 });
 
@@ -2124,7 +2735,7 @@ test("formats the Spanish account balance with the page language and existing pr
   await expect(balanceLink.getByText("12.346", { exact: true })).toBeVisible();
 });
 
-test("serves the Japanese landing pages with localized chrome and Chinese guide links", async ({
+test("serves the Japanese landing pages with localized chrome and English guide fallbacks", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 844 });
@@ -2141,10 +2752,10 @@ test("serves the Japanese landing pages with localized chrome and Chinese guide 
     CHINESE_RESIDUE,
   );
 
-  // The Chinese tutorial keeps its unprefixed URL and opens in Chinese.
-  await page.locator('.seopage-hero a[href="/docs/deepseek-in-wechat"]').first().click();
-  await expect(page).toHaveURL(`${origin}/docs/deepseek-in-wechat`);
-  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+  // The unpublished Japanese tutorial falls back to the English page, never Chinese.
+  await page.locator('.seopage-hero a[href="/en/docs/deepseek-in-wechat"]').first().click();
+  await expect(page).toHaveURL(`${origin}/en/docs/deepseek-in-wechat`);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
 
   // The prerendered trigger does nothing until the app mounts; wait for that
   // before opening the menu, here and after the full reload to English.
@@ -2153,9 +2764,11 @@ test("serves the Japanese landing pages with localized chrome and Chinese guide 
   await japaneseMounted;
   await expect(page.locator("h1")).toHaveText("WeChat ボットの作り方：まず経路を選ぶ");
   const jaMenu = await openLanguageMenu(page, "ja-JP", "日本語");
-  await expect(jaMenu.getByRole("menuitem", { name: "Español", exact: true })).toHaveAttribute(
+  await expect(jaMenu.getByRole("menuitem", { name: "Español", exact: true })).toHaveCount(0);
+  await expect(jaMenu.getByRole("menuitem", { name: "Português", exact: true })).toHaveCount(0);
+  await expect(jaMenu.getByRole("menuitem", { name: "한국어", exact: true })).toHaveAttribute(
     "href",
-    "/es/wechat-bot",
+    "/ko/wechat-bot",
   );
   await expect(jaMenu.getByRole("menuitem", { name: "中文", exact: true })).toHaveAttribute(
     "href",
@@ -2188,7 +2801,10 @@ test("keeps the pricing query and fragment when the Japanese homepage links to a
 }) => {
   await page.setViewportSize({ width: 1280, height: 844 });
   await page.goto(`${origin}/ja`);
-  await page.locator('.landing-plan-year a[href="/ja/pricing?interval=year#plan-year"]').first().click();
+  await page
+    .locator('.landing-pricing .plan-plus a[href="/ja/pricing?interval=year#plan-year"]')
+    .first()
+    .click();
   await expect(page).toHaveURL(`${origin}/ja/pricing?interval=year#plan-year`);
   await expect(page.locator("#plan-year")).toHaveAttribute("aria-current", "true");
   await expect(page.locator("#plan-year h3")).toBeInViewport();
@@ -2203,11 +2819,11 @@ test("keeps the pricing query and fragment when the Japanese homepage links to a
   await expect(page.locator("#plan-month .plan-price-unit")).toHaveText("/ 月（人民元）");
 });
 
-test("keeps the Chinese guide fallback working from the Japanese homepage", async ({ page }) => {
+test("uses the English guide fallback from the Japanese homepage", async ({ page }) => {
   await page.goto(`${origin}/ja`);
   await page.locator(".steps-heading").getByRole("link", { name: "はじめかたガイドを読む" }).click();
-  await expect(page).toHaveURL(`${origin}/docs/getting-started`);
-  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+  await expect(page).toHaveURL(`${origin}/en/docs/getting-started`);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
 });
 
 test("keeps the signed-in Korean pricing account menu in Korean", async ({ page }) => {
@@ -2234,9 +2850,9 @@ test("serves the Korean homepage and pricing page without Chinese page copy", as
   await expect(page.locator("h1")).toContainText("당신의 AI를");
   await expect(page.locator("h1")).toContainText("위챗으로");
   await expect(page.locator('.site-header-nav a[href="/ko/pricing"]')).toHaveText("가격");
-  await expect(page.locator('.site-header-nav a[href="/docs"]')).toHaveText("문서");
+  await expect(page.locator('.site-header-nav a[href="/en/docs"]')).toHaveText("문서");
   await expect(
-    page.locator('.landing-plan-year a[href="/ko/pricing?interval=year#plan-year"]').first(),
+    page.locator('.landing-pricing .plan-plus a[href="/ko/pricing?interval=year#plan-year"]').first(),
   ).toBeVisible();
   const faq = page.locator(".landing-faq details").first();
   await faq.locator("summary").click();
@@ -2257,10 +2873,10 @@ test("serves the Korean homepage and pricing page without Chinese page copy", as
   await expect(page.locator("html")).toHaveAttribute("lang", "ko-KR");
   await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute("content", "ko_KR");
   await expect(page.locator("h1")).toHaveText(
-    "무료로 시작하고 필요할 때 Plus로 업그레이드하세요",
+    "무료로 시작하고 Plus 또는 Pro로 업그레이드하세요",
   );
-  await expect(page.locator(".plan h3")).toHaveText(["무료", "Plus 월간", "Plus 연간"]);
-  await expect(page.locator(".plan-year .plan-price-unit")).toHaveText("/ 년");
+  await expect(page.locator(".plan h3")).toHaveText(["무료", "Plus", "Pro"]);
+  await expect(page.locator(".plan-plus .plan-price-unit")).toHaveText("/ 년");
   const estimate = page.locator(".pricing-estimate");
   await estimate.locator("summary").click();
   await expect(estimate).toHaveAttribute("open", "");
@@ -2329,4 +2945,598 @@ test("labels the Xiaowei mention with the configured shortcut placeholder", asyn
   await expect(page.locator(".use-case-cloud .use-case-copy")).toContainText(
     "replace <shortcut> with your configured WeChat shortcut.",
   );
+  await expect(page.locator(".scene-task-examples")).toContainText(
+    "Meeting notes to conclusions and action items",
+  );
 });
+
+test("keeps the enlarged homepage scenes and privacy icons readable without overflow", async ({
+  page,
+}) => {
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    const mounted = appMounted(page, `${origin}/`);
+    await page.goto(`${origin}/`);
+    await mounted;
+
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      `homepage overflows horizontally at ${width}px`,
+    ).toBe(true);
+
+    const scene = page.locator(".use-case-scene").first();
+    const bodyFontSize = await page.evaluate(() => getComputedStyle(document.body).fontSize);
+    await expect(scene, `scene text uses the base size at ${width}px`).toHaveCSS(
+      "font-size",
+      bodyFontSize,
+    );
+
+    const agentNames = page.locator(".scene-agent-names");
+    expect(
+      await agentNames.evaluate(
+        (element) => getComputedStyle(element).gridTemplateColumns.split(" ").length,
+      ),
+      `agent names keep three columns at ${width}px`,
+    ).toBe(3);
+    for (const link of await agentNames.locator("a").all()) {
+      await expect(link).toHaveCSS("text-align", "center");
+      expect(
+        await link.evaluate((element) => element.scrollWidth <= element.clientWidth + 1),
+        `an agent name is wider than its cell at ${width}px`,
+      ).toBe(true);
+    }
+
+    const privacyIcons = page.locator(
+      ".landing-privacy-item > svg, .landing-open-source-copy > svg",
+    );
+    await expect(privacyIcons).toHaveCount(4);
+    for (const icon of await privacyIcons.all()) {
+      await expect(icon).toHaveCSS("width", "44px");
+      await expect(icon).toHaveCSS("height", "44px");
+      await expect(icon).toHaveCSS("border-radius", "12px");
+    }
+
+    const [copyBox, repositoryBox] = await Promise.all(
+      [".landing-open-source-copy", ".landing-repository"].map((selector) =>
+        page.locator(selector).boundingBox(),
+      ),
+    );
+    expect(
+      copyBox!.x < repositoryBox!.x + repositoryBox!.width &&
+        repositoryBox!.x < copyBox!.x + copyBox!.width &&
+        copyBox!.y < repositoryBox!.y + repositoryBox!.height &&
+        repositoryBox!.y < copyBox!.y + copyBox!.height,
+      `open-source copy overlaps the repository button at ${width}px`,
+    ).toBe(false);
+  }
+});
+
+test("keeps the English homepage within a 390px viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mounted = appMounted(page, `${origin}/en`);
+  await page.goto(`${origin}/en`);
+  await mounted;
+
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+  await expect(page.locator(".landing-privacy")).toBeVisible();
+  for (const item of await page.locator(".landing-privacy-item").all()) {
+    expect(await item.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(
+      true,
+    );
+  }
+  await expect(page.locator(".use-case-scene").first()).toBeVisible();
+});
+
+for (const { locale, path, label, plusLabel } of [
+  { locale: "zh-CN", path: origin, label: "注册用户", plusLabel: "Plus 在会人数" },
+  { locale: "en", path: `${origin}/en`, label: "Registered users", plusLabel: "Active Plus members" },
+]) {
+  test(`shows the anonymous account counts inside the homepage first screen (${locale})`, async ({
+    page,
+  }) => {
+    const requests: { authorization?: string; cookie?: string; pathname: string }[] = [];
+    let overviewRequested = false;
+    await page.route("**/api/public/account-counts", async (route) => {
+      const request = route.request();
+      const headers = request.headers();
+      requests.push({
+        authorization: headers.authorization,
+        cookie: headers.cookie,
+        pathname: new URL(request.url()).pathname,
+      });
+      await route.fulfill({ json: { users: 1_234, plus: null } });
+    });
+    await page.route("**/api/metrics/overview", async (route) => {
+      overviewRequested = true;
+      await route.fulfill({ status: 401, json: { error: "unauthorized" } });
+    });
+
+    const number = new Intl.NumberFormat(locale === "en" ? "en-US" : "zh-CN");
+    for (const viewport of [
+      { width: 1280, height: 720 },
+      { width: 390, height: 844 },
+    ]) {
+      await test.step(`${viewport.width}x${viewport.height}`, async () => {
+        const seen = requests.length;
+        await page.setViewportSize(viewport);
+        await page.goto(path);
+
+        const counts = page.locator(".landing-hero .landing-copy .public-account-counts");
+        await expect(counts).toBeVisible();
+        await expect(counts).toContainText(label);
+        await expect(counts).not.toContainText(plusLabel);
+        await expect(counts.locator("dd")).toHaveText([number.format(1_234)]);
+
+        const box = await counts.boundingBox();
+        expect(box).not.toBeNull();
+        expect(box!.y).toBeGreaterThanOrEqual(0);
+        expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height);
+
+        expect(requests).toHaveLength(seen + 1);
+        expect(requests[seen]).toEqual({
+          pathname: "/api/public/account-counts",
+          authorization: undefined,
+          cookie: undefined,
+        });
+        await expect(page.locator(".landing .public-account-counts")).toHaveCount(1);
+      });
+    }
+    expect(overviewRequested).toBe(false);
+  });
+}
+
+for (const { locale, path, aiPath, aiLabel, grokPath, grokLabel } of [
+  {
+    locale: "zh-CN",
+    path: "/",
+    aiPath: "/wechat-ai",
+    aiLabel: "微信 AI 接入指南",
+    grokPath: "/wechat-grok-bot",
+    grokLabel: "接入自己的 Grok Bot",
+  },
+  {
+    locale: "en",
+    path: "/en",
+    aiPath: "/en/wechat-ai",
+    aiLabel: "WeChat AI setup guide",
+    grokPath: "/en/wechat-grok-bot",
+    grokLabel: "Connect your own Grok Bot",
+  },
+]) {
+  test(`keeps the use-case heading in the desktop first screen (${locale})`, async ({ page }) => {
+    for (const viewport of [
+      { width: 1280, height: 720 },
+      { width: 1440, height: 900 },
+    ]) {
+      await test.step(`${viewport.width}x${viewport.height}`, async () => {
+        await page.setViewportSize(viewport);
+        // React replaces the prerendered heading on the first animation frame.
+        // Measure the mounted node so it cannot detach between visibility and layout checks.
+        const mounted = appMounted(page, origin + path);
+        await page.goto(origin + path);
+        await mounted;
+
+        const title = page.locator("#use-cases-title");
+        await expect(title).toBeVisible();
+        const box = await title.boundingBox();
+        expect(box).not.toBeNull();
+        expect(box!.y).toBeGreaterThanOrEqual(0);
+        expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height);
+
+        const body = page.locator(".landing-copy > p.hero-body");
+        await expect(body).not.toContainText("DeepSeek");
+        expect(await body.textContent()).not.toContain("Grok Bot");
+        const links = page.locator(".landing-copy > p.hero-link a");
+        await expect(links).toHaveCount(2);
+        await expect(links.nth(0)).toHaveAttribute("href", aiPath);
+        await expect(links.nth(0)).toHaveText(aiLabel);
+        await expect(links.nth(1)).toHaveAttribute("href", grokPath);
+        await expect(links.nth(1)).toHaveText(grokLabel);
+      });
+    }
+  });
+}
+
+for (const { locale, path, aiPath, aiLabel, aiHeading, grokPath, grokLabel, grokHeading } of [
+  {
+    locale: "zh-CN",
+    path: "/",
+    aiPath: "/wechat-ai",
+    aiLabel: "微信 AI 接入指南",
+    aiHeading: "微信 AI：把你的大模型接进微信聊天",
+    grokPath: "/wechat-grok-bot",
+    grokLabel: "接入自己的 Grok Bot",
+    grokHeading: "把自己的 Grok Bot 接入微信",
+  },
+  {
+    locale: "en",
+    path: "/en",
+    aiPath: "/en/wechat-ai",
+    aiLabel: "WeChat AI setup guide",
+    aiHeading: "WeChat AI: bring your own model into WeChat chat",
+    grokPath: "/en/wechat-grok-bot",
+    grokLabel: "Connect your own Grok Bot",
+    grokHeading: "Connect your own Grok Bot to WeChat",
+  },
+]) {
+  test(`clicks the first-screen WeChat AI and Grok Bot entries on desktop and mobile (${locale})`, async ({
+    page,
+  }) => {
+    for (const viewport of [
+      { width: 1280, height: 720 },
+      { width: 390, height: 844 },
+    ]) {
+      await test.step(`${viewport.width}x${viewport.height}`, async () => {
+        await page.setViewportSize(viewport);
+        const mounted = appMounted(page, origin + path);
+        await page.goto(origin + path);
+        await mounted;
+
+        const aiLink = page.locator(`.landing-copy > p.hero-link a[href="${aiPath}"]`);
+        const grokLink = page.locator(`.landing-copy > p.hero-link a[href="${grokPath}"]`);
+        await expect(aiLink).toBeVisible();
+        await expect(aiLink).toHaveText(aiLabel);
+        await expect(grokLink).toBeVisible();
+        await expect(grokLink).toHaveText(grokLabel);
+        await expect(page.locator(".landing-hero .hero-actions .button").first()).toBeVisible();
+        await expect(page.locator(`.landing-footer a[href="${aiPath}"]`).first()).toBeAttached();
+
+        const aiBox = await aiLink.boundingBox();
+        const grokBox = await grokLink.boundingBox();
+        expect(aiBox).not.toBeNull();
+        expect(grokBox).not.toBeNull();
+        for (const box of [aiBox!, grokBox!]) {
+          expect(box.x).toBeGreaterThanOrEqual(0);
+          expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+          expect(box.y).toBeGreaterThanOrEqual(0);
+          expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+        }
+        const overlapX =
+          Math.min(aiBox!.x + aiBox!.width, grokBox!.x + grokBox!.width) -
+          Math.max(aiBox!.x, grokBox!.x);
+        const overlapY =
+          Math.min(aiBox!.y + aiBox!.height, grokBox!.y + grokBox!.height) -
+          Math.max(aiBox!.y, grokBox!.y);
+        expect(overlapX > 0 && overlapY > 0).toBe(false);
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+        ).toBe(true);
+
+        await aiLink.click();
+        await expect(page).toHaveURL(origin + aiPath);
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText(aiHeading);
+
+        const grokMounted = appMounted(page, origin + path);
+        await page.goto(origin + path);
+        await grokMounted;
+        await page.locator(`.landing-copy > p.hero-link a[href="${grokPath}"]`).click();
+        await expect(page).toHaveURL(origin + grokPath);
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText(grokHeading);
+      });
+    }
+  });
+}
+
+for (const item of [
+  {
+    source: "/wechat-deepseek",
+    href: "/wechat-ai",
+    label: "微信 AI 接入指南",
+    heading: "微信 AI：把你的大模型接进微信聊天",
+    lang: "zh-CN",
+  },
+  {
+    source: "/en/wechat-deepseek",
+    href: "/en/wechat-ai",
+    label: "WeChat AI setup guide",
+    heading: "WeChat AI: bring your own model into WeChat chat",
+    lang: "en",
+  },
+  {
+    source: "/docs/getting-started",
+    href: "/wechat-ai",
+    label: "微信 AI 接入指南",
+    heading: "微信 AI：把你的大模型接进微信聊天",
+    lang: "zh-CN",
+  },
+  {
+    source: "/en/docs/getting-started",
+    href: "/en/wechat-ai",
+    label: "WeChat AI setup guide",
+    heading: "WeChat AI: bring your own model into WeChat chat",
+    lang: "en",
+  },
+] as const) {
+  test(`clicks the WeChat AI overview link from ${item.source}`, async ({ page }) => {
+    const mounted = appMounted(page, origin + item.source);
+    await page.goto(origin + item.source);
+    await mounted;
+
+    const link = page.locator(`main a[href="${item.href}"]`, { hasText: item.label });
+    await expect(link).toHaveCount(1);
+    await link.click();
+    await expect(page).toHaveURL(origin + item.href);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(item.heading);
+
+    const response = await page.goto(origin + item.href);
+    expect(response?.status()).toBe(200);
+    await expect(page.locator("html")).toHaveAttribute("lang", item.lang);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(item.heading);
+  });
+}
+
+for (const item of [
+  {
+    source: "/wechat-gpt",
+    href: "/wechat-ai#options",
+    label: "微信 AI 的几种接入方案",
+    hash: "options",
+    heading: "四种接入方式与选择依据",
+    lang: "zh-CN",
+  },
+  {
+    source: "/en/wechat-gpt",
+    href: "/en/wechat-ai#options",
+    label: "WeChat AI connection options",
+    hash: "options",
+    heading: "Four access approaches and how to choose",
+    lang: "en",
+  },
+  {
+    source: "/wechat-ai-ban-risk",
+    href: "/wechat-ai#options",
+    label: "微信 AI 的几种接入方案对比",
+    hash: "options",
+    heading: "四种接入方式与选择依据",
+    lang: "zh-CN",
+  },
+  {
+    source: "/en/wechat-ai-ban-risk",
+    href: "/en/wechat-ai#options",
+    label: "WeChat AI options compared",
+    hash: "options",
+    heading: "Four access approaches and how to choose",
+    lang: "en",
+  },
+  {
+    source: "/wechat-ai-ban-risk",
+    href: "/wechat-ai#privacy",
+    label: "隐私说明",
+    hash: "privacy",
+    heading: "数据流向和隐私边界",
+    lang: "zh-CN",
+  },
+  {
+    source: "/en/wechat-ai-ban-risk",
+    href: "/en/wechat-ai#privacy",
+    label: "privacy note",
+    hash: "privacy",
+    heading: "Data flow and privacy boundaries",
+    lang: "en",
+  },
+  {
+    source: "/compare/wechatai-vs-wechat-official-ai",
+    href: "/wechat-ai#options",
+    label: "微信 AI 的几种接入方案",
+    hash: "options",
+    heading: "四种接入方式与选择依据",
+    lang: "zh-CN",
+  },
+  {
+    source: "/en/compare/wechatai-vs-wechat-official-ai",
+    href: "/en/wechat-ai#options",
+    label: "WeChat AI options compared",
+    hash: "options",
+    heading: "Four access approaches and how to choose",
+    lang: "en",
+  },
+] as const) {
+  test(`follows the existing WeChat AI body link ${item.href} from ${item.source}`, async ({
+    page,
+  }) => {
+    const mounted = appMounted(page, origin + item.source);
+    await page.goto(origin + item.source);
+    await mounted;
+
+    const link = page.locator(
+      `.seopage-prose > section[id]:not(#faq) a[href="${item.href}"]`,
+      { hasText: item.label },
+    );
+    await expect(link).toHaveCount(1);
+    await link.click();
+    await expect(page).toHaveURL(origin + item.href);
+    await expect(page.locator(`#${item.hash} h2`)).toHaveText(item.heading);
+
+    const response = await page.reload();
+    expect(response?.status()).toBe(200);
+    await expect(page.locator("html")).toHaveAttribute("lang", item.lang);
+    await expect(page.locator(`#${item.hash} h2`)).toHaveText(item.heading);
+  });
+}
+
+test("keeps footer and related WeChat AI entries separately clickable", async ({ page }) => {
+  const mounted = appMounted(page, origin + "/");
+  await page.goto(origin + "/");
+  await mounted;
+  await page.locator('.landing-footer a[href="/wechat-ai"]').first().click();
+  await expect(page).toHaveURL(origin + "/wechat-ai");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "微信 AI：把你的大模型接进微信聊天",
+  );
+
+  const compareMounted = appMounted(page, origin + "/compare/wechatai-vs-wechat-official-ai");
+  await page.goto(origin + "/compare/wechatai-vs-wechat-official-ai");
+  await compareMounted;
+  await page.locator('.seopage-related a[href="/wechat-ai"]').click();
+  await expect(page).toHaveURL(origin + "/wechat-ai");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "微信 AI：把你的大模型接进微信聊天",
+  );
+});
+
+test("keeps the mobile homepage CTA and counts in the first screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mounted = appMounted(page, origin + "/");
+  await page.goto(origin);
+  await mounted;
+
+  const cta = page.locator(".landing-hero .hero-actions .button").first();
+  await expect(cta).toBeVisible();
+  const ctaBox = await cta.boundingBox();
+  expect(ctaBox).not.toBeNull();
+  expect(ctaBox!.y).toBeGreaterThanOrEqual(0);
+  expect(ctaBox!.y + ctaBox!.height).toBeLessThanOrEqual(844);
+
+  const counts = page.locator(".landing-hero .landing-copy .public-account-counts");
+  await expect(counts).toBeVisible();
+  const countsBox = await counts.boundingBox();
+  expect(countsBox).not.toBeNull();
+  expect(countsBox!.y + countsBox!.height).toBeLessThanOrEqual(844);
+});
+
+test("shows the Active Plus count when the public API returns one", async ({ page }) => {
+  await page.route("**/api/public/account-counts", (route) =>
+    route.fulfill({ json: { users: 1_234, plus: 7 } }),
+  );
+
+  await page.goto(origin);
+  const counts = page.locator(".landing-hero .landing-copy .public-account-counts");
+  await expect(counts.locator("dd")).toHaveText(["1,234", "7"]);
+  await expect(counts).toContainText("Plus 在会人数");
+});
+
+test("keeps the pricing page account counts unchanged", async ({ page }) => {
+  await page.route("**/api/public/account-counts", (route) =>
+    route.fulfill({ json: { users: 1_234, plus: 7 } }),
+  );
+
+  await page.goto(`${origin}/pricing`);
+  const pricingCounts = page.locator(".pricing-page .public-account-counts");
+  await expect(pricingCounts).toBeVisible();
+  await expect(pricingCounts.locator("dd")).toHaveText(["1,234", "7"]);
+});
+
+test("hides the homepage counts without moving the layout when the public API fails", async ({
+  page,
+}) => {
+  const pageErrors: Error[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error));
+  let release = () => {};
+  const blocked = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const failed = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === "/api/public/account-counts" &&
+      response.status() === 503,
+  );
+  await page.route("**/api/public/account-counts", async (route) => {
+    await blocked;
+    await route.fulfill({ status: 503, json: { error: "unavailable" } });
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mounted = appMounted(page, `${origin}/en`);
+  await page.goto(`${origin}/en`);
+  await mounted;
+
+  const counts = page.locator(".landing-hero .landing-copy .public-account-counts");
+  await expect(counts).toHaveCount(1);
+  await expect(counts).toHaveAttribute("aria-hidden", "true");
+  await expect(counts.locator("dd")).toHaveCount(0);
+  const useCasesBefore = await page.locator(".landing-use-cases").boundingBox();
+
+  release();
+  await failed;
+  expect(await counts.textContent()).toBe("");
+  const useCasesAfter = await page.locator(".landing-use-cases").boundingBox();
+  expect(useCasesAfter?.y).toBe(useCasesBefore?.y);
+  expect(pageErrors).toEqual([]);
+});
+
+test("does not put account numbers in the prerendered homepage", async () => {
+  for (const file of ["index.html", "en.html"]) {
+    const html = await readFile(new URL(file, assets), "utf8");
+    expect(html).not.toContain("注册用户");
+    expect(html).not.toContain("Registered users");
+  }
+});
+
+for (const item of [
+  {
+    htmlLang: "zh-CN",
+    qwen: "/wechat-qwen",
+    kimi: "/wechat-kimi",
+    h1: "微信接入 Kimi：从 KimiSeek 一键导入开始",
+    models: "/wechat-clawbot-models",
+  },
+  {
+    htmlLang: "en",
+    qwen: "/en/wechat-qwen",
+    kimi: "/en/wechat-kimi",
+    h1: "Connect Kimi to WeChat: start with KimiSeek one-click import",
+    models: "/en/wechat-clawbot-models",
+  },
+  {
+    htmlLang: "ja-JP",
+    qwen: "/ja/wechat-qwen",
+    kimi: "/ja/wechat-kimi",
+    h1: "KimiSeek で Kimi を WeChat に接続する方法",
+    models: "/en/wechat-clawbot-models",
+  },
+  {
+    htmlLang: "ko-KR",
+    qwen: "/ko/wechat-qwen",
+    kimi: "/ko/wechat-kimi",
+    h1: "KimiSeek로 Kimi를 WeChat에 연결하는 방법",
+    models: "/en/wechat-clawbot-models",
+  },
+  {
+    htmlLang: "es",
+    qwen: "/es/wechat-qwen",
+    kimi: "/es/wechat-kimi",
+    h1: "Conectar Kimi a WeChat mediante KimiSeek",
+    models: "/en/wechat-clawbot-models",
+  },
+  {
+    htmlLang: "pt-BR",
+    qwen: "/pt/wechat-qwen",
+    kimi: "/pt/wechat-kimi",
+    h1: "Como conectar o Kimi ao WeChat pelo KimiSeek",
+    models: "/en/wechat-clawbot-models",
+  },
+]) {
+  test(`follows the Qwen Kimi link, updates robots and restores them on ${item.qwen}`, async ({
+    page,
+  }) => {
+    const mounted = page.waitForRequest("**/api/auth/get-session");
+    await page.goto(`${origin}${item.qwen}`);
+    await mounted;
+
+    await page.locator(`.seopage-related a[href="${item.kimi}"]`).click();
+    await expect(page).toHaveURL(`${origin}${item.kimi}`);
+    await expect(page.locator("h1")).toHaveText(item.h1);
+    await expect(page.locator("html")).toHaveAttribute("lang", item.htmlLang);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      `https://wechatai.app${item.kimi}`,
+    );
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      "noindex, follow",
+    );
+
+    await page.locator(`.seopage-related a[href="${item.models}"]`).click();
+    await expect(page).toHaveURL(`${origin}${item.models}`);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      `https://wechatai.app${item.models}`,
+    );
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      "index, follow, max-image-preview:large",
+    );
+  });
+}

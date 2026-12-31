@@ -52,7 +52,7 @@
 
 `coverage.checkedDay` 指明当前配置和许可检查对应哪一天。历史预算行不与当前上限比较后生成丢弃结论。日期声明、MIN/MAX(day) 和预算未触顶均无法证明历史窗口完整。现有存储也无法可靠定位历史缺采区间，未知历史缺口归入 `coverage_unknown`。
 
-`page_views` 缺失影响 traffic 和 conversions；`signup_attributions` 缺失仅影响 conversions；预算表缺失影响两块。普通数据库故障返回固定的 503 `{"error":"unavailable"}`，避免将异常掩盖成零计数。首版省略可选漏斗，因此 `funnel_events` 缺失不影响这两个报表块。
+`page_views` 缺失影响 traffic 和 conversions；`signup_attributions` 缺失仅影响 conversions；预算表缺失影响两块。普通数据库故障返回固定的 503 `{"error":"unavailable"}`，避免将异常掩盖成零计数。可选漏斗由 [conversions 接口](metrics-conversions.md) 单独提供，因此 `funnel_events` 缺失不影响这两个报表块。
 
 ## 文本维度与来源
 

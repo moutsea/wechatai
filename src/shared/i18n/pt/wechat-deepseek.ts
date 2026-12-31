@@ -36,7 +36,7 @@ const content: SeoPage = {
 | --- | --- |
 | Dá para usar DeepSeek dentro do WeChat? | Sim, pelo chat direto entre sua própria API do DeepSeek e o WeChat ClawBot; primeiro confirme se a sua conta tem a entrada. |
 | Preciso instalar um programa ou deixar um computador ligado? | O chat comum com modelos é intermediado pelos servidores do Wechatai, então seu computador não precisa ficar ligado; apenas um agente local exige um dispositivo online. |
-| É grátis? | O Wechatai Free inclui 100 credits de intermediação por dia; a API do DeepSeek é cobrada separadamente pelo provedor e não é uma cota gratuita de modelo. |
+| É grátis? | O Wechatai Free inclui 500 credits de intermediação no total; a API do DeepSeek é cobrada separadamente pelo provedor e não é uma cota gratuita de modelo. |
 | Por onde começo? | Se você já tem a chave e a entrada do WeChat, vá direto ao [tutorial de configuração com capturas](/docs/deepseek-in-wechat). Se a entrada não aparecer, leia antes a [verificação do ClawBot](/wechat-clawbot). |
 
 O Wechatai é uma ferramenta de conexão multimodelo, e o DeepSeek é uma das opções. Você ainda pode configurar Claude, GPT ou outros modelos compatíveis e alternar conforme a necessidade; o contexto não passa de um modelo para outro automaticamente.`,
@@ -131,7 +131,7 @@ Se em algum momento precisar ler um documento longo inteiro ou analisar código,
     {
       question: "Conectar o DeepSeek custa dinheiro?",
       answer:
-        "As chamadas ao modelo são cobradas conforme a tabela oficial do DeepSeek e descontadas do saldo da sua conta. Se usar o Wechatai, há também um custo em credits calculado pelo volume de texto das mensagens; o plano Free inclui 100 credits por dia; o número real de interações depende da entrada, da saída e do histórico da conversa.",
+        "As chamadas ao modelo são cobradas conforme a tabela oficial do DeepSeek e descontadas do saldo da sua conta. Se usar o Wechatai, há também um custo em credits calculado pelo volume de texto das mensagens; o plano Free inclui 500 credits no total; o número real de interações depende da entrada, da saída e do histórico da conversa.",
     },
     {
       question: "Posso usar os modelos de raciocínio do DeepSeek?",

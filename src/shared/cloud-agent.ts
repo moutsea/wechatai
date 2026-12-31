@@ -1,3 +1,4 @@
+import { BUILTIN_CHAT_ID } from "./credits";
 import { z } from "zod";
 import type { PluginAccessIssue } from "./plugin-access";
 import { pluginShortcutSchema } from "./plugin-shortcut";
@@ -56,7 +57,10 @@ export function resolveCloudAgentModel<
   defaultModelId: string | null,
 ): T | undefined {
   return models.find(
-    (model) => model.id === (plugin.modelId || defaultModelId) && isChatModel(model),
+    (model) =>
+      model.id !== BUILTIN_CHAT_ID &&
+      model.id === (plugin.modelId || defaultModelId) &&
+      isChatModel(model),
   );
 }
 export type CloudAgentStatus = {
@@ -70,7 +74,7 @@ export type CloudAgentStatus = {
   deadlineMinutes: number;
 };
 export function cloudAgentAvailabilityIssue(
-  plan: "free" | "plus",
+  plan: "free" | "plus" | "pro",
   status: Pick<CloudAgentStatus, "ready" | "reason">,
 ) {
   if (!status.ready)
@@ -78,7 +82,7 @@ export function cloudAgentAvailabilityIssue(
       code: "cloud_agent_unavailable" as const,
       message: status.reason ?? CLOUD_AGENT_UNAVAILABLE_MESSAGE,
     };
-  if (plan !== "plus")
+  if (plan === "free")
     return { code: "cloud_plus_required" as const, message: CLOUD_AGENT_PLUS_MESSAGE };
   return null;
 }

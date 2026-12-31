@@ -5,7 +5,7 @@
  * WeChat-link and plugin-limit modules. This file only supplies wording; it is
  * not a second source for amounts or commercial terms.
  */
-import { DAILY_CREDIT_DEFAULTS } from "../../../credits";
+import { PLAN_CREDIT_DEFAULTS } from "../../../credits";
 import { PLUGIN_LIMITS } from "../../../plugin-access";
 import { PLUS_MONTHLY_YUAN, PLUS_YEARLY_YUAN, approxYuan } from "../../../pricing-copy";
 import { WECHAT_LINK_LIMITS } from "../../../wechat-links";
@@ -31,7 +31,6 @@ export const homeCopy = {
       unit: "Free forever",
       note: "No membership required to get started",
       badge: "Starter",
-      action: "Start free",
     },
     month: {
       name: "Plus Monthly",
@@ -50,6 +49,7 @@ export const homeCopy = {
       action: "Choose yearly Plus",
     },
     features: {
+      freeCreditsPrefix: "One-time grant of",
       creditsPrefix: "Every day",
       creditsSuffix: "credits",
       wechatConnections: (count: number) =>
@@ -71,20 +71,18 @@ export const homeCopy = {
   hero: {
     titleLead: "Bring your AI",
     titleAccent: "into WeChat",
-    body: "Wechatai connects models and agents to WeChat, with chat, image generation, and Xiaowei cloud tasks for files and documents. Connect DeepSeek, Claude, GPT, Muse, Hermes, and OpenClaw from one account.",
+    body: "Wechatai connects models and agents to WeChat, with chat, image generation, and Xiaowei cloud tasks for files and documents.",
     ctaWorkspace: "Open workspace",
-    ctaStart: "Get started",
     how: "See how to connect",
-    note: `Free ${DAILY_CREDIT_DEFAULTS.free} credits every day; bring your own model API key, and model fees are billed by the provider.`,
+    note: `Free ${PLAN_CREDIT_DEFAULTS.free} credits total; bring your own model API key, and model fees are billed by the provider.`,
     imageAlt:
       "DeepSeek, Claude, GPT, Muse, Hermes, and OpenClaw above, connected by lines into WeChat below.",
   },
-  ctaSteps: "Get started",
   pricingSection: {
     title: "Start free, unlock more with Plus",
     intro:
       "Start with the free plan for everyday questions. Choose Plus for more credits, more WeChat connections, and Xiaowei AI.",
-    note: "credits are Wechatai's platform usage allowance, deducted by usage. Memberships are one-time purchases with no auto-renewal; daily credits do not roll over. Model API fees are paid separately to the provider.",
+    note: `credits are Wechatai's platform usage allowance, deducted by usage. Free receives ${PLAN_CREDIT_DEFAULTS.free} credits once, with unused balance carried across days. Plus credits are granted daily and do not roll over. Memberships are one-time purchases with no auto-renewal. Model API fees are paid separately to the provider.`,
     noteSecond:
       "Xiaowei AI uses the model you configure; task counts and service status are shown on the plugin page. Monthly and yearly plans include the same benefits.",
     estimate: "How do credits work? Estimate your daily usage",
@@ -123,17 +121,17 @@ export const homeCopy = {
     {
       question: "Do I need my own API key?",
       answer:
-        "Regular model chat and Xiaowei need your own model API key configured in Wechatai; model fees are billed separately by the provider. If you connect an existing Muse, Hermes, or OpenClaw setup, it keeps its own model configuration. Service notifications alone do not need a model key.",
+        "Pro includes chat and image generation without an API key. Your own models and Xiaowei require a model API key and are billed separately by the provider. Existing Muse, Hermes and OpenClaw connections keep their own settings.",
       guide: { href: "/docs/channels-models", label: "See the API key and model setup guide" },
     },
     {
       question: "Does the free plan include credits? Do they expire?",
-      answer: `Yes. The free plan is free forever and includes ${DAILY_CREDIT_DEFAULTS.free} credits per day, ${WECHAT_LINK_LIMITS.free} WeChat connection, and ${PLUGIN_LIMITS.free} plugin configuration. Daily credits are valid for that day and do not roll over; model API fees are billed separately by the provider.`,
+      answer: `Yes. The free plan is free forever and includes ${PLAN_CREDIT_DEFAULTS.free} credits total, ${WECHAT_LINK_LIMITS.free} WeChat connection, and ${PLUGIN_LIMITS.free} plugin configuration. Unused Free credits do not expire; model API fees are billed separately by the provider.`,
       guide: { href: "/pricing#estimate", label: "Estimate your daily usage" },
     },
     {
       question: "How much is Plus, and what does it add?",
-      answer: `Plus is ¥${PLUS_MONTHLY_YUAN}/month or ¥${PLUS_YEARLY_YUAN}/year, with ${DAILY_CREDIT_DEFAULTS.plus} credits per day, ${WECHAT_LINK_LIMITS.plus} WeChat connections, unlimited plugin configurations, image and file input, and the Xiaowei AI cloud assistant. Xiaowei needs a configured model, and model API fees are billed separately. Monthly and yearly plans include the same benefits; both are one-time purchases with no auto-renewal.`,
+      answer: `Plus is ¥${PLUS_MONTHLY_YUAN}/month or ¥${PLUS_YEARLY_YUAN}/year, with ${PLAN_CREDIT_DEFAULTS.plus} credits per day, ${WECHAT_LINK_LIMITS.plus} WeChat connections, unlimited plugin configurations, image and file input, and the Xiaowei AI cloud assistant. Xiaowei needs a configured model, and model API fees are billed separately. Monthly and yearly plans include the same benefits; both are one-time purchases with no auto-renewal.`,
       guide: { href: "/docs/cloud-agent", label: "Learn what Xiaowei can do" },
     },
     {

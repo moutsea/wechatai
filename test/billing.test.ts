@@ -1,5 +1,11 @@
 import accountRoutes from "../migrations/0019_account_backend_routes.sql?raw";
-import { env, createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
+import { sendWechat, mockManagedModels } from "./helpers/pro";
+import {
+  env,
+  runInDurableObject,
+  createExecutionContext,
+  waitOnExecutionContext,
+} from "cloudflare:test";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import authMigration from "../migrations/0001_auth.sql?raw";
 import billingMigration from "../migrations/0002_billing.sql?raw";
@@ -404,6 +410,56 @@ describe("isolated Stripe fulfillment", () => {
       expect(snap.ledger.filter((l) => l.kind === "daily")).toHaveLength(1);
     },
   );
+  it.each(["pro_monthly", "pro_yearly"] as const)(
+    "fulfills %s only once, preserving Plus time and wallet purchases",
+    async (offerId) => {
+      const o = await seed(offerId);
+      const months = offerId === "pro_yearly" ? 12 : 1;
+      await env.DB.prepare(
+        "UPDATE billing_order SET checkout_mode='payment',membership_months=? WHERE id=?",
+      )
+        .bind(months, o.id)
+        .run();
+      const account = env.ACCOUNTS.getByName(o.userId);
+      const until = Date.now() + 10 * 86400000;
+      await account.applyPayment({ id: "old", kind: "subscription", units: 0, expires: until });
+      await account.applyPayment({
+        id: "pack",
+        kind: "purchase",
+        units: 5000000,
+        expires: Number.MAX_SAFE_INTEGER,
+      });
+      const session = { ...paidSession(o), mode: "payment" };
+      vi.mocked(fetch).mockImplementation(async (url) =>
+        Response.json(String(url).includes("line_items") ? items(o) : session),
+      );
+      await send("checkout.session.completed", { ...session, payment_status: "unpaid" });
+      expect((await account.snapshot()).plan).toBe("plus");
+      await send("checkout.session.async_payment_succeeded", session);
+      await send("checkout.session.completed", session);
+      expect(await checkoutStatus(testEnv, o.userId, o.session)).toMatchObject({
+        kind: "pro",
+        status: "paid",
+      });
+      const snap = await account.snapshot();
+      expect(snap.plan).toBe("pro");
+      expect(snap.wallet).toMatchObject({
+        daily: 0,
+        dailyGrant: 0,
+        subscription: 50000,
+        purchased: 5000,
+        balance: 55500,
+        freeRemaining: 500,
+      });
+      expect(snap.planUntil).toBeGreaterThan(Date.now() + months * 26 * 86400000);
+      expect(snap.accessUntil! - snap.planUntil).toBeGreaterThan(9 * 86400000);
+      expect(snap.ledger.filter((l) => l.kind === "subscription")).toHaveLength(1);
+      await account.applyPayment({ id: "renew", kind: "pro", months: 1 });
+      const renewed = await account.snapshot();
+      expect(renewed.planUntil).toBe(extendMembership(snap.planUntil, 1));
+      expect(renewed.wallet).toEqual(snap.wallet);
+    },
+  );
   it("activates a new prepaid member and serializes simultaneous renewals", async () => {
     const account = env.ACCOUNTS.getByName(crypto.randomUUID());
     const before = Date.now();
@@ -442,7 +498,7 @@ describe("isolated Stripe fulfillment", () => {
     const disabledEnv = { ...env, STRIPE_SECRET_KEY: "" };
     const result = await catalog(disabledEnv);
     expect(result.offers.every((o) => !o.enabled)).toBe(true);
-    expect(result.offers.map((o) => o.price)).toEqual([9.9, 88, 9.9, 29, 59]);
+    expect(result.offers.map((o) => o.price)).toEqual([9.9, 88, 99, 888, 9.9, 29, 59]);
     expect(result.offers.filter((o) => o.kind === "credits").map((o) => o.credits)).toEqual([
       5000, 20000, 50000,
     ]);
@@ -799,6 +855,91 @@ describe("isolated Stripe fulfillment", () => {
     });
     expect((await env.ACCOUNTS.getByName(o.userId).snapshot()).wallet.purchased).toBe(5000);
   });
+  it("activates Pro on the verified checkout return when the webhook comes later", async () => {
+    const o = await seed("pro_monthly");
+    await env.DB.prepare(
+      "UPDATE billing_order SET checkout_mode='payment', membership_months=1 WHERE id=?",
+    )
+      .bind(o.id)
+      .run();
+    const account = env.ACCOUNTS.getByName(o.userId);
+    const session = paidSession(o);
+    vi.mocked(fetch).mockImplementation(async (url) =>
+      Response.json(String(url).includes("line_items") ? items(o) : session),
+    );
+    expect(await checkoutStatus(testEnv, o.userId, o.session)).toMatchObject({
+      status: "paid",
+      kind: "pro",
+    });
+    const first = await account.snapshot();
+    expect(first.plan).toBe("pro");
+    expect(first.wallet.subscription).toBe(50000);
+    await send("checkout.session.completed", session);
+    const second = await account.snapshot();
+    expect(second.planUntil).toBe(first.planUntil);
+    expect(second.wallet.balance).toBe(first.wallet.balance);
+  });
+  it("reconciles Pro once when the account committed before the order write failed", async () => {
+    const o = await seed("pro_yearly");
+    await env.DB.prepare(
+      "UPDATE billing_order SET checkout_mode='payment', membership_months=12 WHERE id=?",
+    )
+      .bind(o.id)
+      .run();
+    const session = paidSession(o);
+    const account = env.ACCOUNTS.getByName(o.userId);
+    vi.mocked(fetch).mockImplementation(async (url) =>
+      Response.json(String(url).includes("line_items") ? items(o) : session),
+    );
+    // The account and the order live in separate databases. Fail only the second commit.
+    await env.DB.prepare(
+      `CREATE TRIGGER interrupt_payment BEFORE UPDATE OF status ON billing_order
+       WHEN NEW.status='paid' BEGIN SELECT RAISE(ABORT, 'interrupted payment'); END`,
+    ).run();
+    try {
+      await expect(send("checkout.session.completed", session)).rejects.toThrow(
+        /interrupted payment/,
+      );
+    } finally {
+      await env.DB.prepare("DROP TRIGGER interrupt_payment").run();
+    }
+    const orderStatus = () =>
+      env.DB.prepare("SELECT status FROM billing_order WHERE id=?").bind(o.id).first("status");
+    expect(await orderStatus()).toBe("open");
+    const activated = await account.snapshot();
+    expect(activated.plan).toBe("pro");
+    expect(activated.wallet.subscription).toBe(50000);
+    const [result] = await Promise.all([
+      checkoutStatus(testEnv, o.userId, o.session),
+      send("checkout.session.completed", session),
+      send("checkout.session.async_payment_succeeded", session),
+    ]);
+    expect(result).toMatchObject({ status: "paid", kind: "pro" });
+    await send("checkout.session.async_payment_failed", session);
+    expect(await orderStatus()).toBe("paid");
+    const recovered = await account.snapshot();
+    expect(recovered.planUntil).toBe(activated.planUntil);
+    expect(recovered.wallet).toEqual(activated.wallet);
+    expect(recovered.ledger.filter((entry) => entry.kind === "subscription")).toHaveLength(1);
+  });
+  it("rejects a migrated Pro buyer before contacting Stripe", async () => {
+    const o = await seed("pro_monthly");
+    await env.DB.prepare("INSERT INTO account_backend_routes VALUES (?, ?, 'go', 1)")
+      .bind(o.userId, "a".repeat(64))
+      .run();
+    await expect(
+      checkout(testEnv, { id: o.userId, email: "tester@example.test" }, o.offer.id),
+    ).rejects.toMatchObject({ code: "pro_unavailable" });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  it("disables Pro checkout without private service settings", async () => {
+    const order = await seed("pro_monthly");
+    const unconfigured = { ...testEnv, PRO_IMAGE_MODEL: "" };
+    await expect(
+      checkout(unconfigured, { id: order.userId, email: "tester@example.test" }, "pro_monthly"),
+    ).rejects.toThrow("尚未开放购买");
+    expect(fetch).not.toHaveBeenCalled();
+  });
   it("rejects a customer owned by another service before opening the portal", async () => {
     const o = await seed();
     vi.mocked(fetch).mockResolvedValue(
@@ -820,6 +961,8 @@ describe("isolated Stripe fulfillment", () => {
     [false, "credits_5000", "es"],
     [false, "plus_monthly", "es"],
     [false, "plus_yearly", "es"],
+    [false, "pro_monthly", "zh"],
+    [false, "pro_yearly", "zh"],
   ] as const)(
     "creates and reuses checkout (abandoned: %s, offer: %s, locale: %s)",
     async (abandoned, offerId, locale) => {
@@ -880,11 +1023,14 @@ describe("isolated Stripe fulfillment", () => {
       expect(created).toBe(1);
       expect(body!.get("locale")).toBe(locale);
       if (locale === "es") {
-        const expected = o.offer.kind === "credits"
-          ? "Recibirás 5.000 créditos"
-          : `Plus durante ${o.offer.interval === "year" ? "un año" : "un mes"}, con 1.000 créditos al día. Pago único sin renovación automática.`;
+        const expected =
+          o.offer.kind === "credits"
+            ? "Recibirás 5.000 créditos"
+            : `Plus durante ${o.offer.interval === "year" ? "un año" : "un mes"}, con 1.000 créditos al día. Pago único sin renovación automática.`;
         expect(body!.get("custom_text[submit][message]")).toContain(expected);
-        expect(body!.get("custom_text[submit][message]")).toContain("El coste de la API del modelo se paga por separado.");
+        expect(body!.get("custom_text[submit][message]")).toContain(
+          "El coste de la API del modelo se paga por separado.",
+        );
       }
       expect(body!.get("mode")).toBe("payment");
       expect([0, 1, 2].map((i) => body!.get(`payment_method_types[${i}]`))).toEqual([
@@ -901,6 +1047,41 @@ describe("isolated Stripe fulfillment", () => {
       expect(new URL(body!.get("success_url")!).searchParams.get("offer")).toBe(offerId);
       expect(new URL(body!.get("cancel_url")!).searchParams.get("offer")).toBe(offerId);
       expect(body!.get("branding_settings[display_name]")).toBe("微伴 Wechatai");
+      if (o.offer.kind === "pro") {
+        // Follow the order actually created by Checkout through signed callbacks and first use.
+        const order = { ...o, id: body!.get("metadata[orderId]")!, session: `cs_new_${o.id}` };
+        const session = paidSession(order);
+        const account = env.ACCOUNTS.getByName(o.userId);
+        expect((await account.snapshot()).plan).toBe("free");
+        vi.mocked(fetch).mockImplementation(async (url) =>
+          Response.json(String(url).includes("line_items") ? items(order) : session),
+        );
+        await send("checkout.session.completed", { ...session, payment_status: "unpaid" });
+        expect((await account.snapshot()).plan).toBe("free");
+        await send("checkout.session.async_payment_succeeded", session);
+        expect((await account.snapshot()).plan).toBe("pro");
+        await send("checkout.session.completed", session);
+        expect(await checkoutStatus(testEnv, o.userId, order.session)).toMatchObject({
+          kind: "pro",
+          status: "paid",
+        });
+        const snap = await account.snapshot();
+        expect(snap.channels).toHaveLength(0);
+        expect(snap.wallet.subscription).toBe(50000);
+        expect(snap.ledger.filter((entry) => entry.kind === "subscription")).toHaveLength(1);
+        try {
+          await account.api("wechat.create", { name: "微信" });
+          const calls = mockManagedModels();
+          expect(await sendWechat(account, "你好")).toBe("测试回复");
+          expect(await sendWechat(account, "@画图 一朵花")).toContain("/api/assets/");
+          expect(calls).toEqual(["api.costper1m.com", "image.example.com"]);
+          expect((await account.snapshot()).wallet.subscription).toBe(49780);
+        } finally {
+          await runInDurableObject(account, async (_, state) => {
+            await state.storage.deleteAlarm();
+          });
+        }
+      }
       if (abandoned) {
         const old = await env.DB.prepare(
           "SELECT status, pending_key FROM billing_order WHERE id = ?",
@@ -975,19 +1156,25 @@ describe("isolated Stripe fulfillment", () => {
       if (status === "created") {
         const recovered = await checkout(testEnv, user, o.offer.id, "es");
         expect(recovered.url).toBe(`https://checkout.stripe.com/${o.session}`);
-        expect(creates).toEqual([{
-          locale: "zh",
-          key: `wechatai:checkout:test:${o.id}`,
-          message: "到账 5,000 credits，不随每日刷新清零。模型 API 费用另付。",
-        }]);
+        expect(creates).toEqual([
+          {
+            locale: "zh",
+            key: `wechatai:checkout:test:${o.id}`,
+            message: "到账 5,000 credits，不随每日刷新清零。模型 API 费用另付。",
+          },
+        ]);
       }
       const replacement = await checkout(testEnv, user, o.offer.id, "es");
       expect(replacement.url).toBe(`https://checkout.stripe.com/${spanishSession}`);
       expect(await checkout(testEnv, user, o.offer.id, "es")).toEqual(replacement);
-      expect(creates.map((request) => request.locale)).toEqual(status === "created" ? ["zh", "es"] : ["es"]);
+      expect(creates.map((request) => request.locale)).toEqual(
+        status === "created" ? ["zh", "es"] : ["es"],
+      );
       expect(expired).toBe(1);
 
-      const order = await env.DB.prepare("SELECT id, checkout_locale FROM billing_order WHERE pending_key = ?")
+      const order = await env.DB.prepare(
+        "SELECT id, checkout_locale FROM billing_order WHERE pending_key = ?",
+      )
         .bind(pendingKey)
         .first<{ id: string; checkout_locale: string }>();
       expect(order?.checkout_locale).toBe("es");
@@ -1069,21 +1256,23 @@ describe("localized billing returns", () => {
     let portalBody: URLSearchParams | undefined;
     vi.mocked(fetch).mockImplementation(async (url, init) => {
       const path = new URL(String(url)).pathname;
-      if (path.includes("/prices/"))
+      if (path.includes("/prices/")) {
+        const offer = BILLING_OFFERS.find((item) => path.endsWith("/price_" + item.id))!;
         return Response.json({
-          id: `price_${order.offer.id}`,
+          id: `price_${offer.id}`,
           active: true,
           livemode: false,
           currency: "cny",
-          unit_amount: order.offer.amount,
+          unit_amount: offer.amount,
           type: "one_time",
-          metadata: { service: "wechatai", environment: "test", offerId: order.offer.id },
+          metadata: { service: "wechatai", environment: "test", offerId: offer.id },
           product: {
-            id: "prod_plus",
+            id: `prod_${offer.kind}`,
             active: true,
             metadata: { service: "wechatai", environment: "test" },
           },
         });
+      }
       if (path.includes("/customers/"))
         return Response.json({
           id: order.customer,
@@ -1110,6 +1299,7 @@ describe("localized billing returns", () => {
       if (path.startsWith("/v1/checkout/sessions/")) {
         const session = [...sessions.values()].find((item) => item.id === path.split("/")[4]);
         if (!session) throw new Error(`Unknown session ${path}`);
+        if (path.endsWith("/line_items")) return Response.json(items(order));
         if (path.endsWith("/expire")) {
           session.status = "expired";
           expired.push(session.id);
@@ -1160,6 +1350,46 @@ describe("localized billing returns", () => {
     );
     await portal(testEnv, fixture.user, intent);
     expect(fixture.portalBody().get("return_url")).toBe(`${env.APP_URL}${expectedPath}`);
+  });
+
+  it.each([
+    ["plus_monthly", "pro_yearly"],
+    ["pro_yearly", "plus_monthly"],
+    ["pro_monthly", "pro_yearly"],
+  ] as const)("recovers lost %s before switching to %s", async (first, next) => {
+    const f = await setup();
+    f.loseResponse(true);
+    await expect(checkout(testEnv, f.user, first)).rejects.toThrow();
+    f.loseResponse(false);
+    const result = await checkout(testEnv, f.user, next);
+    expect(result.url).toBe("https://checkout.stripe.com/localized_1");
+    expect(f.sessions.size).toBe(2);
+    expect(f.expired).toEqual([`cs_${f.order.id}_0`]);
+    expect(f.requests.at(-2)).toEqual(f.requests[0]);
+    expect(f.requests.at(-1)!.key).not.toBe(f.requests[0].key);
+    expect(new URLSearchParams(f.requests.at(-1)!.body).get("line_items[0][price]")).toBe(
+      "price_" + next,
+    );
+    expect(await checkout(testEnv, f.user, next)).toEqual(result);
+    expect(f.sessions.size).toBe(2);
+  });
+
+  it("fulfills a recovered paid order without creating another checkout", async () => {
+    const f = await setup();
+    f.loseResponse(true);
+    await expect(checkout(testEnv, f.user, "plus_monthly")).rejects.toThrow();
+    f.loseResponse(false);
+    const session = [...f.sessions.values()][0];
+    const id = new URLSearchParams(f.requests[0].body).get("client_reference_id")!;
+    Object.assign(session, paidSession({ ...f.order, id, session: session.id }), { mode: "payment" });
+    await expect(checkout(testEnv, f.user, "pro_monthly")).rejects.toMatchObject({
+      code: "payment_processing",
+    });
+    expect(f.sessions.size).toBe(1);
+    expect(f.expired).toHaveLength(0);
+    expect((await env.ACCOUNTS.getByName(f.user.id).snapshot()).plan).toBe("plus");
+    expect(await env.DB.prepare("SELECT status, pending_key FROM billing_order WHERE id=?")
+      .bind(id).first()).toEqual({ status: "paid", pending_key: null });
   });
 
   it("reuses Korean sessions and replaces an open session when the return language changes", async () => {

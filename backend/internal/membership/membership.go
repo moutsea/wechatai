@@ -89,6 +89,19 @@ func PlanUntil(ctx context.Context, q sqlite.Querier) (int64, error) {
 	return accounts.Setting[int64](ctx, q, "planUntil", 0)
 }
 
+// ProUntil mirrors the Worker's ordered proTerms ledger. The final end is
+// retained after expiry; planUntil can also include deferred Plus time.
+func ProUntil(ctx context.Context, q sqlite.Querier) (int64, error) {
+	type term struct {
+		End int64 `json:"end"`
+	}
+	terms, err := accounts.Setting[[]term](ctx, q, "proTerms", nil)
+	if err != nil || len(terms) == 0 {
+		return 0, err
+	}
+	return terms[len(terms)-1].End, nil
+}
+
 func ApplyPayment(ctx context.Context, tx *sql.Tx, event Payment, now int64) (Effect, error) {
 	if event.ID == "" || len(event.ID) > 300 || (event.Kind != "membership" && event.Kind != "purchase" && event.Kind != "subscription") {
 		return Effect{}, ErrInvalid

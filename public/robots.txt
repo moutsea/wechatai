@@ -8,6 +8,35 @@ Allow: /
 Disallow: /api/
 Allow: /api/plugins/protocol
 
+# Auth and account pages are private application entry points, not content.
+Disallow: /login
+Disallow: /register
+Disallow: /verify-email
+Disallow: /forgot-password
+Disallow: /reset-password
+
+# Workspace pages, including dynamic task URLs, are private application shells.
+Disallow: /app
+Disallow: /en/app
+Disallow: /es/app
+Disallow: /ja/app
+Disallow: /ko/app
+Disallow: /pt/app
+
+# Legacy top-level workspace paths return 404; keep crawlers off them.
+Disallow: /admin
+Disallow: /billing
+Disallow: /credits
+Disallow: /sessions
+Disallow: /tasks
+Disallow: /channels
+
+# Referral links redirect into the registration flow.
+Disallow: /invite
+
+# Query strings duplicate canonical content and add no crawl value.
+Disallow: /*?
+
 # AI training crawlers: not allowed.
 User-agent: GPTBot
 User-agent: ClaudeBot
@@ -26,5 +55,24 @@ User-agent: *
 Allow: /
 Disallow: /api/
 Allow: /api/plugins/protocol
+Disallow: /login
+Disallow: /register
+Disallow: /verify-email
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /app
+Disallow: /en/app
+Disallow: /es/app
+Disallow: /ja/app
+Disallow: /ko/app
+Disallow: /pt/app
+Disallow: /admin
+Disallow: /billing
+Disallow: /credits
+Disallow: /sessions
+Disallow: /tasks
+Disallow: /channels
+Disallow: /invite
+Disallow: /*?
 
 Sitemap: https://wechatai.app/sitemap.xml

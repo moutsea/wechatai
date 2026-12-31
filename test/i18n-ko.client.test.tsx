@@ -39,17 +39,17 @@ describe("published Korean pages", () => {
     const header = document.querySelector(".site-header-nav");
     expect(header?.querySelector('a[href="/ko"]')?.textContent).toBe("홈");
     expect(header?.querySelector('a[href="/ko/pricing"]')?.textContent).toBe("가격");
-    // /ko/docs is not registered, so the header keeps the real Chinese URL.
-    expect(header?.querySelector('a[href="/docs"]')?.textContent).toBe("문서");
+    // /ko/docs is not registered, so the header falls back to the English docs page.
+    expect(header?.querySelector('a[href="/en/docs"]')?.textContent).toBe("문서");
     expect(header?.querySelector('a[href="/ko#how"]')).not.toBeNull();
 
     const image = document.querySelector(".hero-connections img");
     expect(image?.getAttribute("src")).toBe("/images/landing/ai-wechat-connections-en.webp");
     expect(image?.getAttribute("alt")).toContain("위챗");
 
-    expect(document.querySelectorAll(".landing-plan")).toHaveLength(4);
+    expect(document.querySelectorAll(".landing-pricing .plan")).toHaveLength(3);
     expect(
-      document.querySelector('.landing-plan-year a[href="/ko/pricing?interval=year#plan-year"]'),
+      document.querySelector('.landing-pricing .plan-plus a[href="/ko/pricing?interval=year#plan-year"]'),
     ).not.toBeNull();
 
     const footer = document.querySelector(".landing-footer");
@@ -71,10 +71,10 @@ describe("published Korean pages", () => {
     const document = parse("/ko/pricing");
     expect(document.documentElement.lang).toBe("ko-KR");
     expect(document.title).toBe(
-      "가격: 매일 무료 100 크레딧, Plus 월 ¥9.9 | Wechatai",
+      "무료, Plus, Pro 요금 비교 · Pro 내장 채팅과 이미지 생성 | Wechatai",
     );
     expect(document.querySelector("h1")?.textContent).toBe(
-      "무료로 시작하고 필요할 때 Plus로 업그레이드하세요",
+      "무료로 시작하고 Plus 또는 Pro로 업그레이드하세요",
     );
     expect(document.querySelector('meta[property="og:locale"]')?.getAttribute("content")).toBe(
       "ko_KR",
@@ -84,9 +84,9 @@ describe("published Korean pages", () => {
     );
 
     const planTitles = [...document.querySelectorAll(".plan h3")].map((node) => node.textContent);
-    expect(planTitles).toEqual(["무료", "Plus 월간", "Plus 연간"]);
-    expect(document.querySelector(".plan-year .plan-price strong")?.textContent).toBe("¥88");
-    expect(document.querySelector(".plan-year .plan-price-unit")?.textContent).toBe("/ 년");
+    expect(planTitles).toEqual(["무료", "Plus", "Pro"]);
+    expect(document.querySelector(".plan-plus .plan-price strong")?.textContent).toBe("¥88");
+    expect(document.querySelector(".plan-plus .plan-price-unit")?.textContent).toBe("/ 년");
     expect(document.querySelectorAll(".pricing-faq details")).toHaveLength(8);
     expect(document.querySelector(".pricing-estimate summary")?.textContent).toContain(
       "하루 사용량 예측하기",
@@ -102,12 +102,14 @@ describe("published Korean pages", () => {
       document.querySelector('script[type="application/ld+json"]')!.textContent!,
     )["@graph"] as Array<Record<string, unknown>>;
     const service = graph.find((node) => node["@type"] === "Service")!;
-    expect(service.name).toBe("Wechatai 무료 및 Plus");
+    expect(service.name).toBe("Wechatai 무료, Plus 및 Pro");
     expect(service.serviceType).toBe("위챗 AI 연결 서비스");
     expect((service.offers as Array<Record<string, unknown>>).map((offer) => offer.name)).toEqual([
       "무료",
       "Plus 월간",
       "Plus 연간",
+      "Pro 월간",
+      "Pro 연간",
     ]);
     const faq = graph.find((node) => node["@type"] === "FAQPage") as {
       mainEntity: Array<{ name: string }>;
@@ -186,7 +188,7 @@ describe("published Korean pages", () => {
       "연결 조건을 확인하고 위챗 AI 설정을 시작하세요",
     );
     expect(document.querySelector('.seopage-related a[href="/ko/wechat-deepseek"]')).not.toBeNull();
-    expect(document.querySelector('.seopage-related a[href="/wechat-gpt"]')).not.toBeNull();
+    expect(document.querySelector('.seopage-related a[href="/en/wechat-gpt"]')).not.toBeNull();
     expect(document.querySelector('.seopage-hero a[href="/ko/pricing#estimate"]')).not.toBeNull();
     expect(document.querySelectorAll("#faq details")).toHaveLength(6);
     expect(document.querySelector("#faq summary")?.textContent).toContain(
@@ -228,7 +230,7 @@ describe("published Korean pages", () => {
       "DeepSeek 위챗 가이드 보기",
     );
     expect(document.querySelector(".seopage-actions a")?.getAttribute("href")).toBe(
-      "/docs/deepseek-in-wechat",
+      "/en/docs/deepseek-in-wechat",
     );
     const pricing = document.querySelector('.seopage-actions a[href="/ko/pricing#estimate"]');
     expect(pricing?.textContent).toBe("먼저 사용 비용 예측");
@@ -247,7 +249,7 @@ describe("published Korean pages", () => {
       "위챗 봇 만드는 방법: 먼저 경로를 고르세요",
     );
     expect(document.querySelectorAll("#faq details")).toHaveLength(5);
-    expect(document.querySelector('.seopage-related a[href="/wechat-ai-options"]')?.textContent)
+    expect(document.querySelector('.seopage-related a[href="/ko/wechat-ai"]')?.textContent)
       .toContain("위챗 AI 연결 방식 비교");
     expect(document.querySelector(".seopage-compare-table")).toBeNull();
     expect(document.body.textContent).toContain("ClawBot 플러그인");
@@ -281,6 +283,8 @@ describe("published Korean pages", () => {
     }
     expect(sitemap).not.toContain("https://wechatai.app/ko/docs");
     expect(sitemap).not.toContain("https://wechatai.app/ko/wechat-gpt");
+    expect(sitemap).not.toContain("https://wechatai.app/ko/wechat-kimi");
+    expect(sitemap).not.toContain("https://wechatai.app/wechat-kimi");
 
     for (const path of ["/ko/docs", "/ko/wechat-gpt"]) {
       const seo = getPageSeo(path);

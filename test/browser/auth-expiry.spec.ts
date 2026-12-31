@@ -34,9 +34,16 @@ test.beforeAll(async () => {
             <button onClick={() => void refresh()}>刷新工作台</button>
           </main>;
         }
+        function SignedInWorkspace() {
+          // Match the real workspace route: the first snapshot belongs to a confirmed session.
+          const {data: session, isPending} = useAuth();
+          return isPending || !session ? null : (
+            <AppProvider key={session.user.id}><Workspace /></AppProvider>
+          );
+        }
         createRoot(document.getElementById('root')).render(
           <BrowserRouter><AuthProvider><Identity /><Routes>
-            <Route path="/app/*" element={<AppProvider><Workspace /></AppProvider>} />
+            <Route path="/app/*" element={<SignedInWorkspace />} />
             <Route path="/login" element={<AuthPage />} />
           </Routes></AuthProvider></BrowserRouter>
         );
@@ -151,6 +158,7 @@ for (const { width, outcome } of cases) {
     await page.goto(`http://auth.test${returnTo}`);
     await expect(page.getByTestId("user")).toHaveText("Cached");
     await expect(page.getByTestId("workspace")).toHaveText("ready");
+    expect(dashboardReads).toBe(1);
     expired = true;
     await page.getByRole("button", { name: "刷新工作台", exact: true }).click();
     await expect.poll(() => pending.length).toBeGreaterThan(0);

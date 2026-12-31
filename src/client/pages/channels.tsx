@@ -1,3 +1,5 @@
+import { proCopy } from "../../shared/i18n/pro";
+import { expiredProSession } from "../../shared/wechat-readiness";
 import { workspaceCredits, workspaceError, workspaceLabel } from "../workspace-copy";
 import { useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/channels-page";
@@ -6,7 +8,7 @@ import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
 import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
-import { formatCopy } from "../../shared/i18n/dashboard";
+import { dashboardCopy, formatCopy } from "../../shared/i18n/dashboard";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -18,6 +20,7 @@ import {
   Check,
   LoaderCircle,
   Network,
+  Sparkles,
   Download,
 } from "lucide-react";
 import { useApp } from "../context";
@@ -49,8 +52,9 @@ import {
   MAX_OUTPUT_TOKENS,
   modelInputBudget,
 } from "../../shared/context";
-import { TOKENS_PER_CREDIT, OUTPUT_TOKEN_WEIGHT } from "../../shared/credits";
+import { BUILTIN_CHAT_ID, BUILTIN_CHAT_NAME, TOKENS_PER_CREDIT, OUTPUT_TOKEN_WEIGHT } from "../../shared/credits";
 import { modelKind, modelKindLabels, type ModelKind } from "../../shared/model-kind";
+import { proImageCopy, usesBuiltInChat } from "../membership";
 import { isChatModel, modelProtocolIssue } from "../../shared/model-compatibility";
 import { KimiseekBalance, KimiseekConnectError, useKimiseekConnect } from "./kimiseek-connect";
 import { conflictingShortcuts } from "../../shared/shortcut-conflicts";
@@ -300,6 +304,22 @@ export function Channels() {
       setBusy("");
     }
   };
+  const pro = data.plan === "pro";
+  const copy = proCopy[locale];
+  const dashboard = dashboardCopy[locale].dashboard;
+  const current = usesBuiltInChat(data);
+  const connected = data.connection.status === "connected";
+  const image = proImageCopy(locale, data.imageShortcut);
+  const addChannel = (
+    <button
+      className={pro ? "text-button" : "button"}
+      onClick={() => openChannel("new")}
+      disabled={Boolean(busy)}
+    >
+      <Plus size={16} />
+      {pro ? copy.addChannel : pageCopy["添加渠道"]}
+    </button>
+  );
   return (
     <div className="page-enter">
       {data.connections.length > 1 && (
@@ -315,18 +335,53 @@ export function Channels() {
       <PageHead
         eyebrow="YOUR CONNECTIONS"
         title={pageCopy["渠道与模型"]}
-        description={formatCopy(pageCopy["{value0} / {value1} 个渠道 · {value2} 个模型"], {
-          value0: data.channels.length,
-          value1: data.limits.channels,
-          value2: data.assistants.length,
-        })}
-        action={
-          <button className="button" onClick={() => openChannel("new")} disabled={Boolean(busy)}>
-            <Plus size={17} />
-            {pageCopy["添加渠道"]}
-          </button>
+        description={
+          pro && !data.channels.length
+            ? copy.chat
+            : formatCopy(pageCopy["{value0} / {value1} 个渠道 · {value2} 个模型"], {
+                value0: data.channels.length,
+                value1: data.limits.channels,
+                value2: data.assistants.filter((model) => model.id !== BUILTIN_CHAT_ID).length,
+              })
         }
+        action={!pro || data.channels.length ? addChannel : null}
       />
+      {expiredProSession(data.plan, data.currentSession) && (
+        <div className="simple-note" role="status">{copy.expiry}</div>
+      )}
+      {pro && (
+        <section className="panel builtin-channel" aria-label={copy.channel}>
+          <div className="channel-card-header">
+            <span className="assistant-icon sage"><Sparkles size={22} /></span>
+            <div className="channel-card-identity">
+              <h2>{BUILTIN_CHAT_NAME}</h2>
+              <p>{copy.channel} · Pro</p>
+            </div>
+            <span className="tag green">
+              <Check size={14} />
+              {current && connected ? dashboard.currentModel : copy.ready}
+            </span>
+          </div>
+          {!current && <p>{copy.existing}</p>}
+          <p>{image.command} {image.price}</p>
+          <div className="builtin-channel-actions">
+            {!current && data.connections.length > 0 && (
+              <button
+                type="button"
+                className="button"
+                disabled={!!busy}
+                onClick={() => void action("model", BUILTIN_CHAT_ID, "activate")}
+              >
+                {copy.switchModel}
+              </button>
+            )}
+            <Link className={connected ? "text-link" : "button"} to={`${base}/wechat`}>
+              {connected ? dashboard.viewConnection : dashboard.setupWechat}
+              <ArrowRight size={16} />
+            </Link>
+          </div>
+        </section>
+      )}
       {kimiseek.pendingUrl && (
         <p className="simple-note" role="status">
           {pageCopy["正在关联 KimiSeek… 若新窗口未打开，"]}
@@ -587,6 +642,8 @@ export function Channels() {
             );
           })}
         </div>
+      ) : pro ? (
+        addChannel
       ) : (
         <div className="panel">
           <Empty
@@ -833,13 +890,13 @@ export function Channels() {
                     {pageCopy["快捷名称 "]}
                     <span className="inline-plus">PLUS</span>
                     <input
-                      disabled={data.plan !== "plus"}
+                      disabled={data.plan === "free"}
                       maxLength={24}
                       value={form.shortcut}
                       onChange={(e) => update("shortcut", e.target.value)}
                       placeholder={pageCopy["例如：写作（不含 @）"]}
                     />
-                    {data.plan !== "plus" && form.shortcut && (
+                    {data.plan === "free" && form.shortcut && (
                       <button
                         type="button"
                         className="text-link"
@@ -852,7 +909,7 @@ export function Channels() {
                     {shortcutConflicts.has(form.shortcut.toLowerCase()) && (
                       <small>
                         {pageCopy["此别名与其他模型或插件重复，大小写不能用于区分。"]}
-                        {data.plan === "plus"
+                        {data.plan !== "free"
                           ? pageCopy["请修改别名后保存，再使用 @ 调用。"]
                           : pageCopy["可移除旧快捷名后保存；仍可通过渠道和模型菜单使用此模型。"]}
                         {pageCopy["也可到 "]}

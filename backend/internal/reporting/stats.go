@@ -37,6 +37,7 @@ type Stats struct {
 	Activation        activation    `json:"activation"`
 	SampledAt         int64         `json:"sampledAt"`
 	PlanUntil         int64         `json:"planUntil"`
+	ProUntil          int64         `json:"proUntil"`
 	Links             int           `json:"links"`
 	Connected         int           `json:"connected"`
 	Channels          int           `json:"channels"`
@@ -60,6 +61,9 @@ func Read(ctx context.Context, q sqlite.Querier, now time.Time) (Stats, error) {
 	s := Stats{SampledAt: now.UnixMilli()}
 	var err error
 	if s.PlanUntil, err = membership.PlanUntil(ctx, q); err != nil {
+		return s, err
+	}
+	if s.ProUntil, err = membership.ProUntil(ctx, q); err != nil {
 		return s, err
 	}
 	if s.Links, s.Connected, err = wechat.LinkCounts(ctx, q, s.PlanUntil > s.SampledAt); err != nil {

@@ -85,7 +85,7 @@ export const DOC_TUTORIALS = [
 export const DOC_GUIDES = [
   {
     slug: "getting-started",
-    updatedAt: "2026-11-14",
+    updatedAt: "2026-12-16",
     seoTitle: "微信 AI 使用指南：配置 AI 渠道并扫码连接",
     title: "使用指南",
     description:

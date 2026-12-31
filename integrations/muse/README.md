@@ -14,6 +14,13 @@ No iLink credentials are given to Muse. This is not a Muse model API or Muse Cod
    register a hook. Online status requires an actual successful poll.
 4. Send `/use muse` or `@muse hello` in the existing linked WeChat conversation.
 
+To upgrade an existing hook in place, download the latest
+`/downloads/wechatai-muse-connect.py` from your Wechatai site in the original
+Muse environment. Run `python3 wechatai-muse-connect.py --upgrade CONFIG_ID`,
+replacing CONFIG_ID with the UUID after `wechatai-muse-` in the hook name.
+Follow SETUP.md to update the existing hook and verify a live poll. This keeps
+the pairing, runner ID, local journal and pending replies. Keep one hook enabled.
+
 Re-pairing waits for running tasks and pending replies/notifications to settle.
 Restore the original hook's network, access or credits before reconnecting.
 Installer and connector commands share a lock, so a stale wake cannot claim a task
@@ -42,8 +49,19 @@ and never includes rejected replies. Accepted proactive replies also enter histo
 `take` returns `maxOutputTokens`, bounded by both the queued task and current plugin
 configuration. Workers should fit their final reply into that budget; excess text
 is clipped and an unbilled notice precedes the partial result in delivery and history.
-Unknown claim outcomes are never automatically re-executed. Progress/reasoning is
-not sent or billed. A local event ID means queued, not delivered to WeChat.
+Starting with 1.1.1, a later hook can recover a lost claim response only while
+the journal shows execution has never started. The original runner polls again
+and asks the relay to grant a pending job or confirm its existing claim.
+Once execution starts, the ten-minute lease still applies. Older unresolved
+claims keep the original expiry behavior. Progress and reasoning stay private
+and unbilled. A local event ID records enqueueing only.
+
+Keep the 5-second hook interval, 15-second long poll and 60-second hook timeout.
+Transient failures defer subsequent hooks for 5, 10, 20 and up to 30 seconds
+with jitter. A longer Retry-After takes precedence. When reporting a problem,
+share the timestamp, action, HTTP status, error code, elapsed time and request
+identifier (CF-Ray) when available. Keep credentials and message bodies private.
+
 Pending jobs expire after 24 hours. Resetting a Wechatai session or revoking the
 connector closes its return route, but cannot stop tools already running in Muse.
 Clearing/deleting platform conversation history also removes receipt and result-cache
