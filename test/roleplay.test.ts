@@ -7,7 +7,7 @@ import { inputTokens, SUMMARY_PROMPT } from "../src/server/context";
 import { countTextTokens } from "../src/server/tokenizer";
 import { creditUnits } from "../src/server/wallet";
 import type { ModelMessage } from "../src/server/llm";
-import type { Protocol } from "../src/shared/types";
+import type { ChatMessage, Protocol } from "../src/shared/types";
 import type { WxMessage } from "../src/server/wechat";
 
 const roleInput = (extra = {}) =>
@@ -453,6 +453,57 @@ describe("roleplay account and gateway", () => {
       });
     },
   );
+  it("keeps each reply's roleplay attribution when the role model changes", async () => {
+    const { stub, model } = await setup("chat-completions", true, { model: "chat-model" });
+    const alternate = await api(stub, "model.save", {
+      channelId: model.channelId, name: "別のモデル", model: "alternate-model", shortcut: "alt",
+    });
+    expect(alternate.ok).toBe(true);
+    const role = await saveRole(stub, model.id, {
+      name: "旅人", shortcut: "tabi", description: "あなたは旅人です。", firstMessage: "旅の始まりです。",
+    });
+    // Identical response text across all three calls must not affect attribution.
+    const calls = mockModel("chat-completions", () => Response.json({
+      choices: [{ message: { content: "同じ応答" }, finish_reason: "stop" }],
+      usage: { completion_tokens: 6 },
+    }));
+    await send(stub, "/use tabi");
+    const id = (await stub.snapshot()).currentSession!.id;
+    const prompts = ["最初の質問", "@alt 次の質問", "最後の質問"];
+    for (const [index, prompt] of prompts.entries())
+      await send(stub, prompt, `history-${index}`);
+    expect(calls.map((call) => JSON.stringify(call).includes(role.description)))
+      .toEqual([true, false, true]);
+    const read = async (before?: number) =>
+      (await api(stub, "session.messages", { id, before })).data as ChatMessage[];
+    const before = await read();
+    const replies = before.filter(({ role }) => role === "assistant");
+    expect(replies.map(({ content }) => content)).toEqual([role.firstMessage, ...Array(3).fill("同じ応答")]);
+    expect(replies.map(({ model }) => model)).toEqual(["角色开场白", "chat-model", "alternate-model", "chat-model"]);
+    const ledger = async () => runInDurableObject(stub, (_, state) =>
+      state.storage.sql.exec<{ pluginId: string; units: number }>(
+        "SELECT pluginId, json_extract(data, '$.units') AS units FROM platform_metering ORDER BY rowid",
+      ).toArray(),
+    );
+    const metering = await ledger();
+    expect(metering.map(({ pluginId }) => pluginId))
+      .toEqual(["wechatai/roleplay", "wechatai/llm-chat", "wechatai/roleplay"]);
+    expect(replies.slice(1).map(({ cost }) => cost)).toEqual(metering.map(({ units }) => units / 1000));
+
+    expect((await api(stub, "plugin.save", { id: role.id, modelId: alternate.data.id })).ok).toBe(true);
+    expect((await stub.snapshot()).currentSession?.assistantId).toBe(alternate.data.id);
+    expect(await read()).toEqual(before);
+    expect(await read(replies[3].id)).toEqual(before.slice(0, -1));
+    expect(await ledger()).toEqual(metering);
+    expect(replies.map(({ roleplayReply }) => roleplayReply)).toEqual([undefined, true, false, true]);
+    expect(before.filter(({ role }) => role !== "assistant").every((msg) => msg.roleplayReply === undefined)).toBe(true);
+    // Older stored receipts have no message ID and must keep the optional field absent.
+    await runInDurableObject(stub, (_, state) => {
+      state.storage.sql.exec("UPDATE runs SET response = json_object('text', '同じ応答') WHERE id='history-0'");
+    });
+    expect((await read()).find(({ id }) => id === replies[1].id)).not.toHaveProperty("roleplayReply");
+  });
+
   it("isolates stories, one-off calls, new/reset/archive and model edits", async () => {
     const { stub, model } = await setup();
     const first = await saveRole(stub, model.id, { firstMessage: "opening-A" });

@@ -4222,11 +4222,11 @@ export class PersonalAccount extends DurableObject<Env> {
         data = this.sessions();
       } else if (action === "session.messages") {
         this.requirePlus();
-        const { id } = this.session(String(p.id));
+        const { id, pluginInstanceId } = this.session(String(p.id));
         const before = typeof p.before === "number" ? p.before : Number.MAX_SAFE_INTEGER;
         const messages = this.sql
           .exec<
-            Omit<ChatMessage, "estimated" | "generatedImage"> & {
+            Omit<ChatMessage, "estimated" | "generatedImage" | "roleplayReply"> & {
               estimated: number;
               displayContent: string | null;
             }
@@ -4257,11 +4257,27 @@ export class PersonalAccount extends DurableObject<Env> {
               ).toArray().map((m) => m.id)
             : [],
         );
+        const roleplayReplies = new Map(
+          messages.length && pluginInstanceId && this.plugins().some(
+            (p) => p.id === pluginInstanceId && p.pluginId === "wechatai/roleplay",
+          )
+            ? this.sql.exec<{ messageId: number; roleplayReply: number }>(
+                `SELECT json_extract(response, '$.historyMessageId') AS messageId,
+                        json_extract(response, '$.roleplayReply') AS roleplayReply
+                 FROM runs WHERE sessionId = ? AND status = 'complete'
+                   AND json_extract(response, '$.historyMessageId') BETWEEN ? AND ?`,
+                id,
+                messages[0].id,
+                messages[messages.length - 1].id,
+              ).toArray().map((r) => [r.messageId, Boolean(r.roleplayReply)] as const)
+            : [],
+        );
         data = messages.map(({ displayContent, ...m }) => ({
           ...m,
           content: displayContent ?? m.content,
           estimated: Boolean(m.estimated),
           ...(imageMessageIds.has(m.id) ? { generatedImage: true } : {}),
+          ...(roleplayReplies.has(m.id) ? { roleplayReply: roleplayReplies.get(m.id) } : {}),
         }));
       } else if (action === "session.summary" || action === "session.summary.save") {
         this.requirePlus();
@@ -5381,6 +5397,7 @@ export class PersonalAccount extends DurableObject<Env> {
           text: result.text + note + this.balanceNotice(units, previewLocale),
           cost: units / 1000,
         };
+        let history: { historyMessageId: number; roleplayReply: boolean } | undefined;
         if (s) {
           this.sql.exec("UPDATE inbox SET sessionId = ? WHERE id = ?", s.id, id);
           this.sql.exec(
@@ -5392,8 +5409,8 @@ export class PersonalAccount extends DurableObject<Env> {
             Date.now(),
             a.model,
           );
-          this.sql.exec(
-            "INSERT INTO messages (sessionId,role,content,createdAt,inputTokens,outputTokens,cost,estimated,model) VALUES (?, 'assistant', ?, ?, ?, ?, ?, ?, ?)",
+          const { id: messageId } = this.sql.exec<{ id: number }>(
+            "INSERT INTO messages (sessionId,role,content,createdAt,inputTokens,outputTokens,cost,estimated,model) VALUES (?, 'assistant', ?, ?, ?, ?, ?, ?, ?) RETURNING id",
             s.id,
             result.text,
             Date.now(),
@@ -5402,7 +5419,13 @@ export class PersonalAccount extends DurableObject<Env> {
             units / 1000,
             Number(result.estimated),
             a.model,
-          );
+          ).one();
+          if (s.pluginInstanceId && this.plugins().some(
+            (p) => p.id === s.pluginInstanceId && p.pluginId === "wechatai/roleplay",
+          )) {
+            // Record the actual invocation in the same transaction as its reply.
+            history = { historyMessageId: messageId, roleplayReply: plugin?.id === s.pluginInstanceId };
+          }
           s.messageCount += 2;
           s.updatedAt = Date.now();
           this.autoNameSession(s, prompt.content, 30);
@@ -5418,7 +5441,7 @@ export class PersonalAccount extends DurableObject<Env> {
         this.sql.exec(
           "UPDATE runs SET status = ?, response = ? WHERE id = ?",
           "complete",
-          JSON.stringify(reply),
+          JSON.stringify({ ...reply, ...history }),
           id,
         );
         this.personalRuns.remove(id);

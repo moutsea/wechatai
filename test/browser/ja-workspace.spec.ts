@@ -9,7 +9,7 @@ import { extname } from "node:path";
 import type { ChatSession, Snapshot } from "../../src/shared/types";
 import type { CloudAgentTask } from "../../src/shared/cloud-agent";
 import type { AdminAnalytics } from "../../src/shared/analytics";
-import { roleVariables } from "../../src/shared/roleplay";
+import { roleVariables, type RoleplayPlugin } from "../../src/shared/roleplay";
 import type { RemoteAgentKind } from "../../src/shared/remote-agent";
 import { createFakeApi } from "../support/fake-api";
 import { imageLimitDetails } from "../helpers/cloud-image-limit-details";
@@ -2298,8 +2298,9 @@ for (const width of [390, 1280]) {
   });
 }
 
-for (const width of [390, 1280]) {
-  test(`Japanese role history attributes a one-turn model switch at ${width}px`, async ({ page }, testInfo) => {
+for (const [width, rebind] of [[390, false], [1280, false], [390, true], [1280, true]] as const) {
+  const title = rebind ? "keeps reply attribution after rebinding" : "attributes a one-turn model switch";
+  test(`Japanese role history ${title} at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 844 });
     const snapshot = await fixture(page, { models: true, sessionHistory: true });
     snapshot.plan = "plus";
@@ -2308,7 +2309,7 @@ for (const width of [390, 1280]) {
       ...chatModel, id: "alternate", name: "別のモデル", model: "alternate-model", shortcut: "alt",
     };
     snapshot.assistants = [chatModel, alternate];
-    const role = await createFakeApi()<NonNullable<Snapshot["plugins"]>[number]>("/plugins", {
+    const role = await createFakeApi()<RoleplayPlugin>("/plugins", {
       method: "POST",
       body: JSON.stringify({
         pluginId: "wechatai/roleplay", name: "旅人", shortcut: "tabi",
@@ -2336,27 +2337,35 @@ for (const width of [390, 1280]) {
       const base = { model, sessionId: session.id, createdAt: now + index, estimated: false };
       return [
         { ...base, role: "user", id: 2 * index + 2, content: prompt, inputTokens: 0, outputTokens: 0, cost: 0 },
-        { ...base, role: "assistant", id: 2 * index + 3, content: reply, inputTokens, outputTokens: 6, cost },
+        { ...base, role: "assistant", id: 2 * index + 3, content: reply, inputTokens, outputTokens: 6, cost,
+          ...(rebind ? { roleplayReply: index !== 1 } : {}) },
       ];
     })];
     await page.route("**/api/sessions", (route) => route.fulfill({ json: [session] }));
     await page.route(`**/api/sessions/${session.id}/messages`, (route) => route.fulfill({ json: messages }));
-    await page.goto(`${origin}/ja/app/sessions?id=${session.id}`);
-    for (const reload of [false, true]) {
-      if (reload) await page.reload();
-      await expect(page.locator(".session-heading h2")).toHaveText(session.title);
-      const replies = page.locator("article.chat-message.assistant");
-      const labels = replies.locator(".message-label span");
-      await expect(replies.locator(".message-content")).toHaveText([greeting.content, ...turns.map(({ reply }) => reply)]);
-      await expect(page.locator("article.chat-message.user .message-content")).toHaveText(turns.map(({ prompt }) => prompt));
-      await expect(replies.locator(".message-usage summary")).toHaveText(["0 credits", ...turns.map(({ cost }) => `${cost} credits`)]);
-      for (const [index, { model }] of [greeting, ...turns].entries())
-        await expect(labels.nth(index)).toHaveAttribute("title", model);
-      for (const index of [0, 1, 3])
-        await expect(replies.nth(index).locator(".message-avatar img")).toHaveAttribute("src", "/images/roles/xingye.webp");
-      await expect.soft(labels).toHaveText([role.name, role.name, alternate.model, role.name], { timeout: 1500 });
-      await expect.soft(replies.nth(2).locator(".message-avatar img")).toHaveCount(0, { timeout: 1500 });
-      if (reload) await page.locator(".session-messages").screenshot({ path: testInfo.outputPath(`role-model-switch-${width}.png`) });
+    for (const binding of rebind ? ["before", "after"] : ["before"]) {
+      if (binding === "after") {
+        session.assistantId = alternate.id;
+        snapshot.plugins = [{ ...role, modelId: alternate.id }];
+      }
+      await page.goto(`${origin}/ja/app/sessions?id=${session.id}`);
+      for (const reload of [false, true]) {
+        if (reload) await page.reload();
+        await expect(page.locator(".session-heading h2")).toHaveText(session.title);
+        const replies = page.locator("article.chat-message.assistant");
+        const labels = replies.locator(".message-label span");
+        await expect(replies.locator(".message-content")).toHaveText([greeting.content, ...turns.map(({ reply }) => reply)]);
+        await expect(page.locator("article.chat-message.user .message-content")).toHaveText(turns.map(({ prompt }) => prompt));
+        await expect(replies.locator(".message-usage summary")).toHaveText(["0 credits", ...turns.map(({ cost }) => `${cost} credits`)]);
+        for (const [index, { model }] of [greeting, ...turns].entries())
+          await expect(labels.nth(index)).toHaveAttribute("title", model);
+        for (const index of [0, 1, 3])
+          await expect.soft(replies.nth(index).locator(".message-avatar img"))
+            .toHaveAttribute("src", "/images/roles/xingye.webp", { timeout: 1500 });
+        await expect.soft(labels).toHaveText([role.name, role.name, alternate.model, role.name], { timeout: 1500 });
+        await expect.soft(replies.nth(2).locator(".message-avatar img")).toHaveCount(0, { timeout: 1500 });
+        if (reload) await page.locator(".session-messages").screenshot({ path: testInfo.outputPath(`role-model-${rebind ? binding : "switch"}-${width}.png`) });
+      }
     }
   });
 }
