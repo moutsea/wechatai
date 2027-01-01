@@ -5,6 +5,7 @@ import { copy as koCopy } from "../../shared/i18n/ko/copy/cloud-tasks-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
+import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { formatCredits } from "../../shared/types";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -33,12 +34,30 @@ import { ChatMarkdown, CopyMessage } from "../chat-markdown";
 import "./cloud-tasks.css";
 import {
   CLOUD_AGENT_STORAGE_BYTES,
+  CLOUD_AGENT_FAILURE_BILLING_NOTE,
+  CLOUD_FILE_FAILURE_NOTE,
   CLOUD_AGENT_FILE_LIMITS_NOTE,
   type CloudAgentStorageUsage,
   type CloudAgentTask,
   type CloudAgentTaskPage,
   type CloudAgentTaskStatus,
 } from "../../shared/cloud-agent";
+
+// Saved task errors contain the Worker diagnosis, billing note and optional recovery paragraphs.
+function japaneseTaskError(error: string, stopping = false) {
+  // The runner can store the same short timeout reason before and after cancellation.
+  if (stopping && error === "任务已超时。") return jaCopy["任务已超时，正在请求停止。"];
+  return error
+    .split(/\n+/)
+    .map((paragraph) => {
+      const note = [CLOUD_AGENT_FAILURE_BILLING_NOTE, CLOUD_FILE_FAILURE_NOTE].find((suffix) =>
+        paragraph.endsWith(suffix),
+      );
+      if (!note) return workspaceError(paragraph, "ja");
+      return workspaceError(paragraph.slice(0, -note.length), "ja") + jaCopy[note];
+    })
+    .join("\n\n");
+}
 
 const active = (status: CloudAgentTaskStatus) =>
   ["submitting", "queued", "running", "awaiting_approval", "finalizing"].includes(status);
@@ -76,7 +95,15 @@ async function taskRequest<T>(
 function TaskResult({ id, content }: { id: string; content: string }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : locale === "en" ? enCopy : sourceCopy;
 
   return (
     <>
@@ -121,7 +148,7 @@ function TaskFeedback({ task }: { task: CloudAgentTask }) {
             return workspaceError(paragraph, locale);
           })
           .join(" ")
-      : workspaceError(task.error, locale);
+      : locale === "ja" ? japaneseTaskError(task.error, task.stopping) : workspaceError(task.error, locale);
   if (locale === "en" && (task.status === "completed" || task.status === "cancelled"))
     return <p className="cloud-task-notice">{text}</p>;
   return (
@@ -135,7 +162,15 @@ function TaskFeedback({ task }: { task: CloudAgentTask }) {
 function TaskStatus({ task }: { task: CloudAgentTask }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : locale === "en" ? enCopy : sourceCopy;
 
   const labels: Record<CloudAgentTaskStatus, string> = {
     submitting: pageCopy["提交中"],
@@ -177,7 +212,15 @@ function storageSize(bytes: number, pageCopy: typeof sourceCopy = sourceCopy) {
 function CloudStorage({ tasks }: { tasks: CloudAgentTask[] }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : locale === "en" ? enCopy : sourceCopy;
 
   const { request } = useApp();
   const [usage, setUsage] = useState<CloudAgentStorageUsage | null>(null);
@@ -233,7 +276,7 @@ function CloudStorage({ tasks }: { tasks: CloudAgentTask[] }) {
         <p className="cloud-storage-capacity">
           <strong>
             {((usage?.maxTotalBytes ?? CLOUD_AGENT_STORAGE_BYTES) / (1024 * 1024)).toLocaleString(
-              locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "en" ? "en-US" : "zh-CN",
+              locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : locale === "en" ? "en-US" : "zh-CN",
             )}
           </strong>
           <span>{pageCopy["MiB 总容量"]}</span>
@@ -302,7 +345,15 @@ function CloudStorage({ tasks }: { tasks: CloudAgentTask[] }) {
 export function CloudTasks() {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : locale === "en" ? enCopy : sourceCopy;
   const deliveryLabels: Record<CloudAgentTask["delivery"], string> = {
     pending: pageCopy["等待发送微信"],
     sent: pageCopy["微信接口已接收"],
@@ -615,7 +666,7 @@ export function CloudTasks() {
                       <time
                         dateTime={new Date(task.createdAt).toISOString()}
                         title={new Date(task.createdAt).toLocaleString(
-                          locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "en" ? "en-US" : "zh-CN",
+                          locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : locale === "en" ? "en-US" : "zh-CN",
                         )}
                       >
                         <Clock3 size={13} />

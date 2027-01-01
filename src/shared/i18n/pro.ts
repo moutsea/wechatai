@@ -1,5 +1,14 @@
 import type { Locale } from "./index";
 
+export const japaneseBuiltInChatBilling =
+  "内蔵チャットは要約とツール呼び出しを含む提供元の使用量に基づき、1 回のやり取りごとに 0.001 クレジット単位で切り上げます。";
+
+const japaneseProRecovery =
+  "Pro を更新するか、チャネルとモデルでご自身のモデルに切り替えてください。API 料金は提供元が請求します。";
+
+export const japaneseProModelExpired =
+  `Pro の期限切れにより内蔵モデルを利用できません。${japaneseProRecovery}`;
+
 const zh = {
   channel: "微伴内置",
   ready: "内置已就绪",
@@ -84,11 +93,10 @@ export const proCopy = {
     example:
       "例えば、キャッシュ未使用の入力 {input} トークンと出力 {output} トークンで {cost} クレジットを消費します。",
     rules:
-      "内蔵モデルとご自身のモデルは残高を共有し、期限が近い分から消費します。内蔵チャットは要約とツール呼び出しを含む提供元の使用量に基づき、1 回のやり取りごとに 0.001 クレジット単位で切り上げます。失敗時は仮確保を解除します。クレジットパックに Pro 会員資格は含まれません。",
+      `内蔵モデルとご自身のモデルは残高を共有し、期限が近い分から消費します。${japaneseBuiltInChatBilling}失敗時は仮確保を解除します。クレジットパックに Pro 会員資格は含まれません。`,
     grant: "毎月の付与",
     usage: "内蔵サービスの利用 · {amount} クレジット",
-    expiry:
-      "Pro の期限切れで会話を一時停止しました。Pro を更新するか、チャネルとモデルでご自身のモデルに切り替えてください。API 料金は提供元が請求します。",
+    expiry: `Pro の期限切れで会話を一時停止しました。${japaneseProRecovery}`,
     preorder: "Plus を事前購入",
     queued: "事前購入した Plus は Pro 終了後に始まり、内蔵チャットと画像生成は停止します。",
     upgrade: "Pro はすぐに有効になり、残りの Plus 期間は Pro 終了後に再開します。",

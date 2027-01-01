@@ -670,7 +670,7 @@
   .sessions-page .session-detail-head p {
     font-size: 12px;
   }
-  .sessions-page .session-heading p {
+  .sessions-page .session-heading p:not(.session-expiry) {
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;

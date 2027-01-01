@@ -21,6 +21,8 @@ import { chatSetupIssue } from "../src/shared/wechat-readiness";
 import { gif } from "./helpers/generated-gif";
 import { pixelPng, pngWithoutPixels } from "./helpers/generated-png";
 import { generatedPdf, pdfWithMissingPage } from "./helpers/generated-pdf";
+import { imageLimitDetails } from "./helpers/cloud-image-limit-details";
+import { fileTransferDetails } from "./helpers/cloud-file-transfer-details";
 import { countTextTokens } from "../src/server/tokenizer";
 import { creditUnits } from "../src/server/wallet";
 import {
@@ -523,7 +525,7 @@ describe("cloud Agent user entry", () => {
     expect(await send(stub, "下一个任务")).toContain("已接收");
   });
 
-  it.each(["credits", "images"])(
+  it.each(["credits", "images"] as const)(
     "rejects image output above the frozen %s cap without billing or retaining downloadable assets",
     async (limit) => {
       const { stub, task } = await completedFile(
@@ -552,11 +554,12 @@ describe("cloud Agent user entry", () => {
           state: "failed",
           settled: 0,
           outputFiles: [],
-          error: expect.stringContaining(
-            limit === "credits" ? "结果图片超过单次 credits 上限" : "返回图片数量超过本次上限",
-          ),
+          error: imageLimitDetails[limit].error,
         },
       ]);
+      const detail = await api(stub, "cloud.task", { id: task.id });
+      expect(detail).toMatchObject({ ok: true, data: imageLimitDetails[limit] });
+      expect(detail.data).not.toHaveProperty("credits");
       await runInDurableObject(stub, (_, state) => {
         expect(new CloudAgentStore(state.storage).active()).toHaveLength(0);
         expect(
@@ -580,6 +583,11 @@ describe("cloud Agent user entry", () => {
       await wake(stub);
       const result = (await tasks(stub))[0];
       expect(result).toMatchObject({ state: "failed", settled: 0 });
+      if (status === 404)
+        expect(await api(stub, "cloud.task", { id: result.id })).toMatchObject({
+          ok: true,
+          data: fileTransferDetails.missing,
+        });
       expect(result.error).toContain("未扣 credits");
       expect(result.error).not.toContain("private upstream");
       expect((await stub.snapshot()).ledger.filter((row) => row.kind === "usage")).toHaveLength(0);
@@ -604,6 +612,10 @@ describe("cloud Agent user entry", () => {
       settled: 0,
       fileStartedAt: expect.any(Number),
     });
+    expect(await api(stub, "cloud.task", { id: task.id })).toMatchObject({
+      ok: true,
+      data: fileTransferDetails.retrying,
+    });
     expect(task.nextAt).toBeLessThanOrEqual(task.fileStartedAt! + CLOUD_FILE_RETRY_MS);
     await runInDurableObject(stub, (_, state) =>
       new CloudAgentStore(state.storage).patch(task, {
@@ -618,6 +630,10 @@ describe("cloud Agent user entry", () => {
     });
     await wake(stub);
     expect(downloads).toBe(1);
+    expect(await api(stub, "cloud.task", { id: task.id })).toMatchObject({
+      ok: true,
+      data: fileTransferDetails.expired,
+    });
     expect(await tasks(stub)).toMatchObject([
       { state: "failed", settled: 0, error: expect.stringContaining("重试已超过 10 分钟") },
     ]);
@@ -1614,7 +1630,11 @@ describe("cloud Agent user entry", () => {
     expect(p).not.toHaveProperty("encryptedKey");
     expect(p).not.toHaveProperty("apiKey");
     const checked = await api(stub, "plugin.test", { id: p.id });
-    expect(checked).toMatchObject({ ok: true, data: { cost: 0 } });
+    const { usedToday, dailyLimit, active, maxActive } = p.status!;
+    expect(checked).toMatchObject({
+      ok: true,
+      data: { cost: 0, usage: { usedToday, dailyLimit, active, maxActive } },
+    });
     expect(checked.data.text).toContain("请在微信发送任务验证实际运行");
     const english = await api(stub, "plugin.test", { id: p.id, locale: "en" });
     expect(english).toMatchObject({ ok: true, data: { cost: 0 } });
@@ -1927,6 +1947,93 @@ describe("cloud Agent user entry", () => {
       expect(
         state.storage.sql.exec("SELECT state,sessionId FROM inbox WHERE id=?", id).one(),
       ).toEqual({ state: "done", sessionId: task.sessionId });
+    });
+  });
+
+  it("attributes a one-off cloud reply to its invoking plugin in personal assistant history", async () => {
+    const stub = await setup();
+    const cloud = await plugin(stub);
+    const helper = await api(stub, "plugin.save", {
+      pluginId: "wechatai/personal-assistant",
+      name: "個人アシスタント",
+      shortcut: "helper",
+      modelId: (await stub.snapshot()).assistants[0].id,
+    });
+    expect(helper.ok, JSON.stringify(helper)).toBe(true);
+    await send(stub, "/use helper");
+    const session = (await stub.snapshot()).currentSession!;
+    expect(session.pluginInstanceId).toBe(helper.data.id);
+    expect(await send(stub, "@云 予定をまとめて")).toContain("任务已接收");
+    const task = await fullTask(stub);
+    expect(task).toMatchObject({
+      sessionId: session.id,
+      pluginContext: helper.data.id,
+      pluginId: cloud.id,
+    });
+    const result = "予定をまとめました。";
+    const cost = 0.016;
+    await runInDurableObject(stub, async (_, state) => {
+      new CloudAgentStore(state.storage).patch(task, {
+        state: "accepted",
+        jobId: "one-off-cloud-job",
+        submittedAt: Date.now(),
+        outcome: parseJob({
+          id: "one-off-cloud-job",
+          workspaceId: "workspace-one",
+          status: "completed",
+          result: { text: result },
+        }),
+      });
+      expect(await settleCloudAgentTask(state.storage, task.id, () => false)).toMatchObject({
+        state: "completed",
+        stale: 0,
+        settled: 1,
+        units: 16,
+      });
+      expect(
+        state.storage.sql
+          .exec(
+            "SELECT pluginId, instanceId, json_extract(data, '$.units') AS units FROM platform_metering WHERE id=?",
+            task.id,
+          )
+          .one(),
+      ).toEqual({ pluginId: "wechatai/cloud-agent", instanceId: cloud.id, units: 16 });
+    });
+    const sessions = await api(stub, "session.list");
+    expect(sessions.data).toContainEqual(
+      expect.objectContaining({
+        id: session.id,
+        pluginInstanceId: helper.data.id,
+        messageCount: 2,
+      }),
+    );
+    const { data: messages } = await api(stub, "session.messages", { id: session.id });
+    expect(messages).toMatchObject([
+      { role: "user", content: "予定をまとめて", cost: 0 },
+      {
+        role: "assistant",
+        content: result,
+        model: cloud.name,
+        inputTokens: 8,
+        outputTokens: 9,
+        cost,
+        pluginReply: false,
+      },
+    ]);
+    await runInDurableObject(stub, (_, state) => {
+      const run = state.storage.sql
+        .exec<{ sessionId: string; response: string }>(
+          "SELECT sessionId, response FROM runs WHERE id=?",
+          task.id,
+        )
+        .one();
+      expect(run.sessionId).toBe(session.id);
+      expect(JSON.parse(run.response)).toEqual({
+        text: result,
+        cost,
+        historyMessageId: messages[1].id,
+        pluginReply: false,
+      });
     });
   });
 

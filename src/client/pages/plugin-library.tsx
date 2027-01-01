@@ -5,8 +5,10 @@ import { copy as koCopy } from "../../shared/i18n/ko/copy/plugin-library-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
+import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { proImageCopy } from "../membership";
-import { proCopy } from "../../shared/i18n/pro";
+import { japaneseProModelExpired, proCopy } from "../../shared/i18n/pro";
+import { expiredProSession } from "../../shared/wechat-readiness";
 import { dashboardCopy, formatCopy } from "../../shared/i18n/dashboard";
 import {
   cloudAgentAvailabilityIssue,
@@ -51,7 +53,15 @@ function PluginAlias({
 }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : locale === "en" ? enCopy : sourceCopy;
 
   const [shortcut, setShortcut] = useState(plugin.shortcut);
   return (
@@ -175,7 +185,15 @@ export function PluginLibrary({
 }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : locale === "en" ? enCopy : sourceCopy;
 
   const library = getLibrary(pageCopy);
   const { data, base } = useApp();
@@ -445,7 +463,15 @@ export function PluginConfiguration({
   } | null>(null);
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : locale === "en" ? enCopy : sourceCopy;
 
   const library = getLibrary(pageCopy);
   const { data, base } = useApp();
@@ -608,6 +634,10 @@ export function PluginConfiguration({
                           {model.channelName} / {model.name}
                           <code className="plugin-model-id">{model.model}</code>
                         </>
+                      ) : locale === "ja" &&
+                          "modelId" in selected &&
+                          expiredProSession(data.plan, { assistantId: selected.modelId }) ? (
+                        japaneseProModelExpired
                       ) : isCloudAgent(selected) && !selected.modelId ? (
                         pageCopy["尚未配置默认文本模型"]
                       ) : (

@@ -2706,7 +2706,10 @@ test("opens a Japanese account menu for signed-in pricing visitors", async ({ pa
     "href",
     "/ja/app/billing",
   );
-  await expect(menu.getByRole("link", { name: "管理コンソール" })).toHaveCount(0);
+  await expect(menu.getByRole("link", { name: "管理コンソール" })).toHaveAttribute(
+    "href",
+    "/ja/app/admin",
+  );
   await expect(menu.getByRole("button", { name: "ログアウト" })).toBeVisible();
 });
 

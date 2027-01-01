@@ -2,8 +2,9 @@ import type { z } from "zod";
 import { workspaceCopy as ptCopy } from "../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../shared/i18n/es/copy/workspace";
 import { workspaceCopy as enCopy } from "../shared/i18n/en/copy/workspace";
+import { workspaceCopy as jaCopy } from "../shared/i18n/ja/copy/workspace";
 import { IMAGE_CREDITS } from "../shared/credits";
-import { proCopy } from "../shared/i18n/pro";
+import { japaneseProModelExpired, proCopy } from "../shared/i18n/pro";
 import {
   CLOUD_AGENT_COST_NOTE,
   IMAGE_CREDIT_COST_NOTE,
@@ -18,13 +19,19 @@ export function workspaceCredits(locale: Locale, amount: number) {
   return formatCredits(amount, locale === "es" || locale === "en" ? locale : undefined);
 }
 
+export function workspaceReceiptCredits(locale: Locale, amount: number) {
+  return locale === "ja"
+    ? new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 3 }).format(amount)
+    : workspaceCredits(locale, amount);
+}
+
 export function workspaceCurrency(
   locale: Locale,
   amount: number,
   currency: string,
   maximumFractionDigits?: number,
 ) {
-  return new Intl.NumberFormat(locale === "en" ? "en-US" : locale === "es" ? "es-ES" : locale === "ko" ? "ko-KR" : "zh-CN", {
+  return new Intl.NumberFormat(locale === "en" ? "en-US" : locale === "es" ? "es-ES" : locale === "ko" ? "ko-KR" : locale === "ja" ? "ja-JP" : "zh-CN", {
     style: "currency",
     currency,
     useGrouping: locale === "es" ? true : undefined,
@@ -49,8 +56,8 @@ export function workspaceLabel(locale: Locale, value: string): string {
         { credits: IMAGE_CREDITS },
       );
   }
-  if (locale === "pt" || locale === "es" || locale === "en") {
-    const copy = locale === "en" ? enCopy : locale === "es" ? esCopy : ptCopy;
+  if (locale === "pt" || locale === "es" || locale === "en" || locale === "ja") {
+    const copy = locale === "en" ? enCopy : locale === "ja" ? jaCopy : locale === "es" ? esCopy : ptCopy;
     if (value === CLOUD_AGENT_COST_NOTE)
       return formatCopy(copy["费用说明.cloud"], { credits: IMAGE_CREDITS });
     if (value === IMAGE_CREDIT_COST_NOTE)
@@ -66,6 +73,7 @@ export function workspaceLabel(locale: Locale, value: string): string {
 
 const portugueseMessages = new Set(Object.values(ptCopy));
 const spanishMessages = new Set(Object.values(esCopy));
+const japaneseMessages = new Set(Object.values(jaCopy));
 const englishMessages = new Set(Object.values(enCopy));
 
 export function englishFormIssue(issue: z.core.$ZodIssue) {
@@ -83,15 +91,16 @@ export function workspaceError(error: unknown, locale: Locale): string {
       : { message: typeof error === "string" ? error : undefined };
   const message = detail.message ?? "";
   if (detail.code === "pro_session_expired") return proCopy[locale].expiry;
+  if (locale === "ja" && detail.code === "pro_required") return japaneseProModelExpired;
   if (detail.code === "insufficient_credits")
     return dashboardCopy[locale].dashboard.insufficientCredits;
-  if ((locale === "es" || locale === "en") && typeof error === "object" && error !== null &&
+  if ((locale === "es" || locale === "en" || locale === "ja") && typeof error === "object" && error !== null &&
     ("issues" in error || ("path" in error && "code" in error)))
-    return locale === "en" ? enCopy["请检查填写内容"] : esCopy["请检查填写内容"];
-  if (locale === "pt" || locale === "es" || locale === "en") {
-    const copy = locale === "en" ? enCopy : locale === "es" ? esCopy : ptCopy;
+    return (locale === "en" ? enCopy : locale === "ja" ? jaCopy : esCopy)["请检查填写内容"];
+  if (locale === "pt" || locale === "es" || locale === "en" || locale === "ja") {
+    const copy = locale === "en" ? enCopy : locale === "ja" ? jaCopy : locale === "es" ? esCopy : ptCopy;
     if (Object.hasOwn(copy, message)) return copy[message];
-    if ((locale === "en" ? englishMessages : locale === "es" ? spanishMessages : portugueseMessages).has(message)) return message;
+    if ((locale === "en" ? englishMessages : locale === "ja" ? japaneseMessages : locale === "es" ? spanishMessages : portugueseMessages).has(message)) return message;
     if (detail.code && Object.hasOwn(copy, `error.${detail.code}`))
       return copy[`error.${detail.code}`];
     if (detail.status === 401) return copy["error.unauthorized"];
@@ -126,8 +135,12 @@ const ledgerNotes = new Set([
 
 export function ledgerNote(locale: Locale, note: string): string {
   const managed = /^内置服务消耗 (\d+(?:\.\d+)?) credits$/.exec(note);
-  if (managed)
-    return formatCopy(proCopy[locale].usage, { amount: formatCredits(Number(managed[1]), locale, 3) });
+  if (managed) {
+    const amount = Number(managed[1]);
+    return formatCopy(proCopy[locale].usage, {
+      amount: locale === "ja" ? workspaceReceiptCredits(locale, amount) : formatCredits(amount, locale, 3),
+    });
+  }
   const monthly = /^Pro 每月赠送(?:；抵扣欠额 (\d+(?:\.\d+)?) credits)?$/.exec(note);
   if (monthly) {
     const copy = dashboardCopy[locale].dashboard;
@@ -159,7 +172,7 @@ export function ledgerNote(locale: Locale, note: string): string {
       "受邀注册奖励 · 永久有效": "招待経由の登録報酬 · 有効期限なし",
     };
     const translated = usage
-      ? `${usage[1] === "实际消耗" ? "実際の使用量" : "コンテキストの整理"} ${formatCredits(Number(usage[2]), locale)} クレジット`
+      ? `${usage[1] === "实际消耗" ? "実際の使用量" : "コンテキストの整理"} ${workspaceReceiptCredits(locale, Number(usage[2]))} クレジット`
       : labels[description];
     if (!translated) return note;
     return debt

@@ -37,7 +37,7 @@ export function billingReturnPath(email: string): string | null {
     if (position) return position;
     const locale = splitLocalePath(base ?? "")?.locale;
     // Accept only exact workspace bases that support localized billing routes.
-    if ((locale === "pt" || locale === "ko" || locale === "es" || locale === "en") && base === localizedPath(locale, "/app"))
+    if ((locale === "pt" || locale === "ko" || locale === "es" || locale === "en" || locale === "ja") && base === localizedPath(locale, "/app"))
       return localizedPath(locale, "/app/billing");
   } catch {
     // The canonical Stripe return remains usable without saved intent.

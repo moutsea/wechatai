@@ -20,7 +20,7 @@ import {
   type ToolReplyRetryState,
 } from "../llm-tools";
 import { inputTokens } from "../context";
-import { limitTextTokens } from "../tokenizer";
+import { countTextTokens, limitTextTokens } from "../tokenizer";
 import { invokePlugin, pluginOutputBudget, textPluginReply } from "./gateway";
 import { publicPageUrl, readWebPage, searchWeb, type WebSource } from "./web-tools";
 
@@ -85,7 +85,7 @@ export async function invokeWebResearch(
   searchKey: string,
   checkpoint: () => Promise<void>,
   toolReplyRetry: ToolReplyRetryState = { used: false },
-  previewLocale?: "en",
+  previewLocale?: "ja" | "en",
 ) {
   const request: PluginInvocation = {
     protocolVersion: PLUGIN_PROTOCOL_VERSION,
@@ -111,7 +111,8 @@ export async function invokeWebResearch(
       creditUnits: creditCap,
     },
   };
-  let preview: string | undefined;
+  let preview: { answerLength: number; sections: string[]; maxOutput: number } | undefined;
+  let englishPreview: string | undefined;
   const outcome = await invokePlugin(request, async (invocation) => {
     const maxOutput = pluginOutputBudget(invocation);
     if (maxOutput < 1)
@@ -427,24 +428,50 @@ export async function invokeWebResearch(
     );
     const cited = [...new Set([...answer.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])))];
     const refs = cited.length ? cited : sources.slice(0, 5).map((_, i) => i + 1);
-    const footer = refs
-      .map(
-        (n) =>
-          `[${n}. ${sources[n - 1].title.replace(/[\r\n[\]\\]/g, " ")}](${sources[n - 1].url.replace(/\(/g, "%28").replace(/\)/g, "%29")})`,
-      )
-      .join("\n\n");
-    const sourcedAnswer = (heading: string, partial: string) =>
-      [answer.trim(), ...(errors.length ? [partial] : []), `${heading}\n${footer}`].join("\n\n");
-    if (previewLocale) preview = sourcedAnswer(researchSourcesHeading, partialResearchNotice);
+    const links = refs.map(
+      (n) =>
+        `[${n}. ${sources[n - 1].title.replace(/[\r\n[\]\\]/g, " ")}](${sources[n - 1].url.replace(/\(/g, "%28").replace(/\)/g, "%29")})`,
+    );
+    answer = answer.trim();
+    if (previewLocale === "ja") {
+      preview = {
+        answerLength: answer.length,
+        maxOutput,
+        sections: [
+          ...(errors.length ? ["\n\n一部のページを取得できなかったか、検索に失敗しました。回答は取得できた資料に基づいています。"] : []),
+          ...links.map((link, i) => (i === 0 ? "\n\n出典：\n" : "\n\n") + link),
+        ],
+      };
+    }
+    if (previewLocale === "en") {
+      englishPreview = [answer, ...(errors.length ? [partialResearchNotice] : []), researchSourcesHeading + "\n" + links.join("\n\n")].join("\n\n");
+    }
     return {
       protocolVersion: PLUGIN_PROTOCOL_VERSION,
       runId,
       status: "completed",
-      content: [{
-        type: "text",
-        text: sourcedAnswer("来源：", "提示：部分网页或搜索请求未成功，回答仅依据已取得的资料。"),
-      }],
+      content: [
+        {
+          type: "text",
+          text: `${answer}${errors.length ? "\n\n提示：部分网页或搜索请求未成功，回答仅依据已取得的资料。" : ""}\n\n来源：\n${links.join("\n\n")}`,
+        },
+      ],
     };
   });
-  return textPluginReply(request, outcome, preview);
+  if (englishPreview !== undefined) return textPluginReply(request, outcome, englishPreview);
+  let text = outcome.result.content.filter((b) => b.type === "text").map((b) => b.text).join("");
+  let truncated = outcome.truncated;
+  // The gateway meters the original reply once. Replace only its platform footer,
+  // keeping the metered model text and as many complete citations as the budget allows.
+  if (preview && text.length >= preview.answerLength) {
+    text = text.slice(0, preview.answerLength);
+    for (const section of preview.sections) {
+      if (countTextTokens(text + section) > preview.maxOutput) {
+        truncated = true;
+        break;
+      }
+      text += section;
+    }
+  }
+  return { text, ...outcome.meter, truncated, estimated: false };
 }

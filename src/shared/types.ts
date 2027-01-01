@@ -60,6 +60,7 @@ export type ChatSession = {
   connectionId?: string;
   assistantId: string | null;
   title: string;
+  /** True until the user names the conversation or its first message supplies a title. */
   autoTitle?: boolean;
   archived: boolean;
   createdAt: number;
@@ -67,6 +68,8 @@ export type ChatSession = {
   resetAt: number;
   messageCount: number;
 };
+// Existing session histories persist this exact text in system rows.
+export const SESSION_CONTEXT_RESET_MESSAGE = "上下文已重置，之前的消息不会再发送给模型。";
 export type ChatMessage = {
   id: number;
   sessionId: string;
@@ -78,6 +81,9 @@ export type ChatMessage = {
   cost: number;
   estimated: boolean;
   model: string;
+  generatedImage?: true;
+  /** Whether the recorded invocation used the session's plugin. */
+  pluginReply?: boolean;
 };
 export type LedgerEntry = {
   meter?:

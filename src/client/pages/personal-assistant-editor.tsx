@@ -5,6 +5,7 @@ import { copy as koCopy } from "../../shared/i18n/ko/copy/personal-assistant-edi
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
+import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import {
   pluginShortcutForEdit,
@@ -35,7 +36,15 @@ export function PersonalAssistantEditor({
 }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : locale === "en" ? enCopy : sourceCopy;
 
   const { data, request, refresh, notify } = useApp();
   const editSchema = personalAssistantInputSchema.safeExtend({

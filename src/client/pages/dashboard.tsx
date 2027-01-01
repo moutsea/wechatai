@@ -25,7 +25,7 @@ import { plansCopy } from "./membership-plans";
 import { ActivationChecklist, DashboardOnboarding } from "./dashboard-onboarding";
 import { trackFunnel } from "../analytics-client";
 import { localizedHref, useLocale } from "../locale";
-import { dashboardCopy, formatCopy, localizedSessionTitle } from "../../shared/i18n/dashboard";
+import { dashboardCopy, formatCopy, localizedSessionTitle, sessionAssistantName, sessionChannelName } from "../../shared/i18n/dashboard";
 import { BUILTIN_CHAT_NAME, lowDailyAllowance, TOPUP_PATH } from "../../shared/credits";
 export function Dashboard() {
   const { data, user, base, request } = useApp();
@@ -101,20 +101,8 @@ export function Dashboard() {
   const builtIn = usesBuiltInChat(data);
   const expiredSession = expiredProSession(data.plan, currentSession);
   // The snapshot returns these built-in labels as display strings, including on older accounts.
-  const entryName =
-    currentSession?.channelName === source.executionModelUnavailable
-      ? copy.executionModelUnavailable
-      : currentSession?.channelName === source.remoteAgent
-        ? copy.remoteAgent
-        : currentSession?.channelName || copy.notSet;
-  const assistantName =
-    currentSession?.assistantName === source.deletedPlugin
-      ? copy.deletedPlugin
-      : currentSession?.assistantName === source.model
-        ? copy.model
-        : currentSession?.assistantName === source.cloudName
-          ? copy.cloudName
-          : currentSession?.assistantName || copy.notSet;
+  const entryName = sessionChannelName(locale, currentSession) || copy.notSet;
+  const assistantName = sessionAssistantName(locale, data) || copy.notSet;
   const maximum = Math.max(...data.activity.map((a) => a.credits), 1);
   const activity = Array.from({ length: 7 }, (_, i) => {
     const date = new Date(Date.now() + 8 * 3600000 - (6 - i) * 86400000);

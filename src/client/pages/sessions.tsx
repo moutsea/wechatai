@@ -4,14 +4,17 @@ import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/sessions-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/sessions-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
-import { formatCopy, localizedSessionTitle } from "../../shared/i18n/dashboard";
+import { dashboardCopy, formatCopy, localizedSessionTitle } from "../../shared/i18n/dashboard";
 import { isChatModel } from "../../shared/model-compatibility";
-import { readyCloudAgents } from "../../shared/wechat-readiness";
-import { isCloudAgent } from "../../shared/cloud-agent";
+import { expiredProSession, readyCloudAgents } from "../../shared/wechat-readiness";
+import { isCloudAgent, resolveCloudAgentModel } from "../../shared/cloud-agent";
+import { proCopy } from "../../shared/i18n/pro";
+import { isRemoteAgent } from "../../shared/remote-agent";
 import { RoleSummary } from "./role-summary";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Archive,
   BookOpen,
@@ -39,10 +42,20 @@ import { pluginIconSource, roleAvatarSource } from "../../shared/plugin-visuals"
 export function Sessions() {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : locale === "en" ? enCopy : sourceCopy;
 
   const { data, base, request, refresh, notify } = useApp();
   const [params, setParams] = useSearchParams();
+  const { hash } = useLocation();
+  const navigate = useNavigate();
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [selected, setSelected] = useState(params.get("id") || "");
   const [mobileDetail, setMobileDetail] = useState(Boolean(params.get("id")));
@@ -73,7 +86,7 @@ export function Sessions() {
     // History deletion remounts this page; old queries must not restore content or notify.
     return () => controller.abort();
   }, []);
-  const load = useCallback(async () => {
+  const load = useCallback(async (reconcileSelection = true) => {
     const signal = pageController.current?.signal;
     if (!signal || signal.aborted) return;
     if (!data || data.plan === "free") {
@@ -84,7 +97,9 @@ export function Sessions() {
       const rows = await request<ChatSession[]>("/sessions", { signal });
       if (signal.aborted) return;
       setSessions(rows);
-      setSelected((prev) => (rows.some((s) => s.id === prev) ? prev : rows[0]?.id || ""));
+      if (reconcileSelection)
+        setSelected((prev) => (rows.some((s) => s.id === prev) ? prev : rows[0]?.id || ""));
+      return rows;
     } catch (e) {
       if (!signal.aborted) notify(workspaceError(e as Error, locale), true);
     } finally {
@@ -200,16 +215,37 @@ export function Sessions() {
     );
   };
   const session = sessions.find((s) => s.id === selected);
-  const role = data.plugins?.find(
-    (p) => p.id === session?.pluginInstanceId && p.pluginId === "wechatai/roleplay",
-  );
-  const cloudSession = isCloudAgent(data.plugins?.find((p) => p.id === session?.pluginInstanceId));
-  const assistant = data.assistants.find((a) => a.id === session?.assistantId);
-  const displayTitle = (s: ChatSession) => locale === "en" ? localizedSessionTitle(locale, s) : s.title;
+  const sessionConnection = data.connections.find((link) => link.id === (session?.connectionId ?? "default"));
+  const sessionPlugin = data.plugins?.find((p) => p.id === session?.pluginInstanceId);
+  const role = sessionPlugin?.pluginId === "wechatai/roleplay" ? sessionPlugin : undefined;
+  const cloudSession = isCloudAgent(sessionPlugin);
+  const sameConnection = (session?.connectionId ?? "default") === data.selectedConnectionId;
+  const expiredSession = locale === "ja" && expiredProSession(data.plan, session);
+  const assistant = locale === "ja" && cloudSession
+    ? resolveCloudAgentModel(
+        sessionPlugin,
+        data.assistants,
+        sameConnection ? data.defaultModelId : null,
+      )
+    : data.assistants.find((a) => a.id === session?.assistantId);
+  const roleModel = locale === "ja" && role
+    ? data.assistants.find((a) => a.id === role.modelId)?.model
+    : undefined;
+  const displayTitle = (s: ChatSession) => locale === "en" || locale === "ja" ? localizedSessionTitle(locale, s) : s.title;
   const visible = sessions.filter(
     (s) =>
       s.archived === (tab === "archived") && displayTitle(s).toLowerCase().includes(query.toLowerCase()),
   );
+  const replaceSessionAddress = (id?: string) => {
+    if (locale !== "ja") {
+      setParams(id ? { id } : {}, { replace: true });
+      return;
+    }
+    const search = new URLSearchParams(params);
+    if (id) search.set("id", id);
+    else search.delete("id");
+    navigate({ search: search.toString(), hash }, { replace: true });
+  };
   const act = async (action: string) => {
     const signal = pageController.current?.signal;
     if (!signal || signal.aborted) return;
@@ -238,6 +274,7 @@ export function Sessions() {
           signal,
         });
         if (signal.aborted) return;
+        if (locale === "ja") replaceSessionAddress(created.id);
         setSelected(created.id);
         setTab("active");
         setMobileDetail(true);
@@ -247,8 +284,17 @@ export function Sessions() {
       if (signal.aborted) return;
       await refresh();
       if (signal.aborted) return;
-      await load();
+      const syncDeletedSession = locale === "ja" && action === "delete";
+      const rows = await load(!syncDeletedSession);
       if (signal.aborted) return;
+      if (syncDeletedSession) {
+        const remaining = rows ?? sessions.filter((row) => row.id !== selected);
+        const next = remaining.find((row) => row.id === selectedRef.current) ?? remaining[0];
+        if (!rows) setSessions(remaining);
+        setSelected(next?.id ?? "");
+        if (!next) setMobileDetail(false);
+        replaceSessionAddress(mobileDetail ? next?.id : undefined);
+      }
       setVersion((v) => v + 1);
       setOperation("");
       setMore(false);
@@ -307,7 +353,7 @@ export function Sessions() {
             </span>
           </div>
           <Link className="button" to={`${base}/billing`}>
-            {pageCopy["了解 Plus"]}
+            {locale === "ja" ? jaCopy["了解 Plus 和 Pro"] : pageCopy["了解 Plus"]}
             <ArrowRight size={17} />
           </Link>
           <small>{pageCopy["Free 仍可在微信使用 /new、/sessions、/switch 等会话指令。"]}</small>
@@ -401,7 +447,7 @@ export function Sessions() {
                     aria-current={s.id === selected ? "true" : undefined}
                     onClick={() => {
                       setSelected(s.id);
-                      setParams({ id: s.id }, { replace: true });
+                      replaceSessionAddress(s.id);
                       setMore(false);
                       setMobileDetail(true);
                     }}
@@ -462,7 +508,7 @@ export function Sessions() {
                   onClick={() => {
                     setMobileDetail(false);
                     setMore(false);
-                    setParams({}, { replace: true });
+                    replaceSessionAddress();
                   }}
                 >
                   <ChevronLeft size={21} />
@@ -472,9 +518,8 @@ export function Sessions() {
                     {displayTitle(session)}
                     {session.archived && <span className="tag">{pageCopy["已归档"]}</span>}
                   </h2>
-                  <p>
-                    {data.connections.find((l) => l.id === (session.connectionId ?? "default"))
-                      ?.name ?? pageCopy["已删除链接"]}{" "}
+                  <p className={expiredSession ? "session-expiry" : undefined}>
+                    {sessionConnection?.name ?? pageCopy["已删除链接"]}{" "}
                     · {pluginName(session) ? `${pluginName(session)} · ` : ""}
                     {assistant ? (
                       <>
@@ -482,18 +527,26 @@ export function Sessions() {
                         <span>·</span>
                         {assistant.model}
                       </>
-                    ) : (
+                    ) : expiredSession ? (
+                      proCopy[locale].expiry
+                    ) : locale === "ja" && cloudSession ? (
+                      !sameConnection && !sessionPlugin.modelId
+                        ? jaCopy["沿用此微信链接的默认模型"]
+                        : dashboardCopy[locale].dashboard.executionModelUnavailable
+                    ) : locale !== "ja" || isRemoteAgent(sessionPlugin) ? (
                       pageCopy["远端 Agent 会话"]
+                    ) : (
+                      jaCopy["原模型不可用，请重新选择"]
                     )}
                   </p>
                 </div>
                 <div className="session-head-actions">
-                  {data.connections.some((l) => l.currentSessionId === session.id) ? (
+                  {sessionConnection?.currentSessionId === session.id ? (
                     <span className="tag green">
                       <span className="tiny-dot" />
                       {pageCopy["微信当前会话"]}
                     </span>
-                  ) : (
+                  ) : (session.archived || sessionConnection) && (
                     <button
                       className="button secondary small"
                       disabled={busy}
@@ -603,31 +656,45 @@ export function Sessions() {
                       </button>
                     )}
                     {messages.length ? (
-                      messages.map((m, index) => (
-                        <Fragment key={m.id}>
-                          {(index === 0 ||
-                            new Date(m.createdAt).toDateString() !==
-                              new Date(messages[index - 1].createdAt).toDateString()) && (
-                            <div className="message-day">
-                              <time dateTime={new Date(m.createdAt).toISOString()}>
-                                {new Date(m.createdAt).toLocaleDateString(
-                                  locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "en" ? "en-US" : "zh-CN",
-                                  {
-                                    year: "numeric",
-                                    month: "long",
-                                    day: "numeric",
-                                  },
-                                )}
-                              </time>
-                            </div>
-                          )}
-                          <ChatMessageBubble
-                            message={m}
-                            modelName={pluginName(session) || assistant?.name}
-                            avatar={sessionAvatar(session)}
-                          />
-                        </Fragment>
-                      ))
+                      messages.map((m, index) => {
+                        // Older replies lack attribution, and the greeting has a marker instead of a model ID.
+                        const outsidePlugin = locale === "ja" && (m.pluginReply === false ||
+                          (m.pluginReply === undefined && roleModel && m.model &&
+                            m.model !== roleModel && m.model !== "角色开场白"));
+                        return (
+                          <Fragment key={m.id}>
+                            {(index === 0 ||
+                              new Date(m.createdAt).toDateString() !==
+                                new Date(messages[index - 1].createdAt).toDateString()) && (
+                              <div className="message-day">
+                                <time dateTime={new Date(m.createdAt).toISOString()}>
+                                  {new Date(m.createdAt).toLocaleDateString(
+                                    locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : locale === "en" ? "en-US" : "zh-CN",
+                                    {
+                                      year: "numeric",
+                                      month: "long",
+                                      day: "numeric",
+                                    },
+                                  )}
+                                </time>
+                              </div>
+                            )}
+                            <ChatMessageBubble
+                              message={m}
+                              modelName={
+                                outsidePlugin
+                                  ? undefined
+                                  : pluginName(session) ||
+                                    (locale !== "ja" || session.pluginInstanceId || !m.model ||
+                                    m.model === assistant?.model
+                                      ? assistant?.name
+                                      : undefined)
+                              }
+                              avatar={outsidePlugin ? undefined : sessionAvatar(session)}
+                            />
+                          </Fragment>
+                        );
+                      })
                     ) : (
                       <Empty
                         icon={<MessagesSquare size={26} />}
@@ -655,7 +722,7 @@ export function Sessions() {
                 aria-label={pageCopy["返回会话列表"]}
                 onClick={() => {
                   setMobileDetail(false);
-                  setParams({}, { replace: true });
+                  replaceSessionAddress();
                 }}
               >
                 <ChevronLeft size={21} />

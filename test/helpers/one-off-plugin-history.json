@@ -1,0 +1,47 @@
+[
+  {
+    "session": {"id": "personal-assistant", "assistantId": "personal-assistant-model", "pluginInstanceId": "personal-assistant-0", "pluginName": "個人アシスタント", "title": "こんにちは", "connectionId": "default", "messageCount": 2, "autoTitle": false, "archived": false, "resetAt": 0},
+    "model": {"id": "personal-assistant-model", "name": "回答", "model": "test-model"},
+    "plugins": [
+      {"id": "personal-assistant-0", "name": "個人アシスタント", "modelId": "personal-assistant-model", "pluginId": "wechatai/personal-assistant", "shortcut": "helper", "version": "1.0.0", "enabled": true, "hasKey": true}
+    ],
+    "messages": [
+      {"id": 1, "sessionId": "personal-assistant", "role": "user", "content": "こんにちは", "inputTokens": 0, "outputTokens": 0, "cost": 0, "estimated": false, "model": "alternate-model"},
+      {"id": 2, "sessionId": "personal-assistant", "role": "assistant", "content": "普通回答", "inputTokens": 30, "outputTokens": 6, "cost": 0.016, "estimated": false, "model": "alternate-model", "pluginReply": false}
+    ]
+  },
+  {
+    "session": {"id": "web-research", "assistantId": "web-research-model", "pluginInstanceId": "web-research-0", "pluginName": "調査A", "title": "今日の天気", "connectionId": "default", "messageCount": 2, "autoTitle": false, "archived": false, "resetAt": 0},
+    "model": {"id": "web-research-model", "name": "模型", "model": "test"},
+    "plugins": [
+      {"id": "web-research-0", "name": "調査A", "modelId": "web-research-model", "pluginId": "wechatai/web-research", "shortcut": "A", "version": "1.3.0", "enabled": true, "hasKey": true, "searchProvider": "tavily", "searchEndpoint": "https://search.example.com/search"},
+      {"id": "web-research-1", "name": "調査B", "modelId": "web-research-model", "pluginId": "wechatai/web-research", "shortcut": "B", "version": "1.3.0", "enabled": true, "hasKey": true, "searchProvider": "tavily", "searchEndpoint": "https://search.example.com/search"}
+    ],
+    "messages": [
+      {"id": 1, "sessionId": "web-research", "role": "user", "content": "今日の天気", "inputTokens": 0, "outputTokens": 0, "cost": 0, "estimated": false, "model": "test"},
+      {"id": 2, "sessionId": "web-research", "role": "assistant", "content": "検索結果です。 [1]\n\n来源：\n[1. 官方资料](https://docs.example.com/article)", "inputTokens": 11, "outputTokens": 30, "cost": 0.051, "estimated": false, "model": "test", "pluginReply": false}
+    ]
+  },
+  {
+    "session": {"connectionId": "default", "id": "cloud-agent", "assistantId": "cloud-agent-model", "pluginInstanceId": "cloud-helper-0", "pluginName": "個人アシスタント", "title": "予定をまとめて", "autoTitle": false, "archived": false, "resetAt": 0, "messageCount": 2},
+    "messages": [
+      {"id": 1, "sessionId": "cloud-agent", "role": "user", "content": "予定をまとめて", "inputTokens": 0, "outputTokens": 0, "cost": 0, "estimated": false, "model": "云端 Agent"},
+      {"id": 2, "sessionId": "cloud-agent", "role": "assistant", "content": "予定をまとめました。", "inputTokens": 8, "outputTokens": 9, "cost": 0.016, "estimated": false, "model": "云端 Agent", "pluginReply": false}
+    ],
+    "model": {"name": "用户文本模型", "model": "user-model", "id": "cloud-agent-model"},
+    "plugins": [
+      {"name": "個人アシスタント", "shortcut": "helper", "id": "cloud-helper-0", "pluginId": "wechatai/personal-assistant", "modelId": "cloud-agent-model", "version": "1.0.0", "enabled": true, "hasKey": true}
+    ]
+  },
+  {
+    "session": {"connectionId": "default", "id": "openclaw", "assistantId": "openclaw-model", "pluginInstanceId": "openclaw-helper-0", "pluginName": "個人アシスタント", "title": "予定をまとめて", "autoTitle": false, "archived": false, "resetAt": 0, "messageCount": 2},
+    "model": {"id": "openclaw-model", "name": "会話用", "model": "user-model"},
+    "plugins": [
+      {"id": "openclaw-helper-0", "name": "個人アシスタント", "shortcut": "helper", "modelId": "openclaw-model", "pluginId": "wechatai/personal-assistant", "version": "1.0.0", "enabled": true, "hasKey": true}
+    ],
+    "messages": [
+      {"id": 1, "sessionId": "openclaw", "role": "user", "content": "予定をまとめて", "inputTokens": 0, "outputTokens": 0, "cost": 0, "estimated": false, "model": "OpenClaw"},
+      {"id": 2, "sessionId": "openclaw", "role": "assistant", "content": "予定をまとめました。", "inputTokens": 8, "outputTokens": 9, "cost": 0.016, "estimated": false, "model": "OpenClaw", "pluginReply": false}
+    ]
+  }
+]

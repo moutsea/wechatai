@@ -5,6 +5,7 @@ import { copy as koCopy } from "../../shared/i18n/ko/copy/plugin-upgrade-modal-p
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
+import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -38,9 +39,11 @@ export function PluginUpgradeModal({
         ? ptCopy
         : locale === "es"
           ? esCopy
-          : locale === "en"
-            ? enCopy
-            : sourceCopy;
+          : locale === "ja"
+            ? jaCopy
+            : locale === "en"
+              ? enCopy
+              : sourceCopy;
 
   const { data, request, base, user } = useApp();
   const [catalog, setCatalog] = useState<BillingCatalog | null>(null);
@@ -102,7 +105,7 @@ export function PluginUpgradeModal({
       rememberPluginUpgrade(user.email, target);
       rememberBillingReturn(
         user.email,
-        locale === "es" || locale === "en"
+        locale === "es" || locale === "ja" || locale === "en"
           ? `${base}/billing${window.location.search}${window.location.hash}`
           : base,
       );
@@ -195,7 +198,7 @@ export function PluginUpgradeModal({
                 </span>
                 <p className="plugin-upgrade-price">
                   <strong>
-                    {locale === "es" || locale === "en"
+                    {locale === "es" || locale === "en" || locale === "ja"
                       ? workspaceCurrency(
                           locale,
                           offer?.price ?? preset.amount / 100,

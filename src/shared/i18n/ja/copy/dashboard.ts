@@ -1,5 +1,8 @@
 import type { DashboardCopy } from "../../zh-CN/copy/dashboard";
 
+export const kimiseekTopUpFailed =
+  "KimiSeekのチャージ手続きが完了しませんでした。「チャンネルとモデル」の「チャージ」からもう一度お試しください。";
+
 export const dashboardCopy: DashboardCopy = {
   dashboard: {
     kimiseekChannelDescription: "中国のAIモデル · KimiSeek",

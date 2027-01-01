@@ -20,7 +20,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-ARCHIVE_SHA256 = "dad7757cf178359f4b90894e499b98b7aec046952f01e982eb899a54efb13792"
+ARCHIVE_SHA256 = "14431fd61f4df86eba4bdb37cdf33a3dc19bfa294e572d2552e2eec07938b93e"
 FILES = {"connector.py", "WORKER.md", "README.md", "LICENSE"}
 
 

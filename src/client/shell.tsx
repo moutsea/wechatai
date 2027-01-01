@@ -62,7 +62,7 @@ export function Shell({
   const [busy, setBusy] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const channelAlias = (locale === "es" || locale === "en") && matchPath(`${base}/assistants`, location.pathname);
+  const channelAlias = (locale === "es" || (locale === "ja" || locale === "en")) && matchPath(`${base}/assistants`, location.pathname);
   const activePath = channelAlias ? `${base}/channels` : location.pathname;
   const currentPage = navigation.find((item) =>
     matchPath({ path: navigationHref(item.path), end: !item.path }, activePath),

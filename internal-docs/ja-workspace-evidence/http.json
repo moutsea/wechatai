@@ -1,0 +1,603 @@
+{
+  "origin": "http://127.0.0.1:8123",
+  "runtime": "built Worker and static assets, local-only fixture secrets",
+  "responses": [
+    {
+      "path": "/ja/app",
+      "status": 200,
+      "lang": "ja-JP",
+      "robots": "noindex",
+      "private_meta": true
+    },
+    {
+      "path": "/ja/app/channels",
+      "status": 200,
+      "lang": "ja-JP",
+      "robots": "noindex",
+      "private_meta": true
+    },
+    {
+      "path": "/ja/app/assistants",
+      "status": 200,
+      "lang": "ja-JP",
+      "robots": "noindex",
+      "private_meta": true
+    },
+    {
+      "path": "/ja/app/plugins",
+      "status": 200,
+      "lang": "ja-JP",
+      "robots": "noindex",
+      "private_meta": true
+    },
+    {
+      "path": "/ja/app/tasks",
+      "status": 200,
+      "lang": "ja-JP",
+      "robots": "noindex",
+      "private_meta": true
+    },
+    {
+      "path": "/ja/app/wechat",
+      "status": 200,
+      "lang": "ja-JP",
+      "robots": "noindex",
+      "private_meta": true
+    },
+    {
+      "path": "/ja/app/sessions",
+      "status": 200,
+      "lang": "ja-JP",
+      "robots": "noindex",
+      "private_meta": true
+    },
+    {
+      "path": "/ja/app/billing",
+      "status": 200,
+      "lang": "ja-JP",
+      "robots": "noindex",
+      "private_meta": true
+    },
+    {
+      "path": "/ja/app/credits",
+      "status": 200,
+      "lang": "ja-JP",
+      "robots": "noindex",
+      "private_meta": true
+    },
+    {
+      "path": "/ja/app/invite",
+      "status": 200,
+      "lang": "ja-JP",
+      "robots": "noindex",
+      "private_meta": true
+    },
+    {
+      "path": "/ja/app/notices",
+      "status": 200,
+      "lang": "ja-JP",
+      "robots": "noindex",
+      "private_meta": true
+    },
+    {
+      "path": "/ja/app/admin",
+      "status": 200,
+      "lang": "ja-JP",
+      "robots": "noindex",
+      "private_meta": true
+    },
+    {
+      "path": "/ja/app/tasks/task-1",
+      "status": 200,
+      "lang": "ja-JP",
+      "robots": "noindex",
+      "private_meta": true
+    },
+    {
+      "path": "/ja/app/tasks/task-1?source=history#result",
+      "status": 200,
+      "lang": "ja-JP",
+      "robots": "noindex",
+      "private_meta": true
+    },
+    {
+      "path": "/internal-docs/wechatai-ja-app-subroutes.md",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/billing-1280.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/api/docs",
+      "status": 401,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/llms.txt",
+      "status": 200,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/llms-full.txt",
+      "status": 200,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/developers/plugins.md",
+      "status": 200,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/api/plugins/notifications",
+      "status": 200,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/admin-payment.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/task-payment-failure.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/admin-denied.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/task-truncated.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/kimiseek-balance.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/task-stopped.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/task-input-limit.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/kimiseek-payment.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/role-import.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/image-billing-rules.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/kimiseek-verified-return.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/task-image-credit-limit.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/kimiseek-email-popup.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/task-file-retrying.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/kimiseek-channel-created.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/kimiseek-service-unavailable.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/imported-model-prompt.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/imported-image-model-prompt.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/first-wechat-qr.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/default-session-title.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/wechat-remote-entry.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/session-reset-divider.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/current-model-name.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/provider-default-name.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/reminder-saved-pending.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/wechat-deleted-plugin.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/daily-reminder-disabled.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/personal-test-preview.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/record-delete-pending.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/record-complete-pending.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/ds-chat-preview.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/roleplay-preview.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/image-preview.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/channel-test-confirmation.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/channel-test-limit.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/personal-test-example.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/personal-test-pending.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/roleplay-test-pending.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/recharge-retry.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/import-channel-limit.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/native-command-history.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/payment-processing.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/delete-model.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/delete-channel.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/first-session-connection.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/catalog-key.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/model-limit.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/model-test-401.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/model-test-cooldown.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/catalog-manual-entry.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/model-test-provider-402.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/cloud-service-status-390.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/model-test-404.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/task-file-limit.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/duplicate-model.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/qr-cooldown.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/task-submit-refused.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/role-required-field.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/task-submission-recovery.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/task-submit-conflict.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/task-stop-before-submit.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/task-submit-http400.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/task-account-not-provisioned.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/task-incomplete-result.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/task-empty-result.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/task-model-channel-refused.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/task-auto-timeout-pending.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/task-auto-approval-confirmed.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/admin-traffic-1280.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/admin-traffic-390.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/billing-390.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/grok-status-mobile.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/remote-status-desktop.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/pro-image-prices-390.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/pro-image-prices-1280.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/pro-gift-expiry-390.png",
+      "status": 404,
+      "internal_document_absent": true
+    },
+    {
+      "path": "/internal-docs/ja-workspace-evidence/pro-gift-expiry-1280.png",
+      "status": 404,
+      "internal_document_absent": true
+    }
+  ],
+  "assets": [
+    {
+      "path": "/assets/arrow-up-right-BvasRsAL.js",
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "bytes": 5659,
+      "sha256": "309b071fc4393fb0f3af4d59b4f54a4a4ab93804158aebaec278f95cdc675d5b"
+    },
+    {
+      "path": "/assets/auth-CaBoElAR.js",
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "bytes": 26608,
+      "sha256": "dc15d8e4d1026d596cd6f866a49b93a531e7c7c4895114d24d1395115038c4ca"
+    },
+    {
+      "path": "/assets/chevron-down-BDSTT7Dw.js",
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "bytes": 166,
+      "sha256": "12843e9d6b4b997124dfa6239252e06e3ac12502005088ac04ca2e567ebbfd6f"
+    },
+    {
+      "path": "/assets/i18n-CuQn3t8t.js",
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "bytes": 2493199,
+      "sha256": "41aa5f5432365207261155c8b7b757a6819b912a3edd09f043c5737338e75023"
+    },
+    {
+      "path": "/assets/index-B3SRvGh_.js",
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "bytes": 83060,
+      "sha256": "24e0396601185241bce2841ae3076cba5c539cd0af727c4d92bcaf486fb78563"
+    },
+    {
+      "path": "/assets/index-Du9DJJPj.css",
+      "status": 200,
+      "content_type": "text/css; charset=utf-8",
+      "bytes": 163842,
+      "sha256": "e5c383d89039de4e1864f7e25c70846add541ae79a1d582540aaedf052af30ed"
+    },
+    {
+      "path": "/assets/menu-DuVQC4dR.js",
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "bytes": 227,
+      "sha256": "613896b9f606de0ffa7bd61e4b75e0da27ede94a2f77c6bcf512cfc08b0f9d8f"
+    },
+    {
+      "path": "/assets/react-BD0cjBZO.js",
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "bytes": 261489,
+      "sha256": "06f82e24623e229b93a4d49663e241971334d0b0b3ded588c45574276dbcac8c"
+    },
+    {
+      "path": "/assets/refresh-cw-CE9wiUmJ.js",
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "bytes": 359,
+      "sha256": "c0727b15fb34c05a85b3e24c8206a8cdfea514e1808dbb5d23a222a974133adb"
+    },
+    {
+      "path": "/assets/rolldown-runtime-hePW80VL.js",
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "bytes": 716,
+      "sha256": "580ad8c58061a4dde99bde0a56905e382f0568516ee2f5b84dbfb52085709021"
+    },
+    {
+      "path": "/assets/ui-B7u7qoIn.js",
+      "status": 200,
+      "content_type": "text/javascript; charset=utf-8",
+      "bytes": 8902,
+      "sha256": "652bbb9450849a3dabc1af88806cab1f980c90d56f65efb2831a13e5140bf882"
+    }
+  ]
+}

@@ -5141,10 +5141,12 @@ html[lang="es"] .workspace .plan-card .button {
 }
 
 html[lang="en"] .workspace .balance-breakdown > div,
-html[lang="es"] .workspace .balance-breakdown > div {
+html[lang="es"] .workspace .balance-breakdown > div,
+html[lang="ja-JP"] .workspace .balance-breakdown > div {
   gap: 16px;
 }
 html[lang="en"] .workspace .balance-breakdown > div > span,
-html[lang="es"] .workspace .balance-breakdown > div > span {
+html[lang="es"] .workspace .balance-breakdown > div > span,
+html[lang="ja-JP"] .workspace .balance-breakdown > div > span {
   min-width: 0;
 }

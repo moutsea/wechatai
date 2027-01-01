@@ -1,3 +1,5 @@
+import { buildRequest } from "../src/server/llm";
+import japaneseImageModel from "./helpers/kimiseek-ja-image-model.json";
 import accountRoutes from "../migrations/0019_account_backend_routes.sql?raw";
 import { authEmailMigration, verifiedFixtureCookie } from "./auth-fixtures";
 import { env, runInDurableObject, createExecutionContext } from "cloudflare:test";
@@ -125,6 +127,81 @@ describe("KimiSeek import", () => {
       maxInputTokens: 4096,
       maxOutputTokens: 2048,
     });
+    expect(after.currentSession).toEqual(before.currentSession);
+    await expect(callKimiseek(account, { action: "claim", id: again.id })).rejects.toThrow();
+  });
+  it.each([
+    ["ja", "中国のAIモデル · KimiSeek"],
+    [undefined, "国产大模型 · KimiSeek"],
+  ] as const)("imports once with locale %s and preserves custom settings on reconnect", async (locale, description) => {
+    const account = env.ACCOUNTS.getByName(crypto.randomUUID());
+    const flow = await callKimiseek<KimiseekFlow>(account, {
+      action: "start",
+      operation: "connect",
+      locale,
+    });
+    await callKimiseek(account, { action: "claim", id: flow.id });
+    await callKimiseek(account, { action: "complete", id: flow.id, result });
+    expect(
+      (await callKimiseek<KimiseekFlow>(account, { action: "status", id: flow.id })).modelImport,
+    ).toMatchObject({ imported: 2, existing: 0 });
+    const before = await account.snapshot();
+    expect(before.channels).toHaveLength(1);
+    expect(before.channels[0]).toMatchObject({ integration: "kimiseek", hasKey: true });
+    expect(before.assistants.map((a) => a.kind)).toEqual(["text", "image"]);
+    expect(before.currentSession?.model).toBe("qwen3.8-max");
+    const model = before.assistants[0];
+    expect(model.systemPrompt).toContain(locale === "ja" ? "日本語で回答" : "中文回答");
+    expect(buildRequest(model, [], 64).body).toMatchObject({
+      messages: [{ role: "system", content: model.systemPrompt }],
+    });
+    const image = before.assistants[1];
+    expect(image.systemPrompt).toBe(model.systemPrompt);
+    if (locale === "ja") expect(image).toMatchObject(japaneseImageModel);
+    expect(before.assistants[0].contextTokens).toBe(262144);
+    expect(before.assistants[0].maxOutputTokens).toBe(8192);
+    expect(JSON.stringify(before)).not.toMatch(/ks-test-secret|encryptedKey|keyContext/);
+    expect(before.channels[0].description).toBe(description);
+    expect((await api(account, "channel.save", {
+      ...before.channels[0],
+      description: "自分のチャンネル",
+    })).ok).toBe(true);
+    await api(account, "model.save", {
+      ...model,
+      systemPrompt: "用户的提示词",
+      maxInputTokens: 4096,
+      maxOutputTokens: 2048,
+    });
+    const savedImage = await api(account, "model.save", {
+      ...image,
+      systemPrompt: "自分の画像モデル設定",
+    });
+    expect(savedImage.ok).toBe(true);
+    const again = await callKimiseek<KimiseekFlow>(account, {
+      action: "start",
+      operation: "connect",
+      locale,
+    });
+    await callKimiseek(account, { action: "claim", id: again.id });
+    await callKimiseek(account, { action: "complete", id: again.id, result });
+    expect(
+      (await callKimiseek<KimiseekFlow>(account, { action: "status", id: again.id })).modelImport,
+    ).toMatchObject({ imported: 0, existing: 2 });
+    const after = await account.snapshot();
+    expect(after.channels[0]).toMatchObject({
+      id: before.channels[0].id,
+      description: "自分のチャンネル",
+    });
+    expect(after.assistants).toHaveLength(2);
+    expect(after.assistants[0]).toMatchObject({
+      id: model.id,
+      systemPrompt: "用户的提示词",
+      maxInputTokens: 4096,
+      maxOutputTokens: 2048,
+    });
+    expect(after.assistants.find((item) => item.id === image.id)?.systemPrompt).toBe(
+      "自分の画像モデル設定",
+    );
     expect(after.currentSession).toEqual(before.currentSession);
     await expect(callKimiseek(account, { action: "claim", id: again.id })).rejects.toThrow();
   });
@@ -263,7 +340,7 @@ describe("browser flow boundary", () => {
     worker.fetch(new Request(`${env.APP_URL}${path}`, init), env, createExecutionContext());
   let signupIp = 0;
   async function failedCallback(
-    locale: "en" | undefined,
+    locale: "ja" | "en" | undefined,
     upstream: Response,
     operation: "connect" | "recharge" = "connect",
   ) {
@@ -307,11 +384,9 @@ describe("browser flow boundary", () => {
       "fetch",
       vi.fn(async () => upstream),
     );
-    const callback = await request(
-      `/api/kimiseek/callback?flow=${flow.flowId}&state=${integrationNonce()}&challenge=${integrationNonce()}`,
-      { headers: { cookie: `${cookie}; ${flowCookie}` } },
-    );
-    return { callback, start, flow, cookie };
+    const url = `/api/kimiseek/callback?flow=${flow.flowId}&state=${integrationNonce()}&challenge=${integrationNonce()}`;
+    const callback = await request(url, { headers: { cookie: `${cookie}; ${flowCookie}` } });
+    return { callback, start, flow, cookie, url };
   }
   it.each([
     ["EMAIL_DOMAIN_BLOCKED", undefined],
@@ -373,11 +448,12 @@ describe("browser flow boundary", () => {
       "en",
       "Could not open the KimiSeek top-up page. Return to Channels and models and select Top-up to try again.",
     ],
+    ["recharge", "ja", "KimiSeekのチャージ手続きが完了しませんでした。「チャンネルとモデル」の「チャージ」からもう一度お試しください。"],
     ["connect", undefined, "KimiSeek 关联服务暂不可用，请稍后重试。你可以关闭此页面，回微伴重新操作。"],
   ] as const)(
     "returns retry instructions for the %s callback in %s when KimiSeek returns 503",
     async (operation, locale, expected) => {
-      const { callback, start, flow, cookie } = await failedCallback(
+      const { callback, start, flow, cookie, url } = await failedCallback(
         locale,
         new Response("upstream detail", { status: 503 }),
         operation,
@@ -391,9 +467,145 @@ describe("browser flow boundary", () => {
         expect(body).toContain(`<p>${expected}</p>`);
         expect(body).not.toContain("upstream detail");
       } else expect(body).toBe(expected);
+      if (locale === "ja") {
+        // Reopening the callback after the flow cookie expires still identifies the operation.
+        const expired = await request(url, { headers: { cookie } });
+        expect(expired.status).toBe(400);
+        expect(await expired.text()).toBe(expected);
+      }
       const status = await request(`/api/kimiseek/status/${flow.flowId}`, { headers: { cookie } });
       expect(await status.json()).toMatchObject({ status: "failed", operation });
       expect((await start()).status).toBe(200);
+    },
+  );
+  let fixtureIp = 75;
+  async function startImport(locale: "ja" | undefined) {
+    const headers = {
+      origin: env.APP_URL,
+      "content-type": "application/json",
+      "cf-connecting-ip": `192.0.2.${fixtureIp++}`,
+    };
+    const registered = await request("/api/auth/sign-up/email", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        email: `policy-${crypto.randomUUID()}@example.com`,
+        password: "test-password-long",
+        name: "Test",
+      }),
+    });
+    expect(registered.status).toBe(200);
+    const { user } = await registered.json<{ user: { id: string } }>();
+    const cookie = await verifiedFixtureCookie(user.id, "test-password-long");
+    const start = () =>
+      request("/api/kimiseek/start", {
+        method: "POST",
+        headers: { ...headers, cookie },
+        body: JSON.stringify({ operation: "connect", locale }),
+      });
+    const first = await start();
+    expect(first.status).toBe(200);
+    const flow = await first.json<{ flowId: string }>();
+    const flowCookie = first.headers
+      .getSetCookie()
+      .map((c) => c.split(";")[0])
+      .join("; ");
+    const url = `/api/kimiseek/callback?flow=${flow.flowId}&state=${integrationNonce()}&challenge=${integrationNonce()}`;
+    return { flow, cookie, flowCookie, url, start, userId: user.id };
+  }
+  async function runImportCallback(locale: "ja" | undefined, response: Response) {
+    const { flow, cookie, flowCookie, url, start } = await startImport(locale);
+    vi.stubGlobal("fetch", vi.fn(async () => response));
+    const callback = await request(url, { headers: { cookie: `${cookie}; ${flowCookie}` } });
+    return { callback, flow, cookie, start };
+  }
+
+  it.each([
+    ["ja", "連携リクエストの有効期限が切れました。"],
+    [undefined, "关联请求已失效，请回微伴重新点击一键导入。"],
+  ] as const)("shows the expired callback in its starting locale (%s)", async (locale, reason) => {
+    const { cookie, flowCookie, url, userId } = await startImport(locale);
+    await runInDurableObject(env.ACCOUNTS.getByName(userId), (_, state) =>
+      state.storage.sql.exec("UPDATE settings SET value=json_set(value, '$.expires', 1) WHERE key='kimiseekFlow'"),
+    );
+    const upstream = vi.fn();
+    vi.stubGlobal("fetch", upstream);
+    // A suspended tab can return after both the flow and its five-minute browser cookie expire.
+    const expired = await request(url, { headers: { cookie } });
+    expect(expired.status).toBe(400);
+    expect(await expired.text()).toContain(reason);
+    if (locale === "ja") {
+      const delayed = await request(url, { headers: { cookie: `${cookie}; ${flowCookie}` } });
+      expect(delayed.status).toBe(400);
+      expect(await delayed.text()).toContain(reason);
+    }
+    expect(upstream).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [503, "ja", "KimiSeekの連携サービスを一時的に利用できません"],
+    [404, "ja", "KimiSeekがまだ連携されていません"],
+    [503, undefined, "KimiSeek 关联服务暂不可用，请稍后重试"],
+  ] as const)("localizes the ordinary callback for upstream %d (locale %s)", async (upstream, locale, reason) => {
+    const { callback, flow, cookie } = await runImportCallback(locale, new Response("upstream detail", { status: upstream }));
+    expect(callback.status).toBe(400);
+    expect(callback.headers.get("content-type")).toContain("text/plain");
+    const body = await callback.text();
+    expect(body).toContain(reason);
+    expect(body).toContain(locale === "ja" ? "このページを閉じ" : "你可以关闭此页面");
+    expect(body).not.toContain("upstream detail");
+    const status = await request(`/api/kimiseek/status/${flow.flowId}`, { headers: { cookie } });
+    expect(await status.json()).toMatchObject({
+      status: "failed",
+      message: upstream === 404 ? "尚未关联 KimiSeek，请先一键导入" : "KimiSeek 关联服务暂不可用，请稍后重试",
+    });
+  });
+
+  it.each([
+    ["EMAIL_DOMAIN_BLOCKED", undefined],
+    ["EMAIL_VERIFICATION_REQUIRED", undefined],
+    ["EMAIL_DOMAIN_BLOCKED", "ja"],
+    ["EMAIL_VERIFICATION_REQUIRED", "ja"],
+  ] as const)(
+    "shows recovery for %s (locale %s) in the callback and polling flow, then permits a new attempt",
+    async (code, locale) => {
+      const { callback, flow, cookie, start } = await runImportCallback(
+        locale, Response.json({ code }, { status: 403 }),
+      );
+      expect(callback.status).toBe(403);
+      expect(callback.headers.get("content-type")).toContain("text/html");
+      const policy = kimiseekEmailError(code)!;
+      const html = await callback.text();
+      const japanese = locale === "ja";
+      const verify = code === "EMAIL_VERIFICATION_REQUIRED";
+      expect(html).toContain(`<html lang="${japanese ? "ja-JP" : "zh-CN"}">`);
+      expect(html).toContain(japanese ? "<title>メールアドレスの設定 · Wechatai</title>" : "<title>完成邮箱设置 · 微伴</title>");
+      expect(html).toContain(japanese ? "<h1>KimiSeekとの連携が完了していません</h1>" : "<h1>KimiSeek 关联未完成</h1>");
+      const explanation = verify ? "メールアドレスを確認してから" : "このメールアドレスを使用できません";
+      expect(html).toContain(japanese ? explanation : policy.message);
+      const channels = locale === "ja" ? "/ja/app/channels?new=1" : "/app/channels?new=1";
+      const recovery = verify
+        ? `/verify-email?returnTo=${encodeURIComponent(channels)}`
+        : "/docs/model-providers#kimiseek";
+      const action = verify ? "メールアドレスを確認" : "手動設定の手順を見る";
+      expect(html).toContain(`href="${recovery}">${japanese ? action : policy.label}</a>`);
+      expect(html).toContain(`href="${channels}">${japanese ? "チャンネルとモデルに戻る" : "返回渠道与模型"}</a>`);
+      expect(html).not.toContain("稍后重试");
+      expect(html).not.toContain(result.apiKey);
+      const status = await request(`/api/kimiseek/status/${flow.flowId}`, { headers: { cookie } });
+      expect(await status.json()).toMatchObject({
+        status: "failed",
+        errorCode: code,
+        message: policy.message,
+      });
+      const next = await start();
+      expect(next.status).toBe(200);
+      const nextFlow = await next.json<{ flowId: string }>();
+      expect(nextFlow.flowId).not.toBe(flow.flowId);
+      const nextStatus = await request(`/api/kimiseek/status/${nextFlow.flowId}`, {
+        headers: { cookie },
+      });
+      expect(await nextStatus.json()).not.toHaveProperty("errorCode");
     },
   );
   it("requires login, Origin and a browser-bound flow before issuing a KimiSeek assertion", async () => {

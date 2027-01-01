@@ -38,6 +38,37 @@ import {
   reminders,
 } from "./personal-assistant-helpers";
 
+it("records a one-off model reply in a personal assistant conversation", async () => {
+  const { stub, model } = await setup();
+  const helper = await savePlugin(stub, model.id, { name: "個人アシスタント", shortcut: "helper" });
+  expect((await api(stub, "model.save", {
+    channelId: model.channelId, name: "別のモデル", model: "alternate-model", shortcut: "alt",
+  })).ok).toBe(true);
+  await send(stub, "/use helper");
+  const { id } = (await stub.snapshot()).currentSession!;
+  const bodies = modelNetwork("chat-completions", [response("chat-completions", "普通回答")]);
+  expect(await send(stub, "@alt こんにちは", "model-turn")).toBe("普通回答");
+  expect(bodies).toHaveLength(1);
+  expect(bodies[0].model).toBe("alternate-model");
+  expect(bodies[0].tools).toBeUndefined();
+  const { data: sessions } = await api(stub, "session.list");
+  const session = sessions.find((item: { id: string }) => item.id === id);
+  expect(session).toMatchObject({ pluginInstanceId: helper.id, messageCount: 2 });
+  const { data: messages } = await api(stub, "session.messages", { id });
+  const meter = await runInDurableObject(stub, (_, state) =>
+    state.storage.sql.exec<{ pluginId: string; units: number }>(
+      "SELECT pluginId, json_extract(data, '$.units') AS units FROM platform_metering WHERE id = ?",
+      "model-turn",
+    ).one(),
+  );
+  expect(meter).toEqual({ pluginId: "wechatai/llm-chat", units: 16 });
+  expect(messages).toHaveLength(2);
+  expect(messages[0]).toMatchObject({ role: "user", content: "こんにちは" });
+  expect(messages[1]).toMatchObject({
+    role: "assistant", model: "alternate-model", content: "普通回答", cost: 0.016, pluginReply: false,
+  });
+});
+
 describe("personal assistant tool format recovery", () => {
   it.each([
     ["chat-completions", "checkpoint"],
@@ -1303,6 +1334,49 @@ describe("personal assistant execution", () => {
     expect((await list(stub, p.id)).data.total).toBe(0);
     expect((await stub.snapshot()).wallet.balance).toBe(before);
   });
+  it("shows the Japanese test receipt for draft changes and preserves a plain model reply", async () => {
+    const { stub, model } = await setup();
+    const plugin = await savePlugin(stub, model.id);
+    const query = { id: plugin.id, locale: "ja", query: "メモを作って" };
+    const modelText = "模型自由回答：摄影展。";
+    modelNetwork("chat-completions", [
+      response("chat-completions", "", [{ id: "c", name: "personal_create", args: note }]),
+      response("chat-completions", "已保存笔记"),
+      response("chat-completions", modelText),
+      response("chat-completions", "", [{ id: "c", name: "personal_create", args: note }]),
+      response("chat-completions", "已保存笔记"),
+    ]);
+    const preview = await api(stub, "plugin.test", query);
+    expect(preview.ok).toBe(true);
+    expect(preview.data.text).toContain("メモの追加：摄影展");
+    expect(preview.data.text).toContain("プレビュー：記録は保存されず、リマインダーも送信されません。");
+    expect(preview.data.text).not.toMatch(/已保存笔记|测试模式/);
+    expect((await list(stub, plugin.id)).data.total).toBe(0);
+    const plain = await api(stub, "plugin.test", { ...query, query: "こんにちは" });
+    expect(plain.data.text).toBe(modelText + "\n\nプレビュー：記録は保存されず、リマインダーも送信されません。");
+    const original = await api(stub, "plugin.test", { id: plugin.id, query: query.query });
+    expect(original.data.text).toContain("测试模式");
+    expect(preview.data.cost).toBe(original.data.cost);
+  });
+  it("does not save records in the web test; reports that it is a preview", async () => {
+    const { stub, model } = await setup();
+    const p = await savePlugin(stub, model.id);
+    modelNetwork("chat-completions", [
+      response("chat-completions", "", [{ id: "c", name: "personal_create", args: note }]),
+      response("chat-completions", "已演示记事。"),
+    ]);
+    const r = await api(stub, "plugin.test", { id: p.id, query: "记一下摄影展" });
+    expect(r.ok, JSON.stringify(r)).toBe(true);
+    expect(r.data.text).toContain("未保存");
+    expect((await list(stub, p.id)).data.total).toBe(0);
+    await runInDurableObject(stub, (_, state) => {
+      expect(new PersonalRecordsStore(state.storage.sql).recordState(p.id)).toEqual({
+        revision: 0,
+        changes: [],
+      });
+    });
+  });
+
   it("charges the same amount for both languages of a personal preview", async () => {
     const { stub, model } = await setup();
     const p = await savePlugin(stub, model.id);

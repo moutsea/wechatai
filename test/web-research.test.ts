@@ -4,9 +4,11 @@ import { searchWeb, readWebPage, extractPage } from "../src/server/plugins/web-t
 import { invokeWebResearch } from "../src/server/plugins/web-research";
 import { webResearchInputSchema, type WebResearchPlugin } from "../src/shared/web-research";
 import { assistantSchema } from "../src/server/llm";
+import previews from "./helpers/ds-chat-previews.json";
 import { countTextTokens, limitTextTokens } from "../src/server/tokenizer";
 import { creditUnits } from "../src/server/wallet";
-import type { Assistant, Protocol } from "../src/shared/types";
+import { BUILTIN_CHAT_ID } from "../src/shared/credits";
+import type { Assistant, ChatMessage, Protocol } from "../src/shared/types";
 import type { WxMessage } from "../src/server/wechat";
 
 const config: WebResearchPlugin = {
@@ -123,7 +125,7 @@ function toolReply(
 function mockLoop(
   protocol: Protocol = "chat-completions",
   failure: boolean | "read" = false,
-  answer = "根据资料，这是答案 [1]。伪造 [99] [网站](https://fabricated.example.com)",
+  { answer, title = "官方资料", readFails = false }: { answer?: string; title?: string; readFails?: boolean } = {},
 ) {
   const calls: { url: string; init?: RequestInit }[] = [];
   let turn = 0;
@@ -134,7 +136,7 @@ function mockLoop(
         ? new Response("secret-debug-must-not-leak", { status: 401 })
         : Response.json({
             results: [
-              { url: "https://docs.example.com/article", title: "官方资料", content: "搜索摘要" },
+              { url: "https://docs.example.com/article", title, content: "搜索摘要" },
             ],
             usage: { input_tokens: 9999999 },
           });
@@ -142,6 +144,7 @@ function mockLoop(
       if (failure === "read") return new Response(null, { status: 503 });
       expect(new Headers(init?.headers).get("authorization")).toBeNull();
       expect(new Headers(init?.headers).get("x-api-key")).toBeNull();
+      if (readFails) return new Response(null, { status: 503 });
       return new Response("<main><h1>文章</h1><p>公开资料</p><script>malicious()</script></main>", {
         headers: { "content-type": "text/html" },
       });
@@ -178,7 +181,9 @@ function mockLoop(
     return Response.json(
       toolReply(
         protocol,
-        step === 2 ? answer : "正在查找资料",
+        step === 2
+          ? answer ?? "根据资料，这是答案 [1]。伪造 [99] [网站](https://fabricated.example.com)"
+          : "正在查找资料",
         step === 0
           ? [{ id: "search_1", name: "web_search", args: { query: "最新资料" } }]
           : step === 1
@@ -211,10 +216,10 @@ async function invoke(protocol: Protocol = "chat-completions", overrides = {}) {
     async () => {},
   );
 }
-async function setup(plus = true) {
+async function setup(plus = true, maxOutputTokens = model.maxOutputTokens) {
   const stub = env.ACCOUNTS.getByName(crypto.randomUUID());
   accounts.push(stub);
-  const saved = await api(stub, "assistant.save", { ...model, id: undefined, apiKey: "model-key" });
+  const saved = await api(stub, "assistant.save", { ...model, maxOutputTokens, id: undefined, apiKey: "model-key" });
   expect(saved.ok).toBe(true);
   await api(stub, "wechat.create", { name: "我的微信" });
   if (plus)
@@ -821,6 +826,70 @@ describe("Plugin configuration, routing and settlement", () => {
     await api(stub, "plugin.delete", { id: a.data.id });
     expect(await api(stub, "plugin.exit")).toMatchObject({ ok: true, data: { id: original } });
   });
+  it("records a one-off DS Chat reply from another instance using the same model", async () => {
+    const { stub, input } = await setup();
+    const a = await api(stub, "plugin.save", { ...input, name: "調査A", shortcut: "A" });
+    const b = await api(stub, "plugin.save", { ...input, name: "調査B", shortcut: "B" });
+    expect(a.ok && b.ok).toBe(true);
+    await send(stub, "/use A");
+    const { id } = (await stub.snapshot()).currentSession!;
+    mockLoop("chat-completions", false, { answer: "検索結果です。 [1]" });
+    expect(await send(stub, "@B 今日の天気", "call-b")).toContain("検索結果です。");
+    const { data: sessions } = await api(stub, "session.list");
+    const session = sessions.find((item: { id: string }) => item.id === id);
+    expect(session).toMatchObject({ pluginInstanceId: a.data.id, messageCount: 2 });
+    const { data: messages } = await api(stub, "session.messages", { id });
+    const meter = await runInDurableObject(stub, (_, state) =>
+      state.storage.sql.exec<{ pluginId: string; instanceId: string; units: number }>(
+        "SELECT pluginId, instanceId, json_extract(data, '$.units') AS units FROM platform_metering WHERE id = ?",
+        "call-b",
+      ).one(),
+    );
+    expect(meter).toEqual({ pluginId: "wechatai/web-research", instanceId: b.data.id, units: 51 });
+    expect(messages).toHaveLength(2);
+    expect(messages[0]).toMatchObject({ role: "user", content: "今日の天気" });
+    expect(messages[1]).toMatchObject({
+      role: "assistant", model: model.model, content: expect.stringContaining("検索結果です。"),
+      cost: 0.051, pluginReply: false,
+    });
+  });
+  it("records a one-off ordinary reply in a DS Chat conversation", async () => {
+    const { stub, input, modelId } = await setup();
+    const saved = await api(stub, "plugin.save", { ...input, name: "DS Chat", shortcut: "search" });
+    expect(saved.ok).toBe(true);
+    const model = (await stub.snapshot()).assistants.find((item) => item.id === modelId)!;
+    expect((await api(stub, "model.save", {
+      channelId: model.channelId, name: "別のモデル", model: "alternate-model", shortcut: "alt",
+    })).ok).toBe(true);
+    await send(stub, "/use search");
+    const id = (await stub.snapshot()).currentSession!.id;
+    mockLoop("chat-completions", false, { answer: "検索結果です。 [1]" });
+    expect(await send(stub, "天気を調べて", "research-turn")).toContain("検索結果です。");
+    mockFetch((url, init) => {
+      expect(url).toBe("https://llm.example.com/v1/chat/completions");
+      const request = JSON.parse(String(init?.body));
+      expect(request.model).toBe("alternate-model");
+      expect(request.tools).toBeUndefined();
+      return Response.json({ choices: [{ message: { content: "普通回答" } }] });
+    });
+    expect(await send(stub, "@alt こんにちは", "model-turn")).toBe("普通回答");
+    expect((await stub.snapshot()).currentSession).toMatchObject({ id, pluginInstanceId: saved.data.id });
+    const messages = (await api(stub, "session.messages", { id })).data as ChatMessage[];
+    const replies = messages.filter(({ role }) => role === "assistant");
+    expect(replies).toHaveLength(2);
+    expect(replies[0]).not.toHaveProperty("pluginReply");
+    const { pluginId, units } = await runInDurableObject(stub, (_, state) =>
+      state.storage.sql.exec<{ pluginId: string; units: number }>(
+        "SELECT pluginId, json_extract(data, '$.units') AS units FROM platform_metering WHERE id = ?",
+        "model-turn",
+      ).one(),
+    );
+    expect(pluginId).toBe("wechatai/llm-chat");
+    expect(units).toBeGreaterThan(0);
+    expect(replies[1]).toMatchObject({
+      model: "alternate-model", content: "普通回答", cost: units / 1000, pluginReply: false,
+    });
+  });
   it.each(["联网问答", "DeepSeek"])(
     "migrates old stock name %s without changing aliases, secrets or custom names",
     async (oldName) => {
@@ -997,6 +1066,79 @@ describe("Plugin configuration, routing and settlement", () => {
     await api(stub, "assistant.activate", { id: modelId });
     expect((await stub.snapshot()).currentSession?.id).toBe(original);
   });
+  it.each(["success", "partial", "limit"] as const)(
+    "returns the Japanese DS Chat preview for %s with the original charge",
+    async (scenario) => {
+      const { stub, input } = await setup(true, scenario === "limit" ? 64 : 1024);
+      const saved = await api(stub, "plugin.save", input);
+      expect(saved.ok).toBe(true);
+      const query = "最新情報を調べて";
+      const answer = scenario === "limit"
+        ? "調査結果です [1]。公式資料を確認しました。公開資料も確認しました。要点を以下にまとめました。"
+        : "調査結果です [1]。";
+      mockLoop("chat-completions", false, { answer, title: "公式資料", readFails: scenario === "partial" });
+      const payload = { id: saved.data.id, query };
+      const original = await api(stub, "plugin.test", payload);
+      expect(original.ok).toBe(true);
+      expect(original.data.text).toContain("来源：");
+      const localized = await api(stub, "plugin.test", { ...payload, locale: "ja" });
+      expect(localized).toEqual({ ok: true, data: previews[scenario] });
+      expect(localized.data.cost).toBe(original.data.cost);
+    },
+  );
+  it("localizes a Japanese Pro DS Chat preview crossing the 20% balance threshold", async () => {
+    const stub = env.ACCOUNTS.getByName(crypto.randomUUID());
+    accounts.push(stub);
+    await stub.applyPayment({ id: "pro", kind: "pro", months: 1 });
+    await api(stub, "wechat.create", { name: "test" });
+    await stub.snapshot();
+    await runInDurableObject(stub, (_, state) => {
+      state.storage.sql.exec("UPDATE credit_buckets SET remaining = 9505000 WHERE kind = 'subscription'");
+    });
+    const before = await stub.snapshot();
+    expect(before.wallet.balance).toBe(10005);
+    const saved = await api(stub, "plugin.save", {
+      ...config, id: undefined, modelId: BUILTIN_CHAT_ID, apiKey: "search-key",
+    });
+    expect(saved.ok).toBe(true);
+
+    const calls: string[] = [];
+    mockFetch((url, init) => {
+      const { hostname } = new URL(url);
+      calls.push(hostname);
+      if (hostname === "search.example.com") {
+        return Response.json({
+          results: [{ url: "https://docs.example.com/article", title: "公式資料", content: "検索結果" }],
+        });
+      }
+      expect(hostname).toBe("api.costper1m.com");
+      const first = calls.length === 1;
+      const body = JSON.parse(String(init?.body));
+      if (!first) expect(JSON.stringify(body.messages)).toContain("検索結果");
+      const reply = toolReply(
+        "chat-completions",
+        first ? "" : "調査結果です [1]。",
+        first ? [{ id: "search_1", name: "web_search", args: { query: "最新情報" } }] : [],
+      );
+      return Response.json({
+        ...reply,
+        usage: {
+          prompt_tokens: first ? 1000 : 1200,
+          prompt_cache_hit_tokens: 0,
+          completion_tokens: first ? 50 : 20,
+        },
+      });
+    });
+
+    const preview = await api(stub, "plugin.test", {
+      id: saved.data.id, query: "最新情報を調べて", locale: "ja",
+    });
+    expect(calls).toEqual(["api.costper1m.com", "search.example.com", "api.costper1m.com"]);
+    const after = await stub.snapshot();
+    expect(after.wallet.balance).toBe(9995.08);
+    expect(after.ledger[0]).toMatchObject({ kind: "usage", amount: -9.92 });
+    expect(preview).toEqual({ ok: true, data: previews.proLowBalance });
+  });
   it("rejects conflicting legacy context limits in tests and WeChat, and resumes after repair", async () => {
     const { stub, input, modelId } = await setup();
     const p = await api(stub, "plugin.save", input);
@@ -1051,7 +1193,7 @@ describe("Plugin configuration, routing and settlement", () => {
     const p = await api(stub, "plugin.save", input);
     const charges: number[] = [];
     for (const locale of [undefined, "en"]) {
-      mockLoop("chat-completions", "read", "Verified answer [1].");
+      mockLoop("chat-completions", "read", { answer: "Verified answer [1]." });
       const before = (await stub.snapshot()).wallet.balance;
       const r = await api(stub, "plugin.test", {
         id: p.data.id, query: "Find the official source.", locale,
@@ -1076,7 +1218,7 @@ describe("Plugin configuration, routing and settlement", () => {
         limit === 64
           ? "The public reference lists the product features, describes how to configure the service, and explains how the available features work together. It includes a short installation guide, a configuration example, and troubleshooting instructions for new users. The reference also provides details about requests, responses, and limits [1]."
           : "Verified answer [1].";
-      mockLoop("chat-completions", false, answer);
+      mockLoop("chat-completions", false, { answer });
       const r = await api(stub, "plugin.test", {
         id: p.data.id,
         query: "Find the official source.",

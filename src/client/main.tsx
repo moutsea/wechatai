@@ -127,13 +127,8 @@ function appRouteTarget(pathname: string) {
   const split = splitLocalePath(pathname);
   if (!split) return { routes, pathname };
   if (
-    (split.locale === "ko" || split.locale === "pt" || split.locale === "es" || split.locale === "en") &&
+    (split.locale === "ko" || split.locale === "pt" || split.locale === "es" || (split.locale === "ja" || split.locale === "en")) &&
     (split.path === DASHBOARD_PATH || split.path.startsWith(`${DASHBOARD_PATH}/`))
-  )
-    return { routes: localizedWorkspaceRoutes, pathname };
-  if (
-    split.locale === "ja" &&
-    (split.path === `${DASHBOARD_PATH}/billing` || split.path === `${DASHBOARD_PATH}/credits`)
   )
     return { routes: localizedWorkspaceRoutes, pathname };
   if (!hasRegisteredTranslation(split.locale, split.path))

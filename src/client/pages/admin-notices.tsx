@@ -5,6 +5,7 @@ import { copy as koCopy } from "../../shared/i18n/ko/copy/admin-notices-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
+import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ChevronLeft, ChevronRight, Eye, Megaphone, Pencil, Plus, Trash2 } from "lucide-react";
@@ -32,7 +33,15 @@ function NoticeEditor({
 }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : locale === "en" ? enCopy : sourceCopy;
 
   const { request, notify } = useApp();
   const [initial] = useState<NoticeInput>(() =>
@@ -246,7 +255,15 @@ function NoticeEditor({
 export function AdminNotices({ onLoadError }: { onLoadError: (error: unknown) => void }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : locale === "en" ? enCopy : sourceCopy;
 
   const { request, notify } = useApp();
   const { refresh: refreshNotices } = useNotices();
@@ -326,7 +343,7 @@ export function AdminNotices({ onLoadError }: { onLoadError: (error: unknown) =>
           <h2>{pageCopy["通知管理"]}</h2>
           <p>{pageCopy["发布后，所有用户都能在工作台的小铃铛中查看。"]}</p>
         </div>
-        <button className="button" onClick={() => setEditing("new")}>
+        <button className="button" disabled={loading && !data} onClick={() => setEditing("new")}>
           <Plus size={16} />
           {pageCopy["新建通知"]}
         </button>

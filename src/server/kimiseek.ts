@@ -1,5 +1,6 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { z } from "zod";
+import { kimiseekTopUpFailed as jaTopUpFailed } from "../shared/i18n/ja/copy/dashboard";
 import { AppError, secret } from "./config";
 import { readJson } from "./security";
 import type { ModelImportResult } from "../shared/types";
@@ -11,7 +12,7 @@ export type KimiseekFlow = {
   expires: number;
   status: "pending" | "working" | "complete" | "failed";
   operation: "connect" | "recharge";
-  locale?: "en";
+  locale?: "ja" | "en";
   message?: string;
   errorCode?: KimiseekEmailErrorCode;
   channelId?: string;
@@ -33,7 +34,7 @@ export const kimiseekResponseSchema = z.object({
 });
 export type KimiseekResponse = z.infer<typeof kimiseekResponseSchema>;
 export type KimiseekCommand =
-  | { action: "start"; operation: "connect" | "recharge"; locale?: "en" }
+  | { action: "start"; operation: "connect" | "recharge"; locale?: KimiseekFlow["locale"] }
   | { action: "status"; id: string }
   | { action: "claim"; id: string }
   | { action: "complete"; id: string; result: KimiseekResponse }
@@ -47,6 +48,26 @@ export async function callKimiseek<T>(
   if (!result.ok) throw new AppError(result.error, result.message, result.status);
   return result.data as T;
 }
+// Only local diagnostics are rendered in the callback window. The polling API keeps its original message.
+const japaneseCallbackReasons = new Map([
+  ["KimiSeek 关联服务暂不可用，请稍后重试", "KimiSeekの連携サービスを一時的に利用できません。"],
+  ["尚未关联 KimiSeek，请先一键导入", "KimiSeekがまだ連携されていません。先に簡単インポートを実行してください。"],
+  ["KimiSeek 连接超时或响应异常，请稍后重试", "KimiSeekへの接続がタイムアウトしたか、正常な応答を受信できませんでした。"],
+  ["KimiSeek 未返回登录凭证", "KimiSeekからログインに必要な認証情報を取得できませんでした。"],
+  ["KimiSeek 未返回可用密钥", "KimiSeekから有効なAPIキーを取得できませんでした。"],
+  ["关联渠道已被删除，请重新导入", "連携先のチャンネルが削除されました。もう一度インポートしてください。"],
+  ["渠道已被修改，请重新关联", "チャンネルの設定が変更されました。もう一度連携してください。"],
+  ["关联请求已失效", "連携リクエストの有効期限が切れました。"],
+]);
+export function kimiseekCallbackFailure(message: string, flow?: KimiseekFlow) {
+  if (flow?.locale === "ja") {
+    if (flow.operation === "recharge") return jaTopUpFailed;
+    const reason = japaneseCallbackReasons.get(message) ?? "KimiSeekとの連携が完了しませんでした。";
+    return reason + "このページを閉じ、Wechataiに戻ってもう一度操作してください。";
+  }
+  return `${message}。你可以关闭此页面，回微伴重新操作。`;
+}
+
 export const integrationNonce = () => randomBytes(32).toString("base64url");
 export const validIntegrationNonce = (value: string) => /^[A-Za-z0-9_-]{32,128}$/.test(value);
 export function kimiseekConfig(env: Env) {

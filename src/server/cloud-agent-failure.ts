@@ -1,3 +1,5 @@
+import { CLOUD_AGENT_FAILURE_BILLING_NOTE } from "../shared/cloud-agent";
+
 const guidance = {
   model_context_limit:
     "任务输入（含系统提示词、历史和工具信息）超过云端上下文长度或所选模型的输入上限。请新建会话、减少附件或缩短内容；若为模型输入限制，也可在「渠道与模型」中调整上限后重试。",
@@ -59,7 +61,7 @@ export function cloudAgentFailureMessage(code?: CloudAgentFailureCode, hasImages
       ? "所选模型服务拒绝了图片或其他请求参数。请确认模型支持视觉输入，并检查接口协议、图片格式和工具调用支持后重试。"
       : guidance[code]
     : "云端任务执行失败。请稍后重试；若持续失败，请联系运营方。";
-  return `${message}本次未扣 credits；已发生的模型 API 费用以服务商账单为准。`;
+  return message + CLOUD_AGENT_FAILURE_BILLING_NOTE;
 }
 
 /** Applies to terminal outcomes and pre-submit rejections after local admission. */

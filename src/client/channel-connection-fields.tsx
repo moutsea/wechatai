@@ -5,6 +5,7 @@ import { copy as koCopy } from "../shared/i18n/ko/copy/channel-connection-fields
 import { workspaceCopy as ptCopy } from "../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../shared/i18n/es/copy/workspace";
 import { workspaceCopy as enCopy } from "../shared/i18n/en/copy/workspace";
+import { workspaceCopy as jaCopy } from "../shared/i18n/ja/copy/workspace";
 import { formatCopy } from "../shared/i18n/dashboard";
 import { ConnectionPrivacy } from "./connection-privacy";
 import type { ReactNode } from "react";
@@ -38,7 +39,15 @@ export function ChannelConnectionFields({
 }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : locale === "en" ? enCopy : sourceCopy;
 
   const provider = channelProvider(providerId);
   const needsKey = channelNeedsApiKey(previous, form);

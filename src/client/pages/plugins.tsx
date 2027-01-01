@@ -1,12 +1,19 @@
-import { workspaceCredits, workspaceError, workspaceLabel } from "../workspace-copy";
+import { workspaceError, workspaceLabel, workspaceReceiptCredits } from "../workspace-copy";
 import { localizedHref, useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/plugins-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/plugins-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
+import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
+import { BUILTIN_CHAT_ID } from "../../shared/credits";
 import { formatCopy } from "../../shared/i18n/dashboard";
-import { isCloudAgent, type CloudAgentPlugin } from "../../shared/cloud-agent";
+import {
+  CLOUD_AGENT_STATUS_MESSAGE,
+  isCloudAgent,
+  type CloudAgentPlugin,
+  type CloudAgentStatus,
+} from "../../shared/cloud-agent";
 import { CloudAgentEditor } from "./cloud-agent-editor";
 import {
   pluginShortcutPatternForEdit,
@@ -69,7 +76,15 @@ const initial: WebResearchInput = {
 export function Plugins() {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : locale === "en" ? enCopy : sourceCopy;
 
   const { data, request, refresh, notify } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -285,7 +300,7 @@ export function Plugins() {
     setError("");
     setReply(null);
     try {
-      setReply(await request(`/plugins/${testing.id}/test`, json({ query, locale: locale === "en" ? locale : undefined })));
+      setReply(await request(`/plugins/${testing.id}/test`, json({ query, locale: (locale === "ja" || locale === "en") ? locale : undefined })));
       await refresh();
     } catch (e) {
       setError(workspaceError(e as Error, locale));
@@ -400,13 +415,19 @@ export function Plugins() {
                 return;
               }
               if (isCloudAgent(p)) {
-                const report = locale === "en" ? showStatus : notify;
+                const report = locale === "en" || locale === "ja" ? showStatus : notify;
                 setBusy(p.id);
-                void request<{ text: string; cost: number }>(
-                  `/plugins/${p.id}/test`,
-                  json(locale === "en" ? { locale } : {}),
-                )
-                  .then((result) => report(result.text))
+                void request<{
+                  text: string;
+                  usage?: Pick<CloudAgentStatus, "usedToday" | "dailyLimit" | "active" | "maxActive">;
+                }>(`/plugins/${p.id}/test`, json(locale === "en" ? { locale } : {}))
+                  .then(({ usage, text }) =>
+                    report(
+                      locale === "ja" && usage
+                        ? formatCopy(jaCopy[CLOUD_AGENT_STATUS_MESSAGE], usage)
+                        : text,
+                    ),
+                  )
                   .catch((e: Error) => report(workspaceError(e, locale), true))
                   .finally(() => setBusy(""));
                 return;
@@ -735,7 +756,11 @@ export function Plugins() {
                   ? pageCopy[
                       "会实际调用你的模型，按角色设定、输入和最终回复消耗 credits；测试不写入故事会话。"
                     ]
-                  : pageCopy["会实际调用你的模型和搜索服务，并按输入与最终回复消耗 credits。"]
+                  : locale === "ja" &&
+                      testing.pluginId === "wechatai/web-research" &&
+                      testing.modelId === BUILTIN_CHAT_ID
+                    ? jaCopy["会实际调用内置模型和搜索服务。"]
+                    : pageCopy["会实际调用你的模型和搜索服务，并按输入与最终回复消耗 credits。"]
           }
           onClose={() => {
             if (!busy) setTesting(null);
@@ -758,7 +783,9 @@ export function Plugins() {
                       ? pageCopy["例如：一只橘猫坐在窗边读书，温暖阳光，水彩风格"]
                       : testing.pluginId === "wechatai/roleplay"
                         ? pageCopy["例如：你好，今天我们去哪里？"]
-                        : pageCopy["例如：查一下 DeepSeek Harness 的功能，并附上来源"]
+                        : testing.pluginId === "wechatai/personal-assistant"
+                          ? pageCopy["记一下，下周想读一本新书"]
+                          : pageCopy["例如：查一下 DeepSeek Harness 的功能，并附上来源"]
                   }
                 />
               </label>
@@ -773,7 +800,7 @@ export function Plugins() {
                   <MessageMarkdown content={reply.text} id="research-test" />
                   <small>
                     {pageCopy["本次使用 "]}
-                    {workspaceCredits(locale, reply.cost)} credits
+                    {workspaceReceiptCredits(locale, reply.cost)} credits
                   </small>
                 </div>
               )}
@@ -783,7 +810,9 @@ export function Plugins() {
                 {busy
                   ? testing.pluginId === "wechatai/image-generation"
                     ? pageCopy["正在生成图片，请稍候…"]
-                    : pageCopy["正在搜索与整理，请稍候…"]
+                    : testing.pluginId === "wechatai/web-research"
+                      ? pageCopy["正在搜索与整理，请稍候…"]
+                      : pageCopy["正在处理…"]
                   : pageCopy["开始测试"]}
                 <FlaskConical size={16} />
               </button>

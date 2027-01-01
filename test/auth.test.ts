@@ -1,12 +1,16 @@
 import accountRoutes from "../migrations/0019_account_backend_routes.sql?raw";
 import { authEmailMigration, verifiedFixtureCookie } from "./auth-fixtures";
 import { env, createExecutionContext, runInDurableObject } from "cloudflare:test";
+import { useManualAlarms } from "./helpers/wechat-delivery";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import migration from "../migrations/0001_auth.sql?raw";
 import referralMigration from "../migrations/0003_referrals.sql?raw";
 import worker from "../src/server/index";
 import { trustedAppOrigins } from "../src/server/config";
 import { authReturnPath } from "../src/shared/auth";
+import { channelProvider } from "../src/shared/channel-providers";
+import { buildRequest } from "../src/server/llm";
+import type { Snapshot } from "../src/shared/types";
 const oauthEnv = {
   ...env,
   GOOGLE_CLIENT_ID: "google-local-test",
@@ -101,7 +105,7 @@ describe("application origin validation", () => {
     );
     expect(response.status).toBe(200);
     const { user } = await response.json<{ user: { id: string } }>();
-    return { id: user.id, email, password, cookie: await verifiedFixtureCookie(user.id, password, origin) };
+    return { id: user.id, userId: user.id, email, password, cookie: await verifiedFixtureCookie(user.id, password, origin) };
   }
   it.each(localOrigins)("allows email login and authenticated writes from %s", async (origin) => {
     const { email, password } = await signUp(origin);
@@ -197,6 +201,115 @@ describe("application origin validation", () => {
       expect(await save.json()).toMatchObject({ error: "invalid_origin" });
     }
   });
+  it.each([["ja", "日本語で回答"], [undefined, "中文回答"]] as const)(
+    "uses the catalog import locale %s for new text and image models",
+    async (locale, language) => {
+      const { cookie } = await signUp(env.APP_URL);
+      const sessionHeaders = { ...headers, cookie };
+      const { name, protocol, baseUrl } = channelProvider("openai")!;
+      const created = await request("/api/channels", {
+        method: "POST",
+        headers: sessionHeaders,
+        body: JSON.stringify({ name, protocol, baseUrl, apiKey: "test-only-provider-key" }),
+      });
+      expect(created.status).toBe(200);
+      const { id } = await created.json<{ id: string }>();
+      vi.mocked(fetch).mockImplementation(async (url) =>
+        String(url).includes("cloudflare-dns.com")
+          ? Response.json({ Answer: [{ type: 1, data: "1.1.1.1" }] })
+          : Response.json({ data: [{ id: "gpt-4o" }, { id: "gpt-image-1" }] }),
+      );
+      const imported = await request(`/api/channels/${id}/models/import`, {
+        method: "POST",
+        headers: sessionHeaders,
+        body: locale ? JSON.stringify({ locale }) : undefined,
+      });
+      expect(await imported.json()).toMatchObject({ imported: 2 });
+      const dashboard = await request("/api/dashboard", { headers: sessionHeaders });
+      const { assistants, currentSession } = await dashboard.json<Snapshot>();
+      const [model, image] = assistants;
+      expect(currentSession?.assistantId).toBe(model.id);
+      expect(model.systemPrompt).toContain(language);
+      expect(image).toMatchObject({
+        kind: "image",
+        model: "gpt-image-1",
+        systemPrompt: model.systemPrompt,
+      });
+      expect(buildRequest(model, [], 64).body).toMatchObject({ instructions: model.systemPrompt });
+    },
+  );
+
+  it.each([
+    ["ja", "マイWeChat"],
+    [undefined, "我的微信"],
+  ] as const)("names the first QR link for locale %s and preserves renames on later binds", async (locale, name) => {
+    const { cookie, userId } = await signUp(env.APP_URL);
+    await runInDurableObject(env.ACCOUNTS.getByName(userId), (_, state) => useManualAlarms(state));
+    vi.mocked(fetch).mockImplementationOnce(async () =>
+      Response.json({ qrcode: "test-qr", qrcode_img_content: "https://example.test/qr" }),
+    );
+    const bind = () =>
+      request("/api/wechat/bind", {
+        method: "POST",
+        headers: { ...headers, cookie },
+        body: locale && JSON.stringify({ locale }),
+      });
+    const first = await bind();
+    expect(first.status).toBe(200);
+    const { selectedConnectionId: id } = await first.json<Snapshot>();
+    const saved = await request("/api/dashboard", { headers: { cookie } });
+    expect(await saved.json()).toMatchObject({ connections: [{ id, name, status: "waiting" }] });
+    const renamed = await request(`/api/wechat/links/${id}`, {
+      method: "PATCH",
+      headers: { ...headers, cookie },
+      body: JSON.stringify({ name: "仕事用" }),
+    });
+    expect(renamed.status).toBe(200);
+    expect(await (await bind()).json()).toMatchObject({ connections: [{ id, name: "仕事用" }] });
+  });
+
+  it.each(["confirmation", "limit", "free text"])("localizes the Japanese model connection test for %s without changing its meter", async (scenario) => {
+    const { cookie, userId } = await signUp(env.APP_URL);
+    const authHeaders = { ...headers, cookie };
+    const saved = await request("/api/assistants", {
+      method: "POST", headers: authHeaders, body: JSON.stringify(assistantInput),
+    });
+    expect(saved.status).toBe(200);
+    const { id } = await saved.json<{ id: string }>();
+    const answer = scenario === "confirmation" ? "连接成功" : scenario === "limit"
+      ? "森の分かれ道で立ち止まると、木々の向こうから小さな鐘の音が聞こえた。旅人は地図を広げ、川沿いの道を指さした。「あそこだよ。」" : "このモデルからの応答：连接成功";
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const req = new Request(input, init);
+      if (new URL(req.url).hostname === "cloudflare-dns.com")
+        return Response.json({ Answer: [{ type: 1, data: "1.1.1.1" }] });
+      expect(req.url).toBe("https://api.example.com/v1/chat/completions");
+      return Response.json({ choices: [{ message: { role: "assistant", content: answer } }] });
+    });
+    const testModel = async (locale?: "ja") => {
+      const res = await request(`/api/models/${id}/test`, {
+        method: "POST", headers: authHeaders, body: locale && JSON.stringify({ locale }),
+      });
+      expect(res.status).toBe(200);
+      const reply = await res.json<{ text: string; cost: number }>();
+      const meter = await runInDurableObject(env.ACCOUNTS.getByName(userId), (_, state) =>
+        state.storage.sql.exec<{ data: string }>("SELECT data FROM platform_metering ORDER BY rowid DESC LIMIT 1").one().data,
+      );
+      expect(reply.cost).toBe(JSON.parse(meter).units / 1000);
+      return { ...reply, meter };
+    };
+    const original = await testModel();
+    const ja = await testModel("ja");
+    expect(ja.meter).toBe(original.meter);
+    if (scenario === "limit") {
+      const [retained, note] = original.text.split("\n\n");
+      expect(note).toContain("提示：回复已达到");
+      expect(ja.text).toBe(retained + "\n\n出力またはクレジットの上限に達したため、結果の一部を省略しました。");
+    } else {
+      expect(original.text).toBe(answer);
+      expect(ja.text).toBe(scenario === "confirmation" ? "接続に成功しました" : answer);
+    }
+  });
+
   it("persists My WeChat on the first English QR request and preserves a renamed link on retry", async ({ onTestFinished }) => {
     const { id, cookie } = await signUp(env.APP_URL);
     onTestFinished(() =>
@@ -373,6 +486,8 @@ describe("Google and GitHub OAuth", () => {
     ["/pt/app/channels?channel=abc#settings", 987609],
     ["/pt/app/tasks/task-1?source=list#result", 987610],
     ["/ko/app/billing?offer=plus_yearly#plans", 987611],
+    ["/ja/app/channels?new=1#setup", 987612],
+    ["/ja/app/tasks/task-1?source=list#result", 987613],
   ])("returns new and existing OAuth users to %s after authorization", async (path, id) => {
     const returnTo = authReturnPath(path);
     const callback = path.includes("#") ? new URL(returnTo, env.APP_URL).href : returnTo;
@@ -405,7 +520,7 @@ describe("Google and GitHub OAuth", () => {
           expect(authReturnPath(`/ja/app/${section}`)).toBe(`/ja/app/${section}`);
       }
       expect(authReturnPath(`/${locale}/app/channels`)).toBe(
-        (locale === "pt" || locale === "ko" || locale === "es" || locale === "en") ? `/${locale}/app/channels` : "/app",
+        (locale === "pt" || locale === "ko" || locale === "es" || (locale === "ja" || locale === "en")) ? `/${locale}/app/channels` : "/app",
       );
     }
     for (const path of [

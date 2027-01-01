@@ -1,6 +1,7 @@
 import { roleplayPresets as ptPresets } from "../../shared/i18n/pt/copy/roleplay";
 import { roleplayPresets as enPresets } from "../../shared/i18n/en/copy/roleplay";
 import { roleplayPresets as esPresets } from "../../shared/i18n/es/copy/roleplay";
+import { roleplayPresets as jaPresets } from "../../shared/i18n/ja/copy/roleplay";
 import { characters } from "../../shared/i18n/ko/copy/roleplay-characters";
 import { useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/roleplay-presets-page";
@@ -8,6 +9,7 @@ import { copy as koCopy } from "../../shared/i18n/ko/copy/roleplay-presets-page"
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
+import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { useState } from "react";
 import { ArrowRight, Check, PenLine, Upload } from "lucide-react";
@@ -32,12 +34,20 @@ export function RoleplayPresetPicker({
 }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : locale === "en" ? enCopy : sourceCopy;
 
   const presets =
     locale === "ko"
       ? roleplayPresets.map((preset) => ({ ...preset, ...characters[preset.id] }))
-      : locale === "pt" ? ptPresets : locale === "es" ? esPresets : locale === "en" ? enPresets : roleplayPresets;
+      : locale === "pt" ? ptPresets : locale === "es" ? esPresets : locale === "ja" ? jaPresets : locale === "en" ? enPresets : roleplayPresets;
   const [selectedId, setSelectedId] = useState(presets[0]!.id);
   const selected = presets.find((preset) => preset.id === selectedId)!;
   return (

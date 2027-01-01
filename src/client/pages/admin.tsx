@@ -1,4 +1,5 @@
-import { workspaceError, workspaceLabel } from "../workspace-copy";
+import type { Locale } from "../../shared/i18n";
+import { workspaceCurrency, workspaceError, workspaceLabel } from "../workspace-copy";
 import { localizedHref } from "../locale";
 import { useLocale } from "../locale";
 import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/admin-page";
@@ -6,6 +7,7 @@ import { copy as koCopy } from "../../shared/i18n/ko/copy/admin-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
+import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { AdminNotices } from "./admin-notices";
 import { AdminServer } from "./admin-server";
@@ -58,12 +60,14 @@ import "./admin.css";
 const number = (n: number) =>
   new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 0 }).format(n);
 const compact = (n: number, locale = "zh-CN") =>
-  new Intl.NumberFormat(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "en" ? "en-US" : "zh-CN", {
+  new Intl.NumberFormat(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : locale === "en" ? "en-US" : "zh-CN", {
     notation: "compact",
     maximumFractionDigits: 1,
   }).format(n);
-const money = (n: number) =>
-  `¥${new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2, minimumFractionDigits: 2 }).format(n)}`;
+const money = (n: number, locale: Locale) =>
+  locale === "ja"
+    ? workspaceCurrency(locale, n, "CNY")
+    : `¥${new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2, minimumFractionDigits: 2 }).format(n)}`;
 const date = (n: number | null, time = true) =>
   n
     ? new Intl.DateTimeFormat("zh-CN", {
@@ -78,12 +82,20 @@ const date = (n: number | null, time = true) =>
 function Trends({ daily }: { daily: AdminDay[] }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : locale === "en" ? enCopy : sourceCopy;
 
   const metrics = [
     { key: "requests", name: pageCopy["成功调用"], format: number },
     { key: "failedRequests", name: pageCopy["失败调用"], format: number },
-    { key: "revenue", name: pageCopy["收入"], format: money },
+    { key: "revenue", name: pageCopy["收入"], format: (value: number) => money(value, locale) },
     { key: "newUsers", name: pageCopy["新增用户"], format: number },
     { key: "credits", name: pageCopy["Credits 消耗"], format: formatCredits },
   ] as const;
@@ -168,7 +180,7 @@ function Trends({ daily }: { daily: AdminDay[] }) {
                   <td>{number(d.requests)}</td>
                   <td>{number(d.failedRequests)}</td>
                   <td>{formatCredits(d.credits)}</td>
-                  <td>{money(d.revenue)}</td>
+                  <td>{money(d.revenue, locale)}</td>
                 </tr>
               ))}
             </tbody>
@@ -182,7 +194,15 @@ function Trends({ daily }: { daily: AdminDay[] }) {
 function Overview({ data }: { data: AdminOverview }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : locale === "en" ? enCopy : sourceCopy;
 
   const s = data.summary;
   const today = data.daily.at(-1)!;
@@ -204,7 +224,7 @@ function Overview({ data }: { data: AdminOverview }) {
     },
     {
       label: pageCopy["累计收入"],
-      value: money(s.revenue),
+      value: money(s.revenue, locale),
       detail: formatCopy(pageCopy["{value0} 笔已付款订单"], { value0: number(s.paidOrders) }),
       icon: Wallet,
     },
@@ -243,7 +263,7 @@ function Overview({ data }: { data: AdminOverview }) {
           [pageCopy["成功调用"], number(today.requests)],
           [pageCopy["失败调用"], number(today.failedRequests)],
           [pageCopy["Credits 消耗"], formatCredits(today.credits)],
-          [pageCopy["收入"], money(today.revenue)],
+          [pageCopy["收入"], money(today.revenue, locale)],
         ].map(([label, val]) => (
           <div key={label}>
             <span>{label}</span>
@@ -319,11 +339,11 @@ function Overview({ data }: { data: AdminOverview }) {
                 <ArrowDownLeft size={15} />
                 {pageCopy["会员收入"]}
               </dt>
-              <dd>{money(s.membershipRevenue)}</dd>
+              <dd>{money(s.membershipRevenue, locale)}</dd>
             </div>
             <div>
               <dt>{pageCopy["Credits 购买收入"]}</dt>
-              <dd>{money(s.creditsRevenue)}</dd>
+              <dd>{money(s.creditsRevenue, locale)}</dd>
             </div>
             <div>
               <dt>{pageCopy["付费用户"]}</dt>
@@ -334,7 +354,7 @@ function Overview({ data }: { data: AdminOverview }) {
             </div>
             <div>
               <dt>{pageCopy["平均订单金额"]}</dt>
-              <dd>{money(s.paidOrders ? s.revenue / s.paidOrders : 0)}</dd>
+              <dd>{money(s.paidOrders ? s.revenue / s.paidOrders : 0, locale)}</dd>
             </div>
             <div>
               <dt>
@@ -408,7 +428,15 @@ function GiftMembership({
 }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : locale === "en" ? enCopy : sourceCopy;
 
   const { data } = useAuth();
   const storageKey = `wechatai:plus-gift:${data?.user.id}:${user.id}`;
@@ -424,6 +452,7 @@ function GiftMembership({
   });
   const [reason, setReason] = useState(pending?.reason || "");
   const [membership, setMembership] = useState<AdminMembership | null>(null);
+  const activeMembership = (membership?.planUntil ?? 0) > Date.now();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<AdminGiftResult | null>(null);
@@ -515,16 +544,23 @@ function GiftMembership({
                 </div>
               </div>
               <dl className="admin-facts">
-                <div>
-                  <dt>{pageCopy["当前会员"]}</dt>
-                  <dd>
-                    {membership.planUntil > Date.now()
-                      ? formatCopy(pageCopy["Plus · {value0} 到期"], {
-                          value0: date(membership.planUntil),
-                        })
-                      : "Free"}
-                  </dd>
-                </div>
+                {locale === "ja" ? (
+                  <div>
+                    <dt>{jaCopy["当前到期时间"]}</dt>
+                    <dd>{activeMembership ? date(membership.planUntil) : jaCopy["无有效会员"]}</dd>
+                  </div>
+                ) : (
+                  <div>
+                    <dt>{pageCopy["当前会员"]}</dt>
+                    <dd>
+                      {activeMembership
+                        ? formatCopy(pageCopy["Plus · {value0} 到期"], {
+                            value0: date(membership.planUntil),
+                          })
+                        : "Free"}
+                    </dd>
+                  </div>
+                )}
                 {!pending && (
                   <div>
                     <dt>{pageCopy["赠送后到期"]}</dt>
@@ -603,7 +639,15 @@ function GiftMembership({
 export function Admin() {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : locale === "en" ? enCopy : sourceCopy;
 
   const [params, setParams] = useSearchParams();
   const tab =
@@ -627,8 +671,8 @@ export function Admin() {
   const [syncError, setSyncError] = useState("");
   const [forbidden, setForbidden] = useState(false);
   const onTabLoadError = useCallback((error: unknown) => {
-    if (locale === "en" && error instanceof ApiError && error.status === 403) setForbidden(true);
-  }, [locale]);
+    if (error instanceof ApiError && error.status === 403) setForbidden(true);
+  }, []);
   const [loading, setLoading] = useState(true);
   const [refresh, setRefresh] = useState(0);
   const [syncing, setSyncing] = useState(false);
@@ -765,7 +809,7 @@ export function Admin() {
       <div className="full-state">
         <ShieldCheck size={34} />
         <h1>{pageCopy["仅管理员可访问"]}</h1>
-        <p>{pageCopy["当前账号没有管理权限。"]}</p>
+        <p role="alert">{pageCopy["当前账号没有管理权限。"]}</p>
         <Link className="button secondary" to={localizedHref(locale, "/app")}>
           {pageCopy["回到工作台"]}
         </Link>
@@ -776,7 +820,7 @@ export function Admin() {
       <header className="admin-heading">
         <div>
           <div className="eyebrow">
-            {locale === "es" ? esCopy["OPERATIONS"] : locale === "pt" ? ptCopy["OPERATIONS"] : "OPERATIONS"}
+            {locale === "ja" ? jaCopy["OPERATIONS"] : locale === "es" ? esCopy["OPERATIONS"] : locale === "pt" ? ptCopy["OPERATIONS"] : "OPERATIONS"}
           </div>
           <h1>
             {pageCopy["管理后台"]}{" "}
@@ -1035,7 +1079,7 @@ export function Admin() {
                         )}
                       </td>
                       <td>{u.credits === null ? pendingStats : formatCredits(u.credits)}</td>
-                      <td>{money(u.paidAmount)}</td>
+                      <td>{money(u.paidAmount, locale)}</td>
                       <td>
                         {u.syncedAt
                           ? u.lastActiveAt

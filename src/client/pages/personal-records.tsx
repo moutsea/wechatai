@@ -5,6 +5,7 @@ import { copy as koCopy } from "../../shared/i18n/ko/copy/personal-records-page"
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
+import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { pluginAvailable } from "../../shared/plugin-access";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -21,7 +22,7 @@ import {
 } from "lucide-react";
 import { useApp } from "../context";
 import { Modal } from "../ui";
-import { json } from "../api";
+import { ApiError, json } from "../api";
 import { ChatMarkdown } from "../chat-markdown";
 import { DailyTasksReminder } from "./personal-daily-reminder";
 import { ReminderFailureNotice, reminderStatusesFor } from "./personal-reminder-status";
@@ -116,7 +117,15 @@ function ScopedPersonalRecords({
 }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : locale === "en" ? enCopy : sourceCopy;
 
   const labels = {
     note: pageCopy["普通笔记"],
@@ -150,6 +159,7 @@ function ScopedPersonalRecords({
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const [editing, setEditing] = useState<PersonalRecord | "new" | null>(null),
+    [saveNotice, setSaveNotice] = useState(""),
     [form, setForm] = useState(() => blank("note", plugin.currency)),
     [deleting, setDeleting] = useState<PersonalRecord | null>(null),
     [refresh, setRefresh] = useState(0);
@@ -189,12 +199,25 @@ function ScopedPersonalRecords({
   const update = <K extends keyof PersonalRecordInput>(key: K, value: PersonalRecordInput[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
   const open = (record: PersonalRecord | "new") => {
+    setSaveNotice("");
     setEditing(record);
     setForm(
       record === "new" ? blank(kind, plugin.currency) : personalRecordInputSchema.parse(record),
     );
     setDeleting(null);
     setError("");
+  };
+  const writeRecord = async (path: string, options: RequestInit, successMessage?: string) => {
+    setSaveNotice("");
+    try {
+      await request(path, options);
+    } catch (e) {
+      // This response confirms the write. Only the reminder schedule is still pending.
+      if (locale !== "ja" || !(e instanceof ApiError) || e.code !== "reminder_sync_pending") throw e;
+      setSaveNotice(workspaceError(e, locale));
+      return;
+    }
+    if (successMessage) notify(successMessage);
   };
   const save = async (event: FormEvent) => {
     event.preventDefault();
@@ -208,7 +231,7 @@ function ScopedPersonalRecords({
         return;
       }
       const record = parsed.data;
-      await request(
+      await writeRecord(
         `/plugins/${plugin.id}/records`,
         json({
           connectionId,
@@ -216,12 +239,12 @@ function ScopedPersonalRecords({
           recordId: editing !== "new" ? editing?.id : undefined,
           revision: editing !== "new" ? editing?.revision : undefined,
         }),
+        pageCopy["记录已保存"],
       );
       setEditing(null);
       setRefresh((n) => n + 1);
-      notify(pageCopy["记录已保存"]);
     } catch (e) {
-      setError(workspaceError(e as Error, locale));
+      setError(workspaceError(e, locale));
     } finally {
       setBusy(false);
     }
@@ -229,7 +252,7 @@ function ScopedPersonalRecords({
   const complete = async (record: PersonalRecord) => {
     setBusy(true);
     try {
-      await request(
+      await writeRecord(
         `/plugins/${plugin.id}/records`,
         json({
           connectionId,
@@ -249,14 +272,14 @@ function ScopedPersonalRecords({
     if (!deleting) return;
     setBusy(true);
     try {
-      await request(
+      await writeRecord(
         `/plugins/${plugin.id}/records/${deleting.id}`,
         json({ revision: deleting.revision, connectionId }, "DELETE"),
+        pageCopy["记录已删除"],
       );
       setDeleting(null);
       setOffset(0);
       setRefresh((n) => n + 1);
-      notify(pageCopy["记录已删除"]);
     } catch (e) {
       setError(workspaceError(e as Error, locale));
     } finally {
@@ -319,7 +342,7 @@ function ScopedPersonalRecords({
               ? pageCopy["已取消"]
               : (statuses[r.reminderState ?? ""] ?? pageCopy["等待设置"])
             : "",
-          r.remindAt ? beijingTime(Date.parse(r.remindAt), locale === "es" ? "es-ES" : locale === "en" ? "en-US" : "zh-CN") : "",
+          r.remindAt ? beijingTime(Date.parse(r.remindAt), locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : locale === "en" ? "en-US" : "zh-CN") : "",
           r.repeat,
         ]),
       ];
@@ -402,6 +425,7 @@ function ScopedPersonalRecords({
               className={(kind === "task" ? "note" : kind) === value ? "active" : ""}
               onClick={() => {
                 setKind(value === "note" ? noteKind : value);
+                setSaveNotice("");
                 setOffset(0);
                 setEditing(null);
                 setDeleting(null);
@@ -675,6 +699,7 @@ function ScopedPersonalRecords({
           </form>
         ) : (
           <>
+            {saveNotice && <p role="status" className="form-note">{saveNotice}</p>}
             <div className="personal-toolbar">
               <form
                 onSubmit={(e) => {
@@ -893,7 +918,7 @@ function ScopedPersonalRecords({
                       <div className="personal-reminder">
                         <Bell size={13} />
                         <span>
-                          {beijingTime(r.nextReminderAt ?? Date.parse(r.remindAt), locale === "es" ? "es-ES" : locale === "en" ? "en-US" : "zh-CN")}
+                          {beijingTime(r.nextReminderAt ?? Date.parse(r.remindAt), locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : locale === "en" ? "en-US" : "zh-CN")}
                           {r.repeat === "daily"
                             ? pageCopy[" · 每天"]
                             : r.repeat === "weekly"

@@ -22,7 +22,7 @@ import {
 } from "../llm-tools";
 import { invokePlugin, pluginOutputBudget, textPluginReply } from "./gateway";
 import { personalContext } from "./personal-context";
-import { personalReceipt } from "./personal-receipt";
+import { japanesePersonalPreview, personalReceipt } from "./personal-receipt";
 import {
   recordUpdateSchema,
   type PersonalDraft,
@@ -89,7 +89,7 @@ export async function invokePersonalAssistant(
   checkpoint: () => Promise<void>,
   journal?: PersonalAssistantJournal,
   toolReplyRetry: ToolReplyRetryState = { used: false },
-  previewLocale?: "en",
+  previewLocale?: "ja" | "en",
 ) {
   // The advertised default and the applied default must agree with this user's config.
   const createSchema = personalRecordFields.extend({
@@ -154,7 +154,8 @@ export async function invokePersonalAssistant(
       });
     const completed = (text: string) => {
       const errors = [...failures.values()];
-      if (previewLocale) preview = personalReceipt(draft, errors, previewLocale);
+      if (previewLocale === "ja") preview = japanesePersonalPreview(draft, failures.size);
+      else if (previewLocale === "en") preview = personalReceipt(draft, errors, previewLocale);
       return {
         protocolVersion: PLUGIN_PROTOCOL_VERSION,
         runId,
@@ -319,5 +320,7 @@ export async function invokePersonalAssistant(
     }
     throw new AppError("personal_tool_limit", "未能完成本轮操作，记录未保存", 502);
   });
-  return textPluginReply(request, outcome, preview);
+  const reply = textPluginReply(request, outcome, preview);
+  if (previewLocale === "ja" && outcome.truncated) reply.truncated = true;
+  return reply;
 }

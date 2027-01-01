@@ -48,8 +48,8 @@ describe("public content link language", () => {
     expect(localizedHref("en", "/wechat-ai")).toBe("/en/wechat-ai");
     // No current or English page exists: keep the source path, never invent a prefix.
     expect(localizedHref("ja", "/docs/not-registered")).toBe("/docs/not-registered");
-    // Workspace and registration routes keep their existing language rules.
-    expect(localizedHref("ja", "/app/tasks/task-1")).toBe("/app/tasks/task-1");
+    // Registered Japanese workspace routes keep their prefix; registration keeps the locale return.
+    expect(localizedHref("ja", "/app/tasks/task-1")).toBe("/ja/app/tasks/task-1");
     expect(localizedHref("ja", "/register")).toBe("/register?returnTo=%2Fja%2Fapp");
   });
 

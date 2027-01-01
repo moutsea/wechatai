@@ -5,6 +5,7 @@ import { copy as koCopy } from "../../shared/i18n/ko/copy/openclaw-upgrade-page"
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
+import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import type { OpenClawStatus } from "../../shared/openclaw";
@@ -19,7 +20,15 @@ export function OpenClawUpgrade({
 }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : locale === "en" ? enCopy : sourceCopy;
 
   const [copiedAt, setCopiedAt] = useState(0);
   const [error, setError] = useState("");

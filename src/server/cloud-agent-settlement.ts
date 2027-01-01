@@ -81,30 +81,35 @@ export async function settleCloudAgentTask(
         meter.inputTokens + meter.outputTokens,
         units,
       );
-      sql.exec(
-        "INSERT INTO runs (id,sessionId,status,response,createdAt) VALUES (?,?,'complete',?,?)",
-        task.id,
-        stale ? null : task.sessionId,
-        JSON.stringify({ text: prepared.result, cost: units / 1000 }),
-        now,
-      );
+      let history: { historyMessageId: number; pluginReply: false } | undefined;
       if (!stale && session) {
-        sql.exec(
-          "INSERT INTO messages (sessionId,role,content,createdAt,inputTokens,outputTokens,cost,model) VALUES (?,'assistant',?,?,?,?,?,?)",
-          task.sessionId,
-          prepared.result,
-          now,
-          meter.inputTokens,
-          meter.outputTokens,
-          units / 1000,
-          task.pluginName,
-        );
+        const { id: messageId } = sql
+          .exec<{ id: number }>(
+            "INSERT INTO messages (sessionId,role,content,createdAt,inputTokens,outputTokens,cost,model) VALUES (?,'assistant',?,?,?,?,?,?) RETURNING id",
+            task.sessionId,
+            prepared.result,
+            now,
+            meter.inputTokens,
+            meter.outputTokens,
+            units / 1000,
+            task.pluginName,
+          )
+          .one();
+        if (session.pluginInstanceId && invocation.instanceId !== session.pluginInstanceId)
+          history = { historyMessageId: messageId, pluginReply: false };
         sql.exec(
           "UPDATE sessions SET data=? WHERE id=?",
           JSON.stringify({ ...session, messageCount: session.messageCount + 1, updatedAt: now }),
           task.sessionId,
         );
       }
+      sql.exec(
+        "INSERT INTO runs (id,sessionId,status,response,createdAt) VALUES (?,?,'complete',?,?)",
+        task.id,
+        stale ? null : task.sessionId,
+        JSON.stringify({ text: prepared.result, cost: units / 1000, ...history }),
+        now,
+      );
       settled = 1;
     }
     return store.patch(task, {

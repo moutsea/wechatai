@@ -1,3 +1,4 @@
+import { CLOUD_FILE_FAILURE_NOTE } from "../shared/cloud-agent";
 import { CloudAgentClient, hasCompleteCloudAnswer } from "./cloud-agent-client";
 import { cloudAgentScope } from "./cloud-agent-provision";
 import { CLOUD_FILE_RETRY_MS, cloudTaskTerminal, type CloudAgentStore } from "./cloud-agent-store";
@@ -33,7 +34,7 @@ export async function prepareCloudAgentFiles(
     store.patch(current, {
       outputFiles: [],
       error: "",
-      fileError: `${message.replace(/[，。\s]+$/, "")}。本次未扣 credits。请重新提交文件处理任务；已发生的模型 API 费用以服务商账单为准。`,
+      fileError: `${message.replace(/[，。\s]+$/, "")}。${CLOUD_FILE_FAILURE_NOTE}`,
     });
   };
   const attachments = task.outcome.attachments;

@@ -7,8 +7,9 @@ import { copy as sourceCopy } from "../../shared/i18n/zh-CN/copy/wechat-page";
 import { copy as koCopy } from "../../shared/i18n/ko/copy/wechat-page";
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
+import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
-import { dashboardCopy, formatCopy, localizedSessionTitle } from "../../shared/i18n/dashboard";
+import { sessionAssistantName, sessionChannelName, formatCopy, localizedSessionTitle } from "../../shared/i18n/dashboard";
 import { ConnectionPrivacy } from "../connection-privacy";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -53,7 +54,15 @@ function VerifyCodeForm({
 }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : locale === "en" ? enCopy : sourceCopy;
 
   const [code, setCode] = useState("");
   const [sending, setSending] = useState(false);
@@ -103,7 +112,15 @@ function VerifyCodeForm({
 function PushWindowNote({ push }: { push: NonNullable<Connection["pushWindow"]> }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : locale === "en" ? enCopy : sourceCopy;
 
   const closed = push.until <= Date.now();
   if (push.blockedAt || closed)
@@ -122,7 +139,7 @@ function PushWindowNote({ push }: { push: NonNullable<Connection["pushWindow"]> 
         {pageCopy[" 即可恢复，不消耗 credits；24 小时内未送达的提醒和通知会继续补发。"]}
       </div>
     );
-  const until = new Date(push.until).toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "en" ? "en-US" : "zh-CN", {
+  const until = new Date(push.until).toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : locale === "en" ? "en-US" : "zh-CN", {
     month: "numeric",
     day: "numeric",
     hour: "2-digit",
@@ -144,7 +161,15 @@ function PushWindowNote({ push }: { push: NonNullable<Connection["pushWindow"]> 
 export function Wechat() {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : locale === "en" ? enCopy : sourceCopy;
 
   const { data, base, request, refresh, notify } = useApp();
   const [busy, setBusy] = useState(false);
@@ -197,18 +222,9 @@ export function Wechat() {
     (!data.assistants.some(isChatModel) || data.currentSession?.pluginInstanceId === cloud.id);
   const pluginMode = cloudMode || remoteMode || notificationMode;
   const managePlugins = pluginMode || (!!setupIssue && !expiredSession);
-  const session = data.currentSession;
   const builtInChat = usesBuiltInChat(data);
-  let entryName = session?.channelName;
-  let serviceName = session?.assistantName;
-  if (session?.pluginInstanceId && !session.channelId) {
-    const source = dashboardCopy["zh-CN"].dashboard;
-    const copy = dashboardCopy[locale].dashboard;
-    if (serviceName === source.deletedPlugin && !data.plugins?.some((p) => p.id === session.pluginInstanceId))
-      serviceName = copy.deletedPlugin;
-    if (entryName === source.remoteAgent) entryName = copy.remoteAgent;
-    else if (entryName === source.executionModelUnavailable) entryName = copy.executionModelUnavailable;
-  }
+  const channelName = sessionChannelName(locale, data.currentSession);
+  const assistantName = sessionAssistantName(locale, data);
   const cloudSetupIssue =
     setupIssue &&
     ["cloud_plus_required", "cloud_agent_unavailable", "plugin_disabled"].includes(setupIssue.code);
@@ -224,7 +240,7 @@ export function Wechat() {
       else
         await request(
           selected || type === "rebind" ? `/wechat/links/${id}/${type}` : `/wechat/${type}`,
-          !selected && type === "bind" && locale === "en" ? json({ locale }) : { method: "POST" },
+          !selected && type === "bind" && (locale === "en" || locale === "ja") ? json({ locale }) : { method: "POST" },
         );
       await refresh();
       setLimitCode(undefined);
@@ -475,7 +491,7 @@ export function Wechat() {
           )}
           {connection.error && (
             <div className="form-error">
-              {(locale === "pt" || locale === "es" || locale === "en") ? workspaceError(connection.error, locale) : connection.error}
+              {(locale === "pt" || locale === "es" || (locale === "ja" || locale === "en")) ? workspaceError(connection.error, locale) : connection.error}
             </div>
           )}
           {connected && connection.pushWindow && <PushWindowNote push={connection.pushWindow} />}
@@ -502,7 +518,7 @@ export function Wechat() {
                   : pageCopy["当前渠道"]}
               </span>
               <strong>
-                {entryName ||
+                {channelName ||
                   (cloudMode
                     ? pageCopy["微伴托管"]
                     : remoteMode
@@ -521,7 +537,7 @@ export function Wechat() {
                   : pageCopy["当前模型"]}
               </span>
               <strong>
-                {serviceName ||
+                {assistantName ||
                   (cloudMode
                     ? cloud?.name
                     : remoteMode
@@ -591,7 +607,7 @@ export function Wechat() {
         <aside>
           <div className="panel connection-guide">
             <span className="eyebrow">
-              {locale === "es" ? esCopy["READY IN A MOMENT"] : locale === "pt" ? ptCopy["READY IN A MOMENT"] : "READY IN A MOMENT"}
+              {locale === "ja" ? jaCopy["READY IN A MOMENT"] : locale === "es" ? esCopy["READY IN A MOMENT"] : locale === "pt" ? ptCopy["READY IN A MOMENT"] : "READY IN A MOMENT"}
             </span>
             <h2>{pageCopy["接下来，很简单。"]}</h2>
             {[

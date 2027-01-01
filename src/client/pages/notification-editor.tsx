@@ -5,6 +5,7 @@ import { copy as koCopy } from "../../shared/i18n/ko/copy/notification-editor-pa
 import { workspaceCopy as ptCopy } from "../../shared/i18n/pt/copy/workspace";
 import { workspaceCopy as esCopy } from "../../shared/i18n/es/copy/workspace";
 import { workspaceCopy as enCopy } from "../../shared/i18n/en/copy/workspace";
+import { workspaceCopy as jaCopy } from "../../shared/i18n/ja/copy/workspace";
 import { formatCopy } from "../../shared/i18n/dashboard";
 import { pluginAvailable } from "../../shared/plugin-access";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -31,7 +32,15 @@ export function NotificationEditor({
 }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : locale === "en" ? enCopy : sourceCopy;
 
   const { data, request, refresh, notify, base } = useApp();
   const [form, setForm] = useState<NotificationInput>(
@@ -163,7 +172,15 @@ export function NotificationEditor({
 export function NotificationAccess({ plugin }: { plugin: NotificationPlugin }) {
   const { locale } = useLocale();
   const pageCopy =
-    locale === "ko" ? koCopy : locale === "pt" ? ptCopy : locale === "es" ? esCopy : locale === "en" ? enCopy : sourceCopy;
+    locale === "ko"
+      ? koCopy
+      : locale === "pt"
+        ? ptCopy
+        : locale === "es"
+          ? esCopy
+          : locale === "ja"
+            ? jaCopy
+            : locale === "en" ? enCopy : sourceCopy;
 
   const stateLabels = {
     pending: pageCopy["等待发送"],
@@ -397,7 +414,7 @@ export function NotificationAccess({ plugin }: { plugin: NotificationPlugin }) {
               <span>{stateLabels[d.state]}</span>
             </div>
             <small>
-              {new Date(d.createdAt).toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "en" ? "en-US" : "zh-CN")}
+              {new Date(d.createdAt).toLocaleString(locale === "ko" ? "ko-KR" : locale === "pt" ? "pt-BR" : locale === "es" ? "es-ES" : locale === "ja" ? "ja-JP" : locale === "en" ? "en-US" : "zh-CN")}
               {pageCopy[" · 尝试 "]}
               {d.attempts}
               {pageCopy[" 次"]}
