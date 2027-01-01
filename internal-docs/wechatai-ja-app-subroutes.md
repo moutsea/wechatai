@@ -1004,3 +1004,15 @@ Plus 账户在微信用 `/use tabi` 进入角色「旅人」，发送普通提�
 - `pnpm check` 通过 lint、类型检查、2,758 项 Worker 测试、658 项客户端测试、构建及 SEO。OpenClaw 27 项通过。Chromium 757 项通过，含日语工作台 158 项，上一轮 753 项全部保留。
 - 本地 Worker 核验 148 个页面和接口响应、11 个资产哈希及 383 个构建文件。私有页面保留 `ja-JP` 与 `noindex`，内部文档和截图的直连均返回 404。
 - 证据在 `/tmp/ja-rework43-9268595d/`。独立复审从 `6e4903e16f193668bc9b99437b50ba03f1b1c047` 覆盖至最终 HEAD，包含完整差异和原九项验收。
+
+## 第四十四轮返工
+
+微信通过 @ 快捷名发起单次调用时，Worker 在保存回复的事务中比较实际调用与会话插件的实例 ID。实例不同或实际调用为普通模型时，把回复的消息 ID 和 `pluginReply: false` 写入现有运行回执。日语会话继续用该标记显示实际模型 ID 和默认头像。角色本人回合仍记录角色归属，同一非角色插件的回合和无关联旧回执继续沿用原有显示。
+
+[个人助理 390px](ja-workspace-evidence/one-off-personal-assistant-390.png) · [个人助理 1280px](ja-workspace-evidence/one-off-personal-assistant-1280.png) · [DS Chat 390px](ja-workspace-evidence/one-off-web-research-390.png) · [DS Chat 1280px](ja-workspace-evidence/one-off-web-research-1280.png)
+
+- 本地 Worker 测试修前 2 项均缺少归属标记，修后通过。个人助理会话以无工具的普通模型调用回复，费用为 0.016 credits。DS Chat 会话的 A、B 共用同一个模型，单次调用按实例 B 计量，费用为 0.051 credits。原会话、消息、费用和链接保持不变。上游模型和搜索使用测试替身。
+- 用两次 Worker 运行的接口回执回放 Chromium。四项用例修前均失败，修后均通过。两种视口各核对直达和刷新，合计八次，覆盖实际模型 ID、默认头像、原文、来源链接和费用。
+- `pnpm check` 通过 lint、类型检查、2,760 项 Worker 测试、658 项客户端测试、构建和 SEO。OpenClaw 27 项通过。Chromium 761 项通过，含日语工作台 162 项，上一轮 757 项全部保留。
+- 本地 Worker 核验 152 个 HTTP 响应、11 个资产的哈希和 383 个构建文件。日语私有壳仍为 `ja-JP` 和 `noindex`，内部说明和截图直接访问均返回 404。
+- 独立复审从 `6e4903e16f193668bc9b99437b50ba03f1b1c047` 覆盖至最终 HEAD，包含完整差异和原九项验收。证据目录为 `/tmp/ja-rework44-9268595d/`。

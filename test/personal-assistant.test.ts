@@ -38,6 +38,37 @@ import {
   reminders,
 } from "./personal-assistant-helpers";
 
+it("records a one-off model reply in a personal assistant conversation", async () => {
+  const { stub, model } = await setup();
+  const helper = await savePlugin(stub, model.id, { name: "個人アシスタント", shortcut: "helper" });
+  expect((await api(stub, "model.save", {
+    channelId: model.channelId, name: "別のモデル", model: "alternate-model", shortcut: "alt",
+  })).ok).toBe(true);
+  await send(stub, "/use helper");
+  const { id } = (await stub.snapshot()).currentSession!;
+  const bodies = modelNetwork("chat-completions", [response("chat-completions", "普通回答")]);
+  expect(await send(stub, "@alt こんにちは", "model-turn")).toBe("普通回答");
+  expect(bodies).toHaveLength(1);
+  expect(bodies[0].model).toBe("alternate-model");
+  expect(bodies[0].tools).toBeUndefined();
+  const { data: sessions } = await api(stub, "session.list");
+  const session = sessions.find((item: { id: string }) => item.id === id);
+  expect(session).toMatchObject({ pluginInstanceId: helper.id, messageCount: 2 });
+  const { data: messages } = await api(stub, "session.messages", { id });
+  const meter = await runInDurableObject(stub, (_, state) =>
+    state.storage.sql.exec<{ pluginId: string; units: number }>(
+      "SELECT pluginId, json_extract(data, '$.units') AS units FROM platform_metering WHERE id = ?",
+      "model-turn",
+    ).one(),
+  );
+  expect(meter).toEqual({ pluginId: "wechatai/llm-chat", units: 16 });
+  expect(messages).toHaveLength(2);
+  expect(messages[0]).toMatchObject({ role: "user", content: "こんにちは" });
+  expect(messages[1]).toMatchObject({
+    role: "assistant", model: "alternate-model", content: "普通回答", cost: 0.016, pluginReply: false,
+  });
+});
+
 describe("personal assistant tool format recovery", () => {
   it.each([
     ["chat-completions", "checkpoint"],

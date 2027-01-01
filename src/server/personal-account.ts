@@ -5419,13 +5419,10 @@ export class PersonalAccount extends DurableObject<Env> {
             Number(result.estimated),
             a.model,
           ).one();
-          const sessionPluginId = s.pluginInstanceId
-            ? this.plugins().find((p) => p.id === s.pluginInstanceId)?.pluginId
-            : undefined;
-          if (sessionPluginId === "wechatai/roleplay" ||
-              (sessionPluginId === "wechatai/web-research" && !plugin)) {
-            // Associate the invocation with its reply while both are being saved.
-            history = { historyMessageId: messageId, pluginReply: plugin?.id === s.pluginInstanceId };
+          const pluginReply = plugin?.id === s.pluginInstanceId;
+          if (s.pluginInstanceId && (!pluginReply || plugin?.pluginId === "wechatai/roleplay")) {
+            // Associate one-off calls and role replies with the invocation that produced them.
+            history = { historyMessageId: messageId, pluginReply };
           }
           s.messageCount += 2;
           s.updatedAt = Date.now();

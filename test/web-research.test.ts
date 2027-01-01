@@ -826,6 +826,33 @@ describe("Plugin configuration, routing and settlement", () => {
     await api(stub, "plugin.delete", { id: a.data.id });
     expect(await api(stub, "plugin.exit")).toMatchObject({ ok: true, data: { id: original } });
   });
+  it("records a one-off DS Chat reply from another instance using the same model", async () => {
+    const { stub, input } = await setup();
+    const a = await api(stub, "plugin.save", { ...input, name: "調査A", shortcut: "A" });
+    const b = await api(stub, "plugin.save", { ...input, name: "調査B", shortcut: "B" });
+    expect(a.ok && b.ok).toBe(true);
+    await send(stub, "/use A");
+    const { id } = (await stub.snapshot()).currentSession!;
+    mockLoop("chat-completions", false, { answer: "検索結果です。 [1]" });
+    expect(await send(stub, "@B 今日の天気", "call-b")).toContain("検索結果です。");
+    const { data: sessions } = await api(stub, "session.list");
+    const session = sessions.find((item: { id: string }) => item.id === id);
+    expect(session).toMatchObject({ pluginInstanceId: a.data.id, messageCount: 2 });
+    const { data: messages } = await api(stub, "session.messages", { id });
+    const meter = await runInDurableObject(stub, (_, state) =>
+      state.storage.sql.exec<{ pluginId: string; instanceId: string; units: number }>(
+        "SELECT pluginId, instanceId, json_extract(data, '$.units') AS units FROM platform_metering WHERE id = ?",
+        "call-b",
+      ).one(),
+    );
+    expect(meter).toEqual({ pluginId: "wechatai/web-research", instanceId: b.data.id, units: 51 });
+    expect(messages).toHaveLength(2);
+    expect(messages[0]).toMatchObject({ role: "user", content: "今日の天気" });
+    expect(messages[1]).toMatchObject({
+      role: "assistant", model: model.model, content: expect.stringContaining("検索結果です。"),
+      cost: 0.051, pluginReply: false,
+    });
+  });
   it("records a one-off ordinary reply in a DS Chat conversation", async () => {
     const { stub, input, modelId } = await setup();
     const saved = await api(stub, "plugin.save", { ...input, name: "DS Chat", shortcut: "search" });

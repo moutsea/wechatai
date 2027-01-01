@@ -15,6 +15,7 @@ import { createFakeApi } from "../support/fake-api";
 import { imageLimitDetails } from "../helpers/cloud-image-limit-details";
 import { pixelPng } from "../helpers/generated-png";
 import dsChatPreviews from "../helpers/ds-chat-previews.json" with { type: "json" };
+import oneOffPluginHistory from "../helpers/one-off-plugin-history.json" with { type: "json" };
 import japaneseImageModel from "../helpers/kimiseek-ja-image-model.json" with { type: "json" };
 import { fileTransferDetails } from "../helpers/cloud-file-transfer-details";
 import { emptyFunnelSummary } from "../../src/shared/funnel-report";
@@ -2425,6 +2426,46 @@ for (const width of [390, 1280]) {
       if (reload) await page.locator(".session-messages").screenshot({ path: testInfo.outputPath(`ds-chat-one-off-${width}.png`) });
     }
   });
+}
+
+for (const replay of oneOffPluginHistory) {
+  for (const width of [390, 1280]) {
+    test(`Japanese history attributes a one-off invocation in ${replay.session.id} at ${width}px`, async ({ page }, testInfo) => {
+      await page.setViewportSize({ width, height: 844 });
+      const snapshot = await fixture(page, { models: true, sessionHistory: true });
+      snapshot.plan = "plus";
+      snapshot.assistants = [{ ...snapshot.assistants[0], ...replay.model }];
+      const now = Date.UTC(2027, 0, 1);
+      const session = { ...replay.session, createdAt: now, updatedAt: now };
+      for (const plugin of replay.plugins) {
+        const saved = await createFakeApi()<NonNullable<Snapshot["plugins"]>[number]>("/plugins", {
+          method: "POST",
+          body: JSON.stringify(plugin),
+        });
+        (snapshot.plugins ??= []).push({ ...saved, id: plugin.id });
+      }
+      const messages = replay.messages.map((message) => ({ ...message, createdAt: now }));
+      const [prompt, reply] = messages;
+      await page.route("**/api/sessions", (route) => route.fulfill({ json: [session] }));
+      await page.route(`**/api/sessions/${session.id}/messages`, (route) => route.fulfill({ json: messages }));
+      await page.goto(`${origin}/ja/app/sessions?id=${session.id}`);
+      for (const reload of [false, true]) {
+        if (reload) await page.reload();
+        await expect(page.locator(".session-heading h2")).toHaveText(session.title);
+        const bubble = page.locator("article.chat-message.assistant");
+        const label = bubble.locator(".message-label span");
+        await expect(page.locator("article.chat-message.user .message-content")).toHaveText(prompt.content);
+        await expect(bubble.locator(".message-content")).toContainText(reply.content.split(" [1]")[0]);
+        await expect(bubble.locator(".message-usage summary")).toHaveText(`${reply.cost} credits`);
+        await expect(label).toHaveAttribute("title", reply.model);
+        if (session.id === "web-research")
+          await expect(bubble.locator(".message-content a").last()).toHaveAttribute("href", "https://docs.example.com/article");
+        await expect.soft(label).toHaveText(reply.model, { timeout: 1500 });
+        await expect.soft(bubble.locator(".message-avatar img")).toHaveCount(0, { timeout: 1500 });
+        if (reload) await page.locator(".session-messages").screenshot({ path: testInfo.outputPath(`one-off-${session.id}-${width}.png`) });
+      }
+    });
+  }
 }
 
 for (const width of [390, 1280]) {
