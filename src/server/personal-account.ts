@@ -535,6 +535,51 @@ export class PersonalAccount extends DurableObject<Env> {
         for (const image of images) this.media.commit(image, Date.now() + MEDIA_TTL_MS);
         // Uploads the reply did not list are never sent.
         if (event.uploadRun) this.media.discardRun(event.uploadRun);
+        let history: { historyMessageId: number; pluginReply: false } | undefined;
+        if (!failed) {
+          this.sql.exec(
+            "INSERT INTO usage VALUES (?,?,?,?)",
+            id,
+            Date.now(),
+            inputTokens + outputTokens,
+            units,
+          );
+          const session = this.session(route.sessionId);
+          if (text) {
+            const { id: messageId } = this.sql
+              .exec<{ id: number }>(
+                "INSERT INTO messages (sessionId,role,content,createdAt,inputTokens,outputTokens,cost,model) VALUES (?, 'assistant', ?,?,?,?,?,?) RETURNING id",
+                route.sessionId,
+                [
+                  text,
+                  ...images.map(
+                    (image) => `![${remoteAgentName(plugin.pluginId)} 图片](/api/assets/${image})`,
+                  ),
+                ].join("\n\n"),
+                Date.now(),
+                inputTokens,
+                outputTokens,
+                units / 1000,
+                remoteAgentName(plugin.pluginId),
+              )
+              .one();
+            if (!proactive && session.pluginInstanceId && route.pluginId !== session.pluginInstanceId)
+              history = { historyMessageId: messageId, pluginReply: false };
+          }
+          const boundary = ["new", "reset"].includes(event.command);
+          if (boundary)
+            this.sql.exec(
+              "INSERT INTO messages (sessionId,role,content,createdAt) VALUES (?, 'system', ?,?)",
+              route.sessionId,
+              `${remoteAgentName(plugin.pluginId)} 原生命令 /${event.command} 已返回；微伴历史记录保留。`,
+              Date.now(),
+            );
+          this.saveSession({
+            ...session,
+            messageCount: session.messageCount + (text ? 1 : 0) + (boundary ? 1 : 0),
+            updatedAt: Date.now(),
+          });
+        }
         this.sql.exec(
           "INSERT INTO runs VALUES (?,?, 'complete',?,?)",
           id,
@@ -545,48 +590,10 @@ export class PersonalAccount extends DurableObject<Env> {
             text,
             cost: units / 1000,
             ...(images.length ? { attachments: images } : {}),
+            ...history,
           }),
           Date.now(),
         );
-        if (!failed) {
-          this.sql.exec(
-            "INSERT INTO usage VALUES (?,?,?,?)",
-            id,
-            Date.now(),
-            inputTokens + outputTokens,
-            units,
-          );
-          if (text)
-            this.sql.exec(
-              "INSERT INTO messages (sessionId,role,content,createdAt,inputTokens,outputTokens,cost,model) VALUES (?, 'assistant', ?,?,?,?,?,?)",
-              route.sessionId,
-              [
-                text,
-                ...images.map(
-                  (image) => `![${remoteAgentName(plugin.pluginId)} 图片](/api/assets/${image})`,
-                ),
-              ].join("\n\n"),
-              Date.now(),
-              inputTokens,
-              outputTokens,
-              units / 1000,
-              remoteAgentName(plugin.pluginId),
-            );
-          const boundary = ["new", "reset"].includes(event.command);
-          if (boundary)
-            this.sql.exec(
-              "INSERT INTO messages (sessionId,role,content,createdAt) VALUES (?, 'system', ?,?)",
-              route.sessionId,
-              `${remoteAgentName(plugin.pluginId)} 原生命令 /${event.command} 已返回；微伴历史记录保留。`,
-              Date.now(),
-            );
-          const session = this.session(route.sessionId);
-          this.saveSession({
-            ...session,
-            messageCount: session.messageCount + (text ? 1 : 0) + (boundary ? 1 : 0),
-            updatedAt: Date.now(),
-          });
-        }
         if (text) {
           this.sql.exec(
             "INSERT INTO inbox (id,payload,state,reply,createdAt,sessionId,connectionId) VALUES (?, ?, 'reply', ?,?,?,?)",

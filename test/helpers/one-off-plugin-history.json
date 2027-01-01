@@ -32,5 +32,16 @@
     "plugins": [
       {"name": "個人アシスタント", "shortcut": "helper", "id": "cloud-helper-0", "pluginId": "wechatai/personal-assistant", "modelId": "cloud-agent-model", "version": "1.0.0", "enabled": true, "hasKey": true}
     ]
+  },
+  {
+    "session": {"connectionId": "default", "id": "openclaw", "assistantId": "openclaw-model", "pluginInstanceId": "openclaw-helper-0", "pluginName": "個人アシスタント", "title": "予定をまとめて", "autoTitle": false, "archived": false, "resetAt": 0, "messageCount": 2},
+    "model": {"id": "openclaw-model", "name": "会話用", "model": "user-model"},
+    "plugins": [
+      {"id": "openclaw-helper-0", "name": "個人アシスタント", "shortcut": "helper", "modelId": "openclaw-model", "pluginId": "wechatai/personal-assistant", "version": "1.0.0", "enabled": true, "hasKey": true}
+    ],
+    "messages": [
+      {"id": 1, "sessionId": "openclaw", "role": "user", "content": "予定をまとめて", "inputTokens": 0, "outputTokens": 0, "cost": 0, "estimated": false, "model": "OpenClaw"},
+      {"id": 2, "sessionId": "openclaw", "role": "assistant", "content": "予定をまとめました。", "inputTokens": 8, "outputTokens": 9, "cost": 0.016, "estimated": false, "model": "OpenClaw", "pluginReply": false}
+    ]
   }
 ]

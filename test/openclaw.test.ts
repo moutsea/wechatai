@@ -1140,6 +1140,76 @@ describe("OpenClaw native relay", () => {
     await other.call("event", { ...other.event, status: "failed", text: "duplicate" });
     expect((await other.stub.adminStats()).failedRequests).toBe(1);
   });
+  it("attributes a one-off OpenClaw reply in personal assistant history", async () => {
+    const { stub, call } = await setup();
+    await runInDurableObject(stub, (_, state) => useManualAlarms(state));
+    const model = await api(stub, "assistant.save", {
+      name: "会話用",
+      model: "user-model",
+      protocol: "responses",
+      baseUrl: "https://llm.example.com/v1",
+      apiKey: "test-user-api-key",
+    });
+    expect(model.ok).toBe(true);
+    const helper = await api(stub, "plugin.save", {
+      pluginId: "wechatai/personal-assistant",
+      name: "個人アシスタント",
+      shortcut: "helper",
+      modelId: (await stub.snapshot()).assistants[0].id,
+    });
+    expect(helper.ok).toBe(true);
+    await send(stub, "/use helper");
+    const session = (await stub.snapshot()).currentSession!;
+    expect(session.pluginInstanceId).toBe(helper.data.id);
+    const balance = (await stub.snapshot()).wallet.balance;
+    const jobId = crypto.randomUUID();
+    const prompt = "予定をまとめて";
+    const text = "予定をまとめました。";
+    const cost = 0.016;
+    expect(await send(stub, "@claw " + prompt, jobId)).toBe("已成功转发，等待回复...");
+    const poll = await call("poll");
+    expect(poll.ok).toBe(true);
+    expect(poll.data.jobs).toHaveLength(1);
+    const [job] = poll.data.jobs;
+    expect(job).toMatchObject({ id: jobId, text: prompt });
+    expect((await call("claim", { id: jobId })).data.claimed).toBe(true);
+    const event = {
+      eventId: crypto.randomUUID(),
+      routeId: job.routeId,
+      jobId,
+      status: "completed",
+      text,
+    };
+    const receipt = await call("event", event);
+    expect(receipt).toMatchObject({ ok: true, data: { status: "queued", cost } });
+    expect(await call("event", event)).toEqual(receipt);
+    const snapshot = await stub.snapshot();
+    expect(snapshot.wallet.balance).toBeCloseTo(balance - cost, 3);
+    expect(snapshot.currentSession).toMatchObject({
+      id: session.id,
+      pluginInstanceId: helper.data.id,
+    });
+    const history = await api(stub, "session.messages", { id: session.id });
+    expect(history.data).toMatchObject([
+      { role: "user", content: prompt, model: "OpenClaw", cost: 0 },
+      { role: "assistant", content: text, model: "OpenClaw", inputTokens: 8, outputTokens: 9, cost, pluginReply: false },
+    ]);
+    await runInDurableObject(stub, (_, state) => {
+      const run = state.storage.sql
+        .exec<{ sessionId: string; response: string }>(
+          "SELECT sessionId, response FROM runs WHERE id=?",
+          receipt.data.id,
+        )
+        .one();
+      expect(run.sessionId).toBe(session.id);
+      expect(JSON.parse(run.response)).toEqual({
+        text,
+        cost,
+        historyMessageId: history.data[1].id,
+        pluginReply: false,
+      });
+    });
+  });
   it("keeps @ calls temporary and lets /use switch directly", async () => {
     const ctx = await ready();
     const other = (

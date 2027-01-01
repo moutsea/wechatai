@@ -1030,3 +1030,15 @@ Plus 账户在微信用 `/use tabi` 进入角色「旅人」，发送普通提�
 - 全量检查通过 lint、类型检查、2,761 项 Worker 测试、658 项客户端测试、构建及 SEO。OpenClaw 27 项、Chromium 763 项通过，包含日语 164 项，原有 761 项全部保留。
 - 本地 Worker 核验 154 个页面和接口响应、11 个资产哈希及 383 个构建文件。日语私有壳仍为 ja-JP 和 noindex，内部文档与截图直连均返回 404。
 - 完整复审从基线 6e4903e16f193668bc9b99437b50ba03f1b1c047 到最终 HEAD，覆盖全部差异及原九项验收。证据位于 /tmp/ja-rework45-9268595d/。
+
+## 第四十六轮返工
+
+在个人助理会话通过「@claw」发起单次 OpenClaw 调用，回复仍保存在原会话。远程回复现在在原事务内比较实际调用实例和会话插件实例。不同实例的可见任务回复会在现有运行回执保存消息 ID 和 `pluginReply: false`。日语会话沿用此标记显示 OpenClaw 署名和默认头像。消息原文、同实例回复、主动推送、旧回执、费用及权限保持原有行为。
+
+[390px OpenClaw 回复](ja-workspace-evidence/one-off-openclaw-390.png) · [1280px OpenClaw 回复](ja-workspace-evidence/one-off-openclaw-1280.png)
+
+- 本地 Worker 从「/use helper」和「@claw」走到领取任务、收取结果和重复上报。修前仅缺少归属，修后会话 API 可按消息 ID 关联。原会话与内容保留，仍为 0.016 credits，重复事件返回原回执且余额只扣一次。远程结果使用测试替身。
+- 两条 Chromium 回放在修前均复现了个人助理的署名和头像。修后同样的断言核对两种视口的直达与刷新，四次均显示 OpenClaw、默认头像及原文和费用。
+- `pnpm check` 通过 lint、类型检查、2,762 项 Worker 测试、658 项客户端测试、构建与 SEO。OpenClaw 连接器 27 项、Chromium 765 项通过，含 166 项日语工作台测试，已有 763 项全部保留。
+- 本地 Worker 核验 158 个 HTTP 响应、11 个资产哈希和 383 个构建文件。日语私有壳保留 ja-JP 和 noindex，内部文档与截图直连均为 404。
+- 完整复审从基线 `6e4903e16f193668bc9b99437b50ba03f1b1c047` 覆盖至本轮最终 HEAD，包含原九项验收。证据位于 `/tmp/ja-rework46-9268595d/`。
