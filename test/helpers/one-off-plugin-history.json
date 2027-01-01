@@ -21,5 +21,16 @@
       {"id": 1, "sessionId": "web-research", "role": "user", "content": "今日の天気", "inputTokens": 0, "outputTokens": 0, "cost": 0, "estimated": false, "model": "test"},
       {"id": 2, "sessionId": "web-research", "role": "assistant", "content": "検索結果です。 [1]\n\n来源：\n[1. 官方资料](https://docs.example.com/article)", "inputTokens": 11, "outputTokens": 30, "cost": 0.051, "estimated": false, "model": "test", "pluginReply": false}
     ]
+  },
+  {
+    "session": {"connectionId": "default", "id": "cloud-agent", "assistantId": "cloud-agent-model", "pluginInstanceId": "cloud-helper-0", "pluginName": "個人アシスタント", "title": "予定をまとめて", "autoTitle": false, "archived": false, "resetAt": 0, "messageCount": 2},
+    "messages": [
+      {"id": 1, "sessionId": "cloud-agent", "role": "user", "content": "予定をまとめて", "inputTokens": 0, "outputTokens": 0, "cost": 0, "estimated": false, "model": "云端 Agent"},
+      {"id": 2, "sessionId": "cloud-agent", "role": "assistant", "content": "予定をまとめました。", "inputTokens": 8, "outputTokens": 9, "cost": 0.016, "estimated": false, "model": "云端 Agent", "pluginReply": false}
+    ],
+    "model": {"name": "用户文本模型", "model": "user-model", "id": "cloud-agent-model"},
+    "plugins": [
+      {"name": "個人アシスタント", "shortcut": "helper", "id": "cloud-helper-0", "pluginId": "wechatai/personal-assistant", "modelId": "cloud-agent-model", "version": "1.0.0", "enabled": true, "hasKey": true}
+    ]
   }
 ]

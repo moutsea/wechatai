@@ -1950,6 +1950,93 @@ describe("cloud Agent user entry", () => {
     });
   });
 
+  it("attributes a one-off cloud reply to its invoking plugin in personal assistant history", async () => {
+    const stub = await setup();
+    const cloud = await plugin(stub);
+    const helper = await api(stub, "plugin.save", {
+      pluginId: "wechatai/personal-assistant",
+      name: "個人アシスタント",
+      shortcut: "helper",
+      modelId: (await stub.snapshot()).assistants[0].id,
+    });
+    expect(helper.ok, JSON.stringify(helper)).toBe(true);
+    await send(stub, "/use helper");
+    const session = (await stub.snapshot()).currentSession!;
+    expect(session.pluginInstanceId).toBe(helper.data.id);
+    expect(await send(stub, "@云 予定をまとめて")).toContain("任务已接收");
+    const task = await fullTask(stub);
+    expect(task).toMatchObject({
+      sessionId: session.id,
+      pluginContext: helper.data.id,
+      pluginId: cloud.id,
+    });
+    const result = "予定をまとめました。";
+    const cost = 0.016;
+    await runInDurableObject(stub, async (_, state) => {
+      new CloudAgentStore(state.storage).patch(task, {
+        state: "accepted",
+        jobId: "one-off-cloud-job",
+        submittedAt: Date.now(),
+        outcome: parseJob({
+          id: "one-off-cloud-job",
+          workspaceId: "workspace-one",
+          status: "completed",
+          result: { text: result },
+        }),
+      });
+      expect(await settleCloudAgentTask(state.storage, task.id, () => false)).toMatchObject({
+        state: "completed",
+        stale: 0,
+        settled: 1,
+        units: 16,
+      });
+      expect(
+        state.storage.sql
+          .exec(
+            "SELECT pluginId, instanceId, json_extract(data, '$.units') AS units FROM platform_metering WHERE id=?",
+            task.id,
+          )
+          .one(),
+      ).toEqual({ pluginId: "wechatai/cloud-agent", instanceId: cloud.id, units: 16 });
+    });
+    const sessions = await api(stub, "session.list");
+    expect(sessions.data).toContainEqual(
+      expect.objectContaining({
+        id: session.id,
+        pluginInstanceId: helper.data.id,
+        messageCount: 2,
+      }),
+    );
+    const { data: messages } = await api(stub, "session.messages", { id: session.id });
+    expect(messages).toMatchObject([
+      { role: "user", content: "予定をまとめて", cost: 0 },
+      {
+        role: "assistant",
+        content: result,
+        model: cloud.name,
+        inputTokens: 8,
+        outputTokens: 9,
+        cost,
+        pluginReply: false,
+      },
+    ]);
+    await runInDurableObject(stub, (_, state) => {
+      const run = state.storage.sql
+        .exec<{ sessionId: string; response: string }>(
+          "SELECT sessionId, response FROM runs WHERE id=?",
+          task.id,
+        )
+        .one();
+      expect(run.sessionId).toBe(session.id);
+      expect(JSON.parse(run.response)).toEqual({
+        text: result,
+        cost,
+        historyMessageId: messages[1].id,
+        pluginReply: false,
+      });
+    });
+  });
+
   it.each(["responses", "chat-completions", "anthropic"] as const)(
     "retains a one-off cloud document for ordinary follow-ups after restart without exposing execution text (%s)",
     async (protocol) => {
